@@ -122,7 +122,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Create a new storage location',
             description: 'Create a new storage location. Only "name" is required; every other field is optional and, if omitted, the storage location is created with its normal default value for that field.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['location:read', 'api:basic:read']], // Not enforced by the MCP call pipeline (see notes on Part.php's create_part) - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['location:read', 'api:basic:read']],
             security: 'is_granted("@storelocations.create")',
             input: CreateStructuralElementInput::class,
             validate: false,
@@ -133,7 +133,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Update an existing storage location',
             description: 'Update an existing storage location by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['location:read', 'api:basic:read']], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['location:read', 'api:basic:read']],
             security: 'is_granted("@storelocations.edit")',
             input: UpdateStructuralElementInput::class,
             validate: false,
@@ -144,7 +144,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Delete a storage location',
             description: 'Permanently delete a storage location by its database ID. Fails if the storage location still directly contains parts. Child storage locations are moved up to the deleted storage location\'s own parent, not deleted themselves.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@storelocations.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
             input: DeleteStructuralElementInput::class,
             validate: true,

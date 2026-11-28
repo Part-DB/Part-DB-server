@@ -77,8 +77,7 @@ final class UpdatePartFromInfoProviderProcessor implements ProcessorInterface
         $part = $this->entityManager->find(Part::class, $data->part_id)
             ?? throw new NotFoundHttpException(sprintf('Part with id %d not found.', $data->part_id));
 
-        //Manual check - the McpTool's `security` attribute is not enforced by the MCP call pipeline (see Part.php),
-        //and the operation-level expression can only check the permission, not this specific part
+        //Per-object check - the McpTool's `security` expression can only check the general permission, not this specific part
         if (!$this->authorizationChecker->isGranted('edit', $part)) {
             throw new AccessDeniedException('You are not allowed to edit this part.');
         }

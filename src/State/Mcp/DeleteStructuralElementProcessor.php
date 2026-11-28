@@ -83,7 +83,7 @@ final class DeleteStructuralElementProcessor implements ProcessorInterface
             throw new NotFoundHttpException(sprintf('%s with id %d not found.', (new \ReflectionClass($class))->getShortName(), $data->id));
         }
 
-        //Manual check - the McpTool's `security` attribute is not enforced by the MCP call pipeline (see Part.php)
+        //Explicit check in addition to the McpTool's `security` expression, which can not check a specific object
         if (!$this->authorizationChecker->isGranted('delete', $element)) {
             throw new AccessDeniedException(sprintf('Access denied to delete %s with id %d.', (new \ReflectionClass($class))->getShortName(), $data->id));
         }

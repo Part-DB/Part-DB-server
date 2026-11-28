@@ -63,7 +63,7 @@ final class UpdatePartProcessor extends AbstractPartMutationProcessor
             throw new NotFoundHttpException(sprintf('Part with id %d not found.', $data->id));
         }
 
-        //Manual check - the McpTool's `security` attribute is not enforced by the MCP call pipeline (see Part.php)
+        //Explicit check in addition to the McpTool's `security` expression, which can not check a specific object
         if (!$this->authorizationChecker->isGranted('edit', $part)) {
             throw new AccessDeniedException(sprintf('Access denied to part with id %d.', $data->id));
         }
