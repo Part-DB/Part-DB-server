@@ -2,6 +2,9 @@
 ARG BASE_IMAGE=debian:bookworm-slim
 ARG PHP_VERSION=8.4
 ARG NODE_VERSION=22
+# Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
+# pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
+ARG POSTGRES_CLIENT_VERSION=18
 # Node.js build stage for building frontend assets
 # Use native platform for build stage as it's platform-independent
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS node-builder
@@ -64,6 +67,7 @@ RUN yarn cache clean && rm -rf node_modules/
 # Base stage for PHP
 FROM ${BASE_IMAGE} AS base
 ARG PHP_VERSION
+ARG POSTGRES_CLIENT_VERSION
 ARG TARGETARCH
 
 # Use BuildKit cache mounts for apt in base stage
@@ -76,12 +80,14 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       curl \
       zip \
       mariadb-client \
-      postgresql-client \
     && curl -sSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg  \
     && sh -c 'echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list' \
+    && curl -sSLo /usr/share/keyrings/postgresql.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && sh -c 'echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -sc)-pgdg main" > /etc/apt/sources.list.d/pgdg.list' \
     && apt-get update && apt-get upgrade -y \
     && apt-get install -y \
       apache2 \
+      postgresql-client-${POSTGRES_CLIENT_VERSION} \
       php${PHP_VERSION} \
       php${PHP_VERSION}-fpm \
       php${PHP_VERSION}-opcache \
