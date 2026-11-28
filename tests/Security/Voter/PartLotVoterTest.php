@@ -27,6 +27,8 @@ use App\Entity\Parts\PartLot;
 use App\Security\Voter\PartLotVoter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
 #[CoversClass(PartLotVoter::class)]
 final class PartLotVoterTest extends AbstractVoterTestCase
@@ -149,5 +151,17 @@ final class PartLotVoterTest extends AbstractVoterTestCase
         $this->loginAs($owner);
         $this->assertGranted('add', $lot);
         $this->assertDenied('withdraw', $lot);
+    }
+
+    public function testDirectVoteWithoutVoteObjectOnForeignLot(): void
+    {
+        $lot = $this->createLotWithPart();
+        $lot->setOwner($this->createUser(100, ['parts_stock' => true]));
+        $otherUser = $this->createUser(101, ['parts_stock' => true]);
+
+        //Calling the voter directly does not pass a Vote object, which must not cause an error when denying
+        $voter = self::getContainer()->get(PartLotVoter::class);
+        $token = new UsernamePasswordToken($otherUser, 'main', $otherUser->getRoles());
+        self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($token, $lot, ['withdraw']));
     }
 }

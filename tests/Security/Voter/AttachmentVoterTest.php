@@ -111,25 +111,19 @@ final class AttachmentVoterTest extends AbstractVoterTestCase
         $this->assertDenied('edit', $attachment);
     }
 
-    public static function attachmentClassStringProvider(): \Iterator
+    #[DataProvider('attachmentClassProvider')]
+    public function testClassStringUsesElementPermission(string $attachmentClass, string $permission, string $readOp, string $editOp): void
     {
-        foreach (self::attachmentClassProvider() as [$class, $permission]) {
-            //The class-string branch of the voter does not handle these: LabelAttachment is not mapped at all, and
-            //UserAttachment maps "edit" onto the non-existing users.edit operation. Both throw an exception.
-            if ($class === LabelAttachment::class || $class === UserAttachment::class) {
-                continue;
-            }
-            yield [$class, $permission];
-        }
-    }
-
-    #[DataProvider('attachmentClassStringProvider')]
-    public function testClassStringUsesElementPermission(string $attachmentClass, string $permission): void
-    {
-        $this->loginAs($this->createUser(100, [$permission => ['read']]));
+        $this->loginAs($this->createUser(100, [$permission => [$readOp]]));
         $this->assertGranted('read', $attachmentClass);
         $this->assertDenied('edit', $attachmentClass);
         $this->assertDenied('create', $attachmentClass);
+
+        //Class strings use the same operation mapping as concrete attachments
+        $this->loginAs($this->createUser(100, [$permission => [$readOp, $editOp]]));
+        $this->assertGranted('edit', $attachmentClass);
+        $this->assertGranted('create', $attachmentClass);
+        $this->assertGranted('delete', $attachmentClass);
     }
 
     public function testBaseClassStringFallsBackToPartPermission(): void

@@ -128,12 +128,27 @@ final class LogEntryVoterTest extends AbstractVoterTestCase
         $admin = $this->createUser(100);
         $this->permissionManager->setAllPermissions($admin, true);
         $this->loginAs($admin);
-        //There is no voter for bulk info provider import jobs, so their log details can not be viewed by anyone
-        if (in_array($targetType, [LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB, LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB_PART], true)) {
-            $this->assertDenied('show_details', $entry);
-        } else {
-            $this->assertGranted('show_details', $entry);
-        }
+        $this->assertGranted('show_details', $entry);
+    }
+
+    public static function targetWithoutHistoryPermissionProvider(): \Iterator
+    {
+        yield [LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB];
+        yield [LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB_PART];
+    }
+
+    #[DataProvider('targetWithoutHistoryPermissionProvider')]
+    public function testShowDetailsForTargetsWithoutHistoryPermissionBehavesLikeRead(LogTargetType $targetType): void
+    {
+        $other = $this->createUser(200, name: 'other_user');
+
+        $this->loginAs($this->createUser(100, ['system' => ['show_logs']]));
+        $this->assertGranted('show_details', $this->createLogEntry($other, $targetType));
+
+        $user = $this->createUser(100, ['self' => ['show_logs']]);
+        $this->loginAs($user);
+        $this->assertGranted('show_details', $this->createLogEntry($user, $targetType));
+        $this->assertDenied('show_details', $this->createLogEntry($other, $targetType));
     }
 
     public function testUnsupportedAttributeIsDenied(): void
