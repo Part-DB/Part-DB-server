@@ -221,6 +221,12 @@ USER root
 # Marker file, so that bin/console can detect that it runs inside the Part-DB docker image (e.g. to warn about sudo without -E)
 RUN touch /etc/partdb-docker
 
+# Do not reset the environment when using sudo, so that "sudo -u www-data php bin/console" behaves like "sudo -E" and keeps
+# the container env vars (APP_ENV, DATABASE_URL, etc.). Only root can use sudo in the container, so this is not a security issue.
+RUN echo 'Defaults !env_reset' > /etc/sudoers.d/partdb-keep-env && \
+    chmod 0440 /etc/sudoers.d/partdb-keep-env && \
+    visudo -cf /etc/sudoers.d/partdb-keep-env
+
 # Replace the php version placeholder in the entry point, with our php version
 RUN sed -i "s/PHP_VERSION/${PHP_VERSION}/g" ./.docker/partdb-entrypoint.sh
 
