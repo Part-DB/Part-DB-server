@@ -130,6 +130,8 @@
         {% endif %}
         <td>
             <div class="btn-group btn-group-sm" role="group">
+                {# Actions on a job are restricted to its owner (see BulkInfoProviderImportController::validateJobAccess()) #}
+                {% if job.createdBy == app.user %}
                 {% if job.isInProgress or job.isCompleted or job.isStopped %}
                     <a href="{{ path('bulk_info_provider_step2', {'jobId': job.id}) }}" class="btn btn-primary">
                         <i class="fas fa-eye"></i> {% trans %}info_providers.bulk_import.view_results{% endtrans %}
@@ -144,6 +146,7 @@
                     <button type="button" class="btn btn-danger" data-action="click->bulk-job-manage#deleteJob" data-job-id="{{ job.id }}">
                         <i class="fas fa-trash"></i> {% trans %}info_providers.bulk_import.action.delete{% endtrans %}
                     </button>
+                {% endif %}
                 {% endif %}
             </div>
         </td>
