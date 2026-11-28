@@ -191,7 +191,7 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       delete:
         label: "perm.delete"
-        alsoSet: ['read', 'delete']
+        alsoSet: ['read', 'edit']
         apiTokenRole: ROLE_API_ADMIN
       edit_permissions:
         label: "perm.edit_permissions"
