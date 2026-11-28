@@ -289,5 +289,11 @@
         <target>This does not result in a valid https URL once the placeholders are filled in.</target>
       </segment>
     </unit>
+    <unit id="_R2ZObw" name="validator.import.edit_permissions_required">
+      <segment state="translated">
+        <source>validator.import.edit_permissions_required</source>
+        <target>"%name%": You are not allowed to set the field "%field%", as this would change permissions. This requires the permission to edit permissions.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

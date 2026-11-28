@@ -39,6 +39,8 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use App\Entity\UserSystem\Group as UserGroup;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 #[Group('DB')]
 final class EntityImporterTest extends WebTestCase
@@ -463,5 +465,153 @@ EOT;
         $this->assertSame('Test Excel 2 notes', $results[1]->getComment());
         
         unlink($tempFile);
+    }
+
+    private function loginAs(string $username): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => $username]);
+        $this->assertInstanceOf(User::class, $user);
+        self::getContainer()->get('security.token_storage')
+            ->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+    }
+
+    public function testImportUserWithGroupRequiresEditPermissions(): void
+    {
+        //"user" is in the editor group, which can not edit user permissions
+        $this->loginAs('user');
+
+        $json = json_encode([['name' => 'injected_admin', 'group' => 'admins'], ['name' => 'plain_user']]);
+        $errors = [];
+        $results = $this->service->importString($json, ['class' => User::class, 'format' => 'json'], $errors);
+
+        $this->assertCount(1, $results);
+        $this->assertSame('plain_user', array_values($results)[0]->getName());
+        $this->assertArrayHasKey('injected_admin', $errors);
+        $this->assertSame('group', $errors['injected_admin']['violations'][0]->getPropertyPath());
+    }
+
+    public function testImportUserWithGroupAllowedWithEditPermissions(): void
+    {
+        $this->loginAs('admin');
+
+        $json = json_encode([['name' => 'new_admin', 'group' => 'admins']]);
+        $errors = [];
+        $results = $this->service->importString($json, ['class' => User::class, 'format' => 'json'], $errors);
+
+        $this->assertSame([], $errors);
+        $this->assertCount(1, $results);
+        $this->assertSame('admins', $results[0]->getGroup()?->getName());
+    }
+
+    public function testImportUserDoesNotCreateGroups(): void
+    {
+        $this->loginAs('admin');
+
+        $json = json_encode([
+            ['name' => 'u1', 'group' => 'nonexisting_group'],
+            ['name' => 'u2', 'group' => ['name' => 'nonexisting_group2']],
+        ]);
+        $errors = [];
+        $results = $this->service->importString($json, ['class' => User::class, 'format' => 'json'], $errors);
+
+        $this->assertSame([], $errors);
+        $this->assertCount(2, $results);
+        foreach ($results as $user) {
+            $this->assertNull($user->getGroup());
+        }
+    }
+
+    public function testImportUserPermissionsAreIgnored(): void
+    {
+        $this->loginAs('user');
+
+        $json = json_encode([['name' => 'perm_user', 'permissions' => ['data' => ['users' => ['edit_permissions' => true]]]]]);
+        $errors = [];
+        $results = $this->service->importString($json, ['class' => User::class, 'format' => 'json'], $errors);
+
+        $this->assertSame([], $errors);
+        $this->assertCount(1, $results);
+        $this->assertNull($results[0]->getPermissions()->getPermissionValue('users', 'edit_permissions'));
+    }
+
+    public function testImportGroupBelowExistingGroupRequiresEditPermissions(): void
+    {
+        $this->loginAs('user');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $admins = $em->getRepository(UserGroup::class)->findOneBy(['name' => 'admins']);
+
+        $json = json_encode([['name' => 'sub_admins']]);
+        $errors = [];
+        $results = $this->service->importString($json, ['class' => UserGroup::class, 'format' => 'json', 'parent' => $admins], $errors);
+        $this->assertCount(0, $results);
+        $this->assertContains('parent', $this->getViolationPaths($errors));
+
+        //Importing a group at the root level is not permission relevant
+        $this->service->importString($json, ['class' => UserGroup::class, 'format' => 'json'], $errors);
+        $this->assertNotContains('parent', $this->getViolationPaths($errors));
+    }
+
+    public function testImportGroupReparentExistingGroupRequiresEditPermissions(): void
+    {
+        $this->loginAs('user');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $admins = $em->getRepository(UserGroup::class)->findOneBy(['name' => 'admins']);
+
+        //The imported group "users" resolves to the existing group, which would be moved below admins
+        $json = json_encode([['name' => 'users']]);
+        $errors = [];
+        $results = $this->service->importString($json, ['class' => UserGroup::class, 'format' => 'json', 'parent' => $admins], $errors);
+        $this->assertCount(0, $results);
+        $this->assertContains('parent', $this->getViolationPaths($errors));
+    }
+
+    public function testRejectedGroupsAreNotPersistedWhenContinuingOnErrors(): void
+    {
+        $this->loginAs('user');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $admins = $em->getRepository(UserGroup::class)->findOneBy(['name' => 'admins']);
+
+        $file = tempnam(sys_get_temp_dir(), 'partdb_import');
+        file_put_contents($file, json_encode([['name' => 'users'], ['name' => 'sub_admins']]));
+
+        $errors = $this->service->importFileAndPersistToDB(new File($file), [
+            'class' => UserGroup::class, 'format' => 'json', 'parent' => $admins, 'abort_on_validation_error' => false,
+        ]);
+        unlink($file);
+
+        $this->assertNotEmpty($errors);
+        $em->clear();
+        $this->assertNull($em->getRepository(UserGroup::class)->findOneBy(['name' => 'users'])->getParent());
+        $this->assertNull($em->getRepository(UserGroup::class)->findOneBy(['name' => 'sub_admins']));
+    }
+
+    public function testMassCreationGroupBelowExistingGroupRequiresEditPermissions(): void
+    {
+        $this->loginAs('user');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $admins = $em->getRepository(UserGroup::class)->findOneBy(['name' => 'admins']);
+
+        $errors = [];
+        $results = $this->service->massCreation("sub_admins\n  nested", UserGroup::class, $admins, $errors);
+        $this->assertNotContains('sub_admins', array_map(static fn($g) => $g->getName(), $results));
+        $this->assertContains('parent', $this->getViolationPaths($errors));
+
+        $this->loginAs('admin');
+        $errors = [];
+        $results = $this->service->massCreation("sub_admins\n  nested", UserGroup::class, $admins, $errors);
+        $this->assertNotContains('parent', $this->getViolationPaths($errors));
+        $this->assertContains('sub_admins', array_map(static fn($g) => $g->getName(), $results));
+    }
+
+    private function getViolationPaths(array $errors): array
+    {
+        $paths = [];
+        foreach ($errors as $error) {
+            foreach ($error['violations'] as $violation) {
+                $paths[] = $violation->getPropertyPath();
+            }
+        }
+        return $paths;
     }
 }
