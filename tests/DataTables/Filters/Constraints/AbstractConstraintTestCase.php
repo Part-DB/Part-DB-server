@@ -65,7 +65,7 @@ abstract class AbstractConstraintTestCase extends KernelTestCase
 
     /**
      * Applies the constraint to a query over the parts created by createParts() and returns the names (without prefix) of the matching parts, sorted.
-     * @param  bool  $groupBy  Group by part, which is needed for constraints using HAVING
+     * @param  bool  $groupBy  Group by part (all columns), which is needed for constraints using HAVING
      * @param  string[]  $leftJoins  Map of alias => association path of additional left joins (e.g. ['lot' => 'part.partLots'])
      * @return list<string>
      */
@@ -83,7 +83,9 @@ abstract class AbstractConstraintTestCase extends KernelTestCase
         }
 
         if ($groupBy) {
-            $qb->groupBy('part.id')->addGroupBy('part.name');
+            //Group by the whole entity (like PartsDataTable does), so that all part columns can be used in HAVING
+            //clauses. MySQL rejects columns in HAVING, which are neither selected nor grouped by.
+            $qb->groupBy('part');
         }
 
         $constraint->apply($qb);
