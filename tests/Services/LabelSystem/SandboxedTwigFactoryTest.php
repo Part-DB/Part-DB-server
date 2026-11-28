@@ -211,4 +211,19 @@ final class SandboxedTwigFactoryTest extends WebTestCase
         $this->expectExceptionMessage('parts.read');
         $this->renderWithStorageLocation($template);
     }
+
+    public function testUserEmailNotAccessible(): void
+    {
+        //Email addresses must not be accessible in label templates, not even the own one
+        $this->loginAs('admin');
+        $user = self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']);
+
+        $options = new LabelOptions();
+        $options->setSupportedElement(LabelSupportedElement::PART);
+        $options->setLines('{{ user.email }}');
+        $options->setProcessMode(LabelProcessMode::TWIG);
+
+        $this->expectException(SecurityError::class);
+        $this->service->createSandbox($options)->render('lines', ['user' => $user]);
+    }
 }
