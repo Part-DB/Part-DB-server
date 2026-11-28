@@ -218,6 +218,9 @@ ENV DATABASE_URL="sqlite:///%kernel.project_dir%/uploads/app.db"
 
 USER root
 
+# Marker file, so that bin/console can detect that it runs inside the Part-DB docker image (e.g. to warn about sudo without -E)
+RUN touch /etc/partdb-docker
+
 # Replace the php version placeholder in the entry point, with our php version
 RUN sed -i "s/PHP_VERSION/${PHP_VERSION}/g" ./.docker/partdb-entrypoint.sh
 
