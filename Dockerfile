@@ -87,7 +87,6 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
     && apt-get update && apt-get upgrade -y \
     && apt-get install -y \
       apache2 \
-      postgresql-client-${POSTGRES_CLIENT_VERSION} \
       php${PHP_VERSION} \
       php${PHP_VERSION}-fpm \
       php${PHP_VERSION}-opcache \
@@ -104,6 +103,12 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       php${PHP_VERSION}-pgsql \
       gpg \
       sudo \
+    && if apt-cache show postgresql-client-${POSTGRES_CLIENT_VERSION} > /dev/null 2>&1; then \
+         apt-get -y install postgresql-client-${POSTGRES_CLIENT_VERSION}; \
+       else \
+         echo "postgresql-client-${POSTGRES_CLIENT_VERSION} not available for this architecture, falling back to distro postgresql-client"; \
+         apt-get -y install postgresql-client; \
+       fi \
     && apt-get -y autoremove && apt-get clean autoclean && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/www/html \
     && chown -R www-data:www-data /var/www/html \

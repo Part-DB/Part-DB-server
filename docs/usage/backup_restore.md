@@ -20,7 +20,8 @@ If you are using a MySQL/MariaDB database you need to have `mysqldump` installed
 If you are using a PostgreSQL database you need to have `pg_dump` installed and added to your `$PATH` env. The version of
 `pg_dump` must be the same or newer than the major version of your PostgreSQL server, as `pg_dump` refuses to dump
 databases of newer servers. The official Part-DB Docker images ship `pg_dump` 18, so they can back up PostgreSQL servers
-up to version 18.
+up to version 18. The only exception is the 32-bit ARM (armv7) image, which ships `pg_dump` 15, because the official
+PostgreSQL package repository does not provide packages for this architecture.
 
 If the database could not be dumped, the backup command aborts with an error and no backup file is written.
 
