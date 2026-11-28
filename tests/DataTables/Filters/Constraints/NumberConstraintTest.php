@@ -81,4 +81,30 @@ final class NumberConstraintTest extends KernelTestCase
 
         $this->assertSame($expected, array_column($qb->getQuery()->getArrayResult(), 'name'));
     }
+
+    public function testNotEqualIncludesNullValues(): void
+    {
+        $category = $this->entityManager->find(Category::class, 1);
+        foreach (['mass_5' => 5.0, 'mass_7' => 7.0, 'mass_null' => null] as $name => $mass) {
+            $part = new Part();
+            $part->setName($name);
+            $part->setCategory($category);
+            $part->setMass($mass);
+            $this->entityManager->persist($part);
+        }
+        $this->entityManager->flush();
+
+        $constraint = new NumberConstraint('part.mass', value1: 5.0, operator: '!=');
+
+        $qb = $this->entityManager->createQueryBuilder()
+            ->select('part.name')
+            ->from(Part::class, 'part')
+            ->where('part.name LIKE :prefix')
+            ->setParameter('prefix', 'mass_%')
+            ->orderBy('part.name');
+        $constraint->apply($qb);
+
+        //A part without mass does not have a mass of 5, so it must be included
+        $this->assertSame(['mass_7', 'mass_null'], array_column($qb->getQuery()->getArrayResult(), 'name'));
+    }
 }
