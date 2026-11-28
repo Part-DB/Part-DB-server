@@ -33,7 +33,7 @@ use Version\Version;
  */
 class UpdateAvailableFacade
 {
-    private const CACHE_KEY = 'uam_latest_version';
+    public const CACHE_KEY = 'uam_latest_version';
     private const CACHE_TTL = 60 * 60 * 24 * 2; // 2 day
 
     public function __construct(
