@@ -141,8 +141,6 @@ class UpdateChecker
             $this->updateCache->delete(self::CACHE_KEY_COMMITS . '_' . hash('xxh3', $gitBranch));
         }
         $this->updateCache->delete(self::CACHE_KEY_RELEASES);
-        //Also clear the latest version cached by the facade (used for the "update available" banner)
-        $this->updateCache->delete(UpdateAvailableFacade::CACHE_KEY);
     }
 
     /**
