@@ -65,6 +65,7 @@
         "jbtronics/settings-bundle": "^5.0.0",
         "jfcherng/php-diff": "^7.0",
         "jkphl/micrometa": "^v3.4.0",
+        "mf2/mf2": "0.5.1 as 0.4.6",
         "knpuniversity/oauth2-client-bundle": "^2.15",
         "league/commonmark": "^2.7",
         "league/csv": "^9.8.0",
