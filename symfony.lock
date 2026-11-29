@@ -843,8 +843,8 @@
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "2.2",
-            "ref": "b618bf5f17ed61f523da7153025bf58ec9502f65"
+            "version": "2.3",
+            "ref": "ea8614635a1638907844e415f7348496eefb4fa6"
         },
         "files": [
             "assets/app.js",
