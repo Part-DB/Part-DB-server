@@ -779,12 +779,12 @@
         "files": []
     },
     "symfony/ux-translator": {
-        "version": "2.32",
+        "version": "3.8",
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "2.32",
-            "ref": "20e2abac415da4c3a9a6bafa059a6419beb74593"
+            "version": "3.7",
+            "ref": "19f7d619b8a020da57cf6ea1f1d79e14179892b3"
         },
         "files": [
             "assets/translator.js",

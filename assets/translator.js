@@ -1,5 +1,5 @@
 import { createTranslator } from '@symfony/ux-translator';
-import { messages, localeFallbacks } from '../var/translations/index.js';
+import { messages, localeFallbacks, defaultLocale } from '../var/translations/index.js';
 
 /*
  * This file is part of the Symfony UX Translator package.
@@ -13,6 +13,7 @@ import { messages, localeFallbacks } from '../var/translations/index.js';
 const translator = createTranslator({
     messages,
     localeFallbacks,
+    defaultLocale,
 });
 
 // Wrapper function with default domain set to 'frontend'
