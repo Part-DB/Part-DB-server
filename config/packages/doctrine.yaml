@@ -7,12 +7,12 @@ doctrine:
         # either here or in the DATABASE_URL env var (see .env file)
 
         types:
-            # Map all date/datetime variants to DBAL's native UTC immutable type so values are
-            # always stored and read back in UTC without depending on session timezone.
+            # Map date/datetime variants to DBAL's native UTC types so values are always stored
+            # and read back in UTC without depending on session timezone.
             datetime:
-                class: Doctrine\DBAL\Types\DateTimeUtcImmutableType
+                class: Doctrine\DBAL\Types\DateTimeUtcType
             date:
-                class: Doctrine\DBAL\Types\DateTimeUtcImmutableType
+                class: Doctrine\DBAL\Types\DateTimeUtcType
 
             datetime_immutable:
                 class: Doctrine\DBAL\Types\DateTimeUtcImmutableType
