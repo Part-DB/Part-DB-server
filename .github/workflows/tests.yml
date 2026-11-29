@@ -33,7 +33,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.4'
           coverage: none
           ini-values: xdebug.max_nesting_level=1000
           extensions: mbstring, intl, gd, xsl, gmp, bcmath, :php-psr
@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-versions: ['8.2', '8.3', '8.4', '8.5', '8.6' ]
+        php-versions: ['8.4', '8.5', '8.6' ]
         db-type: [ 'mysql', 'sqlite', 'postgres' ]
 
     env:
@@ -209,6 +209,6 @@ jobs:
 
       - name: Test legacy Part-DB import
         run: bash .github/assets/legacy_import/test_legacy_import.sh
-        if: matrix.db-type == 'mysql' && matrix.php-versions == '8.2'
+        if: matrix.db-type == 'mysql' && matrix.php-versions == '8.4'
         env:
           DATABASE_URL: mysql://root:root@localhost:3306/legacy_db
