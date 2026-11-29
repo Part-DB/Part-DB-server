@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 # Enable stateless CSRF protection for forms and logins/logouts
 framework:
     form:
@@ -5,7 +6,6 @@ framework:
             token_id: submit
 
     csrf_protection:
-        check_header: true
         stateless_token_ids:
             - submit
             - authenticate
