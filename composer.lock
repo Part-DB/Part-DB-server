@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "da9b80ed6eb9882c5e3581488bc2e856",
+    "content-hash": "9f5caae5f9d21952ec88ce6e7cff2d2f",
     "packages": [
         {
             "name": "amphp/amp",
@@ -6691,47 +6691,50 @@
         },
         {
             "name": "league/oauth2-server-bundle",
-            "version": "v1.2.3",
+            "version": "v2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/oauth2-server-bundle.git",
-                "reference": "cbe2ab7e47b071b5f0f5c1011798e4c4c823b6d8"
+                "reference": "e3f23d5acff652e5902397f398fd406001762773"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/oauth2-server-bundle/zipball/cbe2ab7e47b071b5f0f5c1011798e4c4c823b6d8",
-                "reference": "cbe2ab7e47b071b5f0f5c1011798e4c4c823b6d8",
+                "url": "https://api.github.com/repos/thephpleague/oauth2-server-bundle/zipball/e3f23d5acff652e5902397f398fd406001762773",
+                "reference": "e3f23d5acff652e5902397f398fd406001762773",
                 "shasum": ""
             },
             "require": {
                 "ext-openssl": "*",
+                "lcobucci/jwt": "^5.6",
                 "league/oauth2-server": "^9.2",
                 "nyholm/psr7": "^1.4",
-                "php": "^8.1",
+                "php": "^8.2",
                 "psr/http-factory": "^1.0",
                 "symfony/deprecation-contracts": "^3.0",
-                "symfony/event-dispatcher": "^6.4|^7.4|^8.1",
-                "symfony/filesystem": "^6.4|^7.4|^8.1",
-                "symfony/framework-bundle": "^6.4|^7.4|^8.1",
-                "symfony/password-hasher": "^6.4|^7.4|^8.1",
-                "symfony/psr-http-message-bridge": "^6.4|^7.4|^8.1",
-                "symfony/security-bundle": "^6.4|^7.4|^8.1"
+                "symfony/event-dispatcher": "^7.4|^8.1",
+                "symfony/filesystem": "^7.4|^8.1",
+                "symfony/framework-bundle": "^7.4|^8.1",
+                "symfony/password-hasher": "^7.4|^8.1",
+                "symfony/psr-http-message-bridge": "^7.4|^8.1",
+                "symfony/security-bundle": "^7.4|^8.1"
             },
             "conflict": {
-                "doctrine/doctrine-bundle": "<2.8.0",
-                "doctrine/orm": "<2.14",
-                "symfony/console": "<6.1"
+                "doctrine/dbal": "<4.0",
+                "doctrine/doctrine-bundle": "<2.15",
+                "doctrine/orm": "<3.0",
+                "symfony/error-handler": "<7.4.17"
             },
             "require-dev": {
-                "doctrine/doctrine-bundle": "^2.8|^3.0",
-                "doctrine/orm": "^2.14|^3.0",
+                "doctrine/dbal": "^4.0",
+                "doctrine/doctrine-bundle": "^2.15|^3.0",
+                "doctrine/orm": "^3.0",
                 "ext-pdo": "*",
                 "ext-pdo_sqlite": "*",
-                "php-cs-fixer/shim": "^3.38",
-                "phpstan/phpstan": "^2.1",
-                "phpstan/phpstan-symfony": "^2.0",
-                "rector/rector": "^2.5",
-                "symfony/browser-kit": "^6.4|^7.4|^8.1",
+                "php-cs-fixer/shim": "^3.95",
+                "phpstan/phpstan": "^2.3",
+                "phpstan/phpstan-symfony": "^2.1",
+                "rector/rector": "^2.6",
+                "symfony/browser-kit": "^7.4|^8.1",
                 "symfony/phpunit-bridge": "^8.1"
             },
             "suggest": {
@@ -6769,9 +6772,9 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/oauth2-server-bundle/issues",
-                "source": "https://github.com/thephpleague/oauth2-server-bundle/tree/v1.2.3"
+                "source": "https://github.com/thephpleague/oauth2-server-bundle/tree/v2.0.0"
             },
-            "time": "2026-09-27T15:50:17+00:00"
+            "time": "2026-10-14T12:51:18+00:00"
         },
         {
             "name": "league/uri",

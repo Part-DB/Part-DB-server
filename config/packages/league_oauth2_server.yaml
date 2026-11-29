@@ -48,8 +48,6 @@ league_oauth2_server:
     persistence:
         doctrine:
             table_prefix: 'oauth2_'
-    client:
-        allow_plaintext_secrets: false
     # Roles end up as ROLE_API_<SCOPE>, e.g. ROLE_API_READ_ONLY - see the "scopes" comment above.
     role_prefix: 'ROLE_API_'
 

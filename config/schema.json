@@ -7500,6 +7500,7 @@
                             },
                             "enable_password_grant": {
                                 "$ref": "#/$defs/types/boolean",
+                                "default": false,
                                 "description": "Whether to enable the password grant"
                             },
                             "enable_refresh_token_grant": {
@@ -7519,6 +7520,7 @@
                             },
                             "enable_implicit_grant": {
                                 "$ref": "#/$defs/types/boolean",
+                                "default": false,
                                 "description": "Whether to enable the implicit grant"
                             },
                             "persist_access_token": {
@@ -7672,15 +7674,16 @@
                                 "description": "Set a custom client class. Must be a League\\Bundle\\OAuth2ServerBundle\\Model\\AbstractClient"
                             },
                             "allow_plaintext_secrets": {
-                                "$ref": "#/$defs/types/boolean",
-                                "default": true,
-                                "description": "Whether to allow plaintext client secrets."
+                                "$ref": "#/$defs/types/boolean_null",
+                                "default": null,
+                                "description": "Deprecated since league/oauth2-server-bundle 2.0: The \"allow_plaintext_secrets\" option is deprecated. Value is ignored. Remove it from your configuration.\n\nPlaintext client secrets are no longer supported.",
+                                "deprecated": true
                             }
                         },
                         "additionalProperties": false,
                         "default": {
                             "classname": "League\\Bundle\\OAuth2ServerBundle\\Model\\Client",
-                            "allow_plaintext_secrets": true
+                            "allow_plaintext_secrets": null
                         }
                     },
                     "role_prefix": {
