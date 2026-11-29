@@ -63,7 +63,7 @@
         "jbtronics/2fa-webauthn": "^3.0.0",
         "jbtronics/dompdf-font-loader-bundle": "^1.0.0",
         "jbtronics/settings-bundle": "^5.0.0",
-        "jfcherng/php-diff": "^6.14",
+        "jfcherng/php-diff": "^7.0",
         "jkphl/micrometa": "^v3.4.0",
         "knpuniversity/oauth2-client-bundle": "^2.15",
         "league/commonmark": "^2.7",
