@@ -1,15 +1,17 @@
+# yaml-language-server: $schema=../schema.json
+translation:
+    default_path: '%kernel.project_dir%/translations'
+    fallbacks:
+        - 'en'
+    providers:
+#        crowdin:
+#            dsn: '%env(CROWDIN_DSN)%'
+#        loco:
+#            dsn: '%env(LOCO_DSN)%'
+#        lokalise:
+#            dsn: '%env(LOKALISE_DSN)%'
+
 framework:
     default_locale: 'en'
     # Just enable the locales we need for performance reasons.
     enabled_locale: '%partdb.locale_menu%'
-    translator:
-        default_path: '%kernel.project_dir%/translations'
-        fallbacks:
-            - 'en'
-        providers:
-    #            crowdin:
-    #                dsn: '%env(CROWDIN_DSN)%'
-    #            loco:
-    #                dsn: '%env(LOCO_DSN)%'
-    #            lokalise:
-    #                dsn: '%env(LOKALISE_DSN)%'
