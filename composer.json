@@ -91,7 +91,7 @@
         "scheb/2fa-trusted-device": "^v8.0.0",
         "shivas/versioning-bundle": "^4.0",
         "smalot/pdfparser": "^2.12",
-        "spatie/db-dumper": "^3.3.1",
+        "spatie/db-dumper": "^4.2.0",
         "symfony/ai-bundle": "^0.15.0",
         "symfony/ai-generic-platform": "^0.15.0",
         "symfony/ai-lm-studio-platform": "^v0.15.0",

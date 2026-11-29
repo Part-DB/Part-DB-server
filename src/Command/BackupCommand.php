@@ -174,7 +174,7 @@ class BackupCommand extends Command
         if ($platform instanceof AbstractMySQLPlatform) {
             try {
                 $io->note('MySQL database detected. Dump DB to SQL using mysqldump...');
-                $this->runSQLDumper(MySql::create(), $zip, $params);
+                $this->runSQLDumper(MySql::create()->includeRoutines(), $zip, $params);
             } catch (\Exception $e) {
                 $io->error('Could not dump database: '.$e->getMessage());
                 $io->error('This can maybe be fixed by installing the mysqldump binary and adding it to the PATH variable!');
