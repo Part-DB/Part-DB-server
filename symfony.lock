@@ -167,12 +167,12 @@
         "version": "4.8.2"
     },
     "league/oauth2-server-bundle": {
-        "version": "1.2",
+        "version": "2.0",
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "1.2",
-            "ref": "374de24b3639ca6802e0b4f000fe2a56428f95a3"
+            "version": "2.0",
+            "ref": "3abd83ae75260df0fa3fccc7ed978224a04c2e5a"
         },
         "files": [
             "config/packages/league_oauth2_server.yaml",
