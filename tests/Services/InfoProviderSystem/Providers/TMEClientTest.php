@@ -34,7 +34,7 @@ class TMEClientTest extends TestCase
 {
     public function testMakeRequest(): void
     {
-        $settings = $this->createMock(TMESettings::class);
+        $settings = $this->createStub(TMESettings::class);
         $settings->apiToken = 'test_token';
         $settings->apiSecret = 'test_secret';
 

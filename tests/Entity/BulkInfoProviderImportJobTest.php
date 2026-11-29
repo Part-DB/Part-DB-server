@@ -49,7 +49,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
 
     private function createMockPart(int $id): Part
     {
-        $part = $this->createMock(Part::class);
+        $part = $this->createStub(Part::class);
         $part->method('getId')->willReturn($id);
         $part->method('getName')->willReturn("Test Part {$id}");
         return $part;

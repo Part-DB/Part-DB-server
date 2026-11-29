@@ -59,10 +59,10 @@ final class PermissionManagerTest extends WebTestCase
             ->setPermissionValue('footprints', 'create', false)
         ;
 
-        $this->user = $this->createMock(User::class);
+        $this->user = $this->createStub(User::class);
         $this->user->method('getPermissions')->willReturn($user_perms);
 
-        $this->user_withoutGroup = $this->createMock(User::class);
+        $this->user_withoutGroup = $this->createStub(User::class);
         $this->user_withoutGroup->method('getPermissions')->willReturn($user_perms);
         $this->user_withoutGroup->method('getGroup')->willReturn(null);
 
@@ -75,7 +75,7 @@ final class PermissionManagerTest extends WebTestCase
             ->setPermissionValue('parts', 'show_history', true)
             ->setPermissionValue('parts', 'edit', true);
 
-        $this->group = $this->createMock(Group::class);
+        $this->group = $this->createStub(Group::class);
         $this->group->method('getPermissions')->willReturn($group1_perms);
 
         //Set this group for the user
@@ -86,7 +86,7 @@ final class PermissionManagerTest extends WebTestCase
         $parent_group_perms->setPermissionValue('parts', 'all_parts', true)
             ->setPermissionValue('parts', 'no_price_parts', false)
             ->setPermissionValue('parts', 'obsolete_parts', null);
-        $parent_group = $this->createMock(Group::class);
+        $parent_group = $this->createStub(Group::class);
         $parent_group->method('getPermissions')->willReturn($parent_group_perms);
 
         $this->group->method('getParent')->willReturn($parent_group);

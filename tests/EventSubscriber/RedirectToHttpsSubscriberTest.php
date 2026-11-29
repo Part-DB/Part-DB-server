@@ -34,7 +34,7 @@ final class RedirectToHttpsSubscriberTest extends TestCase
 {
     private function makeEvent(string $url, bool $isMainRequest = true): RequestEvent
     {
-        $kernel = $this->createMock(HttpKernelInterface::class);
+        $kernel = $this->createStub(HttpKernelInterface::class);
         $request = Request::create($url);
         return new RequestEvent($kernel, $request, $isMainRequest ? HttpKernelInterface::MAIN_REQUEST : HttpKernelInterface::SUB_REQUEST);
     }

@@ -65,7 +65,7 @@ final class AIDocumentProviderTest extends TestCase
     {
         $this->invocations = [];
 
-        $converter = $this->createMock(ResultConverterInterface::class);
+        $converter = $this->createStub(ResultConverterInterface::class);
         $converter->method('supports')->willReturn(true);
         $converter->method('convert')->willReturnCallback(static fn() => new ObjectResult([
             'name' => 'BC547',
@@ -92,7 +92,7 @@ final class AIDocumentProviderTest extends TestCase
             }
         };
 
-        $settingsManager = $this->createMock(SettingsManagerInterface::class);
+        $settingsManager = $this->createStub(SettingsManagerInterface::class);
         $settingsManager->method('get')->willReturn(new class {
             public function isAIPlatformEnabled(): bool
             {

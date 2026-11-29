@@ -334,7 +334,7 @@ final class FileContentExtractorTest extends TestCase
     public function testUnknownMimeTypeThrows(): void
     {
         //getMimeType() returns null, if no guesser can determine a type
-        $file = $this->createMock(File::class);
+        $file = $this->createStub(File::class);
         $file->method('getMimeType')->willReturn(null);
 
         $this->expectException(\RuntimeException::class);
@@ -346,7 +346,7 @@ final class FileContentExtractorTest extends TestCase
     {
         //The upload form uses this list, so every type in it has to be handled by extractContent()
         foreach (FileContentExtractor::ALLOWED_MIME_TYPES as $mimeType) {
-            $file = $this->createMock(File::class);
+            $file = $this->createStub(File::class);
             $file->method('getMimeType')->willReturn($mimeType);
             $file->method('getContent')->willReturn(
                 str_contains($mimeType, 'pdf') ? $this->createPdf('<p>Content</p>') : 'Content'

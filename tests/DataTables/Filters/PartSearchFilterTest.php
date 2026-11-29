@@ -111,7 +111,7 @@ final class PartSearchFilterTest extends TestCase
     public function testApplyEscapesSqlWildcardsAndWrapsLikeParameterWhenRegexDisabled(): void
     {
         $filter = (new PartSearchFilter('10%_off'));
-        $expr = $this->createMock(Expr::class);
+        $expr = $this->createStub(Expr::class);
         $expr->method('orX')->willReturn(new Orx());
 
         $qb = $this->createMock(QueryBuilder::class);

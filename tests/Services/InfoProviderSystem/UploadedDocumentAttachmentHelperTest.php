@@ -60,15 +60,15 @@ final class UploadedDocumentAttachmentHelperTest extends TestCase
         $this->datasheetType = (new AttachmentType())->setName('Datasheet')->setFiletypeFilter('application/pdf');
         $this->documentType = (new AttachmentType())->setName('Document');
 
-        $repository = $this->createMock(StructuralDBElementRepository::class);
+        $repository = $this->createStub(StructuralDBElementRepository::class);
         $repository->method('findOrCreateForInfoProvider')->willReturnCallback(fn(string $name) => match ($name) {
             'Datasheet' => $this->datasheetType,
             'Document' => $this->documentType,
         });
-        $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->with(AttachmentType::class)->willReturn($repository);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnCallback(fn($class) => $class === AttachmentType::class ? $repository : null);
 
-        $submitHandler = $this->createMock(AttachmentSubmitHandler::class);
+        $submitHandler = $this->createStub(AttachmentSubmitHandler::class);
         $submitHandler->method('getMaximumUserConfiguredUploadSize')->willReturn(1000);
 
         $this->helper = new UploadedDocumentAttachmentHelper(

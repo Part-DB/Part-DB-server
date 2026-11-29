@@ -39,7 +39,7 @@ final class RequestContextHelperTest extends TestCase
             $requestStack->push($request);
         }
 
-        $consoleInfoHelper = $this->createMock(ConsoleInfoHelper::class);
+        $consoleInfoHelper = $this->createStub(ConsoleInfoHelper::class);
         $consoleInfoHelper->method('isCLI')->willReturn($isCLI);
 
         return new RequestContextHelper($requestStack, $consoleInfoHelper);

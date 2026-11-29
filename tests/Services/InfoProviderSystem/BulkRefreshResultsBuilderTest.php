@@ -34,7 +34,7 @@ final class BulkRefreshResultsBuilderTest extends TestCase
 {
     private function builder(bool $provider_active = true): BulkRefreshResultsBuilder
     {
-        $provider = $this->createMock(InfoProviderInterface::class);
+        $provider = $this->createStub(InfoProviderInterface::class);
         $provider->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: 'test', name: 'Test provider'));
         $provider->method('isActive')->willReturn($provider_active);
 

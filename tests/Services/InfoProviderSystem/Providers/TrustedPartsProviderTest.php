@@ -53,10 +53,10 @@ final class TrustedPartsProviderTest extends TestCase
     {
         $httpClient = new MockHttpClient($responses);
 
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(null);
 
-        $versionManager = $this->createMock(VersionManagerInterface::class);
+        $versionManager = $this->createStub(VersionManagerInterface::class);
         $versionManager->method('getVersion')->willReturn(Version::fromString('1.2.3'));
 
         return new TrustedPartsProvider($httpClient, $this->settings, new ArrayAdapter(), $security, $versionManager);

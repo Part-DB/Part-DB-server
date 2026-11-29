@@ -35,7 +35,7 @@ final class MaintenanceModeSubscriberTest extends TestCase
 {
     private function makeSubscriber(bool $maintenanceActive): MaintenanceModeSubscriber
     {
-        $executor = $this->createMock(UpdateExecutor::class);
+        $executor = $this->createStub(UpdateExecutor::class);
         $executor->method('isMaintenanceMode')->willReturn($maintenanceActive);
         $executor->method('getMaintenanceInfo')->willReturn(
             $maintenanceActive ? ['reason' => 'Test update', 'enabled_at' => date('Y-m-d H:i:s')] : null
@@ -45,7 +45,7 @@ final class MaintenanceModeSubscriberTest extends TestCase
 
     private function makeEvent(string $url = 'http://example.com/'): RequestEvent
     {
-        $kernel = $this->createMock(HttpKernelInterface::class);
+        $kernel = $this->createStub(HttpKernelInterface::class);
         $request = Request::create($url);
         return new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST);
     }
@@ -77,7 +77,7 @@ final class MaintenanceModeSubscriberTest extends TestCase
     public function testSubRequestIsIgnored(): void
     {
         $subscriber = $this->makeSubscriber(true);
-        $kernel = $this->createMock(HttpKernelInterface::class);
+        $kernel = $this->createStub(HttpKernelInterface::class);
         $request = Request::create('http://example.com/');
         $event = new RequestEvent($kernel, $request, HttpKernelInterface::SUB_REQUEST);
 

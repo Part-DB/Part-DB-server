@@ -46,7 +46,7 @@ final class ProviderRegistryTest extends TestCase
 
     public function getMockProvider(string $key, bool $active = true): InfoProviderInterface
     {
-        $mock = $this->createMockForIntersectionOfInterfaces([InfoProviderInterface::class, URLHandlerInfoProviderInterface::class]);
+        $mock = $this->createStubForIntersectionOfInterfaces([InfoProviderInterface::class, URLHandlerInfoProviderInterface::class]);
         $mock->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: $key, name: $key));
         $mock->method('isActive')->willReturn($active);
         $mock->method('getHandledDomains')->willReturn(["$key.com", "test.$key.de"]);

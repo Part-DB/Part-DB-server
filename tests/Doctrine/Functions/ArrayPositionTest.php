@@ -26,6 +26,7 @@ namespace App\Tests\Doctrine\Functions;
 use App\Doctrine\Functions\ArrayPosition;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class ArrayPositionTest extends AbstractDoctrineFunctionTestCase
 {
     public function testArrayPositionBuildsSql(): void

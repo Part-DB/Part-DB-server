@@ -49,14 +49,14 @@ final class PricedetailTest extends TestCase
     public function testGetPriceRelatedQuantity(): void
     {
         $pricedetail = new Pricedetail();
-        $part = $this->createMock(Part::class);
+        $part = $this->createStub(Part::class);
         $part->method('useFloatAmount')->willReturn(false);
-        $orderdetail = $this->createMock(Orderdetail::class);
+        $orderdetail = $this->createStub(Orderdetail::class);
         $orderdetail->method('getPart')->willReturn($part);
 
-        $part2 = $this->createMock(Part::class);
+        $part2 = $this->createStub(Part::class);
         $part2->method('useFloatAmount')->willReturn(true);
-        $orderdetail2 = $this->createMock(Orderdetail::class);
+        $orderdetail2 = $this->createStub(Orderdetail::class);
         $orderdetail2->method('getPart')->willReturn($part2);
 
         //By default a price detail returns 1
@@ -77,14 +77,14 @@ final class PricedetailTest extends TestCase
     public function testGetMinDiscountQuantity(): void
     {
         $pricedetail = new Pricedetail();
-        $part = $this->createMock(Part::class);
+        $part = $this->createStub(Part::class);
         $part->method('useFloatAmount')->willReturn(false);
-        $orderdetail = $this->createMock(Orderdetail::class);
+        $orderdetail = $this->createStub(Orderdetail::class);
         $orderdetail->method('getPart')->willReturn($part);
 
-        $part2 = $this->createMock(Part::class);
+        $part2 = $this->createStub(Part::class);
         $part2->method('useFloatAmount')->willReturn(true);
-        $orderdetail2 = $this->createMock(Orderdetail::class);
+        $orderdetail2 = $this->createStub(Orderdetail::class);
         $orderdetail2->method('getPart')->willReturn($part2);
 
         //By default a price detail returns 1

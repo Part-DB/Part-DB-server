@@ -32,7 +32,7 @@ final class BulkSearchFieldMappingDTOTest extends TestCase
 
     public function testProviderInstanceNormalization(): void
     {
-        $mockProvider = $this->createMock(InfoProviderInterface::class);
+        $mockProvider = $this->createStub(InfoProviderInterface::class);
         $mockProvider->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: 'mock_provider', name: 'mock_provider'));
 
         $fieldMapping = new BulkSearchFieldMappingDTO(field: 'mpn', providers: ['provider1', $mockProvider], priority: 5);

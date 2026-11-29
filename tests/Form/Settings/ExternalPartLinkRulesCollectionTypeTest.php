@@ -28,10 +28,12 @@ use App\Services\Parts\ExternalLinks\ExternalPartLinkIcon;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkSourceType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\PreloadedExtension;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Symfony\Component\Form\Test\TypeTestCase;
 use Symfony\Component\Validator\Validation;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+#[AllowMockObjectsWithoutExpectations]
 final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
 {
     protected function getExtensions(): array

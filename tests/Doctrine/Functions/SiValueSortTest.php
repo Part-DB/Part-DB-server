@@ -28,6 +28,7 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class SiValueSortTest extends AbstractDoctrineFunctionTestCase
 {
     public function testPostgreSQLGeneratesCaseExpression(): void

@@ -26,8 +26,10 @@ use App\DataTables\Filters\Constraints\Part\BulkImportPartStatusConstraint;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 final class BulkImportPartStatusConstraintTest extends TestCase
 {
     private BulkImportPartStatusConstraint $constraint;
@@ -37,7 +39,7 @@ final class BulkImportPartStatusConstraintTest extends TestCase
     protected function setUp(): void
     {
         $this->constraint = new BulkImportPartStatusConstraint();
-        $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        $this->entityManager = $this->createStub(EntityManagerInterface::class);
         $this->queryBuilder = $this->createMock(QueryBuilder::class);
 
         $this->queryBuilder->method('getEntityManager')
@@ -114,7 +116,7 @@ final class BulkImportPartStatusConstraintTest extends TestCase
         $this->constraint->setValue(['pending', 'completed']);
         $this->constraint->setOperator('ANY');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('where')->willReturnSelf();
@@ -140,7 +142,7 @@ final class BulkImportPartStatusConstraintTest extends TestCase
         $this->constraint->setValue(['failed']);
         $this->constraint->setOperator('NONE');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('where')->willReturnSelf();
@@ -166,7 +168,7 @@ final class BulkImportPartStatusConstraintTest extends TestCase
         $this->constraint->setValue(['pending']);
         $this->constraint->setOperator('UNKNOWN');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('where')->willReturnSelf();
@@ -278,7 +280,7 @@ final class BulkImportPartStatusConstraintTest extends TestCase
         $this->constraint->setValue($statusValues);
         $this->constraint->setOperator('ANY');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('where')->willReturnSelf();

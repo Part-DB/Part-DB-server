@@ -37,18 +37,18 @@ class AIPlatformRegistryTest extends TestCase
     public function testRegistersEnabledPlatformsAndReturnsPlatform(): void
     {
         // Create a platform mock and expose it under the service tag name (openrouter)
-        $platformMock = $this->createMock(PlatformInterface::class);
+        $platformMock = $this->createStub(PlatformInterface::class);
 
         // Settings for OpenRouter -> enabled
-        $openRouterSettings = $this->createMock(AIPlatformSettingsInterface::class);
+        $openRouterSettings = $this->createStub(AIPlatformSettingsInterface::class);
         $openRouterSettings->method('isAIPlatformEnabled')->willReturn(true);
 
         // Settings for LMStudio -> disabled
-        $lmSettings = $this->createMock(AIPlatformSettingsInterface::class);
+        $lmSettings = $this->createStub(AIPlatformSettingsInterface::class);
         $lmSettings->method('isAIPlatformEnabled')->willReturn(false);
 
         // Settings manager should return the corresponding settings object depending on the requested class name
-        $settingsManager = $this->createMock(SettingsManagerInterface::class);
+        $settingsManager = $this->createStub(SettingsManagerInterface::class);
         $settingsManager->method('get')->willReturnMap([
             [AIPlatforms::OPENROUTER->toSettingsClass(), $openRouterSettings],
             [AIPlatforms::LMSTUDIO->toSettingsClass(), $lmSettings],
@@ -72,15 +72,15 @@ class AIPlatformRegistryTest extends TestCase
 
     public function testGetEnabledPlatformsReturnsIndexedArray(): void
     {
-        $platformMock = $this->createMock(PlatformInterface::class);
+        $platformMock = $this->createStub(PlatformInterface::class);
 
-        $openRouterSettings = $this->createMock(AIPlatformSettingsInterface::class);
+        $openRouterSettings = $this->createStub(AIPlatformSettingsInterface::class);
         $openRouterSettings->method('isAIPlatformEnabled')->willReturn(true);
 
-        $settingsManager = $this->createMock(SettingsManagerInterface::class);
+        $settingsManager = $this->createStub(SettingsManagerInterface::class);
         $settingsManager->method('get')->willReturnMap([
             [AIPlatforms::OPENROUTER->toSettingsClass(), $openRouterSettings],
-            [AIPlatforms::LMSTUDIO->toSettingsClass(), $this->createMock(AIPlatformSettingsInterface::class)],
+            [AIPlatforms::LMSTUDIO->toSettingsClass(), $this->createStub(AIPlatformSettingsInterface::class)],
         ]);
 
         $platforms = new \ArrayIterator([

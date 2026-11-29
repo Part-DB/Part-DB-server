@@ -37,17 +37,17 @@ use PHPUnit\Framework\TestCase;
 final class GeneratedImageAttachmentHelperTest extends TestCase
 {
     private EntityManagerInterface&MockObject $em;
-    private AttachmentSubmitHandler&MockObject $submitHandler;
+    private AttachmentSubmitHandler&\PHPUnit\Framework\MockObject\Stub $submitHandler;
     private StructuralDBElementRepository&MockObject $repository;
     private GeneratedImageAttachmentHelper $service;
 
     protected function setUp(): void
     {
         $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->submitHandler = $this->createMock(AttachmentSubmitHandler::class);
+        $this->submitHandler = $this->createStub(AttachmentSubmitHandler::class);
         $this->repository = $this->createMock(StructuralDBElementRepository::class);
 
-        $this->em->method('getRepository')
+        $this->em->expects($this->atLeastOnce())->method('getRepository')
             ->with(AttachmentType::class)
             ->willReturn($this->repository);
 
@@ -93,7 +93,7 @@ final class GeneratedImageAttachmentHelperTest extends TestCase
             $this->setId($type, 5);
         }
 
-        $this->repository->method('findOrCreateForInfoProvider')
+        $this->repository->expects($this->atLeastOnce())->method('findOrCreateForInfoProvider')
             ->with('Generated image')
             ->willReturn($type);
 

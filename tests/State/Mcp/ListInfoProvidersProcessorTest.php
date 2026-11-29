@@ -36,7 +36,7 @@ final class ListInfoProvidersProcessorTest extends TestCase
 {
     public function testOnlyActiveProvidersAreListed(): void
     {
-        $active = $this->createMock(InfoProviderInterface::class);
+        $active = $this->createStub(InfoProviderInterface::class);
         $active->method('isActive')->willReturn(true);
         $active->method('getProviderInfo')->willReturn(new ProviderInfoDTO(
             key: 'active_provider',
@@ -46,7 +46,7 @@ final class ListInfoProvidersProcessorTest extends TestCase
             capabilities: [ProviderCapabilities::BASIC, ProviderCapabilities::PRICE],
         ));
 
-        $disabled = $this->createMock(InfoProviderInterface::class);
+        $disabled = $this->createStub(InfoProviderInterface::class);
         $disabled->method('isActive')->willReturn(false);
         $disabled->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: 'disabled_provider', name: 'Disabled Provider'));
 

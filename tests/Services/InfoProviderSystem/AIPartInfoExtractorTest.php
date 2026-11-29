@@ -55,7 +55,7 @@ final class AIPartInfoExtractorTest extends TestCase
      */
     private function platformFailingOnRead(\Throwable $failure): PlatformInterface
     {
-        $converter = $this->createMock(ResultConverterInterface::class);
+        $converter = $this->createStub(ResultConverterInterface::class);
         $converter->method('supports')->willReturn(true);
         $converter->method('convert')->willThrowException($failure);
 
@@ -85,7 +85,7 @@ final class AIPartInfoExtractorTest extends TestCase
      */
     private function platformFailingWithResponse(\Throwable $failure, int $status, string $body): PlatformInterface
     {
-        $converter = $this->createMock(ResultConverterInterface::class);
+        $converter = $this->createStub(ResultConverterInterface::class);
         $converter->method('supports')->willReturn(true);
         $converter->method('convert')->willThrowException($failure);
 
@@ -123,7 +123,7 @@ final class AIPartInfoExtractorTest extends TestCase
     private function extractor(PlatformInterface $platform): AIPartInfoExtractor
     {
         //The registry is final, so it is built for real: one registered platform, reported as enabled
-        $settingsManager = $this->createMock(SettingsManagerInterface::class);
+        $settingsManager = $this->createStub(SettingsManagerInterface::class);
         $settingsManager->method('get')->willReturn(new class {
             public function isAIPlatformEnabled(): bool
             {

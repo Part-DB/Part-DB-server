@@ -28,11 +28,12 @@ use Doctrine\ORM\Query\AST\Node;
 use Doctrine\ORM\Query\SqlWalker;
 use PHPUnit\Framework\TestCase;
 
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 abstract class AbstractDoctrineFunctionTestCase extends TestCase
 {
     protected function createSqlWalker(AbstractPlatform $platform, string $serverVersion = '11.0.0-MariaDB'): SqlWalker
     {
-        $connection = $this->createMock(Connection::class);
+        $connection = $this->createStub(Connection::class);
         $connection->method('getDatabasePlatform')->willReturn($platform);
         $connection->method('getServerVersion')->willReturn($serverVersion);
 
@@ -48,7 +49,7 @@ abstract class AbstractDoctrineFunctionTestCase extends TestCase
 
     protected function createNode(string $sql): Node
     {
-        $node = $this->createMock(Node::class);
+        $node = $this->createStub(Node::class);
         $node->method('dispatch')->willReturn($sql);
 
         return $node;

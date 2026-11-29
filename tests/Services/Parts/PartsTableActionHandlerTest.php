@@ -40,7 +40,7 @@ final class PartsTableActionHandlerTest extends WebTestCase
     public function testExportActionsRedirectToExportController(): void
     {
         // Mock a Part entity with required properties
-        $part = $this->createMock(Part::class);
+        $part = $this->createStub(Part::class);
         $part->method('getId')->willReturn(1);
         $part->method('getName')->willReturn('Test Part');
 
@@ -61,10 +61,10 @@ final class PartsTableActionHandlerTest extends WebTestCase
 
     public function testExportUrlContainsPartIds(): void
     {
-        $part1 = $this->createMock(Part::class);
+        $part1 = $this->createStub(Part::class);
         $part1->method('getId')->willReturn(42);
 
-        $part2 = $this->createMock(Part::class);
+        $part2 = $this->createStub(Part::class);
         $part2->method('getId')->willReturn(99);
 
         $result = $this->service->handleAction('export_csv', [$part1, $part2], 1, '/test');

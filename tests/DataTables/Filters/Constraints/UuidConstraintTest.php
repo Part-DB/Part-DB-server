@@ -68,7 +68,7 @@ final class UuidConstraintTest extends TestCase
         $constraint->setOperator('CONTAINS');
 
         $this->expectException(\RuntimeException::class);
-        $constraint->apply($this->createMock(QueryBuilder::class));
+        $constraint->apply($this->createStub(QueryBuilder::class));
     }
 
     public function testApplyWithValidUuidBindsExplicitUuidType(): void

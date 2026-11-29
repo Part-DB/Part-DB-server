@@ -34,10 +34,10 @@ final class UserCacheKeyGeneratorTest extends TestCase
 {
     private function makeGenerator(?User $loggedInUser, ?Request $request = null): UserCacheKeyGenerator
     {
-        $security = $this->createMock(Security::class);
+        $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($loggedInUser);
 
-        $requestStack = $this->createMock(RequestStack::class);
+        $requestStack = $this->createStub(RequestStack::class);
         $requestStack->method('getCurrentRequest')->willReturn($request);
 
         return new UserCacheKeyGenerator($security, $requestStack);

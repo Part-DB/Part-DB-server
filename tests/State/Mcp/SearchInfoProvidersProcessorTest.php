@@ -56,7 +56,7 @@ final class SearchInfoProvidersProcessorTest extends TestCase
         $this->providerRegistry = new ProviderRegistry($providers);
 
         $dtoToEntityConverter = new DTOtoEntityConverter(
-            $this->createMock(EntityManagerInterface::class),
+            $this->createStub(EntityManagerInterface::class),
             SettingsTestHelper::createSettingsDummy(LocalizationSettings::class)
         );
 
@@ -76,7 +76,7 @@ final class SearchInfoProvidersProcessorTest extends TestCase
 
     private function getMockProvider(string $key, bool $active = true): InfoProviderInterface
     {
-        $mock = $this->createMock(InfoProviderInterface::class);
+        $mock = $this->createStub(InfoProviderInterface::class);
         $mock->method('isActive')->willReturn($active);
         $mock->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: $key, name: $key));
         $mock->method('searchByKeyword')->willReturn([

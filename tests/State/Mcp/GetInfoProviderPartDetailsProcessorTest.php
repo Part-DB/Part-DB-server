@@ -47,21 +47,21 @@ final class GetInfoProviderPartDetailsProcessorTest extends TestCase
 
     protected function setUp(): void
     {
-        $activeProvider = $this->createMock(InfoProviderInterface::class);
+        $activeProvider = $this->createStub(InfoProviderInterface::class);
         $activeProvider->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: 'test1', name: 'test1'));
         $activeProvider->method('isActive')->willReturn(true);
         $activeProvider->method('getDetails')->willReturn(
             new PartDetailDTO(provider_key: 'test1', provider_id: '42', name: 'Element 42', description: 'desc')
         );
 
-        $inactiveProvider = $this->createMock(InfoProviderInterface::class);
+        $inactiveProvider = $this->createStub(InfoProviderInterface::class);
         $inactiveProvider->method('getProviderInfo')->willReturn(new ProviderInfoDTO(key: 'test2', name: 'test2'));
         $inactiveProvider->method('isActive')->willReturn(false);
 
         $providerRegistry = new ProviderRegistry([$activeProvider, $inactiveProvider]);
 
         $dtoToEntityConverter = new DTOtoEntityConverter(
-            $this->createMock(EntityManagerInterface::class),
+            $this->createStub(EntityManagerInterface::class),
             SettingsTestHelper::createSettingsDummy(LocalizationSettings::class)
         );
 

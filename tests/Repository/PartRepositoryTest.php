@@ -28,12 +28,14 @@ use App\Services\Trees\StructuralElementPathCache;
 use App\Settings\MiscSettings\IpnSuggestSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use App\Repository\PartRepository;
 
+#[AllowMockObjectsWithoutExpectations]
 final class PartRepositoryTest extends TestCase
 {
     public function test_autoCompleteIpn_with_unsaved_part_and_category_without_part_description(): void
@@ -56,9 +58,9 @@ final class PartRepositoryTest extends TestCase
 
         $emMock = $this->createMock(EntityManagerInterface::class);
         $classMetadata = new ClassMetadata(Part::class);
-        $emMock->method('getClassMetadata')->with(Part::class)->willReturn($classMetadata);
+        $emMock->expects($this->atLeastOnce())->method('getClassMetadata')->with(Part::class)->willReturn($classMetadata);
 
-        $translatorMock = $this->createMock(TranslatorInterface::class);
+        $translatorMock = $this->createStub(TranslatorInterface::class);
         $translatorMock->method('trans')
             ->willReturnCallback(static function (string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string {
                 return $id;
@@ -140,9 +142,9 @@ final class PartRepositoryTest extends TestCase
 
         $emMock = $this->createMock(EntityManagerInterface::class);
         $classMetadata = new ClassMetadata(Part::class);
-        $emMock->method('getClassMetadata')->with(Part::class)->willReturn($classMetadata);
+        $emMock->expects($this->atLeastOnce())->method('getClassMetadata')->with(Part::class)->willReturn($classMetadata);
 
-        $translatorMock = $this->createMock(TranslatorInterface::class);
+        $translatorMock = $this->createStub(TranslatorInterface::class);
         $translatorMock->method('trans')
             ->willReturnCallback(static function (string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string {
                 return $id;

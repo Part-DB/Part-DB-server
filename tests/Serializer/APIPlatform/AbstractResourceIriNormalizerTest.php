@@ -27,8 +27,10 @@ use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Serializer\ItemNormalizer;
 use App\Entity\Attachments\Attachment;
 use App\Serializer\APIPlatform\AbstractResourceIriNormalizer;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 final class AbstractResourceIriNormalizerTest extends TestCase
 {
     private ItemNormalizer&\PHPUnit\Framework\MockObject\MockObject $inner;
@@ -48,9 +50,9 @@ final class AbstractResourceIriNormalizerTest extends TestCase
     {
         //Regression guard for https://github.com/Part-DB/Part-DB-server/issues/1370: an IRI string for a resource
         //class (like Attachment, which has a discriminator map) must still be resolved via the IriConverter.
-        $this->resourceClassResolver->method('isResourceClass')->with(Attachment::class)->willReturn(true);
+        $this->resourceClassResolver->expects($this->atLeastOnce())->method('isResourceClass')->with(Attachment::class)->willReturn(true);
 
-        $attachment = $this->createMock(Attachment::class);
+        $attachment = $this->createStub(Attachment::class);
         $this->iriConverter->expects($this->once())
             ->method('getResourceFromIri')
             ->with('/api/attachments/1')
@@ -81,9 +83,9 @@ final class AbstractResourceIriNormalizerTest extends TestCase
 
     public function testArrayWithIriIsResolvedForResourceClass(): void
     {
-        $this->resourceClassResolver->method('isResourceClass')->with(Attachment::class)->willReturn(true);
+        $this->resourceClassResolver->expects($this->atLeastOnce())->method('isResourceClass')->with(Attachment::class)->willReturn(true);
 
-        $attachment = $this->createMock(Attachment::class);
+        $attachment = $this->createStub(Attachment::class);
         $this->iriConverter->expects($this->once())
             ->method('getResourceFromIri')
             ->with('/api/attachments/1')

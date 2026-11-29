@@ -64,7 +64,7 @@ final class BOMImporterTest extends WebTestCase
         4;"C6";"CP_Radial_D6.3mm_P2.50mm";1;"47uF";;;
         CSV;
 
-        $file = $this->createMock(File::class);
+        $file = $this->createStub(File::class);
         $file->method('getContent')->willReturn($input);
 
         $project = new Project();

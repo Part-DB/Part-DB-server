@@ -30,6 +30,7 @@ use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Platforms\SQLServerPlatform;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class ILikeTest extends AbstractDoctrineFunctionTestCase
 {
     public static function iLikePlatformProvider(): \Generator

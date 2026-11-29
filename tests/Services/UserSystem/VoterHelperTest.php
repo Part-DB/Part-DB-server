@@ -59,7 +59,7 @@ final class VoterHelperTest extends KernelTestCase
             ->setPermissionValue('footprints', 'create', false)
         ;
 
-        $this->user = $this->createMock(User::class);
+        $this->user = $this->createStub(User::class);
         $this->user->method('getPermissions')->willReturn($user_perms);
     }
 

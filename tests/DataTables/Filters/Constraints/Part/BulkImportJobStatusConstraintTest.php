@@ -26,8 +26,10 @@ use App\DataTables\Filters\Constraints\Part\BulkImportJobStatusConstraint;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 final class BulkImportJobStatusConstraintTest extends TestCase
 {
     private BulkImportJobStatusConstraint $constraint;
@@ -37,7 +39,7 @@ final class BulkImportJobStatusConstraintTest extends TestCase
     protected function setUp(): void
     {
         $this->constraint = new BulkImportJobStatusConstraint();
-        $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        $this->entityManager = $this->createStub(EntityManagerInterface::class);
         $this->queryBuilder = $this->createMock(QueryBuilder::class);
 
         $this->queryBuilder->method('getEntityManager')
@@ -114,7 +116,7 @@ final class BulkImportJobStatusConstraintTest extends TestCase
         $this->constraint->setValue(['pending', 'in_progress']);
         $this->constraint->setOperator('ANY');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('join')->willReturnSelf();
@@ -141,7 +143,7 @@ final class BulkImportJobStatusConstraintTest extends TestCase
         $this->constraint->setValue(['completed']);
         $this->constraint->setOperator('NONE');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('join')->willReturnSelf();
@@ -168,7 +170,7 @@ final class BulkImportJobStatusConstraintTest extends TestCase
         $this->constraint->setValue(['pending']);
         $this->constraint->setOperator('UNKNOWN');
 
-        $subQueryBuilder = $this->createMock(QueryBuilder::class);
+        $subQueryBuilder = $this->createStub(QueryBuilder::class);
         $subQueryBuilder->method('select')->willReturnSelf();
         $subQueryBuilder->method('from')->willReturnSelf();
         $subQueryBuilder->method('join')->willReturnSelf();

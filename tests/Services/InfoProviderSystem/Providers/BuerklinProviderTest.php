@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\InfoProviderSystem\Providers;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
@@ -28,14 +29,14 @@ final class BuerklinProviderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->httpClient = $this->createMock(HttpClientInterface::class);
+        $this->httpClient = $this->createStub(HttpClientInterface::class);
 
         // Cache mock
-        $cacheItem = $this->createMock(CacheItemInterface::class);
+        $cacheItem = $this->createStub(CacheItemInterface::class);
         $cacheItem->method('isHit')->willReturn(false);
         $cacheItem->method('set')->willReturn($cacheItem);
 
-        $this->cache = $this->createMock(CacheItemPoolInterface::class);
+        $this->cache = $this->createStub(CacheItemPoolInterface::class);
         $this->cache->method('getItem')->willReturn($cacheItem);
 
         // IMPORTANT: Settings must not be instantiated directly (SettingsBundle forbids constructor)
@@ -61,7 +62,7 @@ final class BuerklinProviderTest extends TestCase
 
     private function mockApi(string $expectedUrl, array $jsonResponse): void
     {
-        $response = $this->createMock(ResponseInterface::class);
+        $response = $this->createStub(ResponseInterface::class);
         $response->method('toArray')->willReturn($jsonResponse);
 
         $this->httpClient
@@ -215,6 +216,7 @@ final class BuerklinProviderTest extends TestCase
         $this->assertSame('0.0885', $price->price);
     }
 
+    #[AllowMockObjectsWithoutExpectations]
     public function testBatchSearchReturnsSearchResultDTO(): void
     {
         $mockDetail = new PartDetailDTO(

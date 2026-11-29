@@ -25,6 +25,7 @@ namespace App\Tests\Doctrine\Functions;
 use App\Doctrine\Functions\Field2;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
 
+#[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class Field2Test extends AbstractDoctrineFunctionTestCase
 {
     public function testField2BuildsSql(): void

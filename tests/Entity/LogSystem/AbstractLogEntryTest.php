@@ -64,7 +64,7 @@ final class AbstractLogEntryTest extends TestCase
 {
     public function testSetGetTarget(): void
     {
-        $part = $this->createMock(Part::class);
+        $part = $this->createStub(Part::class);
         $part->method('getID')->willReturn(10);
 
         $log = new class() extends AbstractLogEntry {

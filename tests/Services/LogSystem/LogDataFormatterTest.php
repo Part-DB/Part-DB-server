@@ -43,7 +43,7 @@ final class LogDataFormatterTest extends WebTestCase
     {
         parent::setUp();
         // A mock is fine: $logEntry is only consulted for @id (foreign key) arrays
-        $this->dummy = $this->createMock(AbstractLogEntry::class);
+        $this->dummy = $this->createStub(AbstractLogEntry::class);
     }
 
     public function testStringIsWrappedInQuoteSpans(): void

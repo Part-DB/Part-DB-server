@@ -99,7 +99,7 @@ final class TrustedUrlGeneratorTest extends TestCase
         $context->setHttpPort(8080);
         $context->setBaseUrl('/original');
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('getContext')->willReturn($context);
         $urlGenerator->method('generate')->willReturn('https://trusted.example.com/foo');
 
@@ -118,7 +118,7 @@ final class TrustedUrlGeneratorTest extends TestCase
         $context->setScheme('http');
         $context->setHost('attacker.evil');
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('getContext')->willReturn($context);
         $urlGenerator->method('generate')->willThrowException(new \RuntimeException('route not found'));
 
@@ -141,7 +141,7 @@ final class TrustedUrlGeneratorTest extends TestCase
 
         $capturedHttpsPort = null;
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('getContext')->willReturn($context);
         $urlGenerator->method('generate')->willReturnCallback(function () use ($context, &$capturedHttpsPort) {
             $capturedHttpsPort = $context->getHttpsPort();
@@ -161,7 +161,7 @@ final class TrustedUrlGeneratorTest extends TestCase
 
         $capturedBaseUrl = null;
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+        $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('getContext')->willReturn($context);
         $urlGenerator->method('generate')->willReturnCallback(function () use ($context, &$capturedBaseUrl) {
             $capturedBaseUrl = $context->getBaseUrl();
