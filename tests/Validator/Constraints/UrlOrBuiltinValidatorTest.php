@@ -61,9 +61,7 @@ final class UrlOrBuiltinValidatorTest extends ConstraintValidatorTestCase
 
     public function testInvalidUrlIsInvalid(): void
     {
-        $constraint = new UrlOrBuiltin([
-            'message' => 'myMessage',
-        ]);
+        $constraint = new UrlOrBuiltin(message: 'myMessage');
 
         $this->validator->validate('invalid-url', $constraint);
 

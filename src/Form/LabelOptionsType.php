@@ -167,6 +167,18 @@ class LabelOptionsType extends AbstractType
             $event->getForm()->add('lines', $formType, $fieldOptions);
         });
 
+        // Prevent users without twig permission from changing the lines of a twig-mode profile
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event): void {
+            $data = $event->getForm()->getData();
+            if ($data instanceof LabelOptions
+                && $data->getProcessMode() === LabelProcessMode::TWIG
+                && !$this->security->isGranted('@labels.use_twig')) {
+                $submittedData = $event->getData();
+                $submittedData['lines'] = $data->getLines();
+                $event->setData($submittedData);
+            }
+        });
+
         $builder->add('additional_css', TextareaType::class, [
             'label' => 'label_options.additional_css.label',
             'empty_data' => '',

@@ -392,7 +392,7 @@ final class PartController extends AbstractController
 
         $this->denyAccessUnlessGranted('create', $new_part);
 
-        $cid = $request->get('category', null);
+        $cid = $request->query->get('category');
         $category = $cid ? $em->find(Category::class, $cid) : null;
         if ($category instanceof Category && !$new_part->getCategory() instanceof Category) {
             $new_part->setCategory($category);
@@ -400,19 +400,19 @@ final class PartController extends AbstractController
             $new_part->setComment($category->getDefaultComment());
         }
 
-        $fid = $request->get('footprint', null);
+        $fid = $request->query->get('footprint');
         $footprint = $fid ? $em->find(Footprint::class, $fid) : null;
         if ($footprint instanceof Footprint && !$new_part->getFootprint() instanceof Footprint) {
             $new_part->setFootprint($footprint);
         }
 
-        $mid = $request->get('manufacturer', null);
+        $mid = $request->query->get('manufacturer');
         $manufacturer = $mid ? $em->find(Manufacturer::class, $mid) : null;
         if ($manufacturer instanceof Manufacturer && !$new_part->getManufacturer() instanceof Manufacturer) {
             $new_part->setManufacturer($manufacturer);
         }
 
-        $store_id = $request->get('storelocation', null);
+        $store_id = $request->query->get('storelocation');
         $storelocation = $store_id ? $em->find(StorageLocation::class, $store_id) : null;
         if ($storelocation instanceof StorageLocation && $new_part->getPartLots()->isEmpty()) {
             $partLot = new PartLot();
@@ -421,7 +421,7 @@ final class PartController extends AbstractController
             $new_part->addPartLot($partLot);
         }
 
-        $supplier_id = $request->get('supplier', null);
+        $supplier_id = $request->query->get('supplier');
         $supplier = $supplier_id ? $em->find(Supplier::class, $supplier_id) : null;
         if ($supplier instanceof Supplier && $new_part->getOrderdetails()->isEmpty()) {
             $orderdetail = new Orderdetail();

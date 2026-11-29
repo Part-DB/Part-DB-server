@@ -1,0 +1,3 @@
+services:
+    App\Services\LabelSystem\LabelExampleElementsGenerator:
+        public: true

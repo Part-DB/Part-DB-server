@@ -27,7 +27,6 @@ use ApiPlatform\Doctrine\Orm\Filter\AbstractFilter;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
-use Symfony\Component\PropertyInfo\Type;
 
 /**
  * Due to their nature, tags are stored in a single string, separated by commas, which requires some more complex search logic.
@@ -86,7 +85,7 @@ final class TagFilter extends AbstractFilter
         foreach (array_keys($this->properties) as $property) {
             $description[(string)$property] = [
                 'property' => $property,
-                'type' => Type::BUILTIN_TYPE_STRING,
+                'type' => 'string',
                 'required' => false,
                 'description' => 'Filter for tags of a part',
             ];

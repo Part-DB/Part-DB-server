@@ -323,7 +323,7 @@ final readonly class AdminPageHandler
             $this->em->flush();
 
             if (count($results) > 0) {
-                $this->flash('success', t('entity.mass_creation_flash', ['%COUNT%' => $created]));
+                $this->flash('success', $this->translator->trans('entity.mass_creation_flash', ['%COUNT%' => $created]));
             }
             if (count($errors) > 0) {
                 $massCreationForm = $this->formFactory->create(MassCreationForm::class, ['entity_class' => $entityClass]);
@@ -378,7 +378,7 @@ final readonly class AdminPageHandler
             return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_edit', ['id' => $entity->getID()]));
         }
 
-        if ($entity instanceof AbstractStructuralDBElement && $request->get('delete_recursive', false)) {
+        if ($entity instanceof AbstractStructuralDBElement && $request->request->getBoolean('delete_recursive')) {
             $canDelete = true;
             $recursionHelper->execute($entity, function (AbstractStructuralDBElement $el) use (&$canDelete, $entityClass) {
                 if (!$this->baseDeleteCheck($entityClass, $el)) {
@@ -487,7 +487,7 @@ final readonly class AdminPageHandler
             /** @var AbstractPartsContainingRepository $repo */
             $repo = $this->em->getRepository($entityClass); //@phpstan-ignore-line
             if ($repo->getPartsCount($entity) > 0) {
-                $this->flash('error', t('entity.delete.must_not_contain_parts', ['%PATH%' => $entity->getFullPath()]));
+                $this->flash('error', $this->translator->trans('entity.delete.must_not_contain_parts', ['%PATH%' => $entity->getFullPath()]));
 
                 return false;
             }

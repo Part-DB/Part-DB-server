@@ -26,7 +26,6 @@ namespace App\ApiPlatform\Filter;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PropertyInfo\Type;
 
 readonly class EntityFilterHelper
 {
@@ -89,7 +88,7 @@ readonly class EntityFilterHelper
         foreach (array_keys($properties) as $property) {
             $description[(string)$property] = [
                 'property' => $property,
-                'type' => Type::BUILTIN_TYPE_STRING,
+                'type' => 'string',
                 'required' => false,
                 'description' => 'Filter using a comma seperated list of element IDs. Use + to include all direct children and ++ to include all children recursively.',
             ];

@@ -223,12 +223,12 @@ final readonly class EntityExporter
      */
     public function exportEntityFromRequest(AbstractNamedDBElement|array $entities, Request $request): Response
     {
-        $format = $request->get('format') ?? 'json';
+        $format = $request->query->get('format') ?? $request->request->get('format') ?? 'json';
 
         $options = [
             //csv_escaped is a CSV export with escaped formulas, which can be safely opened in spreadsheet software
             'format' => $format === 'csv_escaped' ? 'csv' : $format,
-            'level' => $request->get('level') ?? 'extended',
+            'level' => $request->query->get('level') ?? $request->request->get('level') ?? 'extended',
             'include_children' => $request->request->getBoolean('include_children'),
             'csv_escape_formulas' => $format === 'csv_escaped',
         ];
@@ -261,7 +261,7 @@ final readonly class EntityExporter
         $response->headers->set('Content-Type', $content_type);
 
         //If view option is not specified, then download the file.
-        if (!$request->get('view')) {
+        if (!$request->query->get('view')) {
 
             //Determine the filename
             //When we only have one entity, then we can use the name of the entity

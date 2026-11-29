@@ -182,7 +182,7 @@ class ProjectController extends AbstractController
                 $entityManager->flush();
                 $this->addFlash('success', 'project.build.flash.success');
 
-                return $this->safeRedirect($request->get('_redirect'), 'project_info', ['id' => $project->getID()]);
+                return $this->safeRedirect($request->query->get('_redirect'), 'project_info', ['id' => $project->getID()]);
             }
 
             $this->addFlash('error', 'project.build.flash.invalid_input');
@@ -736,7 +736,7 @@ class ProjectController extends AbstractController
 
         //Preset the BOM entries with the selected parts, when the form was not submitted yet
         $preset_data = new ArrayCollection();
-        foreach (explode(',', (string) $request->get('parts', '')) as $part_id) {
+        foreach (explode(',', (string) $request->query->get('parts', '')) as $part_id) {
             //Skip empty part IDs. Postgres seems to be especially sensitive to empty strings, as it does not allow them in integer columns
             if ($part_id === '') {
                 continue;
