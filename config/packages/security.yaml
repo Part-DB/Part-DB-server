@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
@@ -13,12 +14,14 @@ security:
 
     firewalls:
         dev:
-            pattern: ^/(_(profiler|wdt)|css|images|js|\.well-known)/
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_(profiler|wdt)|assets|build|css|images|js|\.well-known)/
             security: false
         main:
             provider: app_user_provider
             lazy: true
             user_checker: App\Security\UserChecker
+            user_checker_on_refresh: true
             entry_point: App\Security\AuthenticationEntryPoint
 
             # Enable user impersonation
