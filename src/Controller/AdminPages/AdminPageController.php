@@ -28,7 +28,7 @@ use App\Services\AdminPages\AdminPageHandler;
 use App\Services\Trees\StructuralElementRecursionHelper;
 use Psr\Container\ContainerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\TaggedLocator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,7 +42,7 @@ final class AdminPageController extends AbstractController
     public function __construct(
         private readonly AdminPageHandler $handler,
         private readonly AdminCrudRegistry $adminCrudRegistry,
-        #[TaggedLocator(AdminPageExtensionInterface::class)]
+        #[AutowireLocator(AdminPageExtensionInterface::class)]
         private readonly ContainerInterface $extensions,
         private readonly StructuralElementRecursionHelper $recursionHelper,
     ) {

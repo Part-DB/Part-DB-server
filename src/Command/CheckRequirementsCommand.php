@@ -74,8 +74,8 @@ class CheckRequirementsCommand extends Command
         if ($io->isVerbose()) {
             $io->comment('Checking PHP version...');
         }
-        //We recommend PHP 8.2, but 8.2 is the minimum
-        if (PHP_VERSION_ID < 80400) {
+        //We recommend PHP 8.6+, but 8.4 is the minimum
+        if (PHP_VERSION_ID < 80600) {
             $io->warning('You are using PHP '. PHP_VERSION .'. This will work, but a newer version is recommended.');
         } elseif (!$only_issues) {
             $io->success('PHP version is sufficient.');
