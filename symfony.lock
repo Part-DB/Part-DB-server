@@ -793,12 +793,12 @@
         ]
     },
     "symfony/ux-turbo": {
-        "version": "2.36",
+        "version": "3.8",
         "recipe": {
             "repo": "github.com/symfony/recipes",
             "branch": "main",
-            "version": "2.20",
-            "ref": "eaff62fc37864d355804c778309a226ae539831f"
+            "version": "3.7",
+            "ref": "678d2b36bb363f7d68087deb6ffec2b64733174c"
         },
         "files": [
             "config/packages/ux_turbo.yaml"
