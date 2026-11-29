@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+# yaml-language-server: $schema=../schema.json
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
@@ -26,6 +26,7 @@ framework:
         handler_id: null
         cookie_secure: auto
         cookie_samesite: lax
+        isolate_attributes: true
 
     #esi: true
     #fragments: true
