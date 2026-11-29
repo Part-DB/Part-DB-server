@@ -16299,6 +16299,20 @@
                     "default_transport": {
                         "$ref": "#/$defs/types/scalar",
                         "default": "default"
+                    },
+                    "mercure": {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "ignore_cookie_domain_errors": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Render nothing and log a warning, instead of failing, when the authorization cookie of a private stream source cannot be created because the page is served on another domain than the hub"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "ignore_cookie_domain_errors": false
+                        }
                     }
                 },
                 "additionalProperties": false
