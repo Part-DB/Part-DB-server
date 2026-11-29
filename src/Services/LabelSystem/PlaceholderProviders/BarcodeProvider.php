@@ -30,7 +30,9 @@ use App\Services\LabelSystem\Barcodes\BarcodeHelper;
 use App\Services\LabelSystem\LabelBarcodeGenerator;
 use App\Services\LabelSystem\Barcodes\BarcodeContentGenerator;
 use Com\Tecnick\Barcode\Exception;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
+#[AsTaggedItem(priority: 1000)]
 final readonly class BarcodeProvider implements PlaceholderProviderInterface
 {
     public function __construct(private LabelBarcodeGenerator $barcodeGenerator,
@@ -117,9 +119,4 @@ final readonly class BarcodeProvider implements PlaceholderProviderInterface
         return null;
     }
 
-    public static function getDefaultPriority(): int
-    {
-        //This provider should be checked before all others, so that nothing is delegated for part lots
-        return 1000;
-    }
 }

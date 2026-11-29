@@ -194,7 +194,7 @@ class Project extends AbstractStructuralDBElement
     protected Collection $parameters;
 
     #[ORM\OneToMany(targetEntity: ProjectAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    #[ORM\OrderBy(['sort_index' => SortDirection::Ascending, 'name' => SortDirection::Ascending])]
     protected Collection $alternative_names;
 
     #[Groups(['project:read'])]

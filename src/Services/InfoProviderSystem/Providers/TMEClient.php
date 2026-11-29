@@ -25,6 +25,7 @@ namespace App\Services\InfoProviderSystem\Providers;
 
 use App\Settings\InfoProviderSystem\TMESettings;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -42,6 +43,7 @@ class TMEClient
     public function __construct(
         private readonly HttpClientInterface $tmeClient,
         private readonly TMESettings $settings,
+        #[Target('info_provider.cache')]
         private readonly CacheItemPoolInterface $infoProviderCache,
     )
     {

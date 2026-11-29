@@ -55,6 +55,11 @@ readonly class WebauthnKeyLastUseTwoFactorProvider implements TwoFactorProviderI
     {
     }
 
+    public function needsPreparation(): bool
+    {
+        return $this->decorated->needsPreparation();
+    }
+
     public function beginAuthentication(AuthenticationContextInterface $context): bool
     {
         return $this->decorated->beginAuthentication($context);
