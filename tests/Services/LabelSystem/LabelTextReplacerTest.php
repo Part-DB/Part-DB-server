@@ -75,12 +75,12 @@ final class LabelTextReplacerTest extends WebTestCase
     {
         yield ['Part 1', '[[NAME]]'];
         yield ['P Description', '[[DESCRIPTION]]'];
-        yield ['[[UNKNOWN]]', '[[UNKNOWN]]', '[[UNKNOWN]]'];
+        yield ['[[UNKNOWN]]', '[[UNKNOWN]]'];
         yield ['[[INVALID', '[[INVALID'];
         yield ['[[', '[['];
         yield ['NAME', 'NAME'];
         yield ['[[NAME', '[[NAME'];
-        yield ['Test [[NAME]]', 'Test [[NAME]]', 'Test [[NAME]]'];
+        yield ['Test [[NAME]]', 'Test [[NAME]]'];
     }
 
     public static function replaceDataProvider(): \Iterator

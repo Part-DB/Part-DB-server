@@ -79,7 +79,7 @@ final class ParameterExtractorTest extends WebTestCase
     public function testExtract(): void
     {
         $parameters = $this->service->extractParameters(' Operating Voltage:  10 V; Property : Value, Ström=1A (Test)');
-        $this->assertContainsOnly(AbstractParameter::class, $parameters);
+        $this->assertContainsOnlyInstancesOf(AbstractParameter::class, $parameters);
         $this->assertCount(3, $parameters);
         $this->assertSame('Operating Voltage', $parameters[0]->getName());
         $this->assertSame('10 V', $parameters[0]->getValueText());

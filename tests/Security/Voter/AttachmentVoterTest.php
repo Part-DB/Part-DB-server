@@ -98,7 +98,7 @@ final class AttachmentVoterTest extends AbstractVoterTestCase
     }
 
     #[DataProvider('attachmentClassProvider')]
-    public function testObjectIsDeniedWithoutElementPermission(string $attachmentClass, string $permission): void
+    public function testObjectIsDeniedWithoutElementPermission(string $attachmentClass, string $permission, string $readOp, string $editOp): void
     {
         $attachment = $this->createAttachmentWithElement($attachmentClass);
 

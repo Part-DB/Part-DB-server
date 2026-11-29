@@ -153,7 +153,7 @@
         "phpstan/phpstan-doctrine": "^2.0.1",
         "phpstan/phpstan-strict-rules": "^2.0.1",
         "phpstan/phpstan-symfony": "^2.0.0",
-        "phpunit/phpunit": "^11.5.0",
+        "phpunit/phpunit": "^13.0",
         "rector/rector": "^2.0.4",
         "symfony/browser-kit": "8.2.*",
         "symfony/debug-bundle": "8.2.*",

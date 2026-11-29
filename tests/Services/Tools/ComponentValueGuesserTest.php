@@ -26,6 +26,7 @@ namespace App\Tests\Services\Tools;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Part;
 use App\Services\Tools\ComponentValueGuesser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -65,9 +66,7 @@ class ComponentValueGuesserTest extends TestCase
         return $part;
     }
 
-    /**
-     * @dataProvider resistorValueProvider
-     */
+    #[DataProvider('resistorValueProvider')]
     public function testResistorValueFromName(string $name, float $expectedOhms): void
     {
         [$ohms, $farads] = $this->guesser->extractValue($this->part($name));
@@ -92,9 +91,7 @@ class ComponentValueGuesserTest extends TestCase
         yield 'realistic mega name' => ['Resistor 1 MΩ 0.25W 1% Metal Film', 1_000_000.0];
     }
 
-    /**
-     * @dataProvider capacitorValueProvider
-     */
+    #[DataProvider('capacitorValueProvider')]
     public function testCapacitorValueFromName(string $name, float $expectedFarads): void
     {
         [$ohms, $farads] = $this->guesser->extractValue($this->part($name));
@@ -209,9 +206,7 @@ class ComponentValueGuesserTest extends TestCase
         self::assertNull($farads);
     }
 
-    /**
-     * @dataProvider powerProvider
-     */
+    #[DataProvider('powerProvider')]
     public function testDetectPower(string $name, float $expected): void
     {
         $guess = $this->guesser->guess($this->part($name));
@@ -227,9 +222,7 @@ class ComponentValueGuesserTest extends TestCase
         yield 'one watt' => ['Resistor 1k 1W', 1.0];
     }
 
-    /**
-     * @dataProvider ppmProvider
-     */
+    #[DataProvider('ppmProvider')]
     public function testDetectPpm(string $name, ?int $expected): void
     {
         $guess = $this->guesser->guess($this->part($name));
@@ -244,9 +237,7 @@ class ComponentValueGuesserTest extends TestCase
         yield 'no ppm' => ['Resistor 1k', null];
     }
 
-    /**
-     * @dataProvider toleranceProvider
-     */
+    #[DataProvider('toleranceProvider')]
     public function testDetectTolerance(string $name, ?string $expected): void
     {
         $guess = $this->guesser->guess($this->part($name));
@@ -261,9 +252,7 @@ class ComponentValueGuesserTest extends TestCase
         yield 'sub-percent' => ['Resistor 1k 0.1%', '±0.1%'];
     }
 
-    /**
-     * @dataProvider colorProvider
-     */
+    #[DataProvider('colorProvider')]
     public function testDetectBodyColor(string $description, ?string $expected): void
     {
         $guess = $this->guesser->guess($this->part('Resistor 1k', $description));
@@ -302,9 +291,7 @@ class ComponentValueGuesserTest extends TestCase
         self::assertStringContainsString('P5.00mm', (string) $eda['footprint']);
     }
 
-    /**
-     * @dataProvider inductorValueProvider
-     */
+    #[DataProvider('inductorValueProvider')]
     public function testClassifiesInductor(string $name, float $expectedHenries): void
     {
         $guess = $this->guesser->guess($this->part($name));
@@ -362,9 +349,7 @@ class ComponentValueGuesserTest extends TestCase
         self::assertSame('Inductor_SMD:L_1210_3225Metric', $eda['footprint']);
     }
 
-    /**
-     * @dataProvider diodeProvider
-     */
+    #[DataProvider('diodeProvider')]
     public function testClassifiesDiode(string $name, string $expectedSubtype): void
     {
         $guess = $this->guesser->guess($this->part($name));
@@ -416,9 +401,7 @@ class ComponentValueGuesserTest extends TestCase
         self::assertSame('resistor', $guess['type']);
     }
 
-    /**
-     * @dataProvider diodeEdaProvider
-     */
+    #[DataProvider('diodeEdaProvider')]
     public function testEdaSuggestionForDiode(string $subtype, string $expectedSymbol): void
     {
         $eda = $this->guesser->edaSuggestion(['type' => 'diode', 'subtype' => $subtype, 'package' => null, 'pitch' => null, 'diameter' => null]);
