@@ -82,10 +82,11 @@ When printing, Part-DB opens the following URL in a new window:
 
 `ids` uses the label generator's range syntax without spaces or empty entries (e.g. `1,2,5-10`). `sig` is the lowercase
 hex HMAC-SHA256 of `src`, `type`, `ids`, `profile` and `ts` joined by newlines (`\n`). The HMAC key is the UTF-8 bytes of
-the pairing key string as given in the connection link (lowercase, not hex-decoded). An agent should only accept a recent
-`ts` (pdb-print: ±2 minutes), refuse a `sig` it has already seen, and compare `src` with the Part-DB URL it is configured
-for by scheme, host and port. If the browser has no WebCrypto support (Part-DB served over plain HTTP from another host),
-`sig` is omitted and the agent should ask the user to confirm. The agent then fetches the label PDF itself with an API token via `POST /api/labels/generate` and prints it.
+the pairing key string as given in the connection link (lowercase, not hex-decoded). An agent should print without asking
+only if `sig` is valid, `ts` is recent (pdb-print: ±2 minutes) and the `sig` hasn't been used before, and it should compare
+`src` with the Part-DB URL it is configured for by scheme, host and port. Otherwise, and when `sig` is missing because the
+browser has no WebCrypto support (Part-DB served over plain HTTP from another host), the agent should ask the user to
+confirm. The agent then fetches the label PDF itself with an API token via `POST /api/labels/generate` and prints it.
 
 Anyone who can run JavaScript on your Part-DB pages could read the pairing key from local storage and ask your agent to
 print labels; it gives no access to Part-DB data.
