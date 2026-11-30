@@ -15456,6 +15456,8 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>label_options.sheet.help_select</source>
         <target>Pre-cut label sheets for office printers (search by product code or size). A selected sheet sets the label size and the sheet values below.</target>
+      </segment>
+    </unit>
     <unit id="j2fYeQD" name="part_custom_state.color.label">
       <segment state="translated">
         <source>part_custom_state.color.label</source>
