@@ -182,7 +182,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             normalizationContext: [
                 'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
                 'item_uri_template' => '/api/parts/{id}',
-            ], // Not enforced by the MCP call pipeline (see notes on CreatePartProcessor) - the real check is manual, inside the processor. Kept for documentation/forward-compat.
+            ],
             security: 'is_granted("@parts.create")',
             input: CreatePartInput::class,
             validate: false,
@@ -196,7 +196,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             normalizationContext: [
                 'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
                 'item_uri_template' => '/api/parts/{id}',
-            ], // Not enforced by the MCP call pipeline - see create_part's note; the real check is manual, inside UpdatePartProcessor.
+            ],
             security: 'is_granted("@parts.edit")',
             input: UpdatePartInput::class,
             validate: false,
@@ -207,7 +207,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             title: 'Delete a part',
             description: 'Permanently delete a part by its database ID, including its stock lots, parameters, orderdetails and associations. This cannot be undone - there is no confirmation step, so make sure this is really the part the user wants deleted before calling this tool.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - see create_part's note; the real check is manual, inside DeletePartProcessor.
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@parts.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized Part (which no longer exists)
             input: DeletePartInput::class,
             validate: true,

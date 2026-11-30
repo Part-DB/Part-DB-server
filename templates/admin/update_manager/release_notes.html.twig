@@ -38,7 +38,7 @@
                 <td>
                     {% if release.version == current_version %}
                         <span class="badge bg-primary">{% trans %}update_manager.current{% endtrans %}</span>
-                    {% elseif release.version > current_version %}
+                    {% elseif is_newer_than_current_version(release.version) %}
                         <span class="badge bg-success">{% trans %}update_manager.newer{% endtrans %}</span>
                     {% else %}
                         <span class="badge bg-secondary">{% trans %}update_manager.older{% endtrans %}</span>
@@ -94,7 +94,7 @@
     </div>
 </div>
 
-{% if release.version > current_version %}
+{% if is_newer_than_current_version(release.version) %}
     <div class="card mt-4 border-success">
         <div class="card-header bg-success text-white">
             <i class="fas fa-arrow-up me-2"></i>{% trans %}update_manager.update_to_this_version{% endtrans %}

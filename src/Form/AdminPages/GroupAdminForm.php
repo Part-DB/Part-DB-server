@@ -44,6 +44,13 @@ class GroupAdminForm extends AbstractType
         $entity = $options['data'];
         $is_new = null === $entity->getID();
 
+        //Groups inherit the permissions of their parent group, so changing the parent requires the edit_permissions permission
+        if ($builder->has('parent') && !$this->security->isGranted('edit_permissions', $entity)) {
+            $parentField = $builder->get('parent');
+            $builder->add('parent', $parentField->getType()->getInnerType()::class,
+                array_merge($parentField->getOptions(), ['disabled' => true]));
+        }
+
         $builder->add('enforce2FA', CheckboxType::class, [
             'required' => false,
             'label' => 'group.edit.enforce_2fa',

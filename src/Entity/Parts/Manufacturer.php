@@ -121,7 +121,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Create a new manufacturer',
             description: 'Create a new manufacturer. Only "name" is required; every other field is optional and, if omitted, the manufacturer is created with its normal default value for that field.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['manufacturer:read', 'company:read', 'api:basic:read']], // Not enforced by the MCP call pipeline (see notes on Part.php's create_part) - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['manufacturer:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@manufacturers.create")',
             input: CreateStructuralElementInput::class,
             validate: false,
@@ -132,7 +132,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Update an existing manufacturer',
             description: 'Update an existing manufacturer by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['manufacturer:read', 'company:read', 'api:basic:read']], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['manufacturer:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@manufacturers.edit")',
             input: UpdateStructuralElementInput::class,
             validate: false,
@@ -143,7 +143,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Delete a manufacturer',
             description: 'Permanently delete a manufacturer by its database ID. Fails if the manufacturer still directly contains parts. Child manufacturers are moved up to the deleted manufacturer\'s own parent, not deleted themselves.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@manufacturers.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
             input: DeleteStructuralElementInput::class,
             validate: true,

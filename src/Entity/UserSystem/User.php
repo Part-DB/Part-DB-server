@@ -318,7 +318,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
     #[Selectable]
     protected ?Currency $currency = null;
 
-    #[Groups(['simple', 'extended', 'full', 'import'])]
+    #[Groups(['simple', 'extended', 'full'])]
     #[ORM\Embedded(class: 'PermissionData', columnPrefix: 'permissions_')]
     #[ValidPermission]
     protected ?PermissionData $permissions = null;

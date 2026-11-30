@@ -105,7 +105,7 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
             'label' => 'attachment.table.type',
             'field' => 'attachment_type.name',
             'orderField' => 'NATSORT(attachment_type.name)',
-            'data' => fn(Attachment $context, $value): string => sprintf(
+            'data' => fn(Attachment $context, $value): string => $context->getAttachmentType() === null ? '' : sprintf(
                 '<a href="%s">%s</a>',
                 $this->entityURLGenerator->editURL($context->getAttachmentType()),
                 htmlspecialchars((string) $value)
@@ -115,7 +115,7 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
         $dataTable->add('element', HTMLColumn::class, [
             'label' => 'attachment.table.element',
             //'propertyPath' => 'element.name',
-            'data' => fn(Attachment $context): string => sprintf(
+            'data' => fn(Attachment $context): string => $context->getElement() === null ? '' : sprintf(
                 '<a href="%s">%s</a>',
                 $this->entityURLGenerator->infoURL($context->getElement()),
                 $this->elementTypeNameGenerator->getTypeNameCombination($context->getElement(), true)

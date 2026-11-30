@@ -723,7 +723,7 @@ Sub elements will be moved upwards.</target>
     <unit id="wKzcAZd" name="vendor.base.javascript_hint">
       <segment state="translated">
         <source>vendor.base.javascript_hint</source>
-        <target>Please activate Javascript to use all features!</target>
+        <target>Please activate JavaScript to use all features!</target>
       </segment>
     </unit>
     <unit id="8L0jdfg" name="sidebar.big.toggle">
@@ -12914,6 +12914,12 @@ Buerklin-API Authentication server:
         <target>Please do not close this page or navigate away while the downgrade is in progress. The downgrade will continue even if you close this page, but you won't be able to monitor the progress.</target>
       </segment>
     </unit>
+    <unit id="3Zex3Bk" name="update_manager.progress.error_500_hint">
+      <segment state="translated">
+        <source>update_manager.progress.error_500_hint</source>
+        <target>While the update is running, this page may temporarily show an error (e.g. HTTP 500), because files and the cache are being replaced. This is normal. Please wait a moment and then reload the page.</target>
+      </segment>
+    </unit>
     <unit id="k056kqg" name="update_manager.confirm_downgrade">
       <segment state="translated">
         <source>update_manager.confirm_downgrade</source>
@@ -14382,6 +14388,12 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>update_manager.docker.do_not_close</source>
         <target>Do not close this page. It will automatically detect when the update is complete.</target>
+      </segment>
+    </unit>
+    <unit id="ZEO87OB" name="update_manager.docker.outage_hint">
+      <segment state="translated">
+        <source>update_manager.docker.outage_hint</source>
+        <target>During the update the Part-DB container is restarted, so Part-DB will be unreachable for a short time. This is normal. This page keeps checking automatically and shows when Part-DB is available again. If Part-DB still shows an error afterwards, please wait a moment and reload the page.</target>
       </segment>
     </unit>
     <unit id="JOGLw48" name="update_manager.docker.updating_via_watchtower">

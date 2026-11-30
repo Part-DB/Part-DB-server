@@ -335,4 +335,30 @@ final class PermissionManagerTest extends WebTestCase
         $this->assertTrue($this->service->hasAnyPermissionSetToAllowInherited($user));
 
     }
+
+    public function testAlsoSetReferencesAreValid(): void
+    {
+        foreach ($this->service->getPermissionStructure()['perms'] as $perm_key => $permission) {
+            foreach ($permission['operations'] as $op_key => $op) {
+                foreach ((array) ($op['alsoSet'] ?? []) as $set_also) {
+                    [$set_perm, $set_op] = str_contains((string) $set_also, '.') ? explode('.', (string) $set_also) : [$perm_key, $set_also];
+
+                    $this->assertTrue($this->service->isValidOperation($set_perm, $set_op),
+                        sprintf('alsoSet of %s.%s references the non-existing operation %s.%s', $perm_key, $op_key, $set_perm, $set_op));
+                    $this->assertFalse($set_perm === $perm_key && $set_op === $op_key,
+                        sprintf('alsoSet of %s.%s references itself', $perm_key, $op_key));
+                }
+            }
+        }
+    }
+
+    public function testGroupDeleteAlsoSetsEdit(): void
+    {
+        $user = new User();
+        $this->service->setPermission($user, 'groups', 'delete', true);
+        $this->service->ensureCorrectSetOperations($user);
+
+        $this->assertTrue($this->service->dontInherit($user, 'groups', 'read'));
+        $this->assertTrue($this->service->dontInherit($user, 'groups', 'edit'));
+    }
 }

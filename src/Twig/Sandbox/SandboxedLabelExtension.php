@@ -28,13 +28,16 @@ use App\Entity\Parts\Part;
 use App\Repository\AbstractPartsContainingRepository;
 use App\Services\LabelSystem\LabelTextReplacer;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
+use Twig\Error\RuntimeError;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 class SandboxedLabelExtension extends AbstractExtension
 {
-    public function __construct(private readonly LabelTextReplacer $labelTextReplacer, private readonly EntityManagerInterface $em)
+    public function __construct(private readonly LabelTextReplacer $labelTextReplacer, private readonly EntityManagerInterface $em,
+        private readonly Security $security)
     {
 
     }
@@ -67,6 +70,7 @@ class SandboxedLabelExtension extends AbstractExtension
      */
     public function associatedParts(AbstractPartsContainingDBElement $element): array
     {
+        $this->denyUnlessPartsReadable();
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getParts($element);
@@ -74,6 +78,7 @@ class SandboxedLabelExtension extends AbstractExtension
 
     public function associatedPartsCount(AbstractPartsContainingDBElement $element): int
     {
+        $this->denyUnlessPartsReadable();
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getPartsCount($element);
@@ -81,6 +86,7 @@ class SandboxedLabelExtension extends AbstractExtension
 
     public function associatedPartsRecursive(AbstractPartsContainingDBElement $element): array
     {
+        $this->denyUnlessPartsReadable();
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getPartsRecursive($element);
@@ -88,9 +94,21 @@ class SandboxedLabelExtension extends AbstractExtension
 
     public function associatedPartsCountRecursive(AbstractPartsContainingDBElement $element): int
     {
+        $this->denyUnlessPartsReadable();
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getPartsCountRecursive($element);
+    }
+
+    /**
+     * The associated_parts* functions query parts directly from the database, so the read permission of the label
+     * target alone is not sufficient: we must ensure that the current user is allowed to read parts at all.
+     */
+    private function denyUnlessPartsReadable(): void
+    {
+        if (!$this->security->isGranted('read', Part::class)) {
+            throw new RuntimeError('You are not allowed to access parts (missing permission "parts.read")!');
+        }
     }
 
     /**

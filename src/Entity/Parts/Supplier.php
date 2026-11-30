@@ -126,7 +126,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Create a new supplier',
             description: 'Create a new supplier. Only "name" is required; every other field is optional and, if omitted, the supplier is created with its normal default value for that field.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']], // Not enforced by the MCP call pipeline (see notes on Part.php's create_part) - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@suppliers.create")',
             input: CreateStructuralElementInput::class,
             validate: false,
@@ -137,7 +137,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Update an existing supplier',
             description: 'Update an existing supplier by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@suppliers.edit")',
             input: UpdateStructuralElementInput::class,
             validate: false,
@@ -148,7 +148,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Delete a supplier',
             description: 'Permanently delete a supplier by its database ID. Fails if the supplier still directly contains parts. Child suppliers are moved up to the deleted supplier\'s own parent, not deleted themselves.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@suppliers.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
             input: DeleteStructuralElementInput::class,
             validate: true,

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="frontend.en">
+  <file id="frontend.de">
     <unit id="eLrezdb" name="search.placeholder">
       <segment state="translated">
         <source>search.placeholder</source>
@@ -473,6 +473,48 @@
       <segment state="translated">
         <source>attachment.create_from_clipboard.error</source>
         <target>Aus der Zwischenablage konnte kein Bild gelesen werden. Es muss ein Bild kopiert und der Zugriff auf die Zwischenablage erlaubt sein. Um andere Dateien hinzuzufügen, Strg+V im URL-Feld eines Anhangs drücken.</target>
+      </segment>
+    </unit>
+    <unit id="9eMI1se" name="update_manager.major_update.title">
+      <segment state="translated">
+        <source>update_manager.major_update.title</source>
+        <target>Major-Update auf %target%</target>
+      </segment>
+    </unit>
+    <unit id="REGebzf" name="update_manager.major_update.message">
+      <segment state="translated">
+        <source>update_manager.major_update.message</source>
+        <target>Sie sind dabei, Part-DB von Version %current% auf %target% zu aktualisieren. Dies ist ein neues Major-Release, das inkompatible Änderungen enthalten kann und möglicherweise zusätzliche manuelle Schritte erfordert (z.B. neue Systemanforderungen oder Konfigurationsänderungen), damit Part-DB korrekt funktioniert. Bitte lesen Sie die Upgrade-Hinweise und die Release Notes sorgfältig, bevor Sie das Update starten.</target>
+      </segment>
+    </unit>
+    <unit id="yvURaVQ" name="update_manager.major_update.upgrade_guide">
+      <segment state="translated">
+        <source>update_manager.major_update.upgrade_guide</source>
+        <target>Upgrade-Hinweise (Dokumentation)</target>
+      </segment>
+    </unit>
+    <unit id="JnLV1t_" name="update_manager.major_update.release_notes">
+      <segment state="translated">
+        <source>update_manager.major_update.release_notes</source>
+        <target>Release Notes</target>
+      </segment>
+    </unit>
+    <unit id="pauP28R" name="update_manager.major_update.checkbox">
+      <segment state="translated">
+        <source>update_manager.major_update.checkbox</source>
+        <target>Ich habe die Upgrade-Hinweise gelesen und werde alle erforderlichen zusätzlichen Schritte durchführen</target>
+      </segment>
+    </unit>
+    <unit id="tgZEmZ1" name="update_manager.major_update.checkbox_required">
+      <segment state="translated">
+        <source>update_manager.major_update.checkbox_required</source>
+        <target>Bitte bestätigen Sie, dass Sie die Upgrade-Hinweise gelesen haben.</target>
+      </segment>
+    </unit>
+    <unit id="0u9qxBr" name="update_manager.major_update.confirm">
+      <segment state="translated">
+        <source>update_manager.major_update.confirm</source>
+        <target>Update starten</target>
       </segment>
     </unit>
   </file>

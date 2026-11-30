@@ -85,6 +85,12 @@ class RegisterEventHelper {
             //Exclude dropdown buttons from tooltips, otherwise we run into endless errors from bootstrap (bootstrap.esm.js:614 Bootstrap doesn't allow more than one instance per element. Bound instance: bs.dropdown.)
             const tooltipSelector = 'a[title], label[title], button[title]:not([data-bs-toggle="dropdown"]), p[title], span[title], h6[title], h3[title], i[title], small[title], div[title]';
             document.querySelectorAll(tooltipSelector).forEach(el => {
+                //Skip elements managed by TomSelect (like the "remove" buttons of selected items): TomSelect removes them
+                //from the DOM on click, which leaves an orphaned bootstrap tooltip visible. The native title tooltip still works.
+                if (el.closest('.ts-wrapper')) {
+                    return;
+                }
+
                 const existing = Tooltip.getInstance(el);
                 if (existing) {
                     existing.dispose();

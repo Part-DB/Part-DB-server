@@ -24,6 +24,8 @@ namespace App\Security\Voter;
 
 use App\Services\UserSystem\VoterHelper;
 use Symfony\Bundle\SecurityBundle\Security;
+use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
+use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
 use App\Entity\LogSystem\AbstractLogEntry;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -35,6 +37,14 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 final class LogEntryVoter extends Voter
 {
     final public const ALLOWED_OPS = ['read', 'show_details', 'delete'];
+
+    /**
+     * Target classes, which have no show_history permission. Details of log entries for these behave like the read permission.
+     */
+    private const TARGETS_WITHOUT_HISTORY_PERMISSION = [
+        BulkInfoProviderImportJob::class,
+        BulkInfoProviderImportJobPart::class,
+    ];
 
     public function __construct(private readonly Security $security, private readonly VoterHelper $helper)
     {
@@ -67,7 +77,7 @@ final class LogEntryVoter extends Voter
         if ('show_details' === $attribute) {
             //To view details of a element related log entry, the user needs to be able to view the history of this entity type
             $targetClass = $subject->getTargetClass();
-            if (null !== $targetClass) {
+            if (null !== $targetClass && !in_array($targetClass, self::TARGETS_WITHOUT_HISTORY_PERMISSION, true)) {
                 return $this->security->isGranted('show_history', $targetClass);
             }
 

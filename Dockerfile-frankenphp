@@ -1,4 +1,7 @@
 ARG NODE_VERSION=22
+# Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
+# pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
+ARG POSTGRES_CLIENT_VERSION=18
 
 # Node.js build stage for building frontend assets
 # Use native platform for build stage as it's platform-independent
@@ -63,6 +66,7 @@ RUN yarn cache clean && rm -rf node_modules/
 
 # FrankenPHP base stage
 FROM dunglas/frankenphp:1-php8.4-bookworm AS frankenphp_upstream
+ARG POSTGRES_CLIENT_VERSION
 ARG TARGETARCH
 RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-$TARGETARCH,target=/var/lib/apt/lists \
@@ -70,13 +74,22 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       curl \
       ca-certificates \
       mariadb-client \
-      postgresql-client \
       file \
       acl \
       git \
       gettext \
       gnupg \
       zip \
+    && curl -sSLo /usr/share/keyrings/postgresql.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && if apt-cache show postgresql-client-${POSTGRES_CLIENT_VERSION} > /dev/null 2>&1; then \
+         apt-get -y install postgresql-client-${POSTGRES_CLIENT_VERSION}; \
+       else \
+         echo "postgresql-client-${POSTGRES_CLIENT_VERSION} not available for this architecture, falling back to distro postgresql-client"; \
+         apt-get -y install postgresql-client; \
+       fi \
     && apt-get -y autoremove && apt-get clean autoclean && rm -rf /var/lib/apt/lists/*;
 
 # Install PHP
