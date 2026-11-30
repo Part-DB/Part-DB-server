@@ -99,6 +99,70 @@ final class AttachmentsEndpointTest extends AuthenticatedApiTestCase
         ]);
     }
 
+    public function testEmptyUploadKeepsAttachmentPrivate(): void
+    {
+        $client = static::createAuthenticatedClient();
+        $response = $client->request('POST', '/api/attachments', ['json' => [
+            'name' => 'test',
+            'element' => '/api/parts/1',
+            'attachment_type' => '/api/attachment_types/1',
+            'upload' => [
+                'data' => 'data:@file/octet-stream;base64,LS0gcGhwTXlB',
+                'filename' => 'test.csv',
+                'private' => true
+            ],
+        ]]);
+        self::assertResponseIsSuccessful();
+        $iri = $response->toArray()['@id'];
+
+        //An upload object without an explicit privacy must not move the file to the public storage
+        $client->request('PATCH', $iri, [
+            'json' => ['upload' => new \stdClass()],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains([
+            'private' => true,
+        ]);
+    }
+
+    public function testCreateAttachmentWithExternalURL(): void
+    {
+        static::createAuthenticatedClient()->request('POST', '/api/attachments', ['json' => [
+            'name' => 'test',
+            'element' => '/api/parts/1',
+            'attachment_type' => '/api/attachment_types/1',
+            'url' => 'https://example.com/test.pdf',
+        ]]);
+
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains([
+            'external_path' => 'https://example.com/test.pdf',
+        ]);
+    }
+
+    public function testCreateAttachmentRejectsJavascriptURL(): void
+    {
+        static::createAuthenticatedClient()->request('POST', '/api/attachments', ['json' => [
+            'name' => 'test',
+            'element' => '/api/parts/1',
+            'attachment_type' => '/api/attachment_types/1',
+            'url' => 'javascript:alert(document.cookie)//https://example.com/x.pdf',
+        ]]);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testUpdateAttachmentRejectsJavascriptURL(): void
+    {
+        static::createAuthenticatedClient()->request('PATCH', '/api/attachments/1', [
+            'json' => ['url' => 'javascript:alert(1)'],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testRemoveAttachment(): void
     {
         $response = static::createAuthenticatedClient()->request('DELETE', '/api/attachments/1');

@@ -22,24 +22,11 @@ declare(strict_types=1);
 
 namespace App\Security\Voter;
 
-use App\Entity\Attachments\PartCustomStateAttachment;
 use App\Services\UserSystem\VoterHelper;
 use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\Attachment;
-use App\Entity\Attachments\AttachmentTypeAttachment;
-use App\Entity\Attachments\CategoryAttachment;
-use App\Entity\Attachments\CurrencyAttachment;
-use App\Entity\Attachments\FootprintAttachment;
-use App\Entity\Attachments\GroupAttachment;
-use App\Entity\Attachments\ManufacturerAttachment;
-use App\Entity\Attachments\MeasurementUnitAttachment;
-use App\Entity\Attachments\PartAttachment;
-use App\Entity\Attachments\ProjectAttachment;
-use App\Entity\Attachments\StorageLocationAttachment;
-use App\Entity\Attachments\SupplierAttachment;
-use App\Entity\Attachments\UserAttachment;
-use RuntimeException;
+use App\Entity\Parts\Part;
 
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -81,43 +68,22 @@ final class AttachmentVoter extends Voter
         }
 
         if (is_string($subject)) {
-            //If we do not have a concrete element (or we just got a string as value), we delegate to the different categories
-            if (is_a($subject, AttachmentTypeAttachment::class, true)) {
-                $param = 'attachment_types';
-            } elseif (is_a($subject, CategoryAttachment::class, true)) {
-                $param = 'categories';
-            } elseif (is_a($subject, CurrencyAttachment::class, true)) {
-                $param = 'currencies';
-            } elseif (is_a($subject, ProjectAttachment::class, true)) {
-                $param = 'projects';
-            } elseif (is_a($subject, FootprintAttachment::class, true)) {
-                $param = 'footprints';
-            } elseif (is_a($subject, GroupAttachment::class, true)) {
-                $param = 'groups';
-            } elseif (is_a($subject, ManufacturerAttachment::class, true)) {
-                $param = 'manufacturers';
-            } elseif (is_a($subject, MeasurementUnitAttachment::class, true)) {
-                $param = 'measurement_units';
-            } elseif (is_a($subject, PartAttachment::class, true)) {
-                $param = 'parts';
-            } elseif (is_a($subject, PartCustomStateAttachment::class, true)) {
-                $param = 'part_custom_states';
-            } elseif (is_a($subject, StorageLocationAttachment::class, true)) {
-                $param = 'storelocations';
-            } elseif (is_a($subject, SupplierAttachment::class, true)) {
-                $param = 'suppliers';
-            } elseif (is_a($subject, UserAttachment::class, true)) {
-                $param = 'users';
-            } elseif ($subject === Attachment::class) {
-                //If the subject was deleted, we can not determine the type properly, so we just use the parts permission
-                $param = 'parts';
-            }
-            else {
-                throw new RuntimeException('Encountered unknown Parameter type: ' . $subject);
+            //If we do not have a concrete element (or we just got a string as value), we delegate to the voter of the
+            //element class the attachment type belongs to, so that the same permission mapping as for concrete elements applies.
+            $elementClass = $subject::ALLOWED_ELEMENT_CLASS;
+            //If the subject was deleted (or the abstract base class was given), we can not determine the type properly,
+            //so we just use the parts permission
+            if ($elementClass === AttachmentContainingDBElement::class) {
+                $elementClass = Part::class;
             }
 
-            $vote?->addReason('User is not allowed to '.$this->mapOperation($attribute).' attachments of type '.$param.'.');
-            return $this->helper->isGranted($token, $param, $this->mapOperation($attribute), $vote);
+            $operation = $this->mapOperation($attribute);
+            $result = $this->security->isGranted($operation, $elementClass);
+            if (!$result) {
+                $vote?->addReason('User is not allowed to '.$operation.' attachments of '.$elementClass.'.');
+            }
+
+            return $result;
         }
 
         return false;

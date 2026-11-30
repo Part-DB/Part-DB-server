@@ -87,6 +87,10 @@ the database will automatically rollback the changes. On MySQL/MariaDB you have 
 * **Additional installation and configuration**: You have to install and configure the PostgreSQL server, create a database and
   user for Part-DB, which needs some additional work compared to SQLite.
 * **Backup**: The PostgreSQL database has to be dumped to a SQL file (using `pg_dump`). The `console partdb:backup` command can automate this.
+  The `pg_dump` version must be the same or newer than your PostgreSQL server version. The official Docker images ship
+  `pg_dump` 18 (except the 32-bit ARM image, which ships `pg_dump` 15), so PostgreSQL servers up to version 18 are
+  supported there. If you use a newer PostgreSQL server, backups
+  (including the automatic backups before updates) will fail, until a newer `pg_dump` is available.
 
 
 ## Recommendation

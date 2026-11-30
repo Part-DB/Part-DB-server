@@ -403,7 +403,13 @@ class BulkInfoProviderImportController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
 
-        // Get all jobs for current user
+        // NOTE (security): Listing the jobs of ALL users here is intentional and NOT a vulnerability.
+        // This page is a shared overview for everyone with the @info_providers.create_parts permission (it even
+        // shows a "created by" column). A job only contains part names and info provider search results, which are
+        // not sensitive for users that are allowed to create parts anyway. Every action on a single job
+        // (step2, delete, stop, apply, research, ...) is still restricted to its owner via validateJobAccess().
+        // The automatic removal below is only housekeeping of stale jobs without any results, so no data is lost.
+        // See GHSA-76j6-3wg9-p4g2 and SECURITY.md. Please do not report this as a security issue.
         $allJobs = $this->entityManager->getRepository(BulkInfoProviderImportJob::class)
             ->findBy([], ['createdAt' => 'DESC']);
 

@@ -24,6 +24,7 @@ namespace App\Serializer;
 
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Repository\StructuralDBElementRepository;
+use App\Entity\UserSystem\Group;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
@@ -135,6 +136,13 @@ class StructuralElementDenormalizer implements DenormalizerInterface, Denormaliz
                     $entity->addChild($child_entity);
                 }
             }
+        }
+
+        //Never create groups on the fly while importing other entities (e.g. users): Creating groups is a permission-relevant
+        //operation, which must not be possible as a side effect.
+        if ($entity instanceof Group && $entity->getID() === null
+            && !is_a($context['partdb_import_class'] ?? '', Group::class, true)) {
+            return null;
         }
 
         //We don't have the entity in the database, so we have to persist it

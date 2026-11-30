@@ -24,8 +24,6 @@ declare(strict_types=1);
 namespace App\Services\System;
 
 use App\Settings\SystemSettings\PrivacySettings;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 use Version\Version;
 
 /**
@@ -33,11 +31,7 @@ use Version\Version;
  */
 class UpdateAvailableFacade
 {
-    private const CACHE_KEY = 'uam_latest_version';
-    private const CACHE_TTL = 60 * 60 * 24 * 2; // 2 day
-
     public function __construct(
-        private readonly CacheInterface $updateCache,
         private readonly PrivacySettings $privacySettings,
         private readonly UpdateChecker $updateChecker,
     )
@@ -47,7 +41,7 @@ class UpdateAvailableFacade
 
     /**
      * Gets the latest version of Part-DB as string (e.g. "1.2.3").
-     * This value is cached for 2 days.
+     * The value is cached by the UpdateChecker.
      * @return string
      */
     public function getLatestVersionString(): string
@@ -73,7 +67,7 @@ class UpdateAvailableFacade
     }
 
     /**
-     * Checks if a new version of Part-DB is available. This value is cached for 2 days.
+     * Checks if a new version of Part-DB is available. The value is cached by the UpdateChecker.
      * @return bool
      */
     public function isUpdateAvailable(): bool
@@ -88,7 +82,7 @@ class UpdateAvailableFacade
     }
 
     /**
-     * Get the latest version info. The value is cached for 2 days.
+     * Get the latest version info. The value is cached by the UpdateChecker.
      * @return array
      * @phpstan-return array{version: string, url: string}
      */
@@ -102,9 +96,7 @@ class UpdateAvailableFacade
             ];
         }
 
-        return $this->updateCache->get(self::CACHE_KEY, function (ItemInterface $item) {
-            $item->expiresAfter(self::CACHE_TTL);
-            return $this->updateChecker->getLatestVersion();
-        }) ?? ['version' => '0.0.1', 'url' => 'update-checking-failed'];
+        //The update checker caches the release info itself, so we share the same data as the update manager
+        return $this->updateChecker->getLatestVersion() ?? ['version' => '0.0.1', 'url' => 'update-checking-failed'];
     }
 }

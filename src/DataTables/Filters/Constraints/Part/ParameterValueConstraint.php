@@ -63,7 +63,9 @@ class ParameterValueConstraint extends NumberConstraint
         if ($this->operator === 'NOT_IN_RANGE') {
 
             $queryBuilder->andWhere(
-                "({$this->alias}.value_min > :{$paramName1} OR {$this->alias}.value_max < :{$paramName1}) AND
+                //A parameter without min and max value is only compared using its typical value (it must have one, though)
+                "({$this->alias}.value_min > :{$paramName1} OR {$this->alias}.value_max < :{$paramName1}
+                    OR ({$this->alias}.value_min IS NULL AND {$this->alias}.value_max IS NULL AND {$this->alias}.value_typical IS NOT NULL)) AND
                 ({$this->alias}.value_typical IS NULL OR {$this->alias}.value_typical != :{$paramName1})"
             );
 

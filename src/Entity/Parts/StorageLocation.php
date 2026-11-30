@@ -40,6 +40,7 @@ use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\Entity\Attachments\Attachment;
+use App\Entity\AlternativeNames\StorageLocationAlternativeName;
 use App\Mcp\DTO\CreateStructuralElementInput;
 use App\Mcp\DTO\DeleteStructuralElementInput;
 use App\Mcp\DTO\ElementByIdInput;
@@ -57,6 +58,9 @@ use App\State\Mcp\UpdateStructuralElementProcessor;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Common\Collections\ArrayCollection;
 use App\Entity\Attachments\StorageLocationAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\AdminPages\StorelocationAdminForm;
 use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parameters\StorageLocationParameter;
@@ -69,8 +73,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * This entity represents a storage location, where parts can be stored.
- * @extends AbstractPartsContainingDBElement<StorageLocationAttachment, StorageLocationParameter>
+ * @extends AbstractPartsContainingDBElement<StorageLocationAttachment, StorageLocationParameter, StorageLocationAlternativeName>
  */
+#[EntityConfig(routeBase: 'store_location')]
+#[AdminCrud(formClass: StorelocationAdminForm::class, templatePath: 'admin/storelocation_admin.html.twig')]
 #[ORM\Entity(repositoryClass: StorelocationRepository::class)]
 #[ORM\Table('`storelocations`')]
 #[ORM\Index(name: 'location_idx_name', columns: ['name'])]
@@ -116,7 +122,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Create a new storage location',
             description: 'Create a new storage location. Only "name" is required; every other field is optional and, if omitted, the storage location is created with its normal default value for that field.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['location:read', 'api:basic:read']], // Not enforced by the MCP call pipeline (see notes on Part.php's create_part) - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['location:read', 'api:basic:read']],
             security: 'is_granted("@storelocations.create")',
             input: CreateStructuralElementInput::class,
             validate: false,
@@ -127,7 +133,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Update an existing storage location',
             description: 'Update an existing storage location by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['location:read', 'api:basic:read']], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['location:read', 'api:basic:read']],
             security: 'is_granted("@storelocations.edit")',
             input: UpdateStructuralElementInput::class,
             validate: false,
@@ -138,7 +144,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Delete a storage location',
             description: 'Permanently delete a storage location by its database ID. Fails if the storage location still directly contains parts. Child storage locations are moved up to the deleted storage location\'s own parent, not deleted themselves.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@storelocations.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
             input: DeleteStructuralElementInput::class,
             validate: true,
@@ -180,6 +186,10 @@ class StorageLocation extends AbstractPartsContainingDBElement
     #[ORM\OrderBy(['group' => SortDirection::Ascending, 'name' => SortDirection::Ascending])]
     #[Groups(['location:read', 'location:write'])]
     protected Collection $parameters;
+
+    #[ORM\OneToMany(targetEntity: StorageLocationAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    protected Collection $alternative_names;
 
     /**
      * @var bool When this attribute is set, it is not possible to add additional parts or increase the instock of existing parts.
@@ -361,5 +371,6 @@ class StorageLocation extends AbstractPartsContainingDBElement
         $this->children = new ArrayCollection();
         $this->parameters = new ArrayCollection();
         $this->attachments = new ArrayCollection();
+        $this->alternative_names = new ArrayCollection();
     }
 }
