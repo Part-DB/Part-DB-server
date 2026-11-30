@@ -75,7 +75,7 @@ final class PartLotVoter extends Voter
             }
 
             if (!$lot_permission) {
-                $vote->addReason('User is not the owner of the lot.');
+                $vote?->addReason('User is not the owner of the lot.');
             }
 
             return $base_permission && $lot_permission;

@@ -41,6 +41,8 @@ enum PartTableColumns : string implements TranslatableInterface
     case RESERVED_AMOUNT = "reserved_amount";
     case AVAILABLE_AMOUNT = "available_amount";
     case SUPPLIER_AVAILABLE_AMOUNT = "supplier_available_amount";
+    case SUPPLIER = "supplier";
+    case SUPPLIER_PART_NUMBER = "supplier_part_number";
     case MIN_AMOUNT = "minamount";
     case PART_UNIT = "partUnit";
     case ADDED_DATE = "addedDate";

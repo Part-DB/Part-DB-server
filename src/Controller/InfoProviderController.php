@@ -25,14 +25,23 @@ namespace App\Controller;
 
 use App\Entity\Parts\Part;
 use App\Exceptions\OAuthReconnectRequiredException;
+use App\Services\OAuth\OAuthTokenManager;
+use App\Form\InfoProviderSystem\DirectAccessFormType;
+use App\Form\InfoProviderSystem\FromFileFormType;
 use App\Form\InfoProviderSystem\FromURLFormType;
 use App\Form\InfoProviderSystem\PartSearchType;
+use App\Services\InfoProviderSystem\DTOs\UploadedDocument;
+use App\Services\InfoProviderSystem\AIFileInputMode;
+use App\Services\InfoProviderSystem\FileContentExtractor;
+use App\Services\InfoProviderSystem\Providers\AIDocumentProvider;
 use App\Services\InfoProviderSystem\SubmittedPageStorage;
+use App\Services\InfoProviderSystem\UploadedDocumentStorage;
 use App\Services\InfoProviderSystem\ExistingPartFinder;
 use App\Services\InfoProviderSystem\CreateFromUrlHelper;
 use App\Services\InfoProviderSystem\PartInfoRetriever;
 use App\Services\InfoProviderSystem\ProviderRegistry;
 use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
+use App\Settings\InfoProviderSystem\AIFileExtractorSettings;
 use App\Settings\InfoProviderSystem\InfoProviderGeneralSettings;
 use Jbtronics\SettingsBundle\Form\SettingsFormFactoryInterface;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
@@ -41,7 +50,9 @@ use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpClient\Exception\ClientException;
+use Symfony\Component\HttpClient\Exception\ServerException;
 use Symfony\Component\HttpClient\Exception\TransportException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -77,7 +88,7 @@ class InfoProviderController extends  AbstractController
     }
 
     #[Route('/provider/{provider}/settings', name: 'info_providers_provider_settings')]
-    public function providerSettings(string $provider, Request $request): Response
+    public function providerSettings(string $provider, Request $request, OAuthTokenManager $oauthTokenManager): Response
     {
         $this->denyAccessUnlessGranted('@config.change_system_settings');
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
@@ -115,6 +126,8 @@ class InfoProviderController extends  AbstractController
             'form' => $form,
             'info_provider_key' => $provider,
             'info_provider_info' => $providerInstance->getProviderInfo(),
+            'oauth_token' => $providerInstance->getProviderInfo()->oauthAppName !== null
+                ? $oauthTokenManager->getToken($providerInstance->getProviderInfo()->oauthAppName) : null,
         ]);
     }
 
@@ -186,6 +199,12 @@ class InfoProviderController extends  AbstractController
                 $this->addFlash('error',$e->getMessage());
                 //Log the exception
                 $exceptionLogger->error('Error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
+            } catch (ServerException $e) {
+                $this->addFlash('error', t('info_providers.error.server_exception', [
+                    '%status%' => $e->getResponse()->getStatusCode(),
+                    '%host%' => parse_url((string) $e->getResponse()->getInfo('url'), PHP_URL_HOST) ?? '',
+                ]));
+                $exceptionLogger->error('Server error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
             } catch (OAuthReconnectRequiredException $e) {
                 $this->addFlash('error', t('info_providers.search.error.oauth_reconnect', ['%provider%' => $e->getProviderName()]));
             } catch (TransportException $e) {
@@ -214,6 +233,53 @@ class InfoProviderController extends  AbstractController
             'results' => $results,
             'update_target' => $update_target,
             'no_cache_details' => $no_cache_details ?? false,
+        ]);
+    }
+
+    #[Route('/direct', name: 'info_providers_direct_access')]
+    public function directAccess(Request $request, LoggerInterface $exceptionLogger): Response
+    {
+        $this->denyAccessUnlessGranted('@info_providers.create_parts');
+
+        //Allow to prefill the form via query parameters (used by the search page, if no results were found)
+        $form = $this->createForm(DirectAccessFormType::class, [
+            'provider' => $request->query->getString('provider') ?: null,
+            'provider_id' => $request->query->getString('provider_id') ?: null,
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $providerKey = $form->get('provider')->getData();
+            $providerId = trim($form->get('provider_id')->getData());
+
+            try {
+                //Retrieve the details here, so that errors (like an unknown part number) can be shown on this page.
+                //The result is cached, so the part creation page does not have to query the provider again.
+                $this->infoRetriever->getDetails($providerKey, $providerId, [
+                    InfoProviderInterface::OPTION_NO_CACHE => $form->get('no_cache')->getData(),
+                ]);
+
+                return $this->redirectToRoute('info_providers_create_part', [
+                    'providerKey' => $providerKey,
+                    'providerId' => $providerId,
+                ]);
+            } catch (ClientException $e) {
+                $this->addFlash('error', t('info_providers.search.error.client_exception'));
+                $this->addFlash('error', $e->getMessage());
+                $exceptionLogger->error('Error during direct info provider access: ' . $e->getMessage(), ['exception' => $e]);
+            } catch (OAuthReconnectRequiredException $e) {
+                $this->addFlash('error', t('info_providers.search.error.oauth_reconnect', ['%provider%' => $e->getProviderName()]));
+            } catch (TransportException $e) {
+                $this->addFlash('error', t('info_providers.search.error.transport_exception'));
+                $exceptionLogger->error('Transport error during direct info provider access: ' . $e->getMessage(), ['exception' => $e]);
+            } catch (\RuntimeException $e) {
+                $this->addFlash('error', t('info_providers.search.error.general_exception', ['%type%' => (new \ReflectionClass($e))->getShortName()]));
+                $exceptionLogger->error('Error during direct info provider access: ' . $e->getMessage(), ['exception' => $e]);
+            }
+        }
+
+        return $this->render('info_providers/direct_access/direct_access.html.twig', [
+            'form' => $form,
         ]);
     }
 
@@ -285,5 +351,87 @@ class InfoProviderController extends  AbstractController
             'recentBrowserPages' => $this->browserHtmlStorage->getRecentPages(),
         ]);
 
+    }
+
+    #[Route('/from_file', name: 'info_providers_from_file')]
+    public function fromFile(Request $request, FileContentExtractor $fileContentExtractor, UploadedDocumentStorage $documentStorage,
+        AIFileExtractorSettings $fileExtractorSettings, LoggerInterface $exceptionLogger): Response
+    {
+        $this->denyAccessUnlessGranted('@info_providers.create_parts');
+
+        if (!$this->providerRegistry->getProviderByKey(AIDocumentProvider::PROVIDER_KEY)->isActive()) {
+            $this->addFlash('error', t('info_providers.from_file.not_active'));
+            return $this->redirectToRoute('info_providers_list');
+        }
+
+        $allowFileInput = $fileExtractorSettings->allowFileInput;
+        $form = $this->createForm(FromFileFormType::class, options: [
+            'allow_file_input' => $allowFileInput,
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var UploadedFile $file */
+            $file = $form->get('file')->getData();
+            $no_cache = $form->get('no_cache')->getData();
+            $context = $form->get('context')->getData();
+            $mimeType = $file->getMimeType();
+            //The user chooses the mode for every upload, if the settings allow sending files at all
+            $inputMode = $allowFileInput ? $form->get('input_mode')->getData() : AIFileInputMode::TEXT;
+
+            if ($inputMode === AIFileInputMode::TEXT && $fileContentExtractor->isImage($mimeType)) {
+                $this->addFlash('error', t('info_providers.from_file.error.image_in_text_mode'));
+                return $this->redirectToRoute('info_providers_from_file');
+            }
+
+            //Images have no text to extract. In the file mode, PDFs are sent as they are too, so that the model sees
+            //their layout. An empty text means, that the file is sent to the model (see UploadedDocument).
+            $sendFile = $fileContentExtractor->isImage($mimeType)
+                || ($inputMode === AIFileInputMode::FILE && $fileContentExtractor->isPdf($mimeType));
+
+            $text = '';
+            if (!$sendFile) {
+                try {
+                    $text = $fileContentExtractor->extractContent($file, $fileExtractorSettings->maxContentLength);
+                } catch (\RuntimeException $e) {
+                    $this->addFlash('error', t('info_providers.from_file.error.parse', ['%error%' => $e->getMessage()]));
+                    return $this->redirectToRoute('info_providers_from_file');
+                }
+
+                //Scanned documents have no text layer, in the auto mode the model reads them itself
+                if ($text === '' && !($inputMode === AIFileInputMode::AUTO && $fileContentExtractor->isPdf($mimeType))) {
+                    $this->addFlash('error', t('info_providers.from_file.error.no_text'));
+                    return $this->redirectToRoute('info_providers_from_file');
+                }
+            }
+
+            //The original file is stored too (moved, not loaded), so that it can be attached to the created part
+            //and sent to the model
+            $token = $documentStorage->store(
+                new UploadedDocument($file->getClientOriginalName(), $text, $context, $file->getSize(),
+                    fileMimeType: $mimeType, fileHash: hash_file('xxh3', $file->getPathname()) ?: null),
+                $file
+            );
+
+            try {
+                //Run the extraction here, so that errors can be shown on this page. The provider caches the result,
+                //so the part creation page does not have to call the AI model again.
+                $this->infoRetriever->getDetails(AIDocumentProvider::PROVIDER_KEY, $token, [
+                    InfoProviderInterface::OPTION_NO_CACHE => $no_cache,
+                ]);
+
+                return $this->redirectToRoute('info_providers_create_part', [
+                    'providerKey' => AIDocumentProvider::PROVIDER_KEY,
+                    'providerId' => $token,
+                ]);
+            } catch (\RuntimeException $e) {
+                $this->addFlash('error', t('info_providers.search.error.general_exception', ['%type%' => (new \ReflectionClass($e))->getShortName()]));
+                $exceptionLogger->error('Error while creating a part from a file: '.$e->getMessage(), ['exception' => $e]);
+            }
+        }
+
+        return $this->render('info_providers/from_file/from_file.html.twig', [
+            'form' => $form,
+        ]);
     }
 }

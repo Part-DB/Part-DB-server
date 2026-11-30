@@ -94,8 +94,11 @@ class BackupCommand extends Command
         if ($backup_attachments) {
             $this->backupAttachments($zip, $io);
         }
-        if ($backup_database) {
-            $this->backupDatabase($zip, $io);
+        if ($backup_database && !$this->backupDatabase($zip, $io)) {
+            $zip->close();
+            $io->error('Backup aborted, as the database could not be backed up! No backup file was written.');
+
+            return Command::FAILURE;
         }
 
         $zip->setArchiveComment('Part-DB Backup of '.date('Y-m-d H:i:s'));
@@ -156,7 +159,11 @@ class BackupCommand extends Command
         $zip->addFile($tmp_file, 'database.sql');
     }
 
-    protected function backupDatabase(ZipFile $zip, SymfonyStyle $io): void
+    /**
+     * Adds the database to the backup ZIP file.
+     * @return bool True if the database was successfully backed up, false otherwise
+     */
+    protected function backupDatabase(ZipFile $zip, SymfonyStyle $io): bool
     {
         $io->note('Backup database...');
 
@@ -171,6 +178,8 @@ class BackupCommand extends Command
             } catch (\Exception $e) {
                 $io->error('Could not dump database: '.$e->getMessage());
                 $io->error('This can maybe be fixed by installing the mysqldump binary and adding it to the PATH variable!');
+
+                return false;
             }
         } elseif ($platform instanceof PostgreSQLPlatform) {
             try {
@@ -178,16 +187,20 @@ class BackupCommand extends Command
                 $this->runSQLDumper(PostgreSql::create(), $zip, $params);
             } catch (\Exception $e) {
                 $io->error('Could not dump database: '.$e->getMessage());
-                $io->error('This can maybe be fixed by installing the pg_dump binary and adding it to the PATH variable!');
+                $io->error('This can maybe be fixed by installing the pg_dump binary (with a version at least as new as your PostgreSQL server) and adding it to the PATH variable!');
+
+                return false;
             }
         } elseif ($platform instanceof SQLitePlatform) {
             $io->note('SQLite database detected. Copy DB file to ZIP...');
             $zip->addFile($params['path'], 'var/app.db');
         } else {
             $io->error('Unknown database platform. Could not backup database!');
+
+            return false;
         }
 
-
+        return true;
     }
 
     protected function backupConfig(ZipFile $zip, SymfonyStyle $io): void

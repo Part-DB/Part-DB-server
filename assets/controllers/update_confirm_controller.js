@@ -18,6 +18,10 @@
  */
 
 import { Controller } from '@hotwired/stimulus';
+import { ConfirmSwal } from '../helpers/swal';
+import { trans } from '../translator';
+
+const UPGRADE_GUIDE_URL = 'https://docs.part-db.de/upgrade/';
 
 /**
  * Stimulus controller for update/downgrade confirmation dialogs.
@@ -31,6 +35,10 @@ export default class extends Controller {
         confirmDowngrade: { type: String, default: 'Are you sure you want to downgrade Part-DB?' },
         downgradeWarning: { type: String, default: 'WARNING: This version does not include the Update Manager.' },
         minUpdateManagerVersion: { type: String, default: '2.6.0' },
+        //The currently installed version, used to detect major version updates
+        currentVersion: { type: String, default: '' },
+        //URL to the release notes of the target version, shown in the major update dialog
+        releaseNotesUrl: { type: String, default: '' },
     };
 
     connect() {
@@ -52,6 +60,12 @@ export default class extends Controller {
                 message = this.confirmDowngradeValue;
             }
         } else {
+            //Major updates might require manual steps, so show a special dialog with upgrade hints
+            if (this.isMajorUpdate(targetClean)) {
+                this.confirmMajorUpdate(targetClean);
+                return;
+            }
+
             message = this.confirmUpdateValue;
         }
 
@@ -61,6 +75,76 @@ export default class extends Controller {
             this.element.removeEventListener('submit', this.handleSubmit.bind(this));
             this.element.submit();
         }
+    }
+
+    /**
+     * Checks if the target version has a higher major version than the currently installed one.
+     */
+    isMajorUpdate(targetClean) {
+        if (!this.currentVersionValue || !targetClean) {
+            return false;
+        }
+
+        const currentMajor = parseInt(this.currentVersionValue.replace(/^v/, '').split('.')[0], 10);
+        const targetMajor = parseInt(targetClean.split('.')[0], 10);
+
+        if (isNaN(currentMajor) || isNaN(targetMajor)) {
+            return false;
+        }
+
+        return targetMajor > currentMajor;
+    }
+
+    /**
+     * Shows a confirmation dialog for major version updates, which requires the user to confirm that they have read
+     * the upgrade hints. The form is only submitted, if the user confirms.
+     */
+    confirmMajorUpdate(targetClean) {
+        const container = document.createElement('div');
+
+        const message = document.createElement('p');
+        message.textContent = trans('update_manager.major_update.message', {
+            '%current%': this.currentVersionValue.replace(/^v/, ''),
+            '%target%': targetClean,
+        });
+        container.appendChild(message);
+
+        const links = document.createElement('p');
+        links.appendChild(this.createLink(UPGRADE_GUIDE_URL, 'fa-book', trans('update_manager.major_update.upgrade_guide')));
+        if (this.releaseNotesUrlValue) {
+            links.appendChild(document.createElement('br'));
+            links.appendChild(this.createLink(this.releaseNotesUrlValue, 'fa-file-alt', trans('update_manager.major_update.release_notes')));
+        }
+        container.appendChild(links);
+
+        ConfirmSwal.fire({
+            titleText: trans('update_manager.major_update.title', {'%target%': targetClean}),
+            html: container,
+            input: 'checkbox',
+            inputValue: 0,
+            inputPlaceholder: trans('update_manager.major_update.checkbox'),
+            inputValidator: (checked) => checked ? undefined : trans('update_manager.major_update.checkbox_required'),
+            confirmButtonText: trans('update_manager.major_update.confirm'),
+            focusCancel: true,
+        }).then(({isConfirmed}) => {
+            if (isConfirmed) {
+                this.element.submit();
+            }
+        });
+    }
+
+    createLink(href, icon, text) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
+        const i = document.createElement('i');
+        i.className = 'fas fa-fw ' + icon + ' me-1';
+        link.appendChild(i);
+        link.appendChild(document.createTextNode(text));
+
+        return link;
     }
 
     /**

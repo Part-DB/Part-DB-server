@@ -37,6 +37,7 @@ use App\DataTables\Filters\Constraints\Part\ParameterConstraint;
 use App\DataTables\Filters\Constraints\Part\TagsConstraint;
 use App\DataTables\Filters\Constraints\TextConstraint;
 use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\PartAttachment;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
@@ -45,7 +46,9 @@ use App\Entity\Parts\PartCustomState;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Services\Trees\NodesListBuilder;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -78,7 +81,7 @@ class PartFilter implements FilterInterface
     public readonly BooleanConstraint $obsolete;
     public readonly EntityConstraint $storelocation;
     public readonly IntConstraint $lotCount;
-    public readonly IntConstraint $amountSum;
+    public readonly NumberConstraint $amountSum;
     public readonly LessThanDesiredConstraint $lessThanDesired;
 
     public readonly BooleanConstraint $lotNeedsRefill;
@@ -140,11 +143,7 @@ class PartFilter implements FilterInterface
         $this->lastModified = new DateTimeConstraint('part.lastModified');
 
         $this->minAmount = new NumberConstraint('part.minamount');
-        /* We have to use an IntConstraint here because otherwise we get just an empty result list when applying the filter
-           This seems to be related to the fact, that PDO does not have an float parameter type and using string type does not work in this situation (at least in SQLite)
-           TODO: Find a better solution here
-         */
-        $this->amountSum = (new IntConstraint('(
+        $this->amountSum = (new NumberConstraint('(
                     SELECT COALESCE(SUM(__partLot.amount), 0.0)
                     FROM ' . PartLot::class . ' __partLot
                     WHERE __partLot.part = part.id
@@ -154,12 +153,14 @@ class PartFilter implements FilterInterface
         $this->lotCount = new IntConstraint('COUNT(_partLots)');
         $this->lessThanDesired = new LessThanDesiredConstraint();
 
-        $this->storelocation = new EntityConstraint($nodesListBuilder, StorageLocation::class, '_partLots.storage_location');
+        $this->storelocation = (new EntityConstraint($nodesListBuilder, StorageLocation::class, '_partLots.storage_location'))
+            ->setCollectionRelation(PartLot::class, 'part', 'storage_location');
         $this->lotNeedsRefill = new BooleanConstraint('_partLots.needs_refill');
         $this->lotUnknownAmount = new BooleanConstraint('_partLots.instock_unknown');
         $this->lotExpirationDate = new DateTimeConstraint('_partLots.expiration_date');
         $this->lotDescription = new TextConstraint('_partLots.description');
-        $this->lotOwner = new EntityConstraint($nodesListBuilder, User::class, '_partLots.owner');
+        $this->lotOwner = (new EntityConstraint($nodesListBuilder, User::class, '_partLots.owner'))
+            ->setCollectionRelation(PartLot::class, 'part', 'owner');
 
         $this->manufacturer = new EntityConstraint($nodesListBuilder, Manufacturer::class, 'part.manufacturer');
         $this->manufacturer_product_number = new TextConstraint('part.manufacturer_product_number');
@@ -167,17 +168,20 @@ class PartFilter implements FilterInterface
         $this->manufacturing_status = new ChoiceConstraint('part.manufacturing_status');
 
         $this->attachmentsCount = new IntConstraint('COUNT(_attachments)');
-        $this->attachmentType = new EntityConstraint($nodesListBuilder, AttachmentType::class, '_attachments.attachment_type');
+        $this->attachmentType = (new EntityConstraint($nodesListBuilder, AttachmentType::class, '_attachments.attachment_type'))
+            ->setCollectionRelation(PartAttachment::class, 'element', 'attachment_type');
         $this->attachmentName = new TextConstraint('_attachments.name');
 
-        $this->supplier = new EntityConstraint($nodesListBuilder, Supplier::class, '_orderdetails.supplier');
+        $this->supplier = (new EntityConstraint($nodesListBuilder, Supplier::class, '_orderdetails.supplier'))
+            ->setCollectionRelation(Orderdetail::class, 'part', 'supplier');
         $this->orderdetailsCount = new IntConstraint('COUNT(_orderdetails)');
         $this->obsolete = new BooleanConstraint('_orderdetails.obsolete');
 
         $this->parameters = new ArrayCollection();
         $this->parametersCount = new IntConstraint('COUNT(_parameters)');
 
-        $this->project = new EntityConstraint($nodesListBuilder, Project::class, '_projectBomEntries.project');
+        $this->project = (new EntityConstraint($nodesListBuilder, Project::class, '_projectBomEntries.project'))
+            ->setCollectionRelation(ProjectBOMEntry::class, 'part', 'project');
         $this->bomQuantity = new NumberConstraint('_projectBomEntries.quantity');
         $this->bomName = new TextConstraint('_projectBomEntries.name');
         $this->bomComment = new TextConstraint('_projectBomEntries.comment');
