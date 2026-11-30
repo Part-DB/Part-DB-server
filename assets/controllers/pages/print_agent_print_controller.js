@@ -43,7 +43,7 @@ export default class extends Controller
         }
         // Open the window now, while the click still counts as a user action: after the
         // async signing below, popup blockers would stop it.
-        const win = window.open('', 'pdb-print', 'width=420,height=320');
+        const win = window.open('', 'print-agent', 'width=420,height=320');
         if (win) {
             win.opener = null;
         }
