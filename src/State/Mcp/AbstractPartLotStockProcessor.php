@@ -73,7 +73,7 @@ abstract class AbstractPartLotStockProcessor implements ProcessorInterface
     }
 
     /**
-     * Manual check - the McpTool's `security` attribute is not enforced by the MCP call pipeline (see Part.php).
+     * Per-object check in addition to the McpTool's `security` expression, which can not check a specific part lot.
      */
     protected function authorize(string $attribute, PartLot $lot): void
     {

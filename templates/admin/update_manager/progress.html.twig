@@ -183,6 +183,9 @@
             {% else %}
                 {% trans %}update_manager.progress.do_not_close{% endtrans %}
             {% endif %}
+            <hr>
+            <i class="fas fa-info-circle me-2"></i>
+            {% trans %}update_manager.progress.error_500_hint{% endtrans %}
         </div>
 
         {# JavaScript refresh - more reliable than meta refresh #}

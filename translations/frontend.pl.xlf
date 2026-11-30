@@ -475,5 +475,47 @@
         <target>Nie można było wczytać obrazu ze schowka. Upewnij się, że obraz został skopiowany i dostęp do schowka jest dozwolony. Aby dodać inne pliki, naciśnij Ctrl+V w polu URL załącznika.</target>
       </segment>
     </unit>
+    <unit id="9eMI1se" name="update_manager.major_update.title">
+      <segment state="translated">
+        <source>update_manager.major_update.title</source>
+        <target>Duża aktualizacja do %target%</target>
+      </segment>
+    </unit>
+    <unit id="REGebzf" name="update_manager.major_update.message">
+      <segment state="translated">
+        <source>update_manager.major_update.message</source>
+        <target>Chcesz zaktualizować Part-DB z wersji %current% do %target%. Jest to nowe, większe wydanie, które może zawierać zmiany powodujące niezgodność i wymagać dodatkowych kroków do wykonania ręcznie (np. nowe wymagania systemowe lub zmiany konfiguracji) aby Part-DB działała poprawnie. Przeczytaj dokładnie instrukcje do aktualizacji i informacje o wydaniu, zanim rozpoczniesz aktualizację.</target>
+      </segment>
+    </unit>
+    <unit id="yvURaVQ" name="update_manager.major_update.upgrade_guide">
+      <segment state="translated">
+        <source>update_manager.major_update.upgrade_guide</source>
+        <target>Instrukcje do aktualizacji (dokumentacja)</target>
+      </segment>
+    </unit>
+    <unit id="JnLV1t_" name="update_manager.major_update.release_notes">
+      <segment state="translated">
+        <source>update_manager.major_update.release_notes</source>
+        <target>Informacje o wydaniu</target>
+      </segment>
+    </unit>
+    <unit id="pauP28R" name="update_manager.major_update.checkbox">
+      <segment state="translated">
+        <source>update_manager.major_update.checkbox</source>
+        <target>Przeczytałem instrukcje do aktualizacji i wykonam dodatkowe wymagane kroki</target>
+      </segment>
+    </unit>
+    <unit id="tgZEmZ1" name="update_manager.major_update.checkbox_required">
+      <segment state="translated">
+        <source>update_manager.major_update.checkbox_required</source>
+        <target>Potwierdź, że przeczytałeś instrukcje do aktualizacji.</target>
+      </segment>
+    </unit>
+    <unit id="0u9qxBr" name="update_manager.major_update.confirm">
+      <segment state="translated">
+        <source>update_manager.major_update.confirm</source>
+        <target>Rozpocznij aktualizację</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

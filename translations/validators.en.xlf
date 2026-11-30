@@ -181,6 +181,12 @@
         <target>Set a value here, or upload a file to automatically use its filename as name for the attachment.</target>
       </segment>
     </unit>
+    <unit id="sfKWMsX" name="validator.attachment.external_url_invalid_scheme">
+      <segment state="translated">
+        <source>validator.attachment.external_url_invalid_scheme</source>
+        <target>Only HTTP and HTTPS URLs are allowed for external attachments.</target>
+      </segment>
+    </unit>
     <unit id="DH0IkNR" name="validator.part_lot.owner_must_match_storage_location_owner">
       <segment state="translated">
         <source>validator.part_lot.owner_must_match_storage_location_owner</source>
@@ -269,6 +275,24 @@
       <segment state="translated">
         <source>info_providers.validation.provider_key_without_id</source>
         <target>If you specify an info provider, you also need to provide a provider ID, or remove both.</target>
+      </segment>
+    </unit>
+    <unit id="dTHY_Rh" name="settings.external_part_links.rules.unknown_placeholder">
+      <segment state="translated">
+        <source>settings.external_part_links.rules.unknown_placeholder</source>
+        <target>Unknown placeholder "{%placeholder%}". Only {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint} and {id} are supported.</target>
+      </segment>
+    </unit>
+    <unit id="wHI1itr" name="settings.external_part_links.rules.invalid_template">
+      <segment state="translated">
+        <source>settings.external_part_links.rules.invalid_template</source>
+        <target>This does not result in a valid https URL once the placeholders are filled in.</target>
+      </segment>
+    </unit>
+    <unit id="_R2ZObw" name="validator.import.edit_permissions_required">
+      <segment state="translated">
+        <source>validator.import.edit_permissions_required</source>
+        <target>"%name%": You are not allowed to set the field "%field%", as this would change permissions. This requires the permission to edit permissions.</target>
       </segment>
     </unit>
   </file>

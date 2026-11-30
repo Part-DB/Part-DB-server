@@ -94,8 +94,12 @@ readonly class ParameterDTO
 
                 //If both parts have the same unit and both values are numerical, we'll save it as range
                 if ($unit === $unit2 && is_numeric($number) && is_numeric($number2)) {
-                    return new self(name: $name, value_text: $value_text2, value_min: (float) $number,
-                        value_max: (float) $number2, unit: $unit, symbol: $symbol, group: $group);
+                    //Some units (like AWG) are inverse scales, so providers give ranges like "24...12 AWG".
+                    //Part-DB requires min <= max, so normalize the order of the bounds
+                    $min = min((float) $number, (float) $number2);
+                    $max = max((float) $number, (float) $number2);
+                    return new self(name: $name, value_text: $value_text2, value_min: $min,
+                        value_max: $max, unit: $unit, symbol: $symbol, group: $group);
                 }
             }
         //If it's a plus/minus value, we'll also treat it as a range

@@ -28,6 +28,9 @@ docker exec --user=www-data partdb php bin/console cache:clear
 {: .warning }
 > If you run a root console inside the docker container, and wanna execute commands on the webserver behalf, be sure to use `sudo -E` command (with the `-E` flag) to preserve env variables from the current shell.
 > Otherwise Part-DB console might use the wrong configuration to execute commands.
+>
+> Newer Part-DB docker images configure sudo to always preserve the environment variables, so a plain `sudo -u www-data php bin/console [command]` works there too.
+> Part-DB console shows a warning, if it detects that it was run inside the docker container via sudo without the environment variables.
 
 ## Troubleshooting
 

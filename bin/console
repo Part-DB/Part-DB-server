@@ -15,6 +15,16 @@ if (extension_loaded('xdebug') && ((int) ini_get('xdebug.max_nesting_level')) <=
     ini_set('xdebug.max_nesting_level', '1000');
 }
 
+//Detect if the console is run via "sudo -u www-data" (without -E) inside the Part-DB docker image. sudo resets the
+//environment by default, so the container env vars (APP_ENV, DATABASE_URL, etc.) are lost, and Part-DB silently falls
+//back to the defaults from .env (e.g. a local SQLite database). This must be checked before the runtime loads the .env
+//files, as getenv() only returns the real process environment at this point.
+if (getenv('SUDO_USER') !== false && getenv('APP_ENV') === false && is_file('/etc/partdb-docker')) {
+    fwrite(STDERR, "\033[33mWARNING: You are running the Part-DB console via sudo without preserving the environment variables.\n"
+        . "The configuration from the docker container (like DATABASE_URL) is not available, so Part-DB will likely use a wrong configuration or database!\n"
+        . "Use \"sudo -E -u www-data php bin/console ...\" or \"docker exec --user=www-data <container> php bin/console ...\" instead.\033[0m\n\n");
+}
+
 if (!is_file(dirname(__DIR__).'/vendor/autoload_runtime.php')) {
     throw new LogicException('Symfony Runtime is missing. Try running "composer require symfony/runtime".');
 }

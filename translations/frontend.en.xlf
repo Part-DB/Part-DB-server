@@ -475,5 +475,47 @@
         <target>No image could be read from the clipboard. Make sure an image was copied and clipboard access is allowed. To add other files, press Ctrl+V in the URL field of an attachment.</target>
       </segment>
     </unit>
+    <unit id="9eMI1se" name="update_manager.major_update.title">
+      <segment state="translated">
+        <source>update_manager.major_update.title</source>
+        <target>Major update to %target%</target>
+      </segment>
+    </unit>
+    <unit id="REGebzf" name="update_manager.major_update.message">
+      <segment state="translated">
+        <source>update_manager.major_update.message</source>
+        <target>You are about to update Part-DB from version %current% to %target%. This is a new major release, which may contain breaking changes and might require additional manual steps (e.g. new system requirements or configuration changes) for Part-DB to work properly. Please read the upgrade hints and the release notes carefully before you start the update.</target>
+      </segment>
+    </unit>
+    <unit id="yvURaVQ" name="update_manager.major_update.upgrade_guide">
+      <segment state="translated">
+        <source>update_manager.major_update.upgrade_guide</source>
+        <target>Upgrade hints (documentation)</target>
+      </segment>
+    </unit>
+    <unit id="JnLV1t_" name="update_manager.major_update.release_notes">
+      <segment state="translated">
+        <source>update_manager.major_update.release_notes</source>
+        <target>Release notes</target>
+      </segment>
+    </unit>
+    <unit id="pauP28R" name="update_manager.major_update.checkbox">
+      <segment state="translated">
+        <source>update_manager.major_update.checkbox</source>
+        <target>I have read the upgrade hints and will perform any additional steps required</target>
+      </segment>
+    </unit>
+    <unit id="tgZEmZ1" name="update_manager.major_update.checkbox_required">
+      <segment state="translated">
+        <source>update_manager.major_update.checkbox_required</source>
+        <target>Please confirm that you have read the upgrade hints.</target>
+      </segment>
+    </unit>
+    <unit id="0u9qxBr" name="update_manager.major_update.confirm">
+      <segment state="translated">
+        <source>update_manager.major_update.confirm</source>
+        <target>Start update</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
