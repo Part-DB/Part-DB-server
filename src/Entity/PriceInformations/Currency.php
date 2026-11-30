@@ -41,14 +41,20 @@ use App\Entity\Attachments\Attachment;
 use App\Repository\CurrencyRepository;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Attachments\CurrencyAttachment;
-use App\Entity\Base\AbstractStructuralDBElement;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
 use App\Entity\Parameters\CurrencyParameter;
+use App\Form\AdminPages\CurrencyAdminForm;
+use App\Services\AdminPages\Extension\CurrencyAdminExtension;
+use App\Entity\AlternativeNames\CurrencyAlternativeName;
+use App\Entity\Base\AbstractStructuralDBElement;
 use App\Validator\Constraints\BigDecimal\BigDecimalPositive;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -56,8 +62,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * This entity describes a currency that can be used for price information.
  *
- * @extends AbstractStructuralDBElement<CurrencyAttachment, CurrencyParameter>
+ * @extends AbstractStructuralDBElement<CurrencyAttachment, CurrencyParameter, CurrencyAlternativeName>
  */
+#[EntityConfig(routeBase: 'currency')]
+#[AdminCrud(formClass: CurrencyAdminForm::class, extensionClass: CurrencyAdminExtension::class, showAlternativeNames: false)]
 #[UniqueEntity('iso_code')]
 #[ORM\Entity(repositoryClass: CurrencyRepository::class)]
 #[ORM\Table(name: 'currencies')]
@@ -111,7 +119,7 @@ class Currency extends AbstractStructuralDBElement
     protected string $iso_code = "";
 
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent', cascade: ['persist'])]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $children;
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
@@ -125,7 +133,7 @@ class Currency extends AbstractStructuralDBElement
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: CurrencyAttachment::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     #[Groups(['currency:read', 'currency:write'])]
     protected Collection $attachments;
 
@@ -138,9 +146,13 @@ class Currency extends AbstractStructuralDBElement
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: CurrencyParameter::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['group' => 'ASC', 'name' => 'ASC'])]
+    #[ORM\OrderBy(['group' => SortDirection::Ascending, 'name' => SortDirection::Ascending])]
     #[Groups(['currency:read', 'currency:write'])]
     protected Collection $parameters;
+
+    #[ORM\OneToMany(targetEntity: CurrencyAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    protected Collection $alternative_names;
 
     /** @var Collection<int, Pricedetail>
      */
@@ -158,6 +170,7 @@ class Currency extends AbstractStructuralDBElement
         $this->children = new ArrayCollection();
         $this->attachments = new ArrayCollection();
         $this->parameters = new ArrayCollection();
+        $this->alternative_names = new ArrayCollection();
         $this->pricedetails = new ArrayCollection();
         parent::__construct();
     }

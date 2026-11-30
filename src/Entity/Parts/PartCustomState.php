@@ -22,13 +22,11 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts;
 
-use ApiPlatform\Metadata\ApiProperty;
-use App\Entity\Attachments\Attachment;
-use App\Entity\Attachments\PartCustomStateAttachment;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
 use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -39,9 +37,16 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
+use App\Entity\Attachments\Attachment;
+use App\Entity\AlternativeNames\PartCustomStateAlternativeName;
+use App\Entity\Attachments\PartCustomStateAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\AdminPages\PartCustomStateAdminForm;
 use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parameters\PartCustomStateParameter;
+use App\Helpers\BootstrapColor;
 use App\Mcp\DTO\ElementByIdInput;
 use App\Mcp\DTO\StructuralElementOverview;
 use App\Mcp\DTO\StructuralElementSearchInput;
@@ -50,7 +55,9 @@ use App\State\Mcp\GetStructuralElementDetailsProcessor;
 use App\State\Mcp\ListStructuralElementsProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -58,8 +65,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  * This entity represents a custom part state.
  * If an organisation uses Part-DB and has its custom part states, this is useful.
  *
- * @extends AbstractPartsContainingDBElement<PartCustomStateAttachment,PartCustomStateParameter>
+ * @extends AbstractPartsContainingDBElement<PartCustomStateAttachment, PartCustomStateParameter, PartCustomStateAlternativeName>
  */
+#[EntityConfig(routeBase: 'part_custom_state')]
+#[AdminCrud(formClass: PartCustomStateAdminForm::class, showParametersTab: false)]
 #[ORM\Entity(repositoryClass: PartCustomStateRepository::class)]
 #[ORM\Table('`part_custom_states`')]
 #[ORM\Index(name: 'part_custom_state_name', columns: ['name'])]
@@ -108,8 +117,16 @@ class PartCustomState extends AbstractPartsContainingDBElement
     #[Groups(['part_custom_state:read', 'part_custom_state:write', 'full', 'import'])]
     protected string $comment = '';
 
+    /**
+     * @var BootstrapColor|null The semantic color this state is rendered as a badge with.
+     * Null keeps the default, uncolored appearance Part-DB used before this field existed.
+     */
+    #[ORM\Column(type: Types::STRING, length: 20, nullable: true, enumType: BootstrapColor::class)]
+    #[Groups(['part_custom_state:read', 'part_custom_state:write', 'full', 'import'])]
+    protected ?BootstrapColor $color = null;
+
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent', cascade: ['persist'])]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $children;
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
@@ -123,7 +140,7 @@ class PartCustomState extends AbstractPartsContainingDBElement
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: PartCustomStateAttachment::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     #[Groups(['part_custom_state:read', 'part_custom_state:write'])]
     protected Collection $attachments;
 
@@ -136,9 +153,13 @@ class PartCustomState extends AbstractPartsContainingDBElement
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: PartCustomStateParameter::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     #[Groups(['part_custom_state:read', 'part_custom_state:write'])]
     protected Collection $parameters;
+
+    #[ORM\OneToMany(targetEntity: PartCustomStateAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    protected Collection $alternative_names;
 
     #[Groups(['part_custom_state:read'])]
     protected ?\DateTimeImmutable $addedDate = null;
@@ -151,5 +172,28 @@ class PartCustomState extends AbstractPartsContainingDBElement
         $this->children = new ArrayCollection();
         $this->attachments = new ArrayCollection();
         $this->parameters = new ArrayCollection();
+        $this->alternative_names = new ArrayCollection();
+    }
+
+    public function getColor(): ?BootstrapColor
+    {
+        return $this->color;
+    }
+
+    public function setColor(?BootstrapColor $color): self
+    {
+        $this->color = $color;
+
+        return $this;
+    }
+
+    /**
+     * Returns the CSS class this state is rendered as a badge with, everywhere it is shown.
+     * Without a configured color this is the color Part-DB used before the color existed, so an unconfigured
+     * state keeps looking exactly the way it did.
+     */
+    public function getBadgeClass(): string
+    {
+        return $this->color?->toBadgeClass() ?? 'bg-primary';
     }
 }

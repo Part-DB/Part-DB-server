@@ -30,6 +30,7 @@ use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
 use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
+use App\Services\InfoProviderSystem\PartInfoRetriever;
 use App\Settings\InfoProviderSystem\TrustedPartsSettings;
 use Psr\Cache\CacheItemPoolInterface;
 use Shivas\VersioningBundle\Service\VersionManagerInterface;
@@ -62,6 +63,18 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
      */
     private const CACHE_TTL = 60 * 60 * 24;
 
+    /**
+     * @var string The parameter group the risk ratings of TrustedParts are put into, so that they stay
+     * distinguishable from the technical specifications of the part.
+     */
+    private const RISK_GROUP = 'TrustedParts';
+
+    /** @var array<string, string> The risk ratings of a part result, mapped to the parameter they become */
+    private const RISK_RATINGS = [
+        'LifecycleRisk' => 'Lifecycle risk',
+        'SupplyChainRisk' => 'Supply chain risk',
+    ];
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly TrustedPartsSettings $settings,
@@ -86,6 +99,7 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                 ProviderCapabilities::PRICE,
                 ProviderCapabilities::FOOTPRINT,
                 ProviderCapabilities::PARAMETERS,
+                ProviderCapabilities::STOCK_LEVEL,
             ],
         );
     }
@@ -281,6 +295,8 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
             $parameters[] = ParameterDTO::parseValueIncludingUnit(name: $name, value: $value);
         }
 
+        $parameters = [...$parameters, ...$this->riskRatingsToParameters($part)];
+
         //Some of the specifications are useful for other fields of the part
         $footprint = $specifications['Package / Case'] ?? null;
         $category = null;
@@ -315,8 +331,13 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                     if (strcasecmp((string) ($link['Type'] ?? ''), 'Datasheet') === 0) {
                         //Every distributor links its own copy of the datasheet, so we name them after the
                         //distributor. The URL is used as key to filter out duplicates.
+                        //These are tracking redirects on trustedparts.com itself, not a link to the actual file:
+                        //they only resolve for an actual browser and 403 for anything else (and the API terms of use
+                        //prohibit scraping/downloading from the TrustedParts site anyway), so a local copy can never
+                        //be downloaded.
                         $datasheets[$url] = new FileDTO($url,
-                            $distributor_name === '' ? 'Datasheet' : 'Datasheet ('.$distributor_name.')');
+                            $distributor_name === '' ? 'Datasheet' : 'Datasheet ('.$distributor_name.')',
+                            downloadable: false);
                     } elseif ($product_url === null) {
                         //The link to the offer is either of type "Buy" (orderable) or "View"
                         $product_url = $url;
@@ -348,12 +369,16 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                     $order_number = $mpn;
                 }
 
+                //QuantityOnHand is null if the distributor does not disclose the exact number
+                $available_amount = $offer['Stock']['QuantityOnHand'] ?? null;
+
                 $orderinfos[] = new PurchaseInfoDTO(
                     distributor_name: $distributor_name,
                     order_number: $order_number,
                     prices: $prices,
                     product_url: $product_url,
                     prices_include_vat: false,
+                    available_amount: $available_amount !== null ? (float) $available_amount : null,
                 );
             }
         }
@@ -374,6 +399,43 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
         );
     }
 
+    /**
+     * The risk ratings TrustedParts assigns to a part, as parameters of their own group.
+     *
+     * They come with every result the API returns, so they cost no additional request. They are ratings and
+     * not facts about the part: the lifecycle risk is deliberately not mapped to the manufacturing status,
+     * as a band like "MED-HIGH" can mean an announced end of life just as well as a single source, and a
+     * manufacturing status is never overwritten once it is set.
+     *
+     * @param  array<string, mixed>  $part
+     * @return ParameterDTO[]
+     */
+    private function riskRatingsToParameters(array $part): array
+    {
+        if (!$this->settings->riskRatings) {
+            return [];
+        }
+
+        $parameters = [];
+
+        foreach (self::RISK_RATINGS as $field => $name) {
+            $rating = strtoupper(trim((string) ($part[$field] ?? '')));
+
+            //"NA" is how the API says that it cannot rate this part, which is not worth a parameter
+            if ($rating === '' || $rating === 'NA') {
+                continue;
+            }
+
+            $parameters[] = new ParameterDTO(name: $name, value_text: $rating, group: self::RISK_GROUP);
+        }
+
+        if (array_key_exists('IsAffectedByTariff', $part)) {
+            $parameters[] = new ParameterDTO(name: 'Affected by tariff',
+                value_text: $part['IsAffectedByTariff'] ? 'Yes' : 'No', group: self::RISK_GROUP);
+        }
+
+        return $parameters;
+    }
     /**
      * Builds the provider ID for the part with the given manufacturer and part number.
      */
@@ -436,6 +498,6 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
     private function cacheKey(string $id): string
     {
         //The IDs contain characters which are not allowed in cache keys, so we hash them
-        return 'trustedparts_part_'.hash('xxh3', $id);
+        return 'trustedparts_part_'.PartInfoRetriever::DTO_CACHE_VERSION.'_'.hash('xxh3', $id);
     }
 }

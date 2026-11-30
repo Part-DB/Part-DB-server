@@ -40,6 +40,7 @@ use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\Entity\Attachments\Attachment;
+use App\Entity\AlternativeNames\FootprintAlternativeName;
 use App\Entity\EDA\EDAFootprintInfo;
 use App\Mcp\DTO\CreateStructuralElementInput;
 use App\Mcp\DTO\DeleteStructuralElementInput;
@@ -58,18 +59,24 @@ use App\State\Mcp\UpdateStructuralElementProcessor;
 use App\Entity\Base\AbstractStructuralDBElement;
 use Doctrine\Common\Collections\ArrayCollection;
 use App\Entity\Attachments\FootprintAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\AdminPages\FootprintAdminForm;
 use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Parameters\FootprintParameter;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * This entity represents a footprint of a part (its physical dimensions and shape).
  *
- * @extends AbstractPartsContainingDBElement<FootprintAttachment, FootprintParameter>
+ * @extends AbstractPartsContainingDBElement<FootprintAttachment, FootprintParameter, FootprintAlternativeName>
  */
+#[EntityConfig(routeBase: 'footprint')]
+#[AdminCrud(formClass: FootprintAdminForm::class)]
 #[ORM\Entity(repositoryClass: FootprintRepository::class)]
 #[ORM\Table('`footprints`')]
 #[ORM\Index(name: 'footprint_idx_name', columns: ['name'])]
@@ -115,7 +122,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Create a new footprint',
             description: 'Create a new footprint. Only "name" is required; every other field is optional and, if omitted, the footprint is created with its normal default value for that field.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['footprint:read', 'api:basic:read']], // Not enforced by the MCP call pipeline (see notes on Part.php's create_part) - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['footprint:read', 'api:basic:read']],
             security: 'is_granted("@footprints.create")',
             input: CreateStructuralElementInput::class,
             validate: false,
@@ -126,8 +133,8 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Update an existing footprint',
             description: 'Update an existing footprint by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['footprint:read', 'api:basic:read']], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
-            security: 'is_granted("edit", object)',
+            normalizationContext: ['groups' => ['footprint:read', 'api:basic:read']],
+            security: 'is_granted("@footprints.edit")',
             input: UpdateStructuralElementInput::class,
             validate: false,
             provider: UpdateStructuralElementInputProvider::class, // Entity validation is done manually in the processor, not on the (barely-constrained) input DTO
@@ -137,8 +144,8 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Delete a footprint',
             description: 'Permanently delete a footprint by its database ID. Fails if the footprint still directly contains parts. Child footprints are moved up to the deleted footprint\'s own parent, not deleted themselves.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
-            security: 'is_granted("delete", object)', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
+            security: 'is_granted("@footprints.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
             input: DeleteStructuralElementInput::class,
             validate: true,
             processor: DeleteStructuralElementProcessor::class,
@@ -158,7 +165,7 @@ class Footprint extends AbstractPartsContainingDBElement
     protected ?AbstractStructuralDBElement $parent = null;
 
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $children;
 
     #[Groups(['footprint:read', 'footprint:write', "import"])]
@@ -169,7 +176,7 @@ class Footprint extends AbstractPartsContainingDBElement
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: FootprintAttachment::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     #[Groups(['footprint:read', 'footprint:write'])]
     protected Collection $attachments;
 
@@ -190,9 +197,13 @@ class Footprint extends AbstractPartsContainingDBElement
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: FootprintParameter::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['group' => 'ASC', 'name' => 'ASC'])]
+    #[ORM\OrderBy(['group' => SortDirection::Ascending, 'name' => SortDirection::Ascending])]
     #[Groups(['footprint:read', 'footprint:write'])]
     protected Collection $parameters;
+
+    #[ORM\OneToMany(targetEntity: FootprintAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    protected Collection $alternative_names;
 
     #[Groups(['footprint:read'])]
     protected ?\DateTimeImmutable $addedDate = null;
@@ -210,6 +221,7 @@ class Footprint extends AbstractPartsContainingDBElement
         $this->children = new ArrayCollection();
         $this->attachments = new ArrayCollection();
         $this->parameters = new ArrayCollection();
+        $this->alternative_names = new ArrayCollection();
         $this->eda_info = new EDAFootprintInfo();
     }
 

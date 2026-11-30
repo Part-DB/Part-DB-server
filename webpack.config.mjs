@@ -64,6 +64,21 @@ Encore
         type: "asset/resource"
     })
 
+    //The same for the OpenCascade WASM binary, which the occt worker loads at runtime via its URL
+    .addRule({
+        test: /occt-import-js\.wasm$/,
+        type: "asset/resource"
+    })
+
+    //The emscripten glue of occt-import-js contains a node.js branch requiring node core modules.
+    //That branch is dead in the browser, so resolve those requires to nothing instead of polyfilling them.
+    .addRule({
+        test: /occt-import-js[\\/]dist[\\/]occt-import-js\.js$/,
+        resolve: {
+            fallback: {fs: false, path: false, crypto: false},
+        },
+    })
+
     //.addEntry('page1', './assets/js/page1.js')
     //.addEntry('page2', './assets/js/page2.js')
 
@@ -86,6 +101,9 @@ Encore
      */
     .cleanupOutputBeforeBuild()
 
+    // Persistent filesystem cache to speed up subsequent builds. It is invalidated when this config file changes.
+    .enableBuildCache({ config: [import.meta.filename] })
+
     // Displays build status system notifications to the user
     // .enableBuildNotifications()
 
@@ -100,9 +118,11 @@ Encore
     // .configureJsMinimizerPlugin((options, MinimizerPlugin) => {
     //     options.minify = MinimizerPlugin.esbuildMinify
     // })
-    // .configureCssMinimizerPlugin((options, MinimizerPlugin) => {
-    //     options.minify = MinimizerPlugin.lightningCssMinify;
-    // })
+    // Encore 7 no longer minifies CSS by default, so we must configure a minifier explicitly.
+    // We use cssnano, as it is pure JS and works everywhere node runs (unlike native minifiers like lightningcss)
+    .configureCssMinimizerPlugin((options, MinimizerPlugin) => {
+        options.minify = MinimizerPlugin.cssnanoMinify;
+    })
 
     // configure Babel
     .configureBabel((config) => {
@@ -111,26 +131,12 @@ Encore
     // enables Sass/SCSS support
     //.enableSassLoader()
 
-    // uncomment if you use TypeScript
-    .enableTypeScriptLoader()
-
     // uncomment if you use React
     //.enableReactPreset()
 
     // uncomment to get integrity="..." attributes on your script & link tags
     // requires WebpackEncoreBundle 1.4 or higher
     .enableIntegrityHashes(Encore.isProduction())
-
-    // Force all jquery imports to the UMD build so webpack always receives the
-    // jQuery function directly instead of an ESM namespace object. Without this,
-    // webpack's ESM interop wraps jquery.module.js in a namespace
-    // { default, jQuery, $ } which has no .fn, crashing Bootstrap's
-    // defineJQueryPlugin when it tries to access $.fn.alert.
-    .addAliases({
-        'jquery': path.resolve(import.meta.dirname, 'node_modules/jquery/dist/jquery.js')
-    })
-    .autoProvidejQuery()
-
 
     // Use raw-loader for CKEditor 5 SVG files.
     .addRule( {
@@ -165,7 +171,7 @@ if (Encore.isProduction()) {
         .addPlugin(new CompressionPlugin({
             filename: '[path][base].br',
             algorithm: 'brotliCompress',
-            test: /\.(js|css|html|svg)$/,
+            test: /\.(js|css|html|svg|wasm|json)$/,
             compressionOptions: {
                 // zlib’s `level` option matches Brotli’s `BROTLI_PARAM_QUALITY` option.
                 level: 11,
@@ -180,7 +186,7 @@ if (Encore.isProduction()) {
             algorithm: 'gzip',
             threshold: 10240,
             minRatio: 0.8,
-            test: /\.(js|css|html|svg)$/,
+            test: /\.(js|css|html|svg|wasm|json)$/,
             deleteOriginalAssets: false,
         }))
 }
@@ -203,9 +209,9 @@ config.output.publicPath = 'auto';
 
 //Our own source files are plain scripts without file extensions on relative imports (e.g. "./error_handler").
 //Since package.json declares "type": "module", webpack's resolver otherwise requires those imports to be
-//fully specified (like native ESM does). Relax that requirement for our own JS/TS sources.
+//fully specified (like native ESM does). Relax that requirement for our own JS sources.
 config.module.rules.push({
-    test: /\.(js|mjs|ts)$/,
+    test: /\.(js|mjs)$/,
     resolve: {
         fullySpecified: false,
     },

@@ -26,6 +26,11 @@ use App\Entity\Attachments\Attachment;
 use App\Validator\Constraints\NoLockout;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Attachments\GroupAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\AdminPages\GroupAdminForm;
+use App\Services\AdminPages\Extension\GroupAdminExtension;
+use App\Entity\AlternativeNames\GroupAlternativeName;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parameters\GroupParameter;
 use App\Security\Interfaces\HasPermissionsInterface;
@@ -33,14 +38,17 @@ use App\Validator\Constraints\ValidPermission;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * This entity represents a user group.
  *
- * @extends AbstractStructuralDBElement<GroupAttachment, GroupParameter>
+ * @extends AbstractStructuralDBElement<GroupAttachment, GroupParameter, GroupAlternativeName>
  */
+#[EntityConfig(routeBase: 'group')]
+#[AdminCrud(formClass: GroupAdminForm::class, extensionClass: GroupAdminExtension::class, showAlternativeNames: false)]
 #[ORM\Entity]
 #[ORM\Table('`groups`')]
 #[ORM\Index(name: 'group_idx_name', columns: ['name'])]
@@ -49,7 +57,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Group extends AbstractStructuralDBElement implements HasPermissionsInterface
 {
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $children;
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
@@ -74,7 +82,7 @@ class Group extends AbstractStructuralDBElement implements HasPermissionsInterfa
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: GroupAttachment::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $attachments;
 
     #[ORM\ManyToOne(targetEntity: GroupAttachment::class)]
@@ -91,13 +99,18 @@ class Group extends AbstractStructuralDBElement implements HasPermissionsInterfa
      */
     #[Assert\Valid]
     #[ORM\OneToMany(targetEntity: GroupParameter::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['group' => 'ASC', 'name' => 'ASC'])]
+    #[ORM\OrderBy(['group' => SortDirection::Ascending, 'name' => SortDirection::Ascending])]
     protected Collection $parameters;
+
+    #[ORM\OneToMany(targetEntity: GroupAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    protected Collection $alternative_names;
 
     public function __construct()
     {
         $this->attachments = new ArrayCollection();
         $this->parameters = new ArrayCollection();
+        $this->alternative_names = new ArrayCollection();
         parent::__construct();
         $this->permissions = new PermissionData();
         $this->users = new ArrayCollection();

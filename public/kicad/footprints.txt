@@ -1,4 +1,4 @@
-# Generated on Mon Aug 31 08:30:27 UTC 2026
+# Generated on Mon Nov 16 09:19:53 UTC 2026
 # This file contains all footprints available in the offical KiCAD library
 Audio_Module:Reverb_BTDR-1H
 Audio_Module:Reverb_BTDR-1V
@@ -4022,6 +4022,10 @@ Connector_PCBEdge:Samtec_MECF-70-02-NP-L-DV-WT_2x70_P1.27mm_Socket_Horizontal
 Connector_PCBEdge:Samtec_MECF-70-02-NP-L-DV_2x70_P1.27mm_Socket_Horizontal
 Connector_PCBEdge:Samtec_MECF-70-0_-L-DV_2x70_P1.27mm_Polarized_Edge
 Connector_PCBEdge:Samtec_MECF-70-0_-NP-L-DV_2x70_P1.27mm_Edge
+Connector_PCBEdge:TE_M.2_A_2x38-1MP_P0.5mm
+Connector_PCBEdge:TE_M.2_B_2x38-1MP_P0.5mm
+Connector_PCBEdge:TE_M.2_E_2x38-1MP_P0.5mm
+Connector_PCBEdge:TE_M.2_M_2x38-1MP_P0.5mm
 Connector_PCBEdge:molex_EDGELOCK_2-CKT
 Connector_PCBEdge:molex_EDGELOCK_4-CKT
 Connector_PCBEdge:molex_EDGELOCK_6-CKT
@@ -8284,6 +8288,7 @@ Converter_ACDC:Converter_ACDC_TRACO_TMPS03-1xx_THT
 Converter_ACDC:Converter_ACDC_TRACO_TMPW10_1xx_THT
 Converter_ACDC:Converter_ACDC_TRACO_TMPW25_1xx_THT
 Converter_ACDC:Converter_ACDC_TRACO_TMPW5-1xx_THT
+Converter_ACDC:Converter_ACDC_TRACO_TMPW50-1xx_THT
 Converter_ACDC:Converter_ACDC_TRACO_TPP-15-1xx-D_THT
 Converter_ACDC:Converter_ACDC_Vigortronix_VTX-214-010-1xx_THT
 Converter_ACDC:Converter_ACDC_Vigortronix_VTX-214-010-2xx_THT
@@ -8363,6 +8368,7 @@ Converter_DCDC:Converter_DCDC_TRACO_THD_15-xxxxWIN_THT
 Converter_DCDC:Converter_DCDC_TRACO_THL30-xxxxWI_THT
 Converter_DCDC:Converter_DCDC_TRACO_THL40-xxxxWI_THT
 Converter_DCDC:Converter_DCDC_TRACO_THN10-xxxxUIR_THT
+Converter_DCDC:Converter_DCDC_TRACO_THN20-xxxxUIR_THT
 Converter_DCDC:Converter_DCDC_TRACO_THN30-xxxx_THT
 Converter_DCDC:Converter_DCDC_TRACO_THR40-72xxWI_THT
 Converter_DCDC:Converter_DCDC_TRACO_TMA-05xxD_12xxD_Dual_THT
@@ -8384,6 +8390,8 @@ Converter_DCDC:Converter_DCDC_TRACO_TMV-051xD_121xD_Dual_THT
 Converter_DCDC:Converter_DCDC_TRACO_TMV-051xS_121xS_Single_THT
 Converter_DCDC:Converter_DCDC_TRACO_TMV-241xD_Dual_THT
 Converter_DCDC:Converter_DCDC_TRACO_TMV-241xS_Single_THT
+Converter_DCDC:Converter_DCDC_TRACO_TMV-xxxxDEN_Dual_THT
+Converter_DCDC:Converter_DCDC_TRACO_TMV-xxxxEN_Single_THT
 Converter_DCDC:Converter_DCDC_TRACO_TOS06-05SIL_THT
 Converter_DCDC:Converter_DCDC_TRACO_TOS06-12SIL_THT
 Converter_DCDC:Converter_DCDC_TRACO_TRA3-xxxx_THT
@@ -9159,6 +9167,7 @@ Inductor_SMD:L_APV_APH1265
 Inductor_SMD:L_APV_APH1770
 Inductor_SMD:L_APV_APH2213
 Inductor_SMD:L_AVX_LMLP07A7
+Inductor_SMD:L_Abracon_AOTA-B201610S
 Inductor_SMD:L_Abracon_ASPI-0425
 Inductor_SMD:L_Abracon_ASPI-0628
 Inductor_SMD:L_Abracon_ASPI-0630LR
@@ -9524,6 +9533,7 @@ Inductor_SMD:L_Pulse_PA4341
 Inductor_SMD:L_Pulse_PA4344
 Inductor_SMD:L_Pulse_PA4349
 Inductor_SMD:L_Pulse_PA5402
+Inductor_SMD:L_Pulse_PA5449
 Inductor_SMD:L_SOREDE_SNR.1050_10x10x5mm
 Inductor_SMD:L_SXN_SMDRI124
 Inductor_SMD:L_SXN_SMDRI125
@@ -10957,6 +10967,7 @@ Package_BGA:MAPBGA-289_14x14mm_Layout17x17_P0.8mm
 Package_BGA:Maxim_WLP-12
 Package_BGA:Maxim_WLP-12_2.008x1.608mm_Layout4x3_P0.4mm
 Package_BGA:Maxim_WLP-9_1.595x1.415_Layout3x3_P0.4mm_Ball0.27mm_Pad0.25mm_NSMD
+Package_BGA:Microchip_4HB_TFBGA-343_14x14mm_Layout21x21_P0.65mm
 Package_BGA:Microchip_FCG1152_BGA-1152_35x35mm_Layout34x34_P1.0mm
 Package_BGA:Microchip_FCSG325_BGA-325_11x11mm_Layout21x21_P0.5mm
 Package_BGA:Microchip_FCSG536_BGA-536_16x16mm_Layout30x30_P0.5mm
@@ -11179,6 +11190,8 @@ Package_CSP:Macronix_WLCSP-12_2.02x2.09mm_Layout4x4_P0.5mm
 Package_CSP:Maxim_WLCSP-35_2.998x2.168mm_Layout7x5_P0.4mm
 Package_CSP:NXP_SOT1444-5_WLCSP-49_3.44x3.44mm_Layout7x7_P0.4mm
 Package_CSP:NXP_SOT1450-2_WLCSP-100_5.07x5.07mm_Layout10x10_P0.5mm
+Package_CSP:NXP_WLCSP-12_1.055x1.405mm_Layout3x4_P0.35mm
+Package_CSP:NXP_WLCSP-15_1.54x2.56mm_Layout3x5_P0.5mm
 Package_CSP:Nexperia_WLCSP-15_2.37x1.17mm_Layout6x3_P0.4mmP0.8mm
 Package_CSP:OnSemi_ODCSP36_BGA-36_6.13x6.13mm_Layout6x6_P1.0mm
 Package_CSP:OnSemi_ODCSP36_BGA-36_6.13x6.13mm_Layout6x6_P1.0mm_ManualAssembly
@@ -11429,6 +11442,7 @@ Package_DFN_QFN:MLF-8-1EP_3x3mm_P0.65mm_EP1.55x2.3mm_ThermalVias
 Package_DFN_QFN:MLPQ-16-1EP_4x4mm_P0.65mm_EP2.8x2.8mm
 Package_DFN_QFN:MPS_QFN-12_2x2mm_P0.4mm
 Package_DFN_QFN:MPS_QFN-16_3x3mm_P0.5mm
+Package_DFN_QFN:MPS_QFN-18_2x3mm_P0.4mm
 Package_DFN_QFN:Maxim_FC2QFN-14_2.5x2.5mm_P0.5mm
 Package_DFN_QFN:Maxim_TDFN-10-1EP_3x3mm_P0.5mm_EP1.58x2.35mm
 Package_DFN_QFN:Maxim_TDFN-12-1EP_3x3mm_P0.5mm_EP1.7x2.5mm
@@ -11448,7 +11462,9 @@ Package_DFN_QFN:Mini-Circuits_DL805
 Package_DFN_QFN:Mini-Circuits_FG873-4_3x3mm
 Package_DFN_QFN:NXP_LQFN-48-1EP_7x7mm_P0.5mm_EP3.5x3.5mm_16xMask0.45x0.45
 Package_DFN_QFN:NXP_LQFN-48-1EP_7x7mm_P0.5mm_EP3.5x3.5mm_16xMask0.45x0.45_ThermalVias
+Package_DFN_QFN:NXP_SOT1832-1_UQFN-16-1EP_1.6x2.4mm_P0.4mm_EP0.6x1.4mm
 Package_DFN_QFN:NXP_VQFN-16-1EP_4x4mm_P0.65mm_EP2.1x2.1mm
+Package_DFN_QFN:Nisshinbo_DFN-6_1EP_1x1mm_P0.35mm
 Package_DFN_QFN:Nordic_AQFN-73-1EP_7x7mm_P0.5mm
 Package_DFN_QFN:Nordic_AQFN-94-1EP_7x7mm_P0.4mm
 Package_DFN_QFN:OnSemi_DFN-14-1EP_4x4mm_P0.5mm_EP2.7x3.4mm
@@ -12728,6 +12744,8 @@ Package_SO:SOIC-4_4.55x3.7mm_P2.54mm
 Package_SO:SOIC-5-6_4.4x3.6mm_P1.27mm
 Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm
 Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.29x3mm_ThermalVias
+Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.05mm
+Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.05mm_ThermalVias
 Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm
 Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm_ThermalVias
 Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.81mm
@@ -13609,6 +13627,7 @@ Potentiometer_THT:Potentiometer_Vishay_T73XX_Horizontal
 Potentiometer_THT:Potentiometer_Vishay_T73YP_Vertical
 Potentiometer_THT:Potentiometer_Vishay_T93XA_Horizontal
 Potentiometer_THT:Potentiometer_Vishay_T93YA_Vertical
+RF:Skyworks_SKY13351_378LF
 RF:Skyworks_SKY13575_639LF
 RF:Skyworks_SKY65404-31
 RF_Antenna:AVX_M620720
@@ -13894,6 +13913,7 @@ Relay_THT:Relay_SPST_Hongfa_HF3F-L-xx-1HL1T
 Relay_THT:Relay_SPST_Hongfa_HF3F-L-xx-1HL2T
 Relay_THT:Relay_SPST_Hongfa_HF3F-L-xx-1HL2T-R
 Relay_THT:Relay_SPST_Hongfa_JQC-3FF_0XX-1H
+Relay_THT:Relay_SPST_MiRelay_SIP-HV1Axx
 Relay_THT:Relay_SPST_Omron-G5Q-1A
 Relay_THT:Relay_SPST_Omron_G2RL-1A
 Relay_THT:Relay_SPST_Omron_G2RL-1A-E

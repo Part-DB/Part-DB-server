@@ -171,6 +171,32 @@ final class AttachmentTest extends TestCase
         $this->assertSame($expected, $attachment->isPicture());
     }
 
+    public static function modelDataProvider(): \Iterator
+    {
+        yield [null,                      'https://test.de/model.stl',  false];
+        yield ['%MEDIA%/foo/bar.stl',     '',                           true];
+        yield ['%MEDIA%/foo/bar.STEP',    '',                           true];
+        yield ['%MEDIA%/foo/bar.stp',     '',                           true];
+        yield ['%MEDIA%/foo/bar.glb',     '',                           true];
+        yield ['%MEDIA%/foo/bar.wrl',     '',                           true];
+        //3D models must be stored internally, an additional external source does not matter
+        yield ['%MEDIA%/foo/bar.3mf',     'https://test.de/model.txt',  true];
+        yield ['%MEDIA%/foo/bar.txt',     '',                           false];
+        yield ['%MEDIA%/foo/bar.jpeg',    '',                           false];
+        //x3d was only supported by the removed x3dom viewer and can not be rendered anymore
+        yield ['%MEDIA%/foo/bar.x3d',     '',                           false];
+        yield ['%MEDIA%/foo',             '',                           false];
+    }
+
+    #[DataProvider('modelDataProvider')]
+    public function testIs3DModel(?string $internal_path, ?string $external_path, bool $expected): void
+    {
+        $attachment = new PartAttachment();
+        $this->setProtectedProperty($attachment, 'internal_path', $internal_path);
+        $this->setProtectedProperty($attachment, 'external_path', $external_path);
+        $this->assertSame($expected, $attachment->is3DModel());
+    }
+
     public static function pictureFiletypeFilterDataProvider(): \Iterator
     {
         //An URL without a file extension is only assumed to be a picture, if the attachment type allows pictures
@@ -205,6 +231,7 @@ final class AttachmentTest extends TestCase
         yield ['/', false];
         yield ['https://google.de', false];
         yield ['%FOOTPRINTS%/foo/bar.txt', true];
+        yield ['%FOOTPRINTS_C%/foo/bar.txt', true];
     }
 
     #[DataProvider('builtinDataProvider')]
@@ -277,6 +304,51 @@ final class AttachmentTest extends TestCase
         $this->assertSame('https://example.de/test%20file.txt', $attachment->getExternalPath());
     }
 
+    public static function safeExternalURLDataProvider(): \Iterator
+    {
+        yield ['https://example.com/test.pdf', true];
+        yield ['HTTP://example.com', true];
+        yield ['//example.com/test.pdf', true];
+        yield ['www.foo.bar', true];
+        yield ['www.foo.bar/test:123', true];
+        yield ['foo?bar=baz:1', true];
+        yield ['javascript:alert(1)//https://example.com/x.pdf', false];
+        yield ['JavaScript:alert(1)', false];
+        yield ["java\tscript:alert(1)", false];
+        yield ["\x01javascript:alert(1)", false];
+        yield ['data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==', false];
+        yield ['vbscript:msgbox(1)', false];
+        yield ['file:///etc/passwd', false];
+        yield ['ftp://example.com/test.pdf', false];
+        yield ['http:\\\\example.com', false];
+    }
+
+    #[DataProvider('safeExternalURLDataProvider')]
+    public function testIsSafeExternalURL(string $url, bool $expected): void
+    {
+        $this->assertSame($expected, Attachment::isSafeExternalURL($url));
+    }
+
+    public function testUnsafeExternalPathIsNotExposed(): void
+    {
+        $attachment = new PartAttachment();
+        $attachment->setURL('javascript:alert(document.cookie)//https://example.com/x.pdf');
+
+        $this->assertFalse($attachment->hasExternal());
+        $this->assertNull($attachment->getExternalPath());
+        $this->assertNull($attachment->getURL());
+        $this->assertNull($attachment->getHost());
+
+        //Submitting an empty URL (as the form does, since the unsafe value is hidden) must clear the unsafe value
+        $attachment->setURL('');
+        $this->assertNull($this->getProtectedProperty($attachment, 'external_path'));
+
+        //Safe values are still exposed normally
+        $attachment->setURL('https://example.com/x.pdf');
+        $this->assertTrue($attachment->hasExternal());
+        $this->assertSame('https://example.com/x.pdf', $attachment->getExternalPath());
+    }
+
     public function testIsURL(): void
     {
         $url = '%MEDIA%/test.txt';
@@ -297,6 +369,11 @@ final class AttachmentTest extends TestCase
      * @param string $property - property on instance being modified
      * @param mixed  $value    - new value of the property being modified
      */
+    public function getProtectedProperty(object $object, string $property): mixed
+    {
+        return (new ReflectionClass($object))->getProperty($property)->getValue($object);
+    }
+
     public function setProtectedProperty(object $object, string $property, mixed $value): void
     {
         $reflection = new ReflectionClass($object);
@@ -330,5 +407,26 @@ final class AttachmentTest extends TestCase
 
         $this->setProtectedProperty($attachment, 'original_filename', 'test.htm');
         $this->assertTrue($attachment->isLocalHTMLFile());
+    }
+
+    public static function comparableURLProvider(): \Iterator
+    {
+        yield ['https://google.de/test.txt', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt?test=1', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt#test', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt?test=1#test', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt?test=1#test', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt?test=1&test2=2', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt?test=1&test2=2#test', 'https://google.de/test.txt'];
+        yield ['https://google.de/test.txt?test=1&test2=2#test', 'https://google.de/test.txt'];
+        yield ['https://GOOGLE.de/test.txt?test=1&test2=2#test', 'https://google.de/test.txt'];
+    }
+
+    #[DataProvider('comparableURLProvider')]
+    public function testGetComparableURL(string $input, string $output): void
+    {
+        $attachment = new PartAttachment();
+        $attachment->setExternalPath($input);
+        $this->assertSame($output, $attachment->getComparableURL());
     }
 }

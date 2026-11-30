@@ -183,6 +183,8 @@ final class TrustedPartsProviderTest extends TestCase
         $this->assertCount(1, $result->datasheets);
         $this->assertSame('https://www.trustedparts.com/productredirect?id=datasheet', $result->datasheets[0]->url);
         $this->assertSame('Datasheet (DigiKey)', $result->datasheets[0]->name);
+        //The datasheet links are tracking redirects on trustedparts.com, which always reject non-browser requests
+        $this->assertFalse($result->datasheets[0]->downloadable);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -202,12 +204,15 @@ final class TrustedPartsProviderTest extends TestCase
         $this->assertSame(1.0, $orderinfos[0]->prices[0]->minimum_discount_amount);
         $this->assertSame('0.22', $orderinfos[0]->prices[0]->price);
         $this->assertSame('EUR', $orderinfos[0]->prices[0]->currency_iso_code);
+        $this->assertSame(1000.0, $orderinfos[0]->available_amount);
 
         //If a distributor does not provide an own part number, the MPN is used instead
         $this->assertSame('Mouser Electronics', $orderinfos[1]->distributor_name);
         $this->assertSame('LM358DR', $orderinfos[1]->order_number);
         //Offers without pricing information are still shown
         $this->assertSame([], $orderinfos[1]->prices);
+        //A stock of 0 must be kept as 0 and not turned into "unknown"
+        $this->assertSame(0.0, $orderinfos[1]->available_amount);
     }
 
     public function testSearchByKeywordRespectsSearchLimit(): void
@@ -371,5 +376,99 @@ final class TrustedPartsProviderTest extends TestCase
         $this->assertFalse($request['IsCrawler']);
         //The terms of use require to identify the application and the user
         $this->assertSame('Part-DB/1.2.3 (system)', $request['UserAgent']);
+    }
+
+    /**
+     * A minimal part result, so that a risk rating test is not buried in offers and specifications.
+     *
+     * @param  array<string, mixed>  $risk_fields
+     */
+    private function getRiskResponse(array $risk_fields): MockResponse
+    {
+        return new MockResponse(json_encode([
+            'Messages' => [],
+            'ErrorMessage' => null,
+            'PartResults' => [
+                [
+                    'PartNumber' => 'LM358DR',
+                    'Manufacturer' => 'Texas Instruments',
+                    'Specifications' => [['Key' => 'Package / Case', 'Value' => 'SOIC-8']],
+                    'Distributors' => [],
+                    ...$risk_fields,
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR), ['response_headers' => ['content-type' => 'application/json']]);
+    }
+
+    /**
+     * @return array<string, string> the parameters of the risk group, by name
+     */
+    private function getRiskParameters(PartDetailDTO $result): array
+    {
+        $parameters = [];
+        foreach ($result->parameters ?? [] as $parameter) {
+            if ($parameter->group === 'TrustedParts') {
+                $parameters[$parameter->name] = $parameter->value_text;
+            }
+        }
+
+        return $parameters;
+    }
+
+    public function testRiskRatingsBecomeParametersOfTheirOwnGroup(): void
+    {
+        $response = $this->getRiskResponse([
+            'LifecycleRisk' => 'MED-HIGH',
+            'SupplyChainRisk' => 'low',
+            'IsAffectedByTariff' => true,
+        ]);
+
+        $result = $this->getProvider([$response])->searchByKeyword('LM358DR')[0];
+
+        $this->assertSame([
+            'Lifecycle risk' => 'MED-HIGH',
+            'Supply chain risk' => 'LOW',
+            'Affected by tariff' => 'Yes',
+        ], $this->getRiskParameters($result));
+
+        //The ratings must not end up between the technical specifications of the part
+        $this->assertSame('Package / Case', ($result->parameters[0] ?? null)?->name);
+        $this->assertNull($result->parameters[0]->group);
+
+        //A rating says what the risk is, not what the part is - the manufacturing status stays untouched,
+        //as it is never overwritten once it is set
+        $this->assertNull($result->manufacturing_status);
+    }
+
+    public function testRiskRatingsWithoutARatingAreSkipped(): void
+    {
+        //"NA" is how the API says that it cannot rate the part
+        $response = $this->getRiskResponse([
+            'LifecycleRisk' => 'NA',
+            'SupplyChainRisk' => '',
+            'IsAffectedByTariff' => false,
+        ]);
+
+        $result = $this->getProvider([$response])->searchByKeyword('LM358DR')[0];
+
+        //A part which is not affected by a tariff is a statement, an absent rating is not
+        $this->assertSame(['Affected by tariff' => 'No'], $this->getRiskParameters($result));
+    }
+
+    public function testRiskRatingsCanBeTurnedOff(): void
+    {
+        $this->settings->riskRatings = false;
+
+        $response = $this->getRiskResponse([
+            'LifecycleRisk' => 'HIGH',
+            'SupplyChainRisk' => 'HIGH',
+            'IsAffectedByTariff' => true,
+        ]);
+
+        $result = $this->getProvider([$response])->searchByKeyword('LM358DR')[0];
+
+        $this->assertSame([], $this->getRiskParameters($result));
+        //The specifications are unaffected by the setting
+        $this->assertCount(1, $result->parameters);
     }
 }

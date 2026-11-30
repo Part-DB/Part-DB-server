@@ -31,6 +31,7 @@ use App\Entity\UserSystem\User;
 use App\Form\InfoProviderSystem\GlobalFieldMappingType;
 use App\Services\EntityMergers\Mergers\PartMerger;
 use App\Services\InfoProviderSystem\BulkInfoProviderService;
+use App\Services\InfoProviderSystem\BulkRefreshResultsBuilder;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchFieldMappingDTO;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchPartResultsDTO;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchResponseDTO;
@@ -44,14 +45,17 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/tools/bulk_info_provider_import')]
 class BulkInfoProviderImportController extends AbstractController
 {
     public function __construct(
         private readonly BulkInfoProviderService $bulkService,
+        private readonly BulkRefreshResultsBuilder $refreshResultsBuilder,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator,
         #[Autowire(param: 'partdb.bulk_import.batch_size')]
         private readonly int $bulkImportBatchSize,
         #[Autowire(param: 'partdb.bulk_import.max_parts_per_operation')]
@@ -89,6 +93,67 @@ class BulkInfoProviderImportController extends AbstractController
             'success' => false,
             'error' => $message
         ], $statusCode);
+    }
+
+    /**
+     * Persist the new entities, which the info provider system creates for a merged part (manufacturer, suppliers,
+     * currencies and attachment types), as their relations do not cascade persist operations.
+     * Footprints are not persisted here, as this might pollute the database with unwanted formatted footprints from the provider.
+     */
+    private function persistNewProviderEntities(Part $part): void
+    {
+        if ($part->getManufacturer() !== null) {
+            $this->entityManager->persist($part->getManufacturer());
+        }
+
+        foreach ($part->getOrderdetails() as $orderdetail) {
+            if ($orderdetail->getSupplier() !== null) {
+                $this->entityManager->persist($orderdetail->getSupplier());
+            }
+            foreach ($orderdetail->getPricedetails() as $pricedetail) {
+                if ($pricedetail->getCurrency() !== null) {
+                    $this->entityManager->persist($pricedetail->getCurrency());
+                }
+            }
+        }
+
+        foreach ($part->getAttachments() as $attachment) {
+            if ($attachment->getAttachmentType() !== null) {
+                $this->entityManager->persist($attachment->getAttachmentType());
+            }
+        }
+    }
+
+    /**
+     * Ensures that the current user is allowed to create all new entities, which applying the provider part would
+     * add to the target part. This mirrors the allow_add option of the part edit form.
+     * This must be called before merging, as otherwise the rejected part would stay modified in the unit of work
+     * and would be written (or fail) on the next flush.
+     * @throws \RuntimeException if the user is not allowed to create one of the new entities
+     */
+    private function denyUnlessNewProviderEntitiesAllowed(Part $target, Part $providerPart): void
+    {
+        //The merger keeps an already set manufacturer of the target part
+        $entities = $target->getManufacturer() === null ? [$providerPart->getManufacturer()] : [];
+
+        foreach ($providerPart->getOrderdetails() as $orderdetail) {
+            $entities[] = $orderdetail->getSupplier();
+            foreach ($orderdetail->getPricedetails() as $pricedetail) {
+                $entities[] = $pricedetail->getCurrency();
+            }
+        }
+
+        foreach ($providerPart->getAttachments() as $attachment) {
+            $entities[] = $attachment->getAttachmentType();
+        }
+
+        foreach ($entities as $entity) {
+            if ($entity !== null && $entity->getID() === null && !$this->isGranted('create', $entity)) {
+                throw new \RuntimeException($this->translator->trans('info_providers.bulk_import.quick_apply.new_entity_not_allowed', [
+                    '%name%' => $entity->getName(),
+                ]));
+            }
+        }
     }
 
     private function validateJobAccess(int $jobId): ?BulkInfoProviderImportJob
@@ -263,12 +328,88 @@ class BulkInfoProviderImportController extends AbstractController
         ]);
     }
 
+    /**
+     * Refreshes a set of parts from the info provider each of them was created with.
+     *
+     * This is the bulk version of the refresh button on a part: no search step is needed, as every part already
+     * knows where it came from, so the job is created with its results filled in and the user lands directly in the
+     * review step, where the parts can be applied one by one or all at once.
+     */
+    #[Route('/refresh', name: 'bulk_info_provider_refresh')]
+    public function refresh(Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('@info_providers.create_parts');
+
+        $ids = $request->query->get('ids');
+        if (!$ids) {
+            $this->addFlash('error', 'No parts selected for bulk refresh');
+            return $this->redirectToRoute('homepage');
+        }
+
+        $parts = $this->entityManager->getRepository(Part::class)->getElementsFromIDArray(explode(',', $ids));
+
+        if ($parts === []) {
+            $this->addFlash('error', 'No valid parts found for bulk refresh');
+            return $this->redirectToRoute('homepage');
+        }
+
+        if (count($parts) > $this->bulkImportMaxParts) {
+            $this->addFlash('error', sprintf(
+                'Too many parts selected (%d). Maximum allowed is %d parts per operation.',
+                count($parts),
+                $this->bulkImportMaxParts
+            ));
+            return $this->redirectToRoute('homepage');
+        }
+
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw new \RuntimeException('User must be authenticated and of type User');
+        }
+
+        $job = new BulkInfoProviderImportJob();
+        $job->setCreatedBy($user);
+
+        foreach ($parts as $part) {
+            $job->addJobPart(new BulkInfoProviderImportJobPart($job, $part));
+        }
+
+        $this->entityManager->persist($job);
+        $this->entityManager->flush();
+
+        try {
+            $job->setSearchResults($this->refreshResultsBuilder->build($parts));
+            $job->markAsInProgress();
+            $this->entityManager->flush();
+        } catch (\Exception $e) {
+            $this->logger->error('Critical error during bulk refresh', [
+                'job_id' => $job->getId(),
+                'error' => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            $this->entityManager->remove($job);
+            $this->entityManager->flush();
+
+            $this->addFlash('error', 'Refresh failed due to an error: ' . $e->getMessage());
+            return $this->redirectToRoute('homepage');
+        }
+
+        return $this->redirectToRoute('bulk_info_provider_step2', ['jobId' => $job->getId()]);
+    }
+
     #[Route('/manage', name: 'bulk_info_provider_manage')]
     public function manageBulkJobs(): Response
     {
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
 
-        // Get all jobs for current user
+        // NOTE (security): Listing the jobs of ALL users here is intentional and NOT a vulnerability.
+        // This page is a shared overview for everyone with the @info_providers.create_parts permission (it even
+        // shows a "created by" column). A job only contains part names and info provider search results, which are
+        // not sensitive for users that are allowed to create parts anyway. Every action on a single job
+        // (step2, delete, stop, apply, research, ...) is still restricted to its owner via validateJobAccess().
+        // The automatic removal below is only housekeeping of stale jobs without any results, so no data is lost.
+        // See GHSA-76j6-3wg9-p4g2 and SECURITY.md. Please do not report this as a security issue.
         $allJobs = $this->entityManager->getRepository(BulkInfoProviderImportJob::class)
             ->findBy([], ['createdAt' => 'DESC']);
 
@@ -574,14 +715,10 @@ class BulkInfoProviderImportController extends AbstractController
         try {
             $dto = $infoRetriever->getDetails($providerKey, $providerId);
             $providerPart = $infoRetriever->dtoToPart($dto);
+            $this->denyUnlessNewProviderEntitiesAllowed($part, $providerPart);
             $partMerger->merge($part, $providerPart);
 
-            //Persist part manufacturer and supplier if they are new, to avoid issues with detached entities during merge
-            //Do not footprints here, as it might pollute the database with unwanted formatting footprints from the provider,
-            $this->entityManager->persist($part->getManufacturer());
-            foreach ($part->getOrderdetails() as $orderdetail) {
-                $this->entityManager->persist($orderdetail->getSupplier());
-            }
+            $this->persistNewProviderEntities($part);
 
             try {
                 $this->entityManager->flush();
@@ -677,7 +814,16 @@ class BulkInfoProviderImportController extends AbstractController
             try {
                 $dto = $infoRetriever->getDetails($providerKey, $providerId);
                 $providerPart = $infoRetriever->dtoToPart($dto);
+
+                //Check this before merging, as a merged part referencing a new footprint would make every following flush fail
+                if ($part->getFootprint() === null && $providerPart->getFootprint() !== null && $providerPart->getFootprint()->getID() === null) {
+                    throw new \RuntimeException('Failed to persist merged part, as it would create new datastructures! Review the provider data by yourself.');
+                }
+
+                $this->denyUnlessNewProviderEntitiesAllowed($part, $providerPart);
+
                 $partMerger->merge($part, $providerPart);
+                $this->persistNewProviderEntities($part);
                 $this->entityManager->flush();
 
                 $job->markPartAsCompleted($part->getId());

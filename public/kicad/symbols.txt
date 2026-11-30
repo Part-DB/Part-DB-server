@@ -1,10 +1,11 @@
-# Generated on Mon Aug 31 08:31:16 UTC 2026
+# Generated on Mon Nov 16 09:20:34 UTC 2026
 # This file contains all symbols available in the offical KiCAD library
 4xxx:14528
 4xxx:14529
 4xxx:14538
 4xxx:4001
 4xxx:4002
+4xxx:4007UB
 4xxx:4009
 4xxx:4010
 4xxx:40106
@@ -1181,6 +1182,8 @@ Amplifier_Operational:CA3080A
 Amplifier_Operational:CA3130
 Amplifier_Operational:CA3140
 Amplifier_Operational:HMC799LP3E
+Amplifier_Operational:ISL28291FRUZ
+Amplifier_Operational:ISL28291FUZ
 Amplifier_Operational:L272
 Amplifier_Operational:L272D
 Amplifier_Operational:L272M
@@ -1946,6 +1949,8 @@ Analog_Switch:ADG884xCP
 Analog_Switch:ADG884xRM
 Analog_Switch:CBTL02043A
 Analog_Switch:CBTL02043B
+Analog_Switch:CBTU02043
+Analog_Switch:CBTU02044
 Analog_Switch:CD4051B
 Analog_Switch:CD4052B
 Analog_Switch:CD4053B
@@ -2090,6 +2095,8 @@ Analog_Switch:TS5A3160DBV
 Analog_Switch:TS5A3160DCK
 Analog_Switch:TS5A3166DBVR
 Analog_Switch:TS5A3166DCKR
+Analog_Switch:TS5A3359DCU
+Analog_Switch:TS5A3359YZP
 Analog_Switch:TS5A63157DBV
 Audio:AD1853
 Audio:AD1855
@@ -2209,9 +2216,29 @@ Audio:WM8731SEDS
 Audio:YM2149
 Audio:YM2612
 Audio:YM3438
+Auxiliary_Items:Antenna_External
+Auxiliary_Items:Antenna_Internal
+Auxiliary_Items:Battery
+Auxiliary_Items:Fuse
 Auxiliary_Items:Generic_Outline
+Auxiliary_Items:Hex_Spacer
 Auxiliary_Items:Jumper_Shunt
-Auxiliary_Items:MountingScrew
+Auxiliary_Items:Label
+Auxiliary_Items:LightPipe
+Auxiliary_Items:MCU_Module
+Auxiliary_Items:Memory_Module
+Auxiliary_Items:Mounting_Screw
+Auxiliary_Items:PC_Bracket
+Auxiliary_Items:Power_Supply
+Auxiliary_Items:QR-Code
+Auxiliary_Items:SD_Card
+Auxiliary_Items:SIM_Card
+Auxiliary_Items:Spacer
+Auxiliary_Items:Split_Washer
+Auxiliary_Items:Spring
+Auxiliary_Items:Standoff
+Auxiliary_Items:Sticker
+Auxiliary_Items:Washer
 Battery_Management:ADP5063
 Battery_Management:ADP5090ACP
 Battery_Management:ADP5091
@@ -4385,6 +4412,9 @@ Converter_ACDC:TMPW5-103
 Converter_ACDC:TMPW5-105
 Converter_ACDC:TMPW5-112
 Converter_ACDC:TMPW5-124
+Converter_ACDC:TMPW50-112
+Converter_ACDC:TMPW50-115
+Converter_ACDC:TMPW50-124
 Converter_ACDC:TPP-15-103-D
 Converter_ACDC:TPP-15-105-D
 Converter_ACDC:TPP-15-109-D
@@ -5615,17 +5645,29 @@ Converter_DCDC_Isolated:TMU3-2411
 Converter_DCDC_Isolated:TMU3-2412
 Converter_DCDC_Isolated:TMU3-2413
 Converter_DCDC_Isolated:TMV0505D
+Converter_DCDC_Isolated:TMV0505DEN
+Converter_DCDC_Isolated:TMV0505EN
 Converter_DCDC_Isolated:TMV0505S
 Converter_DCDC_Isolated:TMV0509S
 Converter_DCDC_Isolated:TMV0512D
+Converter_DCDC_Isolated:TMV0512DEN
+Converter_DCDC_Isolated:TMV0512EN
 Converter_DCDC_Isolated:TMV0512S
 Converter_DCDC_Isolated:TMV0515D
+Converter_DCDC_Isolated:TMV0515DEN
+Converter_DCDC_Isolated:TMV0515EN
 Converter_DCDC_Isolated:TMV0515S
 Converter_DCDC_Isolated:TMV1205D
+Converter_DCDC_Isolated:TMV1205DEN
+Converter_DCDC_Isolated:TMV1205EN
 Converter_DCDC_Isolated:TMV1205S
 Converter_DCDC_Isolated:TMV1212D
+Converter_DCDC_Isolated:TMV1212DEN
+Converter_DCDC_Isolated:TMV1212EN
 Converter_DCDC_Isolated:TMV1212S
 Converter_DCDC_Isolated:TMV1215D
+Converter_DCDC_Isolated:TMV1215DEN
+Converter_DCDC_Isolated:TMV1215EN
 Converter_DCDC_Isolated:TMV1215S
 Converter_DCDC_Isolated:TMV2405D
 Converter_DCDC_Isolated:TMV2405S
@@ -6117,6 +6159,7 @@ Device:L_Iron_Coupled_Small_1342
 Device:L_Iron_Coupled_Small_1423
 Device:L_Iron_Small
 Device:L_Pack04
+Device:L_Polarized
 Device:L_Small
 Device:L_Trim
 Device:Lamp
@@ -8366,6 +8409,10 @@ Filter:SF14-1575F5UUC1
 GPU:MC6845
 GPU:MC68A45
 GPU:MC68B45
+Graphic:Annotation_Exclamation
+Graphic:Annotation_Number
+Graphic:Annotation_Question
+Graphic:Logo_Generic
 Graphic:Logo_Open_Hardware_Large
 Graphic:Logo_Open_Hardware_Small
 Graphic:SYM_Arrow45_Large
@@ -9523,6 +9570,7 @@ Isolator:TLP184xSE
 Isolator:TLP185
 Isolator:TLP185xSE
 Isolator:TLP2310
+Isolator:TLP2361
 Isolator:TLP2703
 Isolator:TLP2745
 Isolator:TLP2748
@@ -9724,8 +9772,12 @@ Logic_LevelTranslator:TXS0104ED
 Logic_LevelTranslator:TXS0104EPW
 Logic_LevelTranslator:TXS0108EPW
 Logic_LevelTranslator:TXS02612RTW
+Logic_LevelTranslator:TXU0304BQA
+Logic_LevelTranslator:TXU0304PW
+Logic_LevelTranslator:TXU0304RUT
 Logic_Programmable:ATF16V8Bxx-xxPU
 Logic_Programmable:GAL16V8
+Logic_Programmable:N82S100
 Logic_Programmable:PAL16L8
 Logic_Programmable:PAL16R8
 Logic_Programmable:PAL16RP8A
@@ -11160,6 +11212,7 @@ MCU_Microchip_PIC32:PIC32MX575F512H
 MCU_Microchip_PIC32:PIC32MX795F512L-80x-PF
 MCU_Microchip_PIC32:PIC32MX795F512L-80x-PT
 MCU_Microchip_SAMA:ATSAMA5D21
+MCU_Microchip_SAMA:SAMA7D65-4HB
 MCU_Microchip_SAMD:ATSAMD09C13A-SS
 MCU_Microchip_SAMD:ATSAMD09D14A-M
 MCU_Microchip_SAMD:ATSAMD10C13A-SS
@@ -11833,6 +11886,7 @@ MCU_Nordic:nRF52833_QDxx
 MCU_Nordic:nRF52833_QIxx
 MCU_Nordic:nRF52840
 MCU_Nordic:nRF5340-QKxx
+MCU_Nordic:nRF9151-LAxx
 MCU_Nordic:nRF9160-SIxA
 MCU_Parallax:P8X32A-D40
 MCU_Parallax:P8X32A-M44
@@ -15646,6 +15700,7 @@ Potentiometer_Digital:AD5280
 Potentiometer_Digital:AD5282
 Potentiometer_Digital:AD5290
 Potentiometer_Digital:AD5293
+Potentiometer_Digital:CAT5171
 Potentiometer_Digital:DS1267_DIP
 Potentiometer_Digital:DS1267_SOIC
 Potentiometer_Digital:DS1267_TSSOP
@@ -16026,6 +16081,7 @@ Power_Protection:NUF4401MN
 Power_Protection:NUP2105L
 Power_Protection:NUP2202
 Power_Protection:NUP4202
+Power_Protection:NX5P3090UK
 Power_Protection:PCMF3USB3S
 Power_Protection:PESD3V3L4UF
 Power_Protection:PESD3V3L4UG
@@ -16319,6 +16375,7 @@ RF_Amplifier:BGA2867
 RF_Amplifier:BGA2869
 RF_Amplifier:BGA2870
 RF_Amplifier:BGA2874
+RF_Amplifier:CC1190
 RF_Amplifier:CMX901
 RF_Amplifier:GALI-1
 RF_Amplifier:GALI-19
@@ -16773,6 +16830,7 @@ RF_Switch:MSW-2-20
 RF_Switch:MSW2-50
 RF_Switch:MSWA-2-20
 RF_Switch:MSWA2-50
+RF_Switch:SKY13351-378LF
 RF_Switch:SKY13380-350LF
 RF_Switch:SKY13575-639LF
 RF_WiFi:HF-A11-SMT
@@ -18763,6 +18821,7 @@ Regulator_Linear:TLV76750QWDRBxQ1
 Regulator_Linear:TLV76760QWDRBxQ1
 Regulator_Linear:TLV76780QWDRBxQ1
 Regulator_Linear:TLV76790QWDRBxQ1
+Regulator_Linear:TLV77601PDBV
 Regulator_Linear:TPS51200DRC
 Regulator_Linear:TPS70202_HTSSOP20
 Regulator_Linear:TPS70245_HTSSOP20
@@ -19637,6 +19696,7 @@ Regulator_Switching:NCP1077STBT
 Regulator_Switching:NCP1077STCT
 Regulator_Switching:NCP1529A
 Regulator_Switching:NCV33063AVD
+Regulator_Switching:NEX40400xDAZ
 Regulator_Switching:NID30S24-05
 Regulator_Switching:NID30S24-12
 Regulator_Switching:NID30S24-15
@@ -19899,6 +19959,7 @@ Regulator_Switching:TPS54360DDA
 Regulator_Switching:TPS54560BDDA
 Regulator_Switching:TPS54561
 Regulator_Switching:TPS560200
+Regulator_Switching:TPS561300
 Regulator_Switching:TPS562200
 Regulator_Switching:TPS562202
 Regulator_Switching:TPS562202S
@@ -19915,6 +19976,9 @@ Regulator_Switching:TPS563300
 Regulator_Switching:TPS56339DDC
 Regulator_Switching:TPS565208
 Regulator_Switching:TPS56528DDA
+Regulator_Switching:TPS566231PRQF
+Regulator_Switching:TPS566242DRL
+Regulator_Switching:TPS566247DRL
 Regulator_Switching:TPS568215RNN
 Regulator_Switching:TPS568230
 Regulator_Switching:TPS61040DBV
@@ -20172,8 +20236,6 @@ Relay:G6E
 Relay:G6EU
 Relay:G6H-2
 Relay:G6HU-2
-Relay:G6K-2
-Relay:G6KU-2
 Relay:G6S-2
 Relay:G6SK-2
 Relay:G6SU-2
@@ -20238,6 +20300,9 @@ Relay:JQC-3FF-048-1Z
 Relay:JW2
 Relay:MSxx-1Axx-75
 Relay:MSxx-1Bxx-75
+Relay:MiRelay_SIP-HV1Axx
+Relay:Omron_G6K-2
+Relay:Omron_G6KU-2
 Relay:Panasonic_ALFG1PF09
 Relay:Panasonic_ALFG1PF091
 Relay:Panasonic_ALFG1PF12
@@ -20279,6 +20344,7 @@ Relay:RTE4xxxx
 Relay:Relay_DPDT
 Relay:Relay_DPDT_Latching_1coil
 Relay:Relay_DPDT_Latching_2coil
+Relay:Relay_DPDT_Polarized
 Relay:Relay_DPST-NC
 Relay:Relay_DPST-NO
 Relay:Relay_DPST_Latching_1coil
@@ -20286,6 +20352,7 @@ Relay:Relay_DPST_Latching_2coil
 Relay:Relay_SPDT
 Relay:Relay_SPDT_Latching_1coil
 Relay:Relay_SPDT_Latching_2coil
+Relay:Relay_SPDT_Polarized
 Relay:Relay_SPST-NC
 Relay:Relay_SPST-NO
 Relay:Relay_SPST_Latching_1coil
@@ -20870,6 +20937,8 @@ Sensor_Magnetic:TMAG5111B4xxDBV
 Sensor_Magnetic:TMAG5111C2xxDBV
 Sensor_Magnetic:TMAG5111C4xxDBV
 Sensor_Magnetic:TMAG5170-Q1
+Sensor_Magnetic:TMAG5273x1QDBV
+Sensor_Magnetic:TMAG5273x2QDBV
 Sensor_Motion:ADXL343
 Sensor_Motion:ADXL363
 Sensor_Motion:BMF055
@@ -22853,6 +22922,7 @@ power:VDD
 power:VDDA
 power:VDDF
 power:VEE
+power:VINT
 power:VMEM
 power:VPP
 power:VS

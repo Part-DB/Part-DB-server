@@ -44,6 +44,7 @@ use App\Mcp\DTO\ElementByIdInput;
 use App\Repository\AttachmentRepository;
 use App\State\Mcp\GetAttachmentContentProcessor;
 use App\Validator\Constraints\Selectable;
+use App\Validator\Constraints\UniqueEntityIgnoringOrphans;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
@@ -113,6 +114,7 @@ use function in_array;
 #[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified'])]
 //This discriminator map is required for API platform to know which class to use for deserialization, when creating a new attachment.
 #[DiscriminatorMap(typeProperty: '_type', mapping: self::API_DISCRIMINATOR_MAP)]
+#[UniqueEntityIgnoringOrphans(fields: ['name', 'attachment_type', 'element'], ownerField: 'element')]
 abstract class Attachment extends AbstractNamedDBElement
 {
     final public const ORM_DISCRIMINATOR_MAP = ['Part' => PartAttachment::class, 'PartCustomState' => PartCustomStateAttachment::class, 'Device' => ProjectAttachment::class,
@@ -141,14 +143,28 @@ abstract class Attachment extends AbstractNamedDBElement
 
     /**
      * A list of extensions that will be treated as a 3D Model that can be shown to user directly in Part-DB.
+     * The mesh formats are rendered by three.js, the boundary representation (CAD) formats are tessellated by
+     * occt-import-js first. Keep this in sync with the loader mapping in the model_viewer stimulus controller.
      */
-    final public const MODEL_EXTS = ['x3d'];
-
+    final public const MODEL_EXTS = [
+        //Mesh formats
+        'stl', 'obj', 'ply', '3mf', 'gltf', 'glb', 'dae', 'fbx', 'wrl', 'vrml', 'amf', '3ds', 'vtk',
+        //Boundary representation (CAD) formats
+        'step', 'stp', 'iges', 'igs', 'brep', 'brp',
+    ];
 
     /**
      * @var array placeholders for attachments which using built in files
      */
-    final public const BUILTIN_PLACEHOLDER = ['%FOOTPRINTS%', '%FOOTPRINTS3D%'];
+    final public const BUILTIN_PLACEHOLDER = ['%FOOTPRINTS%', '%FOOTPRINTS_3D%', '%FOOTPRINTS_C%'];
+
+    /**
+     * Regex matching external paths, which are safe to be used as a link target: Either an absolute HTTP(S) URL, or a
+     * value without any scheme (no colon before the first "/", "?" or "#"), which browsers treat as a relative URL.
+     * Everything else (javascript:, data:, vbscript:, file:, ...) is rejected. As control characters and whitespace
+     * are part of the "scheme" part, obfuscations like "java\tscript:" are rejected too.
+     */
+    final public const SAFE_EXTERNAL_URL_REGEX = '#^(?:https?://|[^:/?\#]*(?:[/?\#]|$))#i';
 
     /**
      * @var string The class of the element that can be passed to this attachment. Must be overridden in subclasses.
@@ -188,6 +204,11 @@ abstract class Attachment extends AbstractNamedDBElement
     #[Groups(['attachment:read'])]
     #[ApiProperty(example: 'http://example.com/image.jpg')]
     #[Assert\Length(max: 2048)]
+    #[Assert\Sequentially([
+        //Check the scheme first, to give a more specific error message for unsafe schemes like javascript:
+        new Assert\Regex(pattern: self::SAFE_EXTERNAL_URL_REGEX, message: 'validator.attachment.external_url_invalid_scheme'),
+        new Assert\Url(requireTld: false),
+    ])]
     protected ?string $external_path = null;
 
     /**
@@ -348,7 +369,9 @@ abstract class Attachment extends AbstractNamedDBElement
     #[Groups(['attachment:read'])]
     public function hasExternal(): bool
     {
-        return $this->external_path !== null && $this->external_path !== '';
+        //Treat external paths with a non-HTTP(S) scheme (e.g. javascript:) as non-existent, so they are never rendered
+        return $this->external_path !== null && $this->external_path !== ''
+            && self::isSafeExternalURL($this->external_path);
     }
 
     /**
@@ -456,6 +479,30 @@ abstract class Attachment extends AbstractNamedDBElement
     }
 
     /**
+     * Similar to getURL(), but returns a normalized URL for comparison purposes.
+     * The URL is stripped of parameters and fragments, and everything is lowercased.
+     * This is useful for comparing two attachments to see if they point to the same resource, even if the URLs are not exactly the same.
+     * @return string|null
+     */
+    public function getComparableURL(): ?string
+    {
+        $url = $this->getURL();
+        if ($url === null) {
+            return null;
+        }
+
+        $parsed_url = parse_url($url);
+        if ($parsed_url === false) {
+            return null;
+        }
+
+        $scheme = isset($parsed_url['scheme']) ? strtolower($parsed_url['scheme']) : 'https';
+        $host = isset($parsed_url['host']) ? strtolower($parsed_url['host']) : '';
+        $path = isset($parsed_url['path']) ? strtolower($parsed_url['path']) : '';
+        return $scheme . '://' . $host . $path;
+    }
+
+    /**
      * Returns the hostname where the external file is stored.
      * Returns null, if there is no external path.
      */
@@ -473,9 +520,13 @@ abstract class Attachment extends AbstractNamedDBElement
         return $this->internal_path;
     }
 
+    /**
+     * Returns the path to the external file. If the stored external path uses an unsafe scheme (anything else than
+     * HTTP(S), like javascript: or data:), null is returned, so that it can not be used as a link target.
+     */
     public function getExternalPath(): ?string
     {
-        return $this->external_path;
+        return $this->hasExternal() ? $this->external_path : null;
     }
 
     /**
@@ -602,6 +653,10 @@ abstract class Attachment extends AbstractNamedDBElement
     {
         //Don't allow the user to set an empty external path if the internal path is empty already
         if (($url === null || $url === "") && !$this->hasInternal()) {
+            //But drop an existing unsafe external path (which is hidden from the form), so the attachment can be fixed
+            if (!$this->hasExternal()) {
+                $this->external_path = null;
+            }
             return $this;
         }
 
@@ -670,6 +725,16 @@ abstract class Attachment extends AbstractNamedDBElement
         //Builtins must have a %PLACEHOLDER% construction
 
         return in_array($tmp[0], static::BUILTIN_PLACEHOLDER, true);
+    }
+
+    /**
+     * Checks if the given URL is safe to be used as external path / link target of an attachment.
+     * Only absolute HTTP(S) URLs and scheme-less (relative) values are allowed. Every other scheme (like javascript:,
+     * data:, vbscript: or file:) is rejected, as it could be used for XSS or to access local resources.
+     */
+    public static function isSafeExternalURL(string $url): bool
+    {
+        return preg_match(self::SAFE_EXTERNAL_URL_REGEX, $url) === 1;
     }
 
     /**

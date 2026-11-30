@@ -24,12 +24,15 @@ namespace App\Serializer;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\BigNumber;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  * @see \App\Tests\Serializer\BigNumberNormalizerTest
  */
+// '*' makes this available to every named serializer (default, import_export, ...), not just the default one.
+#[AutoconfigureTag('serializer.normalizer', ['serializer' => ['*']])]
 class BigNumberNormalizer implements NormalizerInterface, DenormalizerInterface
 {
 
@@ -62,6 +65,11 @@ class BigNumberNormalizer implements NormalizerInterface, DenormalizerInterface
     {
         if (!is_a($type, BigNumber::class, true)) {
             throw new \InvalidArgumentException('This normalizer only supports BigNumber objects!');
+        }
+
+        //An empty cell in an imported CSV/XLSX file means no value
+        if ($data === '') {
+            return null;
         }
 
         return $type::of($data);

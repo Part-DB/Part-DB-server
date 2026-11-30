@@ -28,9 +28,15 @@ use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\ProjectSystem\Project;
+use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\User;
 use App\Repository\StructuralDBElementRepository;
-use App\Serializer\APIPlatform\SkippableItemNormalizer;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use function count;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
@@ -45,7 +51,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @see \App\Tests\Services\ImportExportSystem\EntityImporterTest
  */
-class EntityImporter
+final readonly class EntityImporter
 {
 
     /**
@@ -53,8 +59,15 @@ class EntityImporter
      */
     private const ENCODINGS = ["ASCII", "UTF-8", "ISO-8859-1", "ISO-8859-15", "Windows-1252", "UTF-16", "UTF-32"];
 
-    public function __construct(protected SerializerInterface $serializer, protected EntityManagerInterface $em, protected ValidatorInterface $validator, protected LoggerInterface $logger)
-    {
+    public function __construct(
+        #[Autowire(service: 'serializer.import_export')]
+        protected SerializerInterface $serializer,
+        protected EntityManagerInterface $em,
+        protected ValidatorInterface $validator,
+        protected LoggerInterface $logger,
+        protected AuthorizationCheckerInterface $authorizationChecker,
+        protected TranslatorInterface $translator,
+    ) {
     }
 
     /**
@@ -75,6 +88,9 @@ class EntityImporter
      */
     public function massCreation(string $lines, string $class_name, ?AbstractStructuralDBElement $parent = null, array &$errors = []): array
     {
+        //Must be evaluated before any entity is modified, as modifications (e.g. of group parents) can change the result
+        $permissionContext = $this->getPermissionContext();
+
         //Try to detect the text encoding of the data and convert it to UTF-8
         $lines = mb_convert_encoding($lines, 'UTF-8', mb_detect_encoding($lines, self::ENCODINGS));
 
@@ -153,6 +169,7 @@ class EntityImporter
                     null,
                     $entity instanceof Project ? ['Default', 'project_bom'] : null
                 );
+                $tmp->addAll($this->checkPermissionRelevantFields($entity, $permissionContext));
                 //If no error occured, write entry to DB:
                 if (0 === count($tmp)) {
                     $valid_entities[] = $entity;
@@ -184,6 +201,9 @@ class EntityImporter
      */
     public function importString(string $data, array $options = [], array &$errors = []): array
     {
+        //Must be evaluated before any entity is modified, as modifications (e.g. of group parents) can change the result
+        $permissionContext = $this->getPermissionContext();
+
         //Try to detect the text encoding of the data and convert it to UTF-8
         $data = mb_convert_encoding($data, 'UTF-8', mb_detect_encoding($data, self::ENCODINGS));
 
@@ -212,8 +232,7 @@ class EntityImporter
                 'create_unknown_datastructures' => $options['create_unknown_datastructures'],
                 'path_delimiter' => $options['path_delimiter'],
                 'partdb_import' => true,
-                    //Disable API Platform normalizer, as we don't want to use it here
-                SkippableItemNormalizer::DISABLE_ITEM_NORMALIZER => true,
+                'partdb_import_class' => $options['class'],
             ]
         );
 
@@ -253,6 +272,7 @@ class EntityImporter
                 null,
                 $entity instanceof Project ? ['Default', 'project_bom'] : null
             );
+            $tmp->addAll($this->checkPermissionRelevantFields($entity, $permissionContext));
 
             if (count($tmp) > 0) { //Log validation errors to global log.
                 $name = $entity instanceof AbstractStructuralDBElement ? $entity->getFullPath() : $entity->getName();
@@ -272,6 +292,96 @@ class EntityImporter
         }
 
         return $entities;
+    }
+
+    /**
+     * Checks that the imported entity does not change fields which affect the permissions of users, unless the current
+     * user is allowed to edit permissions. Importing is otherwise only guarded by the "import" permission, which
+     * must not allow privilege escalation (e.g. by putting a new user into the admins group).
+     * @param  AbstractNamedDBElement  $entity
+     * @param  array{users: bool, groups: bool}  $permissionContext  The result of getPermissionContext()
+     * @return ConstraintViolationListInterface
+     */
+    private function checkPermissionRelevantFields(AbstractNamedDBElement $entity, array $permissionContext): ConstraintViolationListInterface
+    {
+        $violations = new ConstraintViolationList();
+
+        if ($entity instanceof User && !$permissionContext['users']) {
+            if ($entity->getGroup() !== null) {
+                $violations->add($this->createPermissionViolation($entity, 'group'));
+            }
+            if ($entity->getPermissions()->jsonSerialize() !== []) {
+                $violations->add($this->createPermissionViolation($entity, 'permissions'));
+            }
+        }
+
+        if ($entity instanceof Group && !$permissionContext['groups']) {
+            //Parent groups, which were newly created during import (e.g. via a path), must be checked too
+            $ancestor = $entity->getParent();
+            while ($ancestor instanceof Group && $ancestor->getID() === null) {
+                $this->checkGroupParent($ancestor, $violations);
+                $ancestor = $ancestor->getParent();
+            }
+
+            $this->checkGroupParentsRecursively($entity, $violations);
+        }
+
+        return $violations;
+    }
+
+    /**
+     * Determines whether the current user may edit the permissions of users and groups.
+     * @return array{users: bool, groups: bool}
+     */
+    private function getPermissionContext(): array
+    {
+        return [
+            'users' => $this->authorizationChecker->isGranted('@users.edit_permissions'),
+            'groups' => $this->authorizationChecker->isGranted('@groups.edit_permissions'),
+        ];
+    }
+
+    /**
+     * Groups inherit the permissions of their parent group, so changing the parent of a group (or creating a new group
+     * below an existing group) is a permission change.
+     */
+    private function checkGroupParentsRecursively(Group $group, ConstraintViolationList $violations): void
+    {
+        $this->checkGroupParent($group, $violations);
+
+        foreach ($group->getChildren() as $child) {
+            if ($child instanceof Group) {
+                $this->checkGroupParentsRecursively($child, $violations);
+            }
+        }
+    }
+
+    private function checkGroupParent(Group $group, ConstraintViolationList $violations): void
+    {
+        $parent = $group->getParent();
+
+        if ($group->getID() !== null) {
+            //Existing group: Only a change of the parent is relevant
+            $originalParent = $this->em->getUnitOfWork()->getOriginalEntityData($group)['parent'] ?? null;
+            $relevant = $originalParent !== $parent;
+        } else {
+            //New group: Only relevant if it inherits permissions from an already existing group (new parent groups are checked themselves)
+            $relevant = $parent instanceof Group && $parent->getID() !== null;
+        }
+
+        if ($relevant) {
+            $violations->add($this->createPermissionViolation($group, 'parent'));
+        }
+    }
+
+    private function createPermissionViolation(AbstractNamedDBElement $entity, string $propertyPath): ConstraintViolation
+    {
+        $message = $this->translator->trans('validator.import.edit_permissions_required', [
+            '%name%' => $entity->getName(),
+            '%field%' => $propertyPath,
+        ], 'validators');
+
+        return new ConstraintViolation($message, null, [], $entity, $propertyPath, null);
     }
 
     protected function configureOptions(OptionsResolver $resolver): OptionsResolver
@@ -297,6 +407,35 @@ class EntityImporter
         $resolver->setAllowedTypes('part_needs_review', 'bool');
 
         return $resolver;
+    }
+
+    /**
+     * Reverts all changes to the given entity (and newly created children), so that they are not written to DB on the next flush.
+     */
+    private function discardEntity(object $entity): void
+    {
+        if ($entity instanceof AbstractStructuralDBElement) {
+            foreach ($entity->getChildren() as $child) {
+                if ($child->getID() === null) {
+                    $this->discardEntity($child);
+                }
+            }
+
+            //Remove new elements from the (in-memory) children collection of their parent, otherwise doctrine finds them on flush
+            if ($entity->getID() === null) {
+                $entity->getParent()?->getChildren()->removeElement($entity);
+            }
+        }
+
+        if (!$this->em->contains($entity)) {
+            return;
+        }
+
+        if ($entity instanceof AbstractNamedDBElement && $entity->getID() !== null) {
+            $this->em->refresh($entity);
+        } else {
+            $this->em->detach($entity);
+        }
     }
 
     private function persistRecursively(AbstractStructuralDBElement $entity): void
@@ -328,6 +467,12 @@ class EntityImporter
         //When we should abort on validation error, do nothing and return the errors
         if (!empty($errors) && $options['abort_on_validation_error']) {
             return $errors;
+        }
+
+        //Ensure that rejected entities are not written to DB by the flush below. They might already be managed by doctrine
+        //(e.g. existing elements, which were modified, or new elements persisted by the denormalizers during import)
+        foreach ($errors as ['entity' => $rejected]) {
+            $this->discardEntity($rejected);
         }
 
         //Iterate over each $entity write it to DB (the invalid entities were already filtered out).

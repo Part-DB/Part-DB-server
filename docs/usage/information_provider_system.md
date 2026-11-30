@@ -133,6 +133,44 @@ You can add some additional instructions for the model, which gets added to the 
 
 The provider will download the HTML of the given URL, convert it to markdown and send it to the LLM toghether with structured data extracted from the webpage via conventional methods.
 
+### AI Document Extractor (Create part from file)
+The AI document extractor creates a part from an uploaded file, like a datasheet. You can find it under
+"Create part from file (AI)" in the dropdown of the "New part" button, or in the tools tree.
+PDF files, images (PNG, JPEG, WebP, GIF), text and Markdown files are supported.
+
+It has its own settings ("AI File Extractor" in the info provider settings), independent of the AI Web Extractor.
+To use it, select an AI platform (set up in the AI settings tab) and a model which supports structured output. You can
+also configure the maximum content length, the output language and additional instructions for the model there.
+
+How the file is passed to the LLM is chosen for every upload with the "Input mode" field:
+
+* **Auto** (default): The text of PDF, text and Markdown files is extracted on the server and sent to the LLM. Images
+  and scanned PDF documents (without a text layer) are sent to the LLM as they are.
+* **Extract text only**: Only the extracted text is sent, so it works with every model which supports structured output.
+  Images and scanned documents are not supported.
+* **Send file to model**: PDF files and images are always sent to the LLM as they are, which lets the model see the
+  layout of tables, diagrams and pictures. Text files are still sent as text. Note that this usually uses much more
+  tokens than the extracted text, and that the maximum content length does not apply.
+
+Sending files has to be enabled with the "Allow sending files to the model" option in the AI File Extractor settings
+(disabled by default). As long as it is disabled, the input mode can not be chosen, only the extracted text is used and
+images can not be uploaded.
+
+Sending files requires a model which supports image and/or PDF input. With OpenRouter, PDF files are also processed
+for models without native PDF support, but then OpenRouter only passes their text on, which does not work for scanned documents. Ollama can only process images, not PDF
+files, and LM Studio and other OpenAI compatible servers depend on the model and server.
+
+Extracted text longer than the maximum content length configured in the AI File Extractor settings is truncated,
+which usually is not a problem, as the most relevant information of a datasheet is at its beginning.
+The uploaded file is added as attachment to the created part (as datasheet, if the datasheet attachment type allows the
+file). It is only stored when the part is saved, and you can remove it in the form like any other attachment. Until then
+it is kept temporarily (2 hours) in `var/share/<env>/uploaded_documents`. Files of uploads, for which no part was
+created, are deleted automatically on the next upload after that time. Files bigger than the maximum attachment size are
+not attached.
+
+You can give additional context together with the file, like the exact part number to use, if the datasheet
+covers multiple variants of a part. The model then describes exactly this variant.
+
 ### Octopart
 
 The Octopart provider uses the [Octopart / Nexar API](https://nexar.com/api) to search for parts and get information.
@@ -295,6 +333,23 @@ This is not an official API and could break at any time. So use it at your own r
 The following env configuration options are available:
 * `PROVIDER_POLLIN_ENABLED`: Set this to `1` to enable the Pollin provider
 
+### Pololu
+
+The Pololu provider uses webscraping from [pololu.com](https://www.pololu.com/) to get part information.
+This is not an official API and could break at any time. So use it at your own risk.
+
+You can search by keyword or by the Pololu item number (e.g. `2130`). Besides the basic infos, the provider returns
+all product pictures, the price breaks (in USD), the available stock, the files from the "Resources" tab (datasheets,
+dimension diagrams, 3D models, drill guides, ...) and the specifications from the "Specs" tab as parameters.
+
+Getting the details of a product needs up to three page requests (product page, specs and resources). To be polite to
+the shop, the provider waits a configurable time between two page requests, and stops sending requests for some time
+when the website answers with an error indicating that requests are blocked or rate limited (HTTP 403, 429 or 503).
+
+The following env configuration options are available:
+* `PROVIDER_POLOLU_ENABLED`: Set this to `1` to enable the Pololu provider
+* `PROVIDER_POLOLU_REQUEST_DELAY`: The minimum time in seconds between two page requests to pololu.com (optional, default: `1`)
+
 ### Buerklin
 
 The Buerklin provider uses the [Buerklin API](https://www.buerklin.com/en/services/eprocurement/) to search for parts and get information.
@@ -331,12 +386,42 @@ Once you have the API key, you can configure the Canopy provider in Part-DB usin
 
 * `PROVIDER_CANOPY_API_KEY`: The API key you got from Canopy (mandatory)
 
+### SparkFun
+
+The SparkFun provider retrieves product information from [sparkfun.com](https://www.sparkfun.com/). You can search by
+keyword or by SparkFun SKU (e.g. `DEV-13975` or just `13975`). The provider returns the name, description, category,
+product images, prices (including quantity discounts), weight and the documents linked on the product page
+(schematics, datasheets, hookup guides, Eagle files, etc.). The SKU is used as manufacturer part number.
+
+The data is read from the GraphQL endpoint of the SparkFun shop and from the product page, as SparkFun offers no
+official API for this. It could break at any time, so use it at your own risk.
+
+To be polite to the shop, the provider waits a configurable time between any two requests it sends (to the GraphQL
+endpoint and to the product pages), requests which come too early are delayed. A search needs one request and the
+details of a product need two, so a lookup can take some time. If the shop refuses a request (HTTP 403, 429 or 503),
+the provider sends no requests at all for one hour, and lookups fail with a message telling until when it is paused.
+
+The following env configuration options are available:
+* `PROVIDER_SPARKFUN_ENABLED`: Set this to `1` to enable the SparkFun provider
+* `PROVIDER_SPARKFUN_REQUEST_DELAY`: The minimum time in seconds between two requests to sparkfun.com (optional,
+  default: `5`)
+
 ### TrustedParts
 
 The TrustedParts provider uses the [TrustedParts.com Inventory API](https://www.trustedparts.com/en/docs/api/trustedparts-api)
 to search for parts. TrustedParts.com is operated by the Electronic Components Industry Association (ECIA) and
 aggregates the offers (stock and prices) of authorized distributors, similar to Octopart. Besides the offers, it also
 provides specifications for many parts, which Part-DB imports as parameters.
+
+TrustedParts also rates how risky a part is to source: how far it is through its lifecycle, how reliable its
+supply chain currently is, and whether it is affected by tariffs. These ratings come with every answer of the
+API, so Part-DB imports them as parameters of their own group `TrustedParts` without making an additional
+request. A part which the API cannot rate simply has no such parameter.
+
+The lifecycle rating is deliberately *not* written to the manufacturing status of the part. It is a rating and
+not a fact: a band like `MED-HIGH` can mean an announced end of life just as well as a part which only one
+manufacturer builds. A manufacturing status, once set, is never overwritten by a later import, so a guess
+stored there would outlive the provider which reported an actual status.
 
 Please note that the TrustedParts API does not return any product images, so parts created with this provider have no
 preview image. You can generate one with the built-in component image generator (the button on the image placeholder of
@@ -368,6 +453,64 @@ The following env configuration options are available:
 * `PROVIDER_TRUSTEDPARTS_USE_CACHED_DATA`: If set to `1`, TrustedParts.com answers with cached stock and price data
   instead of querying the distributors in real time. This is faster and does not count against the rate limits, but the
   data can be outdated (optional, default: `0`)
+* `PROVIDER_TRUSTEDPARTS_RISK_RATINGS`: If set to `0`, the lifecycle, supply chain and tariff ratings are not
+  imported as parameters (optional, default: `1`)
+
+### Adafruit
+
+The Adafruit provider uses the public product API of [adafruit.com](https://www.adafruit.com/) to search for products
+and get information. No API key or account is required.
+
+The API has no search endpoint, it only offers the whole product catalog as one large list. Part-DB therefore
+downloads the catalog once, caches it for one day and searches it locally. You can search by keyword (all words must
+occur in the product name, model or manufacturer) or by the Adafruit product ID (e.g. `4062` or `ADA4062`), which is also used as provider ID.
+Product URLs like `https://www.adafruit.com/product/4062` are recognized too.
+
+When retrieving the details of a product, the product API supplies name, description, manufacturer, prices with quantity
+breaks (in USD) and the stock level. By default the product page is read too, as only it contains all product images, the
+technical details (which are offered as parameters), the category and the links to the learn guides. If you want
+to avoid this second request per part, you can disable it.
+
+To be polite to the website, the provider waits a configurable time between any two requests it sends (catalog
+download, product API and product pages), requests which come too early are delayed, so a lookup can take some time.
+If the website refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour, and
+lookups fail with a message telling until when it is paused. The cached catalog can still be searched in that time.
+
+The following env configuration options are available:
+
+* `PROVIDER_ADAFRUIT_ENABLED`: Set this to `1` to enable the Adafruit provider
+* `PROVIDER_ADAFRUIT_FETCH_PRODUCT_PAGE`: Set this to `0` to only use the product API and not read the product page
+  (optional, default: `1`)
+* `PROVIDER_ADAFRUIT_REQUEST_DELAY`: The minimum time in seconds between two requests to adafruit.com (optional,
+  default: `5`)
+
+
+### Bambu Lab
+
+The Bambu Lab provider uses the API of the [Bambu Lab store](https://store.bambulab.com/) website to search for
+filaments, printer parts and accessories and to retrieve their images, prices, options and documents (like the technical
+and safety data sheets of the filaments). No account or API key is required.
+This is not an official API and could break at any time. So use it at your own risk.
+
+Most products of the store are available in multiple variants (e.g. the colors of a filament, with or without spool),
+which differ in their images, prices and codes. If you search for a product name (like `PETG HF`), you get the
+products as a whole. To get a certain variant, search for its code (like the filament code `32101`, which is printed
+on the spool and the box), or use the URL of the selected variant (`.../products/petg-translucent?id=...`) in the
+"Create part from URL" feature. For variants the code is used as manufacturer part number.
+
+To be polite to the store, the provider waits a configurable time between any two requests it sends (to the API and
+to the product pages), requests which come too early are delayed. A search needs one request (plus one per listed
+product if you search for a code), the details of a product need two, so a lookup can take some time. If the store
+refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour, and lookups fail with a
+message telling until when it is paused. Product data which is already cached is still served.
+
+The following env configuration options are available:
+* `PROVIDER_BAMBULAB_ENABLED`: Set this to `1` to enable the Bambu Lab provider
+* `PROVIDER_BAMBULAB_REGION`: The regional store which should be used. This determines the available products, the
+  prices and their currency. Possible values: `US`, `CA`, `MX`, `EU`, `UK`, `AU`, `JP`, `KR`, `GLOBAL` (optional,
+  default: `US`)
+* `PROVIDER_BAMBULAB_REQUEST_DELAY`: The minimum time in seconds between two requests to the store (optional,
+  default: `5`)
 
 ### Custom providers
 
@@ -388,3 +531,84 @@ To reduce the number of API calls against the providers, the results are cached:
 If you need a fresh result, you can clear the cache by running `php .\bin\console cache:pool:clear info_provider.cache`
 on the command line.
 The default `php bin/console cache:clear` also clears the result cache, as it clears all caches.
+
+## Rate limiting
+
+Info providers enforce rate limits per account, usually in short windows (TrustedParts, for example, allows 50
+requests per 10 seconds and 150 per minute), and many of them bill per request. Part-DB can easily produce
+bursts above that: a bulk import or an update of many parts walks through them as fast as the network allows.
+
+Part-DB therefore paces its own requests to each provider. The limits are configured under
+*System settings → Info providers → General*:
+
+* **Max. provider requests per 10 seconds** (default 35)
+* **Max. provider requests per minute** (default 120)
+* **Max. wait for a free slot** (default 30 seconds)
+
+Requests are delayed, not rejected - a bulk operation simply takes a little longer. Only if a single request
+would have to wait longer than the configured maximum does it fail, so that a request started from the user
+interface cannot hang indefinitely. Such a failure answers with HTTP 429 and a `Retry-After` header naming the
+seconds until the next free slot, so an automated caller can tell "too fast, come back shortly" apart from a
+real error. Setting a limit to 0 disables that window.
+
+Each provider is counted separately, since the limits belong to a provider account, and cached responses are not
+counted at all - only requests which really reach the provider.
+
+The defaults deliberately stay below what providers allow. The reason is that the provider counts *your account*,
+not Part-DB: if an external script uses the same API credentials (for example a job which maintains parts
+through the API), its requests and Part-DB's add up, and neither side can see the other's count. The remaining
+headroom is what keeps the two from pushing each other over the limit. If you know that nothing else uses the
+account, you can raise the values.
+
+Certain providers (like Adafruit, Pololu) have their own rate limits, configurable in the provider settings. 
+These are enforced in addition to the global limits, and are usually lower than the global limits, as no offical API
+exists and the provider is scraping the website and have to be polite to the shop.
+
+## Automated access via API and MCP
+
+Creating a part from a provider and updating it later are also available without the web interface, for scripts
+which maintain parts automatically. Both operations use the very same data mapping and merge rules as the
+buttons in the web interface, so an automated run produces the same result as a manual one.
+
+| Purpose | REST endpoint | MCP tool |
+|---|---|---|
+| Create a part from a provider part | `POST /api/info_providers/create_part` | `create_part_from_info_provider` |
+| Update a part from its provider | `POST /api/info_providers/update_part` | `update_part_from_info_provider` |
+
+Both require the *Create parts from info providers* permission; updating additionally requires edit permission on
+the part itself, and creating requires the permission to create parts.
+
+The important difference to the web interface is the missing review step: there, the merged part is shown in the
+part form and a user saves it, while here it is saved right away. The response therefore reports what was
+written:
+
+```json
+{
+  "status": "updated",
+  "dry_run": false,
+  "part_id": 123,
+  "changes": [
+    {"field": "manufacturer_product_number", "old": "", "new": "1234"},
+    {"field": "attachments", "old": "2", "new": "4"}
+  ]
+}
+```
+
+`status` is `created`, `updated`, or `unchanged` if the provider had nothing to add. The `changes` list is taken
+from what would actually be written to the database, so a field the provider supplied but which already had the
+same value does not show up. Values are rendered as strings, and a changed collection (attachments,
+orderdetails, ...) is reported as its size before and after.
+
+Set `dry_run: true` to see the result without writing anything - useful to check what an automated job is about
+to do. A dry run validates the part as well, so it also tells you whether the write would be accepted at all.
+
+Two things worth knowing when writing such a script:
+
+* **A new part needs a category.** Info providers rarely report one that exists in your Part-DB, so pass
+  `category_id` when creating a part - otherwise the request is rejected with a validation error.
+* **Update one part per call.** There is deliberately no bulk variant: every call queries the provider, and
+  providers enforce rate limits (and often bill per query). Keeping one part per call leaves the pacing to the
+  caller, which is the only place that can know the whole budget.
+
+By default both operations bypass the result cache described above, since the point of an update is to get
+current data. Pass `no_cache: false` to allow a cached provider response.

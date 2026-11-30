@@ -20,7 +20,6 @@
 "use strict";
 
 import {Tab, Dropdown, Collapse} from "bootstrap";
-import tab from "bootstrap/js/src/tab";
 
 /**
  * This listener keeps track of which tab is currently selected (using hash and localstorage) and will try to open
@@ -45,17 +44,23 @@ class TabRememberHelper {
             return;
         }
 
-        //Find the first offending element and show it
-        //Symfony validation errors can occur on multiple types
+        this.revealFirstValidationError();
+    }
+
+    revealFirstValidationError() {
+        // Symfony validation errors can occur on inputs or as standalone error blocks.
         const inputErrors = document.getElementsByClassName('is-invalid');
         const blockErrors = document.getElementsByClassName('form-error-message');
-        const merged = [...inputErrors, ...blockErrors];
+        const firstElement = [...inputErrors, ...blockErrors][0] ?? null;
 
-        const first_element = merged[0] ?? null;
-        if(first_element) {
-            this.revealElementOnTab(first_element);
-            this.revealElementInCollapse(first_element);
+        if (!firstElement) {
+            return false;
         }
+
+        this.revealElementOnTab(firstElement);
+        this.revealElementInCollapse(firstElement);
+
+        return true;
     }
 
     /**
@@ -95,38 +100,54 @@ class TabRememberHelper {
             let tabInvoker = document.querySelector("button[data-content='#" + parent.id + "']")
                 ?? document.querySelector("button[data-bs-target='#" + parent.id + "']")
                 ?? document.querySelector("a[href='#" + parent.id + "']");
-            Tab.getOrCreateInstance(tabInvoker).show();
+            //A pane has no own invoker, if it is shown as part of a combined tab
+            if (tabInvoker) {
+                Tab.getOrCreateInstance(tabInvoker).show();
+            }
 
             parent = parent.parentElement.closest('.tab-pane');
         }
     }
 
     onLoad(event) {
-        //Determine which tab should be shown (use hash if specified, otherwise use localstorage)
-        let activeTab = null;
-        if (location.hash) {
-            activeTab = document.querySelector('[href=\'' + location.hash + '\']');
-        } else if (localStorage.getItem('activeTab')) {
-            activeTab = document.querySelector('[href="' + localStorage.getItem('activeTab') + '"]');
-        }
+        // Validation errors take precedence over the remembered tab after a full-page invalid form response.
+        if (!this.revealFirstValidationError()) {
+            //Determine which tab should be shown (use hash if specified, otherwise use localstorage)
+            const target = location.hash || localStorage.getItem('activeTab');
+            const activeTab = target ? this.findTabInvoker(target) : null;
 
-        if (activeTab) {
+            if (activeTab) {
+                //Reveal our tab selector (needed for nested tabs)
+                this.revealElementOnTab(activeTab);
 
-            //Reveal our tab selector (needed for nested tabs)
-            this.revealElementOnTab(activeTab);
-
-            //Finally show the active tab itself
-            Tab.getOrCreateInstance(activeTab).show();
+                //Finally show the active tab itself
+                Tab.getOrCreateInstance(activeTab).show();
+            }
         }
 
         //Register listener for tab change
         document.addEventListener('shown.bs.tab', this.onTabChange.bind(this));
     }
 
+    /**
+     * Find the element which toggles the tab with the given target (e.g. "#pane-id")
+     * @param {string} target
+     * @returns {Element|null}
+     */
+    findTabInvoker(target) {
+        const escaped = CSS.escape(target);
+        return document.querySelector('[data-bs-toggle][href="' + escaped + '"], [data-bs-toggle][data-bs-target="' + escaped + '"]');
+    }
+
     onTabChange(event) {
         const tab = event.target;
 
-        let tab_name = tab.getAttribute('href')
+        //Tabs can either be links (href) or buttons (data-bs-target)
+        const tab_name = tab.getAttribute('href') ?? tab.getAttribute('data-bs-target');
+        if (!tab_name || !tab_name.startsWith('#')) {
+            return;
+        }
+
         if (history.replaceState) {
             history.replaceState(null, null, tab_name)
         } else {

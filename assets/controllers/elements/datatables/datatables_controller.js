@@ -25,6 +25,9 @@ import 'datatables.net-buttons-bs5/css/buttons.bootstrap5.css'
 import 'datatables.net-fixedheader-bs5/css/fixedHeader.bootstrap5.css'
 import 'datatables.net-responsive-bs5/css/responsive.bootstrap5.css';
 
+//Do not include the colReorder styles, as they are not needed as the border styles are weird, when changing sorting of a column
+//import 'datatables.net-colreorder-bs5/css/colReorder.bootstrap5.css';
+
 //Use our own styles for the select extension which fit the bootstrap theme better
 //import 'datatables.net-select-bs5/css/select.bootstrap5.css';
 import '../../../css/components/datatables_select_bs5.css';
@@ -36,9 +39,9 @@ import 'datatables.net-buttons/js/buttons.colVis.js';
 import 'datatables.net-fixedheader-bs5';
 import 'datatables.net-colreorder-bs5';
 import 'datatables.net-responsive-bs5';
-import '../../../js/lib/datatables';
-
 import 'datatables.net-select-bs5';
+
+import {initDataTables} from '../../../js/lib/datatables';
 
 
 const EVENT_DT_LOADED = 'dt:loaded';
@@ -66,30 +69,58 @@ export default class extends Controller {
         return key;
     }
 
+    /**
+     * Returns true, if the URL of the table requests a certain ordering (e.g. the one chosen in the quick search).
+     * This ordering takes precedence over the saved one and must not replace it.
+     * @returns {boolean}
+     */
+    hasRequestedOrder() {
+        const url = this.element.dataset.dtUrl ?? '';
+        const query = url.includes('?') ? url.substring(url.indexOf('?') + 1) : '';
+
+        return new URLSearchParams(query).has('sort');
+    }
+
     stateSaveCallback(settings, data) {
+        if (this.hasRequestedOrder()) {
+            //Keep the ordering the user has chosen for the tables, instead of saving the one requested by the URL
+            const saved_order = this._loadSavedState()?.order;
+            if (saved_order) {
+                data.order = saved_order;
+            } else {
+                delete data.order;
+            }
+        }
+
         localStorage.setItem( this.getStateSaveKey(), JSON.stringify(data) );
     }
 
-    stateLoadCallback() {
+    _loadSavedState() {
         const json = localStorage.getItem(this.getStateSaveKey());
         if(json === null || json === undefined) {
             return null;
         }
 
-        const data = JSON.parse(json);
+        return JSON.parse(json);
+    }
+
+    stateLoadCallback() {
+        const data = this._loadSavedState();
 
         if (data) {
             //Do not save the start value (current page), as we want to always start at the first page on a page reload
             delete data.start;
+
+            //The ordering requested by the URL takes precedence over the saved one
+            if (this.hasRequestedOrder()) {
+                delete data.order;
+            }
         }
 
         return data;
     }
 
     connect() {
-        //$($.fn.DataTable.tables()).DataTable().fixedHeader.disable();
-        //$($.fn.DataTable.tables()).DataTable().destroy();
-
         const settings = JSON.parse(this.element.dataset.dtSettings);
         if(!settings) {
             throw new Error("No settings provided for datatable!");
@@ -100,8 +131,9 @@ export default class extends Controller {
 
         //Add initial_order info to the settings, so that the order on the initial page load is the one saved in the state
         const saved_state = this.stateLoadCallback();
-        if (saved_state !== null) {
-            const raw_order = saved_state.order;
+        if (saved_state !== null && !this.hasRequestedOrder()) {
+            //The state has no order, if it was only saved on a page with an ordering requested by the URL
+            const raw_order = saved_state.order ?? [];
 
             settings.initial_order = raw_order.map((order) => {
                 //Skip if direction is empty, as this is the default, otherwise datatables server is confused when the order is sent in the request, but the initial order is set to an empty direction
@@ -127,12 +159,18 @@ export default class extends Controller {
             settings.initial_order = settings.initial_order.filter(order => order !== null);
         }
 
+        //Add initial_length info to the settings, so that the page length of the initial load matches the one saved in the state.
+        //Otherwise the server returns the default page length, while datatables shows the saved length in the UI.
+        if (saved_state !== null && Number.isInteger(saved_state.length)) {
+            settings.initial_length = saved_state.length;
+        }
+
         let options = {
             colReorder: true,
             responsive: true,
             fixedHeader: {
-                header: $(window).width() >= 768, //Only enable fixedHeaders on devices with big screen. Fixes scrolling issues on smartphones.
-                headerOffset: $("#navbar").outerHeight()
+                header: window.innerWidth >= 768, //Only enable fixedHeaders on devices with big screen. Fixes scrolling issues on smartphones.
+                headerOffset: document.getElementById('navbar')?.offsetHeight
             },
             buttons: [{
                 "extend": 'colvis',
@@ -155,8 +193,7 @@ export default class extends Controller {
             };
         }
 
-        //@ts-ignore
-        const promise = $(this.dtTarget).initDataTables(settings, options)
+        const promise = initDataTables(this.dtTarget, settings, options)
             //Register error handler
             .catch(err => {
                 console.error("Error initializing datatables: " + err);
@@ -164,12 +201,6 @@ export default class extends Controller {
 
         //Fix height of the length selector
         promise.then((dt) => {
-
-            //Draw the rows to make sure the correct status text is displayed ("No matching records found" instead of "Loading...")
-            if (dt.data().length === 0) {
-                dt.rows().draw()
-            }
-
             //Find all length selectors (select with name dt_length), which are inside a label
             const lengthSelectors = document.querySelectorAll('label select[name="dt_length"]');
             //And remove the surrounding label, while keeping the select with all event handlers
@@ -202,7 +233,7 @@ export default class extends Controller {
 
         promise.then((dt) => {
             //Recalculate the fixed header offset, as the navbar should be rendered now
-            dt.fixedHeader.headerOffset($("#navbar").outerHeight());
+            dt.fixedHeader.headerOffset(document.getElementById('navbar')?.offsetHeight);
         });
 
         //Allow to further configure the datatable
@@ -223,7 +254,7 @@ export default class extends Controller {
 
         //Check if we have a level, then change color of this row
         if (data.$$rowClass) {
-            $(row).addClass(data.$$rowClass);
+            data.$$rowClass.split(' ').filter(Boolean).forEach((cls) => row.classList.add(cls));
         }
     }
 

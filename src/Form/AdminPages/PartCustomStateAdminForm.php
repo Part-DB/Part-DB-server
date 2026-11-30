@@ -22,6 +22,37 @@ declare(strict_types=1);
 
 namespace App\Form\AdminPages;
 
-class PartCustomStateAdminForm extends BaseEntityAdminForm
+use App\Entity\Parts\PartCustomState;
+use App\Form\Type\BootstrapColorType;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\FormBuilderInterface;
+
+class PartCustomStateAdminForm extends AbstractType
 {
+    public function __construct(private readonly Security $security)
+    {
+    }
+
+    public function getParent(): string
+    {
+        return BaseEntityAdminForm::class;
+    }
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $entity = $options['data'];
+        if (!$entity instanceof PartCustomState) {
+            return;
+        }
+
+        $is_new = null === $entity->getID();
+
+        $builder->add('color', BootstrapColorType::class, [
+            'required' => false,
+            'label' => 'part_custom_state.color.label',
+            'help' => 'part_custom_state.color.help',
+            'disabled' => !$this->security->isGranted($is_new ? 'create' : 'edit', $entity),
+        ]);
+    }
 }

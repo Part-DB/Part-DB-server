@@ -212,16 +212,30 @@ class PartMerger implements EntityMergerInterface
                 if (empty($t->getSupplierProductUrl(false)) && !empty($o->getSupplierProductUrl(false))) {
                     $t->setSupplierProductUrl($o->getSupplierProductUrl(false));
                 }
+                // The available amount is volatile information, so unlike the other fields the newer value wins here.
+                // A value of null means that the stock is unknown, which must not overwrite a known one, and an
+                // older value (e.g. from a part which has not been updated for a while) must not overwrite a newer one.
+                $other_stock_time = $o->getAvailableAmountUpdatedAt();
+                $target_stock_time = $t->getAvailableAmountUpdatedAt();
+                if ($o->getAvailableAmount() !== null && $other_stock_time !== null
+                    && ($target_stock_time === null || $other_stock_time >= $target_stock_time)) {
+                    $t->setAvailableAmount($o->getAvailableAmount(), $other_stock_time);
+                }
                 // Merge price details: add new ones, update empty ones, keep existing non-empty ones
+                // A price tier is identified by its quantity alone, because that is what makes it unique
+                // within an orderdetail (see the UniqueEntity constraint on Pricedetail). Taking the currency
+                // into account as well would add a second tier for the same quantity whenever a provider
+                // quotes in another currency than the one stored, and the part could not be saved afterwards.
                 foreach ($o->getPricedetails() as $otherPrice) {
                     $found = false;
                     foreach ($t->getPricedetails() as $targetPrice) {
-                        if ($targetPrice->getMinDiscountQuantity() === $otherPrice->getMinDiscountQuantity()
-                            && $targetPrice->getCurrency() === $otherPrice->getCurrency()) {
+                        if ($targetPrice->getMinDiscountQuantity() === $otherPrice->getMinDiscountQuantity()) {
                             // Only update price if the existing one is zero/empty (most logical)
                             if ($targetPrice->getPrice()->isZero()) {
                                 $targetPrice->setPrice($otherPrice->getPrice());
                                 $targetPrice->setPriceRelatedQuantity($otherPrice->getPriceRelatedQuantity());
+                                // The amount is meaningless without the currency it was quoted in
+                                $targetPrice->setCurrency($otherPrice->getCurrency());
                             }
                             $found = true;
                             break;

@@ -24,13 +24,16 @@ declare(strict_types=1);
 namespace App\DataTables\Helpers;
 
 use App\Entity\Parts\StorageLocation;
+use App\Entity\Parts\Supplier;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartCustomState;
 use App\Services\Attachments\AttachmentURLGenerator;
 use App\Services\Attachments\PartPreviewGenerator;
 use App\Services\EntityURLGenerator;
 use App\Services\Formatters\AmountFormatter;
+use App\Services\Trees\StructuralElementPathCache;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -44,6 +47,7 @@ readonly class PartDataTableHelper
         private EntityURLGenerator $entityURLGenerator,
         private TranslatorInterface $translator,
         private AmountFormatter $amountFormatter,
+        private StructuralElementPathCache $pathCache,
     ) {
     }
 
@@ -107,12 +111,67 @@ readonly class PartDataTableHelper
             $tmp[] = sprintf(
                 '<a href="%s" title="%s">%s</a>',
                 $this->entityURLGenerator->listPartsURL($lot->getStorageLocation()),
-                htmlspecialchars($lot->getStorageLocation()->getFullPath()),
+                htmlspecialchars($this->pathCache->getFullPath($lot->getStorageLocation())),
                 htmlspecialchars($lot->getStorageLocation()->getName())
             );
         }
 
         return implode('<br>', $tmp);
+    }
+
+    /**
+     * Renders the names of all suppliers of this part (taken from its orderdetails), linked to their part lists.
+     * Each supplier is only listed once, even if the part has multiple orderdetails for it.
+     */
+    public function renderSuppliers(Part $context): string
+    {
+        $tmp = [];
+        foreach ($context->getOrderdetails() as $orderdetail) {
+            $supplier = $orderdetail->getSupplier();
+            //Ignore orderdetails without supplier
+            if (!$supplier instanceof Supplier) {
+                continue;
+            }
+            $tmp[$supplier->getID()] = sprintf(
+                '<a href="%s" title="%s">%s</a>',
+                $this->entityURLGenerator->listPartsURL($supplier),
+                htmlspecialchars($this->pathCache->getFullPath($supplier)),
+                htmlspecialchars($supplier->getName())
+            );
+        }
+
+        return implode(', ', $tmp);
+    }
+
+    /**
+     * Renders the supplier part numbers of all orderdetails of this part. A number is linked to the product page of
+     * the supplier, if one is known.
+     */
+    public function renderSupplierPartNumbers(Part $context): string
+    {
+        $tmp = [];
+        foreach ($context->getOrderdetails() as $orderdetail) {
+            $number = $orderdetail->getSupplierPartNr();
+            if ($number === '') {
+                continue;
+            }
+
+            $title = $orderdetail->getSupplier()?->getName() ?? '';
+            $url = $orderdetail->getSupplierProductUrl();
+            //The URL can be entered freely by users, so only link to real web addresses
+            if (preg_match('#^https?://#i', $url) === 1) {
+                $tmp[$number] = sprintf(
+                    '<a href="%s" title="%s" target="_blank" rel="noopener">%s</a>',
+                    htmlspecialchars($url),
+                    htmlspecialchars($title),
+                    htmlspecialchars($number)
+                );
+            } else {
+                $tmp[$number] ??= sprintf('<span title="%s">%s</span>', htmlspecialchars($title), htmlspecialchars($number));
+            }
+        }
+
+        return implode(', ', $tmp);
     }
 
     /**
@@ -170,6 +229,22 @@ readonly class PartDataTableHelper
         return sprintf('<a href="%s" data-turbo="false">%s</a>', $editUrl, $statusIcon);
     }
 
+    /**
+     * Renders the custom state of a part as the colored badge it is configured with.
+     * Returns an empty string if the part has no custom state.
+     */
+    public function renderPartCustomState(?PartCustomState $state): string
+    {
+        if ($state === null) {
+            return '';
+        }
+
+        return sprintf('<span class="badge %s">%s</span>',
+            htmlspecialchars($state->getBadgeClass()),
+            htmlspecialchars($state->getName())
+        );
+    }
+
     public function renderAmount(Part $context): string
     {
         $amount = $context->getAmountSum();
@@ -207,5 +282,46 @@ readonly class PartDataTableHelper
         }
 
         return $ret;
+    }
+
+    /**
+     * Renders the best stock any supplier of this part has, as retrieved from the info providers.
+     * Obsolete orderdetails and orderdetails without a known stock are ignored; if no supplier stock is known at all,
+     * nothing is rendered. A stock is only meaningful together with its age, so the time it was retrieved at is
+     * always shown as a tooltip.
+     */
+    public function renderSupplierAvailableAmount(Part $context): string
+    {
+        $best_amount = null;
+        $retrieved_at = null;
+
+        foreach ($context->getOrderdetails(true) as $orderdetail) {
+            $amount = $orderdetail->getAvailableAmount();
+            if ($amount === null) {
+                continue;
+            }
+
+            if ($best_amount === null || $amount > $best_amount) {
+                $best_amount = $amount;
+                $retrieved_at = $orderdetail->getAvailableAmountUpdatedAt();
+            }
+        }
+
+        if ($best_amount === null) {
+            return '';
+        }
+
+        $title = $retrieved_at === null ? '' : $this->translator->trans(
+            'part.supplier.available_amount.updated_at',
+            ['%datetime%' => $retrieved_at->format(\DateTimeInterface::ATOM)]
+        );
+
+        return sprintf('<span class="%s" title="%s">%s</span>',
+            $best_amount > 0 ? 'text-success' : 'text-danger',
+            htmlspecialchars($title),
+            $best_amount > 0
+                ? htmlspecialchars($this->amountFormatter->format($best_amount, $context->getPartUnit()))
+                : htmlspecialchars($this->translator->trans('part.supplier.available_amount.out_of_stock'))
+        );
     }
 }

@@ -24,12 +24,16 @@ namespace App\Serializer;
 
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Repository\StructuralDBElementRepository;
+use App\Entity\UserSystem\Group;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 /**
  * @see \App\Tests\Serializer\StructuralElementFromNameDenormalizerTest
  */
+// '*' makes this available to every named serializer (default, import_export, ...), not just the default one.
+#[AutoconfigureTag('serializer.normalizer', ['serializer' => ['*']])]
 readonly class StructuralElementFromNameDenormalizer implements DenormalizerInterface
 {
     public function __construct(private EntityManagerInterface $em)
@@ -59,7 +63,11 @@ readonly class StructuralElementFromNameDenormalizer implements DenormalizerInte
 
         $path_delimiter = $context['path_delimiter'] ?? '->';
 
-        if ($context['create_unknown_datastructures'] ?? false) {
+        //Never create groups on the fly while importing other entities (e.g. users): Creating groups is a permission-relevant
+        //operation, which must not be possible as a side effect.
+        $mayCreate = !is_a($type, Group::class, true) || is_a($context['partdb_import_class'] ?? '', Group::class, true);
+
+        if (($context['create_unknown_datastructures'] ?? false) && $mayCreate) {
             $elements = $repo->getNewEntityFromPath($data, $path_delimiter);
             //Persist all new elements
             foreach ($elements as $element) {

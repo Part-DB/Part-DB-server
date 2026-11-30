@@ -40,6 +40,10 @@ use App\Validator\Constraints\NoLockout;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\UserAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\UserAdminForm;
+use App\Services\AdminPages\Extension\UserAdminExtension;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\PriceInformations\Currency;
 use App\Security\Interfaces\HasPermissionsInterface;
@@ -56,6 +60,7 @@ use function count;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use function in_array;
 use Scheb\TwoFactorBundle\Model\BackupCodeInterface;
 use Scheb\TwoFactorBundle\Model\Google\TwoFactorInterface;
@@ -73,6 +78,8 @@ use Jbtronics\TFAWebauthn\Model\TwoFactorInterface as WebauthnTwoFactorInterface
  *
  * @extends AttachmentContainingDBElement<UserAttachment>
  */
+#[EntityConfig(routeBase: 'user')]
+#[AdminCrud(formClass: UserAdminForm::class, extensionClass: UserAdminExtension::class, showAlternativeNames: false)]
 #[UniqueEntity('name', message: 'validator.user.username_already_used')]
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\EntityListeners([TreeCacheInvalidationListener::class])]
@@ -267,7 +274,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
      * @var Collection<int, UserAttachment>
      */
     #[ORM\OneToMany(targetEntity: UserAttachment::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     #[Groups(['user:read', 'user:write'])]
     protected Collection $attachments;
 
@@ -311,7 +318,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
     #[Selectable]
     protected ?Currency $currency = null;
 
-    #[Groups(['simple', 'extended', 'full', 'import'])]
+    #[Groups(['simple', 'extended', 'full'])]
     #[ORM\Embedded(class: 'PermissionData', columnPrefix: 'permissions_')]
     #[ValidPermission]
     protected ?PermissionData $permissions = null;

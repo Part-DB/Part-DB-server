@@ -31,6 +31,7 @@ use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
 use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpClient\Exception\ClientException;
+use Symfony\Component\HttpClient\Exception\ServerException;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -41,8 +42,17 @@ final class PartInfoRetriever
     private const CACHE_DETAIL_EXPIRATION = 60 * 60 * 24 * 4; // 4 days
     private const CACHE_RESULT_EXPIRATION = 60 * 60 * 24 * 4; // 7 days
 
+    /**
+     * @var string The info provider DTOs are cached as serialized objects, and that cache outlives an update of
+     * Part-DB (it is not stored in the cache directory). Restoring an object of an older version into a class with
+     * new properties fails, as those properties stay uninitialized, so this marker is part of every cache key of a
+     * DTO and has to be increased whenever the structure of the DTOs changes.
+     */
+    public const DTO_CACHE_VERSION = 'v2';
+
     public function __construct(private readonly ProviderRegistry $provider_registry,
         private readonly DTOtoEntityConverter $dto_to_entity_converter, private readonly CacheInterface $partInfoCache,
+        private readonly InfoProviderRateLimiter $rateLimiter,
         #[Autowire(param: "kernel.debug")]
         private readonly bool $debugMode = false)
     {
@@ -56,6 +66,7 @@ final class PartInfoRetriever
      * @return SearchResultDTO[] The search results
      * @throws InfoProviderNotActiveException if any of the given providers is not active
      * @throws ClientException if any of the providers throws an exception during the search
+     * @throws ServerException if any of the providers returns a server error (5xx) during the search
      * @throws \InvalidArgumentException if any of the given providers is not a valid provider key or instance
      * @throws TransportException if any of the providers throws an exception during the search
      * @throws OAuthReconnectRequiredException if any of the providers throws an exception during the search that indicates that the OAuth token needs to be refreshed
@@ -102,7 +113,7 @@ final class PartInfoRetriever
         //Generate a hash for the options, to ensure that different options result in different cache entries
         $options_hash = hash('xxh3', json_encode($options_without_cache, JSON_THROW_ON_ERROR));
 
-        $cache_key = "search_{$provider->getProviderInfo()->key}_{$escaped_keyword}_{$options_hash}";
+        $cache_key = "search_".self::DTO_CACHE_VERSION."_{$provider->getProviderInfo()->key}_{$escaped_keyword}_{$options_hash}";
 
         //If no_cache is set, bypass the cache and get fresh results from the provider
         if ($no_cache) {
@@ -112,6 +123,9 @@ final class PartInfoRetriever
         return $this->partInfoCache->get($cache_key, function (ItemInterface $item) use ($provider, $keyword, $options) {
             //Set the expiration time
             $item->expiresAfter(!$this->debugMode ? self::CACHE_RESULT_EXPIRATION : 10);
+
+            //Only requests which really reach the provider are paced - a cache hit never gets here
+            $this->rateLimiter->await($provider->getProviderInfo()->key);
 
             return $provider->searchByKeyword($keyword, $options);
         });
@@ -126,6 +140,9 @@ final class PartInfoRetriever
      * @return PartDetailDTO
      * @throws InfoProviderNotActiveException if the the given providers is not active
      * @throws \InvalidArgumentException if the given provider key does not match any registered provider
+     * @throws ClientException if the provider API returns a client error (4xx)
+     * @throws ServerException if the provider API returns a server error (5xx), e.g. because it is temporarily unavailable
+     * @throws TransportException if the provider API could not be reached
      */
     public function getDetails(string $provider_key, string $part_id, array $options = []): PartDetailDTO
     {
@@ -144,7 +161,7 @@ final class PartInfoRetriever
 
         //Generate key and escape reserved characters from the provider id
         $escaped_part_id = hash('xxh3', $part_id);
-        $cache_key = "details_{$provider_key}_{$escaped_part_id}_{$options_hash}";
+        $cache_key = "details_".self::DTO_CACHE_VERSION."_{$provider_key}_{$escaped_part_id}_{$options_hash}";
 
         //Delete the cache entry if no_cache is set, to ensure that the next get call will fetch fresh data from the provider, instead of returning stale data from the cache.
         if ($options[InfoProviderInterface::OPTION_NO_CACHE] ?? false) {
@@ -154,6 +171,9 @@ final class PartInfoRetriever
         return $this->partInfoCache->get($cache_key, function (ItemInterface $item) use ($provider, $part_id, $options) {
             //Set the expiration time
             $item->expiresAfter(!$this->debugMode ? self::CACHE_DETAIL_EXPIRATION : 10);
+
+            //Only requests which really reach the provider are paced - a cache hit never gets here
+            $this->rateLimiter->await($provider->getProviderInfo()->key);
 
             return $provider->getDetails($part_id, $options);
         });

@@ -82,6 +82,34 @@ final class UpdateManagerControllerTest extends WebTestCase
 
     // ---- Backup creation tests ----
 
+    public function testRefreshRequiresCsrf(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $client->request('POST', '/en/system/update-manager/refresh', [
+            '_token' => 'invalid',
+        ]);
+
+        $this->assertResponseRedirects('/en/system/update-manager');
+    }
+
+    public function testRefreshWithValidCsrfRedirectsToIndex(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $crawler = $client->request('GET', '/en/system/update-manager');
+        $csrfToken = $this->getCsrfTokenFromPage($crawler, 'refresh');
+
+        $client->request('POST', '/en/system/update-manager/refresh', [
+            '_token' => $csrfToken,
+        ]);
+
+        // Must redirect (not return JSON), otherwise Turbo does not update the page
+        $this->assertResponseRedirects('/en/system/update-manager');
+    }
+
     public function testCreateBackupRequiresCsrf(): void
     {
         $client = static::createClient();

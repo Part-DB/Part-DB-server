@@ -215,6 +215,15 @@ final class ParameterDTOTest extends TestCase
             'test'
         ];
 
+        //Test reversed ranges (e.g. inverse scales like AWG) are normalized to min <= max
+        yield [
+            new ParameterDTO('test', value_min: 12.0, value_max: 24.0, unit: 'AWG', symbol: 'm', group: 'test'),
+            'test',
+            '24...12 AWG',
+            'm',
+            'test'
+        ];
+
         //Test @comment
         yield [
             new ParameterDTO('test', value_text: "@comment", value_typ: 1.0, unit: 'kg', symbol: 'm', group: 'test'),
