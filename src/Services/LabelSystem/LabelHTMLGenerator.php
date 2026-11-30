@@ -119,7 +119,7 @@ final readonly class LabelHTMLGenerator
         private SandboxedTwigFactory $sandboxedTwigProvider,
         private Security $security,
         private CustomizationSettings $customizationSettings,
-        private LabelSheetProvider $sheetProvider),
+        private LabelSheetProvider $sheetProvider,
         private LabelPartImageProvider $partImageProvider)
     {
     }
