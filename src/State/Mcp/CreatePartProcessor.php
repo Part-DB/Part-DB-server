@@ -58,7 +58,7 @@ final class CreatePartProcessor extends AbstractPartMutationProcessor
             throw new \InvalidArgumentException('Expected CreatePartInput');
         }
 
-        //Manual check - the McpTool's `security` attribute is not enforced by the MCP call pipeline (see Part.php)
+        //Explicit check in addition to the McpTool's `security` expression, which can not check a specific object
         if (!$this->authorizationChecker->isGranted('create', Part::class)) {
             throw new AccessDeniedException('You are not allowed to create parts.');
         }

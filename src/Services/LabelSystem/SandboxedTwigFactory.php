@@ -156,7 +156,7 @@ final class SandboxedTwigFactory
 
         //Only allow very little information about users...
         User::class => ['isAnonymousUser', 'getUsername', 'getFullName', 'getFirstName', 'getLastName',
-            'getDepartment', 'getEmail', ],
+            'getDepartment', ],
     ];
     private const ALLOWED_PROPERTIES = [];
 

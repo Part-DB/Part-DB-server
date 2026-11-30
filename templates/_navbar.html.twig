@@ -2,7 +2,7 @@
 {% import "vars.macro.twig" as vars %}
 {% import "components/search.macro.html.twig" as search %}
 
-<nav class="navbar navbar-expand-md bg-body-tertiary border-bottom shadow-sm fixed-top py-0" id="navbar">
+<nav class="navbar navbar-expand-md bg-body-tertiary border-bottom shadow-sm fixed-top py-0" id="navbar" {{ stimulus_controller('common/mobile_menu') }}>
     <div class="container-fluid">
         <div class="d-flex justify-content-start align-items-center">
             {# On screens which show the sidebar permanently, it can be slid away with this button #}
@@ -168,10 +168,7 @@
                                 <i class="fa fa-sign-out-alt fa-fw" aria-hidden="true"></i> {% trans %}user.logout{% endtrans %}
                             </a>
                         {% else %}
-                            <a class="dropdown-item"
-                               href="{{ path('login', {'_target_path': app.request.pathinfo | remove_locale_from_path}) }}"
-                               id="login-link"><i class="fa fa-sign-in-alt fa-fw"
-                                                  aria-hidden="true"></i> {% trans %}user.login{% endtrans %}</a>
+                            {% include "_navbar_login_link.html.twig" %}
                         {% endif %}
                         <li role="separator" class="dropdown-divider" id="toggleDarkmodeSeparator"></li>
                         <div class="px-4 py-0 d-flex justify-content-between align-items-baseline">

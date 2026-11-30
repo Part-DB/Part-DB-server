@@ -1,4 +1,4 @@
-# Generated on Mon Nov 16 09:20:34 UTC 2026
+# Generated on Mon Nov 30 11:22:13 UTC 2026
 # This file contains all symbols available in the offical KiCAD library
 4xxx:14528
 4xxx:14529
@@ -14827,6 +14827,7 @@ MCU_Texas:LM4F111C4QR
 MCU_Texas:LM4F111E5QR
 MCU_Texas:LM4F111H5QR
 MCU_Texas:MSP432E401Y
+MCU_Texas:MSPM0C110xS8YCJ
 MCU_Texas:MSPM0C110xSDDF
 MCU_Texas:MSPM0C110xSDSG
 MCU_Texas:TM4C1230C3PM
@@ -21417,6 +21418,8 @@ Timer:MC14541BD
 Timer:MC14541BDT
 Timer:MC1455B
 Timer:MC1455P
+Timer:MIC1551YM5
+Timer:MIC1553YM5
 Timer:MN3101
 Timer:MN3102
 Timer:NA555D

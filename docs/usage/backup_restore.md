@@ -17,6 +17,14 @@ below) and saves them to a ZIP file.
 
 If you are using a MySQL/MariaDB database you need to have `mysqldump` installed and added to your `$PATH` env.
 
+If you are using a PostgreSQL database you need to have `pg_dump` installed and added to your `$PATH` env. The version of
+`pg_dump` must be the same or newer than the major version of your PostgreSQL server, as `pg_dump` refuses to dump
+databases of newer servers. The official Part-DB Docker images ship `pg_dump` 18, so they can back up PostgreSQL servers
+up to version 18. The only exception is the 32-bit ARM (armv7) image, which ships `pg_dump` 15, because the official
+PostgreSQL package repository does not provide packages for this architecture.
+
+If the database could not be dumped, the backup command aborts with an error and no backup file is written.
+
 ### Usage
 
 To back up all possible data, run the following
@@ -46,6 +54,11 @@ You have to recursively copy the `uploads/` folder and the `public/media` folder
 
 If you are using SQLite, it is sufficient to just copy your `app.db` from your database location (normally `var/app.db`)
 to your backup location.
+
+#### PostgreSQL
+
+For PostgreSQL you have to dump the database to an SQL file using [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html)
+(e.g. `pg_dump -h HOST -U USER DATABASE > partdb.sql`). The `pg_dump` version must be the same or newer than your PostgreSQL server version.
 
 #### MySQL / MariaDB
 

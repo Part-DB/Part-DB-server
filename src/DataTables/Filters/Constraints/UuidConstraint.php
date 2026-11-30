@@ -84,13 +84,21 @@ class UuidConstraint extends AbstractConstraint
             throw new \RuntimeException('Invalid operator '.$this->operator.' provided. Valid operators are '.implode(', ', self::ALLOWED_OPERATOR_VALUES));
         }
 
-        //If the submitted value is not a syntactically valid UUID, no row can ever match it
+        //If the submitted value is not a syntactically valid UUID, no row can ever be equal to it
         if (!Uuid::isValid($this->value)) {
-            $queryBuilder->andWhere('1 = 0');
+            if ($this->operator === '=') {
+                $queryBuilder->andWhere('1 = 0');
+            }
+            //For != every row matches, so no constraint is needed
             return;
         }
 
-        $queryBuilder->andWhere(sprintf('%s %s :%s', $this->property, $this->operator, $this->identifier));
+        if ($this->operator === '!=') {
+            //Include null values, as they are not equal to the given value either
+            $queryBuilder->andWhere(sprintf('(%1$s != :%2$s OR %1$s IS NULL)', $this->property, $this->identifier));
+        } else {
+            $queryBuilder->andWhere(sprintf('%s = :%s', $this->property, $this->identifier));
+        }
         $queryBuilder->setParameter($this->identifier, $this->value, 'uuid');
     }
 }

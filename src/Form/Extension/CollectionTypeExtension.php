@@ -148,14 +148,18 @@ class CollectionTypeExtension extends AbstractTypeExtension
                 $data = $data->toArray();
            }
 
-           //The validator uses the number  of the element as index, so we have to map the errors to the correct index
-           $error_mapping = [];
+           //Fallback mapping, if the entity collection can not be determined: Assume that the validator uses the
+           //position of the element as index
+           $fallback_mapping = [];
            $n = 0;
            foreach (array_keys($data) as $key) {
-               $error_mapping['['.$n.']'] = $key;
+               $fallback_mapping['['.$n.']'] = (string) $key;
                $n++;
            }
-            $this->setOption($config, 'error_mapping', $error_mapping);
+
+            //The validator uses the keys of the entity collection, which differ from the positions if elements were
+            //deleted. The correct mapping can only be determined after the data was written to the entity, so resolve it lazily.
+            $this->setOption($config, 'error_mapping', new CollectionErrorMapping($form, $this->propertyAccess, $fallback_mapping));
         });
     }
 

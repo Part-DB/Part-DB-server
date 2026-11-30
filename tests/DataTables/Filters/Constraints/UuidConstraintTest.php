@@ -106,4 +106,38 @@ final class UuidConstraintTest extends TestCase
 
         $constraint->apply($queryBuilder);
     }
+
+    public function testApplyNotEqualIncludesNull(): void
+    {
+        $constraint = new UuidConstraint('log.request_id', 'rid');
+        $uuid = '01a043f6-d219-7bf2-ab24-cebd599e7d44';
+        $constraint->setValue($uuid);
+        $constraint->setOperator('!=');
+
+        $queryBuilder = $this->createMock(QueryBuilder::class);
+        //Entries without request ID are not equal to the given one, so they must be included
+        $queryBuilder->expects($this->once())
+            ->method('andWhere')
+            ->with('(log.request_id != :rid OR log.request_id IS NULL)')
+            ->willReturnSelf();
+        $queryBuilder->expects($this->once())
+            ->method('setParameter')
+            ->with('rid', $uuid, 'uuid');
+
+        $constraint->apply($queryBuilder);
+    }
+
+    public function testApplyNotEqualWithInvalidUuidMatchesEverything(): void
+    {
+        $constraint = new UuidConstraint('log.request_id');
+        $constraint->setValue('not-a-uuid');
+        $constraint->setOperator('!=');
+
+        //No row can be equal to an invalid UUID, so all rows are not equal to it
+        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder->expects($this->never())->method('andWhere');
+        $queryBuilder->expects($this->never())->method('setParameter');
+
+        $constraint->apply($queryBuilder);
+    }
 }
