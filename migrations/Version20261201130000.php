@@ -68,7 +68,9 @@ final class Version20261201130000 extends AbstractMultiPlatformMigration
 
     private function backfillPermissions(): void
     {
-        foreach (['groups', 'users'] as $table) {
+        foreach (['groups', 'users'] as $table_name) {
+            //"groups" is a reserved word in MySQL 8, so the table name has to be quoted for the used platform
+            $table = $this->connection->quoteIdentifier($table_name);
             $rows = $this->connection->fetchAllAssociative(sprintf('SELECT id, permissions_data FROM %s', $table));
 
             foreach ($rows as $row) {
