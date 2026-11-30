@@ -40,6 +40,7 @@ use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\Entity\Attachments\Attachment;
+use App\Entity\AlternativeNames\SupplierAlternativeName;
 use App\Mcp\DTO\CreateStructuralElementInput;
 use App\Mcp\DTO\DeleteStructuralElementInput;
 use App\Mcp\DTO\ElementByIdInput;
@@ -57,6 +58,9 @@ use App\State\Mcp\UpdateStructuralElementProcessor;
 use App\Entity\PriceInformations\Orderdetail;
 use Doctrine\Common\Collections\ArrayCollection;
 use App\Entity\Attachments\SupplierAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\AdminPages\SupplierForm;
 use App\Entity\Base\AbstractCompany;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parameters\SupplierParameter;
@@ -73,8 +77,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * This entity represents a supplier of parts (the company that sells the parts).
  *
- * @extends AbstractCompany<SupplierAttachment, SupplierParameter>
+ * @extends AbstractCompany<SupplierAttachment, SupplierParameter, SupplierAlternativeName>
  */
+#[EntityConfig(routeBase: 'supplier')]
+#[AdminCrud(formClass: SupplierForm::class)]
 #[ORM\Entity(repositoryClass: SupplierRepository::class)]
 #[ORM\Table('`suppliers`')]
 #[ORM\Index(name: 'supplier_idx_name', columns: ['name'])]
@@ -120,7 +126,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Create a new supplier',
             description: 'Create a new supplier. Only "name" is required; every other field is optional and, if omitted, the supplier is created with its normal default value for that field.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']], // Not enforced by the MCP call pipeline (see notes on Part.php's create_part) - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@suppliers.create")',
             input: CreateStructuralElementInput::class,
             validate: false,
@@ -131,7 +137,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Update an existing supplier',
             description: 'Update an existing supplier by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
-            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@suppliers.edit")',
             input: UpdateStructuralElementInput::class,
             validate: false,
@@ -142,7 +148,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             title: 'Delete a supplier',
             description: 'Permanently delete a supplier by its database ID. Fails if the supplier still directly contains parts. Child suppliers are moved up to the deleted supplier\'s own parent, not deleted themselves.',
             structuredContent: false,
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false], // Not enforced by the MCP call pipeline - the real check is manual, inside the processor.
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@suppliers.delete")', // The processor returns a plain text confirmation via CallToolResult, not a normalized element
             input: DeleteStructuralElementInput::class,
             validate: true,
@@ -214,6 +220,10 @@ class Supplier extends AbstractCompany
     #[ApiProperty(readableLink: false, writableLink: true)]
     protected Collection $parameters;
 
+    #[ORM\OneToMany(targetEntity: SupplierAlternativeName::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['sort_index' => 'ASC', 'name' => 'ASC'])]
+    protected Collection $alternative_names;
+
     /**
      * Gets the currency that should be used by default, when creating a orderdetail with this supplier.
      */
@@ -267,5 +277,6 @@ class Supplier extends AbstractCompany
         $this->orderdetails = new ArrayCollection();
         $this->attachments = new ArrayCollection();
         $this->parameters = new ArrayCollection();
+        $this->alternative_names = new ArrayCollection();
     }
 }

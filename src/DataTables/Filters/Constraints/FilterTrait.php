@@ -72,7 +72,9 @@ trait FilterTrait
      * @param  string  $parameterIdentifier The identifier for the parameter
      * @param  string  $comparison_operator The comparison operator to use
      * @param  mixed  $value The value to compare to
-     * @param  bool  $include_null If true, the result of this constraint will also include null values of this property (useful for exclusion filters)
+     * @param  bool  $include_null If true, the result of this constraint will also include null values of this property (useful for exclusion filters).
+     * This is always done for the negating operators != and NOT IN, as a null value is never equal to (or in) the given value(s),
+     * but SQL would otherwise exclude these rows (as any comparison with NULL is never true).
      */
     protected function addSimpleAndConstraint(QueryBuilder $queryBuilder, string $property, string $parameterIdentifier, string $comparison_operator, mixed $value, bool $include_null = false): void
     {
@@ -87,7 +89,7 @@ trait FilterTrait
             $expression = sprintf("%s %s :%s", $property, $comparison_operator, $parameterIdentifier);
         }
 
-        if ($include_null) {
+        if ($include_null || $comparison_operator === '!=' || $comparison_operator === 'NOT IN') {
             $expression = sprintf("(%s OR %s IS NULL)", $expression, $property);
         }
 

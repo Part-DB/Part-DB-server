@@ -178,6 +178,36 @@
         <target>Common</target>
       </segment>
     </unit>
+    <unit id="tg6HUWz" name="admin.alt_names_overview">
+      <segment state="translated">
+        <source>admin.alt_names_overview</source>
+        <target>Alternative Names</target>
+      </segment>
+    </unit>
+    <unit id="dXf_PrR" name="admin.alt_names_overview.name">
+      <segment state="translated">
+        <source>admin.alt_names_overview.name</source>
+        <target>Alternative Name</target>
+      </segment>
+    </unit>
+    <unit id="tueArU4" name="admin.alt_names_overview.element">
+      <segment state="translated">
+        <source>admin.alt_names_overview.element</source>
+        <target>Element</target>
+      </segment>
+    </unit>
+    <unit id="9J.v0g9" name="admin.alt_names_overview.empty">
+      <segment state="translated">
+        <source>admin.alt_names_overview.empty</source>
+        <target>No alternative names defined yet.</target>
+      </segment>
+    </unit>
+    <unit id="9w9ImBX" name="admin.alt_names_overview.duplicate_warning">
+      <segment state="translated">
+        <source>admin.alt_names_overview.duplicate_warning</source>
+        <target>This name is assigned to multiple elements.</target>
+      </segment>
+    </unit>
     <unit id="fn26FXc" name="admin.attachments">
       <segment state="translated">
         <source>admin.attachments</source>
@@ -693,7 +723,7 @@ Sub elements will be moved upwards.</target>
     <unit id="wKzcAZd" name="vendor.base.javascript_hint">
       <segment state="translated">
         <source>vendor.base.javascript_hint</source>
-        <target>Please activate Javascript to use all features!</target>
+        <target>Please activate JavaScript to use all features!</target>
       </segment>
     </unit>
     <unit id="8L0jdfg" name="sidebar.big.toggle">
@@ -3267,6 +3297,24 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
       <segment state="translated">
         <source>label_options.barcode_type.label</source>
         <target>Barcode</target>
+      </segment>
+    </unit>
+    <unit id="k8tCp3p" name="label_options.barcode_size.label">
+      <segment state="translated">
+        <source>label_options.barcode_size.label</source>
+        <target>Barcode size</target>
+      </segment>
+    </unit>
+    <unit id="d4JiLZm" name="label_options.barcode_size.placeholder">
+      <segment state="translated">
+        <source>label_options.barcode_size.placeholder</source>
+        <target>Automatic</target>
+      </segment>
+    </unit>
+    <unit id="udG3rSL" name="label_options.barcode_size.help">
+      <segment state="translated">
+        <source>label_options.barcode_size.help</source>
+        <target>Edge length of 2D barcodes (e.g. QR codes), or width of 1D barcodes. Leave empty to keep the default size and layout. Use the "Barcode" button of the editor to place the barcode freely inside the label content.</target>
       </segment>
     </unit>
     <unit id="OnaZspp" name="label_profile.lines.label">
@@ -6969,6 +7017,18 @@ Element 1 -&gt; Element 1.2</target>
         <target>Number of [[part]] with this element or its sub elements</target>
       </segment>
     </unit>
+    <unit id="wPok5Wh" name="entity.info.total_count">
+      <segment state="translated">
+        <source>entity.info.total_count</source>
+        <target>Total number of entities</target>
+      </segment>
+    </unit>
+    <unit id="chqscjk" name="entity.info.root_count">
+      <segment state="translated">
+        <source>entity.info.root_count</source>
+        <target>Number of root entities</target>
+      </segment>
+    </unit>
     <unit id="st92iWF" name="tools.server_infos.title">
       <segment state="translated">
         <source>tools.server_infos.title</source>
@@ -8773,6 +8833,12 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>log.element_edited.changed_fields.attachments</source>
         <target>Attachments</target>
+      </segment>
+    </unit>
+    <unit id="HYz.9NH" name="log.element_edited.changed_fields.alternative_names">
+      <segment state="translated">
+        <source>log.element_edited.changed_fields.alternative_names</source>
+        <target>Alternative names</target>
       </segment>
     </unit>
     <unit id="FcLV2wQ" name="tfa_u2f.add_key.registration_error">
@@ -12848,6 +12914,12 @@ Buerklin-API Authentication server:
         <target>Please do not close this page or navigate away while the downgrade is in progress. The downgrade will continue even if you close this page, but you won't be able to monitor the progress.</target>
       </segment>
     </unit>
+    <unit id="3Zex3Bk" name="update_manager.progress.error_500_hint">
+      <segment state="translated">
+        <source>update_manager.progress.error_500_hint</source>
+        <target>While the update is running, this page may temporarily show an error (e.g. HTTP 500), because files and the cache are being replaced. This is normal. Please wait a moment and then reload the page.</target>
+      </segment>
+    </unit>
     <unit id="k056kqg" name="update_manager.confirm_downgrade">
       <segment state="translated">
         <source>update_manager.confirm_downgrade</source>
@@ -14316,6 +14388,12 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>update_manager.docker.do_not_close</source>
         <target>Do not close this page. It will automatically detect when the update is complete.</target>
+      </segment>
+    </unit>
+    <unit id="ZEO87OB" name="update_manager.docker.outage_hint">
+      <segment state="translated">
+        <source>update_manager.docker.outage_hint</source>
+        <target>During the update the Part-DB container is restarted, so Part-DB will be unreachable for a short time. This is normal. This page keeps checking automatically and shows when Part-DB is available again. If Part-DB still shows an error afterwards, please wait a moment and reload the page.</target>
       </segment>
     </unit>
     <unit id="JOGLw48" name="update_manager.docker.updating_via_watchtower">
@@ -16154,6 +16232,144 @@ Buerklin-API Authentication server:
         <target>Print with label profile %name% (print agent)</target>
       </segment>
     </unit>
+    <unit id="G9i5NMy" name="settings.external_part_links">
+      <segment state="translated">
+        <source>settings.external_part_links</source>
+        <target>External part links</target>
+      </segment>
+    </unit>
+    <unit id=".iW8w38" name="settings.external_part_links.help">
+      <segment state="translated">
+        <source>settings.external_part_links.help</source>
+        <target>Define quick links to external services, shown on the part detail page. A link's URL is either computed from a template with placeholders, or read directly from one of the part's parameters.</target>
+      </segment>
+    </unit>
+    <unit id="YZnItr6" name="settings.external_part_links.links">
+      <segment state="translated">
+        <source>settings.external_part_links.links</source>
+        <target>Links</target>
+      </segment>
+    </unit>
+    <unit id="07OwrPf" name="settings.external_part_links.links.help">
+      <segment state="translated">
+        <source>settings.external_part_links.links.help</source>
+        <target>A link is only shown on a part if its source fully resolves to a valid, allowed URL for that part.</target>
+      </segment>
+    </unit>
+    <unit id="uTYu64n" name="settings.external_part_links.rules.placeholders_hint">
+      <segment state="translated">
+        <source>settings.external_part_links.rules.placeholders_hint</source>
+        <target>Supported template placeholders: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Only http and https URLs are allowed.</target>
+      </segment>
+    </unit>
+    <unit id="7tGNrSr" name="external_part_link.name">
+      <segment state="translated">
+        <source>external_part_link.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="2hV2WSY" name="external_part_link.source_type">
+      <segment state="translated">
+        <source>external_part_link.source_type</source>
+        <target>Source</target>
+      </segment>
+    </unit>
+    <unit id="DxFWEf4" name="external_part_link.source_type.template">
+      <segment state="translated">
+        <source>external_part_link.source_type.template</source>
+        <target>URL template</target>
+      </segment>
+    </unit>
+    <unit id="rYaRkRV" name="external_part_link.source_type.parameter">
+      <segment state="translated">
+        <source>external_part_link.source_type.parameter</source>
+        <target>Part parameter</target>
+      </segment>
+    </unit>
+    <unit id="P7TBf.x" name="external_part_link.source">
+      <segment state="translated">
+        <source>external_part_link.source</source>
+        <target>URL template / parameter name</target>
+      </segment>
+    </unit>
+    <unit id="Zvqaz6C" name="external_part_link.icon">
+      <segment state="translated">
+        <source>external_part_link.icon</source>
+        <target>Icon</target>
+      </segment>
+    </unit>
+    <unit id="pBy7pjG" name="external_part_link.icon.external-link">
+      <segment state="translated">
+        <source>external_part_link.icon.external-link</source>
+        <target>External link</target>
+      </segment>
+    </unit>
+    <unit id="Wsg1k76" name="external_part_link.icon.search">
+      <segment state="translated">
+        <source>external_part_link.icon.search</source>
+        <target>Search</target>
+      </segment>
+    </unit>
+    <unit id="pytkKrJ" name="external_part_link.icon.shopping-cart">
+      <segment state="translated">
+        <source>external_part_link.icon.shopping-cart</source>
+        <target>Shopping cart</target>
+      </segment>
+    </unit>
+    <unit id="lp1pL44" name="external_part_link.icon.industry">
+      <segment state="translated">
+        <source>external_part_link.icon.industry</source>
+        <target>Industry</target>
+      </segment>
+    </unit>
+    <unit id="5oa6wzK" name="external_part_link.icon.globe">
+      <segment state="translated">
+        <source>external_part_link.icon.globe</source>
+        <target>Globe</target>
+      </segment>
+    </unit>
+    <unit id="4CZyKCA" name="external_part_link.icon.file">
+      <segment state="translated">
+        <source>external_part_link.icon.file</source>
+        <target>File</target>
+      </segment>
+    </unit>
+    <unit id="Gt1BR.W" name="external_part_link.icon.box">
+      <segment state="translated">
+        <source>external_part_link.icon.box</source>
+        <target>Box</target>
+      </segment>
+    </unit>
+    <unit id="L_uJ2oj" name="external_part_link.icon.info">
+      <segment state="translated">
+        <source>external_part_link.icon.info</source>
+        <target>Info</target>
+      </segment>
+    </unit>
+    <unit id="mCRd7zj" name="external_part_link.open_new_tab">
+      <segment state="translated">
+        <source>external_part_link.open_new_tab</source>
+        <target>Open in new tab</target>
+      </segment>
+    </unit>
+    <unit id=".yaVEiq" name="external_part_link.enabled">
+      <segment state="translated">
+        <source>external_part_link.enabled</source>
+        <target>Enabled</target>
+      </segment>
+    </unit>
+    <unit id="wjFqhk2" name="external_part_link.add_link">
+      <segment state="translated">
+        <source>external_part_link.add_link</source>
+        <target>Add link</target>
+      </segment>
+    </unit>
+    <unit id="ckm00xm" name="external_part_link.remove_link">
+      <segment state="translated">
+        <source>external_part_link.remove_link</source>
+        <target>Remove link</target>
+      </segment>
+    </unit>
     <unit id="_s9OsKd" name="info_providers.bulk_import.quick_apply.new_entity_not_allowed">
       <segment state="translated">
         <source>info_providers.bulk_import.quick_apply.new_entity_not_allowed</source>
@@ -16416,6 +16632,12 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>label_generator.agent.job.sent_by</source>
         <target>Sent by</target>
+      </segment>
+    </unit>
+    <unit id="vqWRTKI" name="scan_dialog.return_to_scanner">
+      <segment state="translated">
+        <source>scan_dialog.return_to_scanner</source>
+        <target>Return to scanner after creating a new part</target>
       </segment>
     </unit>
   </file>
