@@ -115,6 +115,7 @@ final class AdminPageCreatePermissionTest extends WebTestCase
             'margin_left' => '0',
             'horizontal_pitch' => '0',
             'vertical_pitch' => '0',
+            'skip_count' => '0',
             'supported_element' => 'part',
             'barcode_type' => 'none',
             'lines' => 'Label content',
