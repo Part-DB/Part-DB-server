@@ -48,7 +48,8 @@ missing, so you know what you have to order.
 * **Cancel plan** releases all reservations again. The stock was never touched, so it is simply available again.
 
 Parts, lots and BOM entries that are used by a planned build which is still *planned* can not be deleted. Cancel or
-build the planned build first.
+build the planned build first. The same applies to replacing the whole BOM of a project via the BOM import, and to
+deleting a project itself. Deleting a project keeps its finished (built or cancelled) planned builds as history.
 
 ## Permissions
 
@@ -56,3 +57,9 @@ build the planned build first.
   operations. Planning a build needs *create*, building or cancelling needs *edit*.
 * Reserving stock needs `Reserve parts for planned builds`, cancelling needs `Release reservations of planned builds`
   (both in the *Parts stock* group), and building needs the permission to withdraw parts.
+* Stock permissions are also checked for every single lot: reserving stock needs the reserve permission for the lot, and
+  building needs the withdraw permission for every lot that stock is taken from. If a lot has an owner, only the owner
+  can do this (like for manual stock changes).
+* Deleting a planned build that is still *planned* releases its reservations, so it needs the release permission as well.
+* The planned builds list in the sidebar is available with the *read* permission of planned builds alone, independent of
+  the permission to read projects.

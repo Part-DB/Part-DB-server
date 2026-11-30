@@ -73,12 +73,6 @@ class BuildPlannedProjectType extends AbstractType
             $project = $build_request->getPlannedProject()->getProject();
             $has_builds_part = $project?->getBuildPart() instanceof Part;
 
-            $form->add('addBuildsToBuildsPart', CheckboxType::class, [
-                'label' => 'project.build.add_builds_to_builds_part',
-                'required' => false,
-                'disabled' => !$has_builds_part,
-            ]);
-
             if ($has_builds_part) {
                 $form->add('buildsPartLot', PartLotSelectType::class, [
                     'label' => 'project.build.builds_part_lot',
@@ -87,6 +81,14 @@ class BuildPlannedProjectType extends AbstractType
                     'placeholder' => 'project.build.buildsPartLot.new_lot',
                 ]);
             }
+
+            //This has to be added (and thus mapped to the request) after the builds part lot: setting a lot
+            //enables the option, so the checkbox must have the last word to be able to disable it again.
+            $form->add('addBuildsToBuildsPart', CheckboxType::class, [
+                'label' => 'project.build.add_builds_to_builds_part',
+                'required' => false,
+                'disabled' => !$has_builds_part,
+            ]);
         });
     }
 }

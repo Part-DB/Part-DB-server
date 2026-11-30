@@ -196,6 +196,8 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
         if ($this->id) {
             $this->addedDate = null;
         }
+        //A copy of a lot must not share the reservations (made by planned projects) of its source lot
+        $this->reservations = new ArrayCollection();
         parent::__clone();
     }
 

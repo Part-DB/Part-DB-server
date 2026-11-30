@@ -57,7 +57,9 @@ final class PlannedProjectTest extends TestCase
         $entry2->setPart($part);
 
         $lot1 = new PartLot();
+        $part->addPartLot($lot1);
         $lot2 = new PartLot();
+        $part->addPartLot($lot2);
 
         $plannedProject->addReservation(new PartLotReservation($plannedProject, $entry1, $lot1, 2.0));
         $plannedProject->addReservation(new PartLotReservation($plannedProject, $entry1, $lot2, 3.0));
@@ -66,6 +68,25 @@ final class PlannedProjectTest extends TestCase
         $this->assertEqualsWithDelta(5.0, $plannedProject->getReservedAmountForBOMEntry($entry1), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(7.0, $plannedProject->getReservedAmountForBOMEntry($entry2), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(0.0, $plannedProject->getReservedAmountForBOMEntry(new ProjectBOMEntry()), PHP_FLOAT_EPSILON);
+    }
+
+    public function testReservationsOfAnotherPartDoNotCountForChangedBomEntry(): void
+    {
+        $plannedProject = new PlannedProject();
+        $old_part = new Part();
+        $new_part = new Part();
+
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($old_part);
+
+        $lot = new PartLot();
+        $old_part->addPartLot($lot);
+        $plannedProject->addReservation(new PartLotReservation($plannedProject, $entry, $lot, 5.0));
+        $this->assertEqualsWithDelta(5.0, $plannedProject->getReservedAmountForBOMEntry($entry), PHP_FLOAT_EPSILON);
+
+        //The BOM entry is changed to use another part: the reservation on the old part's lot must not cover it
+        $entry->setPart($new_part);
+        $this->assertEqualsWithDelta(0.0, $plannedProject->getReservedAmountForBOMEntry($entry), PHP_FLOAT_EPSILON);
     }
 
     public function testBuiltPartsSnapshot(): void

@@ -193,12 +193,14 @@ class PlannedProject extends AbstractNamedDBElement
 
     /**
      * Returns the amount that is currently reserved by this plan for the given BOM entry (sum over all lots).
+     * Only reservations on lots of the part the BOM entry currently uses are counted: if the BOM entry was
+     * changed to another part after planning, the reservations of the old part do not cover the new one.
      */
     public function getReservedAmountForBOMEntry(ProjectBOMEntry $entry): float
     {
         $sum = 0.0;
         foreach ($this->reservations as $reservation) {
-            if ($reservation->getBomEntry() === $entry) {
+            if ($reservation->getBomEntry() === $entry && $reservation->getPartLot()->getPart() === $entry->getPart()) {
                 $sum += $reservation->getAmount();
             }
         }

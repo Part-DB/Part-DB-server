@@ -89,4 +89,18 @@ final class PartLotTest extends TestCase
 
         $this->assertEqualsWithDelta(-3.0, $lot->getAvailableAmount(), PHP_FLOAT_EPSILON);
     }
+
+    public function testCloneDoesNotCopyReservations(): void
+    {
+        $lot = new PartLot();
+        $lot->setAmount(10);
+        $lot->addReservation($this->makeReservation($lot, 4.0));
+
+        $clone = clone $lot;
+
+        $this->assertCount(1, $lot->getReservations());
+        $this->assertCount(0, $clone->getReservations());
+        $this->assertEqualsWithDelta(0.0, $clone->getReservedAmount(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(10.0, $clone->getAvailableAmount(), PHP_FLOAT_EPSILON);
+    }
 }

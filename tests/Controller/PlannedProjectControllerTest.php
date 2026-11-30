@@ -7,14 +7,19 @@ namespace App\Tests\Controller;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\ProjectSystem\PartLotReservation;
 use App\Entity\ProjectSystem\PlannedProject;
 use App\Entity\ProjectSystem\PlannedProjectStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
+use App\Exceptions\PlanningStockConflictException;
+use App\Helpers\Projects\PlanProjectRequest;
+use App\Services\ProjectSystem\ProjectPlanningHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class PlannedProjectControllerTest extends WebTestCase
 {
@@ -279,5 +284,116 @@ final class PlannedProjectControllerTest extends WebTestCase
 
         //The reserved stock is still there
         $this->assertEqualsWithDelta(3.0, $this->entityManager->find(PartLot::class, $lot_id)->getReservedAmount(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testDeletingAProjectKeepsItsBuiltPlanWithoutProjectLink(): void
+    {
+        $project = $this->createProject('Planned build project delete test', [
+            ['PBPD part', 1.0, 5.0],
+        ]);
+        $planned_project = $this->planProject($project, 'PBPD plan');
+        $planned_project_id = $planned_project->getID();
+        $project_id = $project->getID();
+
+        $crawler = $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project_id));
+        $this->client->submit($crawler->filter('form[name="build_planned_project"]')->form());
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        $this->entityManager->clear();
+        $planned_project = $this->entityManager->find(PlannedProject::class, $planned_project_id);
+        $this->entitiesToRemove[] = $planned_project;
+        $this->assertSame(PlannedProjectStatus::BUILT, $planned_project->getStatus());
+        $this->assertSame($project_id, $planned_project->getProject()?->getID());
+
+        //Delete the project: SQLite does not enforce "ON DELETE SET NULL", so the link has to be cleared by the ORM
+        $this->entityManager->remove($this->entityManager->find(Project::class, $project_id));
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $planned_project = $this->entityManager->find(PlannedProject::class, $planned_project_id);
+        $this->entitiesToRemove[] = $planned_project;
+        $this->assertNull($planned_project->getProject());
+
+        //The history of the plan can still be opened
+        $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project_id));
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+    }
+
+    public function testPlanIsRejectedIfStockWasReservedConcurrently(): void
+    {
+        $project = $this->createProject('Planned build conflict test', [
+            ['PBCT part', 3.0, 5.0],
+        ]);
+        $bom_entry = $project->getBomEntries()->first();
+        $lot = $bom_entry->getPart()->getPartLots()->first();
+
+        //The request is created while all 5 pieces still look available
+        $request = new PlanProjectRequest($project, 1);
+        $request->setName('PBCT plan');
+        $this->assertEqualsWithDelta(3.0, $request->getLotReservationAmount($lot), PHP_FLOAT_EPSILON);
+
+        //Meanwhile another request reserves 4 of them. The in-memory lot does not know about it (stale state).
+        $other = new PlannedProject();
+        $other->setName('PBCT other plan');
+        $other->setProject($project);
+        $reservation = new PartLotReservation($other, $bom_entry, $lot, 4.0);
+        $this->entityManager->persist($other);
+        $this->entityManager->persist($reservation);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $other;
+        $this->entitiesToRemove[] = $reservation;
+        $this->assertEqualsWithDelta(5.0, $lot->getAvailableAmount(), PHP_FLOAT_EPSILON);
+
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        try {
+            $helper->createAndSavePlan($request);
+            $this->fail('The plan must be rejected, as only 1 piece is still available');
+        } catch (PlanningStockConflictException) {
+            //expected
+        }
+
+        $this->assertNull($this->entityManager->getRepository(PlannedProject::class)->findOneBy(['name' => 'PBCT plan']));
+        //The lot was reloaded while checking, so it knows the real amount now
+        $this->assertEqualsWithDelta(5.0, $lot->getAmount(), PHP_FLOAT_EPSILON);
+
+        //Clean up the in-memory associations, so that the test data can be removed again
+        $lot->removeReservation($reservation);
+        $bom_entry->removeReservation($reservation);
+        $other->removeReservation($reservation);
+    }
+
+    public function testDeletingAnActivePlanRequiresThePermissionToReleaseStock(): void
+    {
+        $project = $this->createProject('Planned build delete permission test', [
+            ['PBDP part', 1.0, 5.0],
+        ]);
+        $planned_project = $this->planProject($project, 'PBDP plan');
+        $planned_project_id = $planned_project->getID();
+
+        //A user that may delete planned builds, but is not allowed to release stock
+        $user = new User();
+        $user->setName('pbdp_user');
+        $user->setPassword('not-used');
+        $user->setNeedPwChange(false);
+        $user->getPermissions()
+            ->setPermissionValue('planned_projects', 'read', true)
+            ->setPermissionValue('planned_projects', 'delete', true)
+            ->setPermissionValue('parts_stock', 'release', false);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $user;
+
+        $this->client->loginUser($user);
+
+        $this->expectException(AccessDeniedException::class);
+        try {
+            $this->client->request('DELETE', sprintf('/en/planned_project/%d', $planned_project_id), ['_token' => 'invalid']);
+        } finally {
+            $this->entityManager->clear();
+            //The plan is still active and its reservations are intact
+            $plan = $this->entityManager->find(PlannedProject::class, $planned_project_id);
+            $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
+            $this->assertCount(1, $plan->getReservations());
+        }
     }
 }

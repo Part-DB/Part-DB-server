@@ -113,4 +113,28 @@ final class PlanProjectRequestTest extends TestCase
         $request = new PlanProjectRequest($project, 1);
         $this->assertSame([], array_values($request->getPartLotsForBOMEntry($entry)));
     }
+
+    public function testFractionalReservationsAreRoundedPerLotForWholeNumberParts(): void
+    {
+        $part = new Part();
+        $lot1 = $this->createLot(1, 5);
+        $lot2 = $this->createLot(2, 5);
+        $part->addPartLot($lot1);
+        $part->addPartLot($lot2);
+
+        $project = new Project();
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($part);
+        $entry->setQuantity(1);
+        $project->addBomEntry($entry);
+
+        $request = new PlanProjectRequest($project, 1);
+        $request->setLotReservationAmount($lot1, 0.6);
+        $request->setLotReservationAmount($lot2->getID(), 0.6);
+
+        //Each lot holds back whole pieces (see PartLot::getReservedAmount()), so each 0.6 counts as 1
+        $this->assertEqualsWithDelta(1.0, $request->getLotReservationAmount($lot1), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, $request->getLotReservationAmount($lot2), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(2.0, $request->getReservationAmountSum($entry), PHP_FLOAT_EPSILON);
+    }
 }

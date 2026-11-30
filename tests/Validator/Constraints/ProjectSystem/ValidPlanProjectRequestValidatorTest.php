@@ -155,4 +155,22 @@ final class ValidPlanProjectRequestValidatorTest extends ConstraintValidatorTest
             ->setParameter('{{ lot }}', $lot->getName())
             ->assertRaised();
     }
+
+    public function testOverReservedLotDoesNotRejectZeroReservation(): void
+    {
+        //A lot that has less stock than is reserved on it (e.g. after a stocktake) has a negative available
+        //amount. Reserving nothing from it must not be rejected.
+        [$request, $lot] = $this->makeRequest(2, 3);
+        $other = new PlannedProject();
+        $entry = $request->getPartBomEntries()[0];
+        $reservation = new PartLotReservation($other, $entry, $lot, 5.0);
+        $lot->addReservation($reservation);
+        $this->assertLessThan(0, $lot->getAvailableAmount());
+
+        $request->setLotReservationAmount($lot, 0.0);
+
+        $this->validator->validate($request, new ValidPlanProjectRequest());
+
+        $this->assertNoViolation();
+    }
 }

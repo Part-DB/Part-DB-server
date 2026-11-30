@@ -211,7 +211,7 @@
               data-delete-title="{% trans with {'%name%': planned_project.name|escape} %}entity.delete.confirm_title{% endtrans %}"
               data-delete-message="{% trans %}entity.delete.message{% endtrans %}">
             <input type="hidden" name="_method" value="DELETE">
-            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ planned_project.id) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete_planned_project' ~ planned_project.id) }}">
             <button type="submit" class="btn btn-outline-danger">
                 <i class="fa-solid fa-trash fa-fw"></i> {% trans %}entity.delete{% endtrans %}
             </button>

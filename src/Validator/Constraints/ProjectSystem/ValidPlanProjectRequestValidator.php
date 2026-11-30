@@ -71,7 +71,8 @@ class ValidPlanProjectRequestValidator extends ConstraintValidator
                         ->addViolation();
                 }
 
-                if ($reservation_amount > $lot->getAvailableAmount()) {
+                //An over-reserved lot (e.g. after a stocktake) has nothing available, but must not block the other lots
+                if ($reservation_amount > max(0.0, $lot->getAvailableAmount())) {
                     $this->buildViolationForLot($lot, 'validator.project_plan.lot_must_not_bigger_than_available')
                         ->addViolation();
                 }

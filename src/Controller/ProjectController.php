@@ -26,6 +26,7 @@ use App\DataTables\ProjectBomEntriesDataTable;
 use App\Controller\Helpers\SafeRedirectTrait;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Exceptions\PlanningStockConflictException;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Form\ProjectSystem\BOMEntryEditType;
@@ -210,7 +211,7 @@ class ProjectController extends AbstractController
     }
 
     #[Route(path: '/{id}/plan', name: 'project_plan', requirements: ['id' => '\d+'])]
-    public function plan(Project $project, Request $request, ProjectPlanningHelper $planningHelper, EntityManagerInterface $entityManager): Response
+    public function plan(Project $project, Request $request, ProjectPlanningHelper $planningHelper): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
         $this->denyAccessUnlessGranted('@planned_projects.create');
@@ -229,15 +230,22 @@ class ProjectController extends AbstractController
             if ($form->isValid()) {
                 //Ensure that the user can reserve stock for all parts
                 $this->denyAccessUnlessGranted('@parts_stock.reserve');
+                //The global permission is not enough, as part lots can be owned by other users. Disabled form
+                //fields do not prevent a reservation either, as they keep their (prefilled) default values.
+                $this->denyAccessUnlessPlanAllowed($planProjectRequest);
 
-                $plannedProject = $planningHelper->createPlan($planProjectRequest);
-                $entityManager->flush();
-                $this->addFlash('success', 'planned_build.plan.flash.success');
+                try {
+                    $plannedProject = $planningHelper->createAndSavePlan($planProjectRequest);
+                    $this->addFlash('success', 'planned_build.plan.flash.success');
 
-                return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
+                    return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
+                } catch (PlanningStockConflictException) {
+                    //Somebody else reserved or withdrew the stock in the meantime
+                    $this->addFlash('error', 'planned_build.plan.flash.stock_conflict');
+                }
+            } else {
+                $this->addFlash('error', 'planned_build.plan.flash.invalid_input');
             }
-
-            $this->addFlash('error', 'planned_build.plan.flash.invalid_input');
         }
 
         return $this->render('projects/plan/plan.html.twig', [
@@ -247,6 +255,36 @@ class ProjectController extends AbstractController
             'number_of_builds' => $number_of_builds,
             'form' => $form,
         ]);
+    }
+
+    /**
+     * Returns whether any BOM entry of the given project still has reservations for planned projects. Such entries
+     * must not be removed (see deleteBOMEntry()), so the BOM can not be replaced as a whole either.
+     */
+    private function hasReservedBomEntries(Project $project): bool
+    {
+        foreach ($project->getBomEntries() as $bomEntry) {
+            if (!$bomEntry->getReservations()->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks that the user may reserve stock from every lot the plan request will reserve from (lots can be owned
+     * by other users, and disabled form fields keep their prefilled default values).
+     */
+    private function denyAccessUnlessPlanAllowed(PlanProjectRequest $planRequest): void
+    {
+        foreach ($planRequest->getPartBomEntries() as $bomEntry) {
+            foreach ($planRequest->getPartLotsForBOMEntry($bomEntry) ?? [] as $lot) {
+                if ($planRequest->getLotReservationAmount($lot) > 0) {
+                    $this->denyAccessUnlessGranted('reserve', $lot);
+                }
+            }
+        }
     }
 
     /**
@@ -465,6 +503,12 @@ class ProjectController extends AbstractController
 
             //Clear existing BOM entries if requested
             if ($form->get('clear_existing_bom')->getData()) {
+                if ($this->hasReservedBomEntries($project)) {
+                    $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
+
+                    return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
+                }
+
                 $project->getBomEntries()->clear();
                 $entityManager->flush();
             }
@@ -637,6 +681,12 @@ class ProjectController extends AbstractController
 
                 // Clear existing BOM entries if requested
                 if ($clear_existing) {
+                    if ($this->hasReservedBomEntries($project)) {
+                        $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
+
+                        return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
+                    }
+
                     $existing_count = $project->getBomEntries()->count();
                     $logger->info('Clearing existing BOM entries', [
                         'existing_count' => $existing_count,

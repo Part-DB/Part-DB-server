@@ -153,9 +153,34 @@ final class PlanProjectRequest
             throw new \InvalidArgumentException('The given lot must have an ID!');
         }
 
+        //Parts with whole-number quantities can only have whole-number reservations on each lot. Normalize it per
+        //lot, as PartLot::getReservedAmount() rounds every lot separately (rounding only the sum would allow to
+        //reserve more than the BOM entry needs).
+        $part = $this->findPartOfLot($lot_id, $lot instanceof PartLot ? $lot : null);
+        if ($part instanceof Part && !$part->useFloatAmount()) {
+            $amount = round($amount);
+        }
+
         $this->reservation_amounts[$lot_id] = $amount;
 
         return $this;
+    }
+
+    private function findPartOfLot(int $lot_id, ?PartLot $lot): ?Part
+    {
+        if ($lot instanceof PartLot) {
+            return $lot->getPart();
+        }
+
+        foreach ($this->getPartBomEntries() as $bom_entry) {
+            foreach ($this->getPartLotsForBOMEntry($bom_entry) ?? [] as $candidate) {
+                if ($candidate->getID() === $lot_id) {
+                    return $candidate->getPart();
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

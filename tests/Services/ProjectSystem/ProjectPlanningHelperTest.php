@@ -326,4 +326,110 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->expectException(\RuntimeException::class);
         $this->service->cancel($plannedProject);
     }
+
+    private function reserve(PlannedProject $plan, ProjectBOMEntry $entry, PartLot $lot, float $amount): void
+    {
+        $reservation = new PartLotReservation($plan, $entry, $lot, $amount);
+        $plan->addReservation($reservation);
+        $entry->addReservation($reservation);
+        $lot->addReservation($reservation);
+    }
+
+    public function testExpiredLotDoesNotCountAsUsableStock(): void
+    {
+        $lot = new TestPlanningPartLot(401);
+        $lot->setAmount(5);
+        $this->part->addPartLot($lot);
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan expired');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+        $this->reserve($plannedProject, $this->bomEntry, $lot, 3.0);
+
+        $this->assertTrue($this->service->isFullyReserved($plannedProject));
+
+        //The lot expires after planning: its (reserved) stock must not be used anymore
+        $lot->setExpirationDate(new \DateTimeImmutable('-1 day'));
+        $this->assertFalse($this->service->isFullyReserved($plannedProject));
+        $this->assertEqualsWithDelta(3.0, $this->service->getShortfallForBomEntry($plannedProject, $this->bomEntry), PHP_FLOAT_EPSILON);
+
+        $this->expectException(\RuntimeException::class);
+        $this->service->doBuild(new BuildPlannedProjectRequest($plannedProject));
+    }
+
+    public function testReservationOfAnotherPartDoesNotHideShortage(): void
+    {
+        $old_part = new Part();
+        $old_lot = new TestPlanningPartLot(411);
+        $old_lot->setAmount(5);
+        $old_part->addPartLot($old_lot);
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan changed part');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+
+        //Reserved while the BOM entry still used the old part...
+        $this->bomEntry->setPart($old_part);
+        $this->reserve($plannedProject, $this->bomEntry, $old_lot, 3.0);
+        $this->assertTrue($this->service->isFullyReserved($plannedProject));
+
+        //...then it is changed to a part without any stock: the old reservation must not cover it
+        $this->bomEntry->setPart($this->part);
+        $this->assertSame([$this->bomEntry], $this->service->getMissingBomEntriesForPlan($plannedProject));
+    }
+
+    public function testOverReservedLotDoesNotReduceStockOfOtherLots(): void
+    {
+        $lot1 = new TestPlanningPartLot(421);
+        $lot1->setAmount(2);
+        $this->part->addPartLot($lot1);
+        $lot2 = new TestPlanningPartLot(422);
+        $lot2->setAmount(3);
+        $this->part->addPartLot($lot2);
+
+        //Another plan reserved more of lot 1 than it has (e.g. a stocktake reduced it afterwards)
+        $other = new PlannedProject();
+        $other->setProject($this->project)->setNumberOfBuilds(1);
+        $this->reserve($other, $this->bomEntry, $lot1, 5.0);
+        $this->assertLessThan(0, $lot1->getAvailableAmount());
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan over-reserved');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+
+        //The 3 free pieces of lot 2 are enough for the 3 needed ones
+        $this->assertTrue($this->service->isFullyReserved($plannedProject));
+
+        $withdrawals = $this->service->getPlannedWithdrawals($plannedProject);
+        $this->assertCount(1, $withdrawals);
+        $this->assertCount(1, $withdrawals[0]['lots']);
+        $this->assertSame($lot2, $withdrawals[0]['lots'][0]['lot']);
+        $this->assertEqualsWithDelta(3.0, $withdrawals[0]['lots'][0]['amount'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $withdrawals[0]['remaining'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testPlannedWithdrawalsDoNotAssignTheSameStockToTwoBomEntries(): void
+    {
+        $lot = new TestPlanningPartLot(431);
+        $lot->setAmount(4);
+        $this->part->addPartLot($lot);
+
+        //Second BOM entry of the same part, needing 3 as well: 4 pieces can not cover 3 + 3
+        $second = new ProjectBOMEntry();
+        $second->setPart($this->part);
+        $second->setQuantity(3);
+        $this->project->addBomEntry($second);
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan twice');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+
+        $withdrawals = $this->service->getPlannedWithdrawals($plannedProject);
+        $this->assertCount(2, $withdrawals);
+        $this->assertEqualsWithDelta(0.0, $withdrawals[0]['remaining'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(2.0, $withdrawals[1]['remaining'], PHP_FLOAT_EPSILON);
+
+        $this->expectException(\RuntimeException::class);
+        $this->service->doBuild(new BuildPlannedProjectRequest($plannedProject));
+    }
 }

@@ -33,7 +33,10 @@ use App\Helpers\Projects\BuildPlannedProjectRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Helpers\Projects\PlannedProjectPartRow;
 use App\Services\Parts\PartLotWithdrawAddHelper;
+use App\Exceptions\PlanningStockConflictException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 
 /**
  * This service handles the whole lifecycle of a PlannedProject: creating a plan (reserving stock without
@@ -124,19 +127,60 @@ final readonly class ProjectPlanningHelper
     }
 
     /**
+     * Returns whether the stock of the given lot can be used to build a plan: its amount must be known and it
+     * must not be expired (mirrors Part::getAmountSum()).
+     */
+    private function isLotUsable(PartLot $lot): bool
+    {
+        return !$lot->isInstockUnknown() && !($lot->isExpired() ?? false);
+    }
+
+    /**
+     * Returns the amount the given plan has reserved on the given lot (over all of its BOM entries).
+     */
+    private function getReservedAmountOnLot(PlannedProject $plannedProject, PartLot $lot): float
+    {
+        $sum = 0.0;
+        foreach ($plannedProject->getReservations() as $reservation) {
+            if ($reservation->getPartLot() === $lot) {
+                $sum += $reservation->getAmount();
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
+     * Returns how much the given planned project can draw on from the given lot: what the plan has reserved on
+     * it, plus whatever else is available (not reserved by some other plan). Never negative, as an over-reserved
+     * lot (e.g. after a stocktake) simply has nothing to offer, but must not reduce what other lots provide.
+     */
+    private function getUsableAmountOnLot(PlannedProject $plannedProject, PartLot $lot): float
+    {
+        if (!$this->isLotUsable($lot)) {
+            return 0.0;
+        }
+
+        return max(0.0, $lot->getAvailableAmount() + $this->getReservedAmountOnLot($plannedProject, $lot));
+    }
+
+    /**
      * Returns how much of the part of the given BOM entry the given planned project can currently draw on: what
      * it already has reserved, plus whatever else is currently available (not reserved by some other planned
-     * project). A shortfall between what is reserved and what is needed is not by itself a problem - planning
-     * allows partial reservation (not enough available stock at the time of planning), and the plan may since
-     * have been "topped up" by restocking, see doBuild().
+     * project). Only the (non-expired) lots of the part the BOM entry currently uses count - reservations on
+     * lots of another part (the BOM entry was changed since planning) or on expired lots do not. A shortfall
+     * between what is reserved and what is needed is not by itself a problem - planning allows partial
+     * reservation (not enough available stock at the time of planning), and the plan may since have been
+     * "topped up" by restocking, see doBuild().
      */
     private function getUsableAmountForBomEntry(PlannedProject $plannedProject, ProjectBOMEntry $bomEntry, Part $part): float
     {
-        //getAvailableAmountSum() already excludes this plan's own reservation for this entry, so adding it back
-        //gives the total stock this plan can actually draw on. This stays correct even if the specific lot(s)
-        //this plan reserved from lost stock in the meantime (e.g. via a stocktake) - a lot's available amount
-        //can go negative in that case, which correctly reduces what is usable here too.
-        return $plannedProject->getReservedAmountForBOMEntry($bomEntry) + $part->getAvailableAmountSum();
+        $sum = 0.0;
+        foreach ($part->getPartLots() as $lot) {
+            $sum += $this->getUsableAmountOnLot($plannedProject, $lot);
+        }
+
+        return $part->useFloatAmount() ? $sum : floor($sum);
     }
 
     /**
@@ -342,6 +386,9 @@ final readonly class ProjectPlanningHelper
      * Creates a new PlannedProject (and its PartLotReservations) from the given, already-validated request.
      * This does not flush changes to DB, you have to do this yourself. No stock amount is ever changed here -
      * only reservations are created.
+     *
+     * This does not protect against concurrent reservations of the same stock, use createAndSavePlan() for
+     * persisting a plan from a web request.
      */
     public function createPlan(PlanProjectRequest $request): PlannedProject
     {
@@ -370,6 +417,101 @@ final readonly class ProjectPlanningHelper
         $this->entityManager->persist($plannedProject);
 
         return $plannedProject;
+    }
+
+    /**
+     * Creates the plan like createPlan() and saves it to the database, safe against concurrent requests: the
+     * requested lots are locked (pessimistic write lock) inside a transaction and their availability is checked
+     * against the current database state before anything is saved, so that two concurrent requests can not both
+     * reserve the same stock. The caller is responsible for checking the permissions of the user for each lot.
+     *
+     * @throws PlanningStockConflictException If a lot does not have enough available stock anymore
+     */
+    public function createAndSavePlan(PlanProjectRequest $request): PlannedProject
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+
+        try {
+            $this->lockAndCheckAvailability($request);
+
+            $plannedProject = $this->createPlan($request);
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (PlanningStockConflictException $e) {
+            //Nothing was persisted yet, so the entity manager is still usable
+            $connection->rollBack();
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->entityManager->close();
+            $connection->rollBack();
+            throw $e;
+        }
+
+        return $plannedProject;
+    }
+
+    /**
+     * Locks all lots the request wants to reserve from and verifies against the freshly loaded database state
+     * (not the possibly outdated in-memory state) that they still have enough available stock.
+     * @throws PlanningStockConflictException
+     */
+    private function lockAndCheckAvailability(PlanProjectRequest $request): void
+    {
+        /** @var array<int, array{lot: PartLot, amount: float}> $requested */
+        $requested = [];
+        foreach ($request->getPartBomEntries() as $bomEntry) {
+            foreach ($request->getPartLotsForBOMEntry($bomEntry) ?? [] as $lot) {
+                $amount = $request->getLotReservationAmount($lot);
+                if ($amount > 0) {
+                    $id = $lot->getID() ?? throw new \RuntimeException('Part lot needs to have an ID!');
+                    $requested[$id] = ['lot' => $lot, 'amount' => ($requested[$id]['amount'] ?? 0.0) + $amount];
+                }
+            }
+        }
+
+        if ([] === $requested) {
+            return;
+        }
+
+        $ids = array_keys($requested);
+
+        //Lock (and reload) the lots. Concurrent plans for the same lots have to wait here, until we are done.
+        $this->entityManager->createQueryBuilder()
+            ->select('lot')
+            ->from(PartLot::class, 'lot')
+            ->where('lot.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult();
+
+        //The reservations of other plans might have changed since the lots were loaded, so ask the DB directly
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('IDENTITY(reservation.partLot) AS lot_id', 'SUM(reservation.amount) AS reserved')
+            ->from(PartLotReservation::class, 'reservation')
+            ->where('IDENTITY(reservation.partLot) IN (:ids)')
+            ->groupBy('lot_id')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getArrayResult();
+
+        $reserved = [];
+        foreach ($rows as $row) {
+            $reserved[(int) $row['lot_id']] = (float) $row['reserved'];
+        }
+
+        foreach ($requested as $id => ['lot' => $lot, 'amount' => $amount]) {
+            $already_reserved = $reserved[$id] ?? 0.0;
+            if ($lot->getPart() instanceof Part && !$lot->getPart()->useFloatAmount()) {
+                $already_reserved = round($already_reserved);
+            }
+
+            if ($amount > $lot->getAmount() - $already_reserved + 1e-9) {
+                throw new PlanningStockConflictException(sprintf('The part lot "%s" does not have enough available stock anymore!', $lot->getName()));
+            }
+        }
     }
 
     /**
@@ -404,6 +546,66 @@ final readonly class ProjectPlanningHelper
     }
 
     /**
+     * Determines from which lots the stock for the given plan would be taken if it was built right now: for every
+     * part BOM entry of the plan's source project, the lots of the used part are drawn on in order (skipping
+     * ones with unknown or expired stock), counting the stock this plan has reserved itself as available. Nothing
+     * is changed by this method.
+     *
+     * Use this to check the permissions of the user for the affected lots before building.
+     *
+     * @return array<int, array{bomEntry: ProjectBOMEntry, part: Part, needed: float, remaining: float, lots: array<int, array{lot: PartLot, amount: float}>}>
+     *         One element per part BOM entry. "remaining" is the amount that could not be provided from stock.
+     */
+    public function getPlannedWithdrawals(PlannedProject $plannedProject): array
+    {
+        $project = $plannedProject->getProject();
+        if (!$project instanceof Project) {
+            return [];
+        }
+
+        //Stock that was already assigned to an earlier BOM entry (the same part can be used by multiple entries)
+        $taken = [];
+
+        $result = [];
+        foreach ($project->getBomEntries() as $bomEntry) {
+            $part = $bomEntry->getPart();
+            if (!$bomEntry->isPartBomEntry() || !$part instanceof Part) {
+                continue;
+            }
+
+            $needed = $plannedProject->getRequiredAmountForBOMEntry($bomEntry);
+            $remaining = $needed;
+            $lots = [];
+
+            foreach ($part->getPartLots() as $lot) {
+                if ($remaining <= 0) {
+                    break;
+                }
+
+                $usable = $this->getUsableAmountOnLot($plannedProject, $lot) - ($taken[spl_object_id($lot)] ?? 0.0);
+                $take = min($remaining, $usable);
+                if ($take <= 0) {
+                    continue;
+                }
+
+                $taken[spl_object_id($lot)] = ($taken[spl_object_id($lot)] ?? 0.0) + $take;
+                $lots[] = ['lot' => $lot, 'amount' => $take];
+                $remaining -= $take;
+            }
+
+            $result[] = [
+                'bomEntry' => $bomEntry,
+                'part' => $part,
+                'needed' => $needed,
+                'remaining' => max(0.0, $remaining),
+                'lots' => $lots,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * Builds the given planned project (via its BuildPlannedProjectRequest): withdraws the full amount its
      * source project's BOM needs for the planned number of builds and marks the plan as BUILT. The plan is kept
      * (it is not deleted) as a record of who planned and built it and what was consumed: the lots actually used
@@ -413,10 +615,11 @@ final readonly class ProjectPlanningHelper
      * The withdrawal is re-derived from current stock rather than simply consuming the plan's existing
      * reservations as-is. This is what allows a plan that was only partially reserved at planning time (not
      * enough available stock back then, or no stock lot at all) to still be built once the part has since been
-     * restocked - see getMissingBomEntriesForPlan() for the matching feasibility check. The plan's reservations
-     * are released first: PartLot::getAvailableAmount() is computed from the in-memory reservations collection,
-     * so releasing first means the FIFO allocation below already sees the freed amount - otherwise it would
-     * reject the very stock that was reserved for this plan.
+     * restocked - see getPlannedWithdrawals() for the matching allocation. The plan's reservations are released
+     * after the allocation was determined: PartLot::getAvailableAmount() is computed from the in-memory
+     * reservations collection, so releasing before withdrawing makes the freed amount withdrawable - otherwise
+     * the very stock that was reserved for this plan would be rejected. The caller is responsible for checking
+     * the permissions of the user for the lots returned by getPlannedWithdrawals().
      *
      * @throws \RuntimeException if the plan is not in the PLANNED status, or if it can not currently be built
      *                           (see getMissingBomEntriesForPlan()) - building a plan that falls short would
@@ -431,39 +634,38 @@ final readonly class ProjectPlanningHelper
             throw new \RuntimeException('Only planned (not yet built or cancelled) planned projects can be built!');
         }
 
-        if (!$this->isFullyReserved($plannedProject)) {
-            throw new \RuntimeException('This planned project does not have enough parts reserved or available to cover its full bill of materials and can not be built yet!');
+        $allocations = $this->getPlannedWithdrawals($plannedProject);
+        foreach ($allocations as $allocation) {
+            if ($allocation['remaining'] > 0) {
+                throw new \RuntimeException('This planned project does not have enough parts reserved or available to cover its full bill of materials and can not be built yet!');
+            }
         }
 
-        $project = $plannedProject->getProject();
         $message = $buildRequest->getComment() . ' (Planned project build: ' . $plannedProject->getName() . ')';
 
         $this->releaseAllReservations($plannedProject);
 
         $built_parts = [];
-        if ($project instanceof Project) {
-            foreach ($project->getBomEntries() as $bomEntry) {
-                $part = $bomEntry->getPart();
-                if (!$bomEntry->isPartBomEntry() || !$part instanceof Part) {
-                    continue;
-                }
+        foreach ($allocations as $allocation) {
+            $bomEntry = $allocation['bomEntry'];
+            $part = $allocation['part'];
 
-                $required = $plannedProject->getRequiredAmountForBOMEntry($bomEntry);
-                $used_lots = $required > 0 ? $this->withdrawFromAvailableLots($part, $required, $message) : [];
-
-                $built_parts[] = [
-                    'part_id' => $part->getID(),
-                    'part_name' => $part->getName(),
-                    'bom_entry_name' => $bomEntry->getName(),
-                    'mountnames' => $bomEntry->getMountnames(),
-                    'needed' => $required,
-                    'lots' => array_map(static fn (array $used): array => [
-                        'name' => $used['lot']->getName(),
-                        'storage_location' => $used['lot']->getStorageLocation()?->getFullPath(),
-                        'amount' => $used['amount'],
-                    ], $used_lots),
-                ];
+            foreach ($allocation['lots'] as $used) {
+                $this->withdrawAddHelper->withdraw($used['lot'], $used['amount'], $message);
             }
+
+            $built_parts[] = [
+                'part_id' => $part->getID(),
+                'part_name' => $part->getName(),
+                'bom_entry_name' => $bomEntry->getName(),
+                'mountnames' => $bomEntry->getMountnames(),
+                'needed' => $allocation['needed'],
+                'lots' => array_map(static fn (array $used): array => [
+                    'name' => $used['lot']->getName(),
+                    'storage_location' => $used['lot']->getStorageLocation()?->getFullPath(),
+                    'amount' => $used['amount'],
+                ], $allocation['lots']),
+            ];
         }
 
         if ($buildRequest->getAddBuildsToBuildsPart() && $buildRequest->getBuildsPartLot() instanceof PartLot) {
@@ -472,42 +674,5 @@ final readonly class ProjectPlanningHelper
 
         $plannedProject->setBuiltParts($built_parts);
         $plannedProject->setStatus(PlannedProjectStatus::BUILT);
-    }
-
-    /**
-     * Withdraws the given amount of the given part from its currently available lots (FIFO across lots, skipping
-     * ones with unknown instock - mirrors PlanProjectRequest's allocation order).
-     * @return array<int, array{lot: PartLot, amount: float}> The lots that were withdrawn from, with the amounts
-     */
-    private function withdrawFromAvailableLots(Part $part, float $amount, string $message): array
-    {
-        $used = [];
-
-        $remaining = $amount;
-        foreach ($part->getPartLots() as $lot) {
-            if ($remaining <= 0) {
-                break;
-            }
-            if ($lot->isInstockUnknown()) {
-                continue;
-            }
-
-            $take = min($remaining, $lot->getAvailableAmount());
-            if ($take <= 0) {
-                continue;
-            }
-
-            $this->withdrawAddHelper->withdraw($lot, $take, $message);
-            $used[] = ['lot' => $lot, 'amount' => $take];
-
-            $remaining -= $take;
-        }
-
-        if ($remaining > 0) {
-            //Should not happen - getMissingBomEntriesForPlan() already checked feasibility upfront.
-            throw new \RuntimeException('Not enough available stock to build this planned project!');
-        }
-
-        return $used;
     }
 }

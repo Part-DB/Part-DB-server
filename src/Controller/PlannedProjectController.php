@@ -195,6 +195,9 @@ class PlannedProjectController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            //The global stock permissions are not enough, as the lots can be owned by other users
+            $this->denyAccessUnlessBuildAllowed($plannedProject, $buildRequest, $planningHelper);
+
             //When the user asked to add the builds to the builds part, but did not select an existing lot,
             //create a new one for them - mirroring ProjectBuildType's "create new lot" behavior.
             $project = $plannedProject->getProject();
@@ -232,6 +235,32 @@ class PlannedProjectController extends AbstractController
         return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
     }
 
+    /**
+     * Checks the permissions of the user for every stock operation building the given planned project will perform.
+     */
+    private function denyAccessUnlessBuildAllowed(PlannedProject $plannedProject, BuildPlannedProjectRequest $buildRequest, ProjectPlanningHelper $planningHelper): void
+    {
+        foreach ($planningHelper->getPlannedWithdrawals($plannedProject) as $allocation) {
+            foreach ($allocation['lots'] as $used) {
+                $this->denyAccessUnlessGranted('withdraw', $used['lot']);
+            }
+        }
+
+        if ($buildRequest->getAddBuildsToBuildsPart()) {
+            $buildsPartLot = $buildRequest->getBuildsPartLot();
+            if ($buildsPartLot instanceof PartLot) {
+                $this->denyAccessUnlessGranted('add', $buildsPartLot);
+            } else {
+                //A new lot is created on the builds part, which requires the permission to edit that part
+                $buildPart = $plannedProject->getProject()?->getBuildPart();
+                if (!$buildPart instanceof Part) {
+                    throw $this->createAccessDeniedException('No part lot to add the builds to was given!');
+                }
+                $this->denyAccessUnlessGranted('edit', $buildPart);
+            }
+        }
+    }
+
     #[Route(path: '/{id}/cancel', name: 'planned_project_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function cancel(PlannedProject $plannedProject, Request $request, ProjectPlanningHelper $planningHelper, EventCommentHelper $commentHelper): Response
     {
@@ -264,7 +293,12 @@ class PlannedProjectController extends AbstractController
     {
         $this->denyAccessUnlessGranted('delete', $plannedProject);
 
-        if ($this->isCsrfTokenValid('delete' . $plannedProject->getID(), $request->request->get('_token'))) {
+        //Deleting an active plan releases its reservations, which requires the same permission as cancelling it
+        if (PlannedProjectStatus::PLANNED === $plannedProject->getStatus()) {
+            $this->denyAccessUnlessGranted('@parts_stock.release');
+        }
+
+        if ($this->isCsrfTokenValid('delete_planned_project' . $plannedProject->getID(), $request->request->get('_token'))) {
             //A still-planned plan is cancelled (releasing its reservations) before it is removed, so removing
             //a planned project from the history list can never leave orphaned reservations behind.
             if (PlannedProjectStatus::PLANNED === $plannedProject->getStatus()) {

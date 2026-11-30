@@ -128,7 +128,7 @@ class ProjectBuildType extends AbstractType implements DataMapperInterface
                     $form->add('lot_' . $lot->getID(), SIUnitType::class, [
                         'label' => false,
                         'measurement_unit' => $bomEntry->getPart()->getPartUnit(),
-                        'max' => min($build_request->getNeededAmountForBOMEntry($bomEntry), $lot->getAmount()),
+                        'max' => max(0.0, min($build_request->getNeededAmountForBOMEntry($bomEntry), $lot->getAvailableAmount())),
                         'disabled' => !$this->security->isGranted('withdraw', $lot),
                     ]);
                 }
