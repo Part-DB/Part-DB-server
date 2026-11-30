@@ -60,7 +60,8 @@ In Twig mode (or when writing HTML by hand), you can use an image with the `part
 Label PDFs printed through the browser's print dialog are often scaled by the printer driver, which blurs barcodes on
 small labels. A *print agent* is a small program running on your computer that prints the label directly on a label
 printer at the printer's native resolution. Part-DB does not ship an agent; one example is
-[pdb-print](https://github.com/francisrath/partdb-print-agent) for Brother QL printers.
+[pdb-print](https://github.com/francisrath/pdb-print) (Brother QL and P-touch, Zebra, ESC/POS and
+Bluetooth label printers).
 
 To connect a browser, open the connection link from your agent's settings and click "Connect" (or open
 "Tools -> Print agent"). The connection is stored in this browser only (local storage), not on the server.
