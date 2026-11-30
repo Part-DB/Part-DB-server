@@ -29,6 +29,17 @@ export default class extends Controller
     static targets = ['confirm', 'connected', 'invalid', 'none', 'url'];
 
     connect() {
+        // A link pasted while this page is open only changes the fragment: no reload, so listen for it
+        this._onHashChange = () => this._readHash();
+        window.addEventListener('hashchange', this._onHashChange);
+        this._readHash();
+    }
+
+    disconnect() {
+        window.removeEventListener('hashchange', this._onHashChange);
+    }
+
+    _readHash() {
         this._pending = null;
         if (location.hash.length > 1) {
             this._pending = parseConnectHash(location.hash);
