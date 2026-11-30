@@ -169,6 +169,10 @@ the table horizontally. */
         border-bottom: var(--bs-border-width) solid var(--bs-border-color);
         /* Apply the table background (incl. contextual classes like table-primary) and striping to the whole row */
         background-color: var(--bs-table-bg);
+        /* Prevent flex row from exceeding the table width when content is wide */
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
     }
 
     .part-lots-table.table-striped > tbody > tr:nth-of-type(odd) {
@@ -198,7 +202,9 @@ the table horizontally. */
 
     .part-lots-table .part-lot-location {
         flex: 1 1 auto;
+        min-width: 0;
         font-weight: 600;
+        overflow-wrap: anywhere;
     }
 
     .part-lots-table .part-lot-badges {
