@@ -477,7 +477,7 @@ final readonly class LabelHTMLGenerator
     /**
      * Returns the width (in mm) available for the lines, depending on the layout used for the barcode.
      */
-    private function getAvailableWidth(LabelOptions $optionss, bool $barcode_placed): float
+    private function getAvailableWidth(LabelOptions $options, bool $barcode_placed): float
     {
         //On a sheet, the label has the size of the sheet layout, not the width and height of the options
         [$label_width, $label_height] = $this->getLabelSize($options);
