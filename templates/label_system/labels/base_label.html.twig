@@ -33,7 +33,7 @@
         {% for element in page %}
             <div class="sheet-label" style="left: {{ element.x|number_format(3, '.', '') }}mm; top: {{ element.y|number_format(3, '.', '') }}mm; width: {{ sheet.label[0]|number_format(3, '.', '') }}mm; height: {{ sheet.label[1]|number_format(3, '.', '') }}mm;">
                 <div class="sheet-label-inner">
-                {% if options.barcodeType.none %}
+                {% if options.barcodeType.none or element.barcode_placed %}
                     {% include "label_system/labels/label_page_none.html.twig" %}
                 {% elseif options.barcodeSize is not null %}
                     {# The size can only be applied with the newer layout. Without a size, we keep the legacy layouts, so existing labels do not change #}
