@@ -59,6 +59,7 @@ use App\Entity\Parts\PartTraits\ManufacturerTrait;
 use App\Entity\Parts\PartTraits\OrderTrait;
 use App\Entity\Parts\PartTraits\ProjectTrait;
 use App\EntityListeners\TreeCacheInvalidationListener;
+use App\Mcp\DTO\AddPartAttachmentInput;
 use App\Mcp\DTO\AddPartStockInput;
 use App\Mcp\DTO\AdvancedPartSearchInput;
 use App\Mcp\DTO\CreatePartInput;
@@ -68,6 +69,7 @@ use App\Mcp\DTO\StocktakePartLotInput;
 use App\Mcp\DTO\UpdatePartInput;
 use App\Mcp\DTO\WithdrawPartStockInput;
 use App\Repository\PartRepository;
+use App\State\Mcp\AddPartAttachmentProcessor;
 use App\State\Mcp\AddPartStockProcessor;
 use App\State\Mcp\AdvancedPartSearchInputProvider;
 use App\State\Mcp\AdvancedSearchPartsProcessor;
@@ -177,7 +179,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         ),
         'create_part' => new McpTool(
             title: 'Create a new part',
-            description: 'Create a new part in the inventory. Only "name" is required; every other field is optional and, if omitted, the part is created with its normal default value for that field. Supports nested stock lots, parameters, orderdetails (with price breaks), associated parts, EDA info, and linking the part to the external info provider (providerKey/providerId/providerUrl) it was sourced from in a single call. Attachment file uploads are not supported here (MCP has no good way to transport binary file data) - use the web UI or REST API to upload attachments to a part after creating it.',
+            description: 'Create a new part in the inventory. Only "name" is required; every other field is optional and, if omitted, the part is created with its normal default value for that field. Supports nested stock lots, parameters, orderdetails (with price breaks), associated parts, EDA info, and linking the part to the external info provider (providerKey/providerId/providerUrl) it was sourced from in a single call. Attachments can not be set here - use add_part_attachment after creating the part.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: [
                 'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
@@ -225,6 +227,19 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             input: WithdrawPartStockInput::class,
             validate: true,
             processor: WithdrawPartStockProcessor::class
+        ),
+        'add_part_attachment' => new McpTool(
+            title: 'Add an attachment to a part',
+            description: 'Add an attachment (picture, datasheet, ...) to a part by its database ID, either from a URL or from base64-encoded file data. A URL attachment just links to the file unless download is true, in which case Part-DB downloads and stores a local copy (only if downloads are enabled in the server settings). attachmentTypeId is required; use list_attachment_types to find one. If the attachment is a picture and the part has no main picture yet, it becomes the main picture; pass setAsMainPicture: true to make it the main picture anyway. Returns the updated part, including the new attachment\'s ID.',
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
+            normalizationContext: [
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'item_uri_template' => '/api/parts/{id}',
+            ],
+            security: 'is_granted("@parts.edit")',
+            input: AddPartAttachmentInput::class,
+            validate: true,
+            processor: AddPartAttachmentProcessor::class
         ),
         'add_part_stock' => new McpTool(
             title: 'Add stock to a part lot',
