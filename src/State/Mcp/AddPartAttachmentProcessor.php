@@ -30,6 +30,8 @@ use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Attachments\PartAttachment;
 use App\Entity\Parts\Part;
 use App\Mcp\DTO\AddPartAttachmentInput;
+use App\Services\Attachments\AttachmentManager;
+use App\Services\Attachments\AttachmentReverseSearch;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Settings\AISettings\McpSettings;
@@ -57,6 +59,8 @@ final class AddPartAttachmentProcessor implements ProcessorInterface
         private readonly AttachmentSubmitHandler $attachmentSubmitHandler,
         private readonly EventCommentHelper $eventCommentHelper,
         private readonly McpSettings $mcpSettings,
+        private readonly AttachmentManager $attachmentManager,
+        private readonly AttachmentReverseSearch $attachmentReverseSearch,
     ) {
     }
 
@@ -84,6 +88,10 @@ final class AddPartAttachmentProcessor implements ProcessorInterface
         if (!$type instanceof AttachmentType) {
             throw new NotFoundHttpException(sprintf('Attachment type with id %d not found.', $data->attachmentTypeId));
         }
+        //Same restriction as the attachment type choice in the web form (e.g. "Avatars" is only for users)
+        if (!$type->isAllowedForTarget(PartAttachment::class)) {
+            throw new BadRequestHttpException(sprintf('Attachment type with id %d can not be used for part attachments.', $data->attachmentTypeId));
+        }
 
         $attachment = new PartAttachment();
         $attachment->setAttachmentType($type);
@@ -108,7 +116,8 @@ final class AddPartAttachmentProcessor implements ProcessorInterface
 
         $upload = new AttachmentUpload(
             file: null,
-            data: $data->data,
+            //An empty data string means "no data" (validateSource() treats it that way too), not an empty file
+            data: $data->data === '' ? null : $data->data,
             filename: $data->filename,
             downloadUrl: $data->download,
             private: $data->private,
@@ -124,6 +133,11 @@ final class AddPartAttachmentProcessor implements ProcessorInterface
 
         if ($data->setAsMainPicture) {
             if (!$attachment->isPicture()) {
+                //handleUpload() already stored the uploaded/downloaded file, but the attachment won't be saved
+                $file = $this->attachmentManager->attachmentToFile($attachment);
+                if ($file instanceof \SplFileInfo) {
+                    $this->attachmentReverseSearch->deleteIfNotUsed($file, 0);
+                }
                 throw new BadRequestHttpException('The attachment is not a picture, so it can not be the main picture.');
             }
             $part->setMasterPictureAttachment($attachment);

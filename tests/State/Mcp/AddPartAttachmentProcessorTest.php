@@ -24,10 +24,12 @@ namespace App\Tests\State\Mcp;
 
 use ApiPlatform\Metadata\Post;
 use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\UserAttachment;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\UserSystem\User;
 use App\Mcp\DTO\AddPartAttachmentInput;
+use App\Services\Attachments\AttachmentPathResolver;
 use App\Settings\AISettings\McpSettings;
 use App\Settings\SystemSettings\AttachmentsSettings;
 use App\State\Mcp\AddPartAttachmentProcessor;
@@ -37,6 +39,7 @@ use Mcp\Schema\Result\CallToolResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -161,6 +164,56 @@ class AddPartAttachmentProcessorTest extends WebTestCase
         ));
 
         $this->assertErrorResult($result, 'not a picture');
+    }
+
+    public function testRejectedMainPictureDoesNotLeaveUploadedFileBehind(): void
+    {
+        $result = $this->process(new AddPartAttachmentInput(
+            partId: $this->part->getID(),
+            attachmentTypeId: $this->type->getID(),
+            data: base64_encode('%PDF-1.4 not really a pdf'),
+            filename: 'datasheet.pdf',
+            name: 'MCP orphan check',
+            setAsMainPicture: true,
+        ));
+
+        $this->assertErrorResult($result, 'not a picture');
+
+        $mediaPath = self::getContainer()->get(AttachmentPathResolver::class)->getMediaPath();
+        $leftovers = (new Finder())->files()->in($mediaPath)->name('mcporphancheck-*');
+        self::assertCount(0, $leftovers);
+    }
+
+    public function testEmptyDataIsIgnoredWhenUrlIsGiven(): void
+    {
+        $result = $this->process(new AddPartAttachmentInput(
+            partId: $this->part->getID(),
+            attachmentTypeId: $this->type->getID(),
+            url: 'https://example.com/photo.jpg',
+            data: '',
+        ));
+
+        self::assertInstanceOf(Part::class, $result);
+        $attachment = $result->getAttachments()->first();
+        self::assertSame('https://example.com/photo.jpg', $attachment->getExternalPath());
+        self::assertFalse($attachment->hasInternal());
+    }
+
+    public function testRejectsAttachmentTypeNotAllowedForParts(): void
+    {
+        $userOnlyType = new AttachmentType();
+        $userOnlyType->setName('MCP user-only type');
+        $userOnlyType->setAllowedTargets([UserAttachment::class]);
+        $this->em->persist($userOnlyType);
+        $this->em->flush();
+
+        $result = $this->process(new AddPartAttachmentInput(
+            partId: $this->part->getID(),
+            attachmentTypeId: $userOnlyType->getID(),
+            url: 'https://example.com/photo.jpg',
+        ));
+
+        $this->assertErrorResult($result, 'can not be used for part attachments');
     }
 
     public function testRejectsUnsafeUrlScheme(): void
