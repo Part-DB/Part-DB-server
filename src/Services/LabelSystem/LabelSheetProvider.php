@@ -147,6 +147,18 @@ final class LabelSheetProvider
             $options->getPageHeight() ?: 2 * $grid['top'] + ($grid['rows'] - 1) * $grid['pitch_y'] + $label[1],
         ];
 
+        //Every label must lie completely on the page. A label outside of it would still take up its position on the
+        //sheet, so it would silently be missing from the printout (the label options form rejects such grids too)
+        $tolerance = 0.01;
+        foreach ($slots as $index => [$x, $y]) {
+            if ($x + $label[0] > $page[0] + $tolerance || $y + $label[1] > $page[1] + $tolerance) {
+                throw new \InvalidArgumentException(sprintf(
+                    'Label %d of the grid lies outside of the %.2f x %.2f mm page (its bottom right corner is at %.2f x %.2f mm).',
+                    $index + 1, $page[0], $page[1], $x + $label[0], $y + $label[1]
+                ));
+            }
+        }
+
         if ($slots === [[0.0, 0.0]] && $page === $label) {
             return null;
         }

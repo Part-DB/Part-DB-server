@@ -77,7 +77,10 @@ class LabelOptionsType extends AbstractType
             'choices' => $this->sheetProvider->getChoices(),
             'choice_translation_domain' => false,
             'attr' => [
-                'data-controller' => 'elements--select',
+                'data-controller' => 'elements--select pages--label-sheet',
+                'data-action' => 'change->pages--label-sheet#apply',
+                //The geometry of every sheet, so the label editor can show the new size without a submit
+                'data-label-sheets' => json_encode($this->getAllSheetFieldValues(), JSON_THROW_ON_ERROR),
             ],
         ]);
 
@@ -85,23 +88,11 @@ class LabelOptionsType extends AbstractType
         //so they show what is used and serve as starting point when switching to custom.
         $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event): void {
             $data = $event->getData();
-            $sheet = is_array($data) ? $this->sheetProvider->getSheet((string) ($data['sheet'] ?? '')) : null;
-            if ($sheet === null) {
+            $values = is_array($data) ? $this->getSheetFieldValues((string) ($data['sheet'] ?? '')) : null;
+            if ($values === null) {
                 return;
             }
-            $grid = $sheet['grid'];
-            $event->setData(array_merge($data, [
-                'width' => $sheet['label'][0],
-                'height' => $sheet['label'][1],
-                'page_width' => $sheet['page'][0],
-                'page_height' => $sheet['page'][1],
-                'grid_columns' => $grid['columns'],
-                'grid_rows' => $grid['rows'],
-                'margin_top' => $grid['top'],
-                'margin_left' => $grid['left'],
-                'horizontal_pitch' => $grid['pitch_x'],
-                'vertical_pitch' => $grid['pitch_y'],
-            ]));
+            $event->setData(array_merge($data, $values));
         });
 
         $builder->add('width', NumberType::class, [
@@ -331,6 +322,47 @@ class LabelOptionsType extends AbstractType
             ],
             'disabled' => !$this->security->isGranted('@labels.use_twig'),
         ]);
+    }
+    
+    /**
+     * The option values a built-in sheet sets, or null if the key is not a known sheet (e.g. a custom geometry).
+     * @return array<string, float|int>|null
+     */
+    private function getSheetFieldValues(string $key): ?array
+    {
+        $sheet = $this->sheetProvider->getSheet($key);
+        if ($sheet === null) {
+            return null;
+        }
+
+        $grid = $sheet['grid'];
+
+        return [
+            'width' => $sheet['label'][0],
+            'height' => $sheet['label'][1],
+            'page_width' => $sheet['page'][0],
+            'page_height' => $sheet['page'][1],
+            'grid_columns' => $grid['columns'],
+            'grid_rows' => $grid['rows'],
+            'margin_top' => $grid['top'],
+            'margin_left' => $grid['left'],
+            'horizontal_pitch' => $grid['pitch_x'],
+            'vertical_pitch' => $grid['pitch_y'],
+        ];
+    }
+
+    /**
+     * The option values of all built-in sheets, keyed by the sheet key.
+     * @return array<string, array<string, float|int>>
+     */
+    private function getAllSheetFieldValues(): array
+    {
+        $values = [];
+        foreach (array_keys($this->sheetProvider->getSheets()) as $key) {
+            $values[$key] = $this->getSheetFieldValues((string) $key);
+        }
+
+        return $values;
     }
 
     public function configureOptions(OptionsResolver $resolver): void

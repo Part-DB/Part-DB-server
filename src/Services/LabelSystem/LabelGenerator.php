@@ -73,6 +73,11 @@ final class LabelGenerator
             }
         }
 
+        $layout = $this->sheetProvider->getLayout($options);
+        if ($layout !== null && $layout['slots'] === []) {
+            throw new InvalidArgumentException('The label grid has no positions: set at least one column and one row.');
+        }
+
         $dompdf = $this->dompdfFactory->create();
         [$width, $height] = $this->sheetProvider->getLayout($options)['page'] ?? [$options->getWidth(), $options->getHeight()];
         $dompdf->setPaper($this->mmToPointsArray($width, $height));
