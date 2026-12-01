@@ -19,6 +19,8 @@
             {% if options.barcodeSize is null %}
                 {# Only the legacy 1D layout is positioned absolutely, the sized layout is a table like in single label mode #}
                 .sheet-label .C39-container { position: absolute; }
+                {# Unless the barcode follows the text (see label_page_1d.html.twig), which needs the more specific rule to keep it in the flow #}
+                .sheet-label .barcode-below-text .C39-container { position: static; }
             {% endif %}
         {% endif %}
         {# We must not escape it here, as the string might contain ", which would be escaped. As user can control the whole HTML, XSS is not really a problem here. #}
