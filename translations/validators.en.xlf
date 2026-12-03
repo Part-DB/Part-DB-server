@@ -169,6 +169,12 @@
         <target>You have selected less quantity to withdraw than needed for the build! Add additional quantity.</target>
       </segment>
     </unit>
+    <unit id="B7XDAYh" name="validator.project_build.builds_lot_instock_unknown">
+      <segment state="translated">
+        <source>validator.project_build.builds_lot_instock_unknown</source>
+        <target>The stock of this lot is unknown, so the builds can not be added to it. Select another lot or create a new one.</target>
+      </segment>
+    </unit>
     <unit id="yZGS8uZ" name="part.name.must_match_category_regex">
       <segment state="translated">
         <source>part.name.must_match_category_regex</source>

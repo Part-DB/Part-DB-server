@@ -7671,6 +7671,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Can not build project. Check input!</target>
       </segment>
     </unit>
+    <unit id="Rg5OdS0" name="project.build.flash.success">
+      <segment state="translated">
+        <source>project.build.flash.success</source>
+        <target>Project built successfully!</target>
+      </segment>
+    </unit>
     <unit id="eZP4nWT" name="project.build.required_qty">
       <segment state="translated">
         <source>project.build.required_qty</source>
