@@ -211,4 +211,10 @@ final class PlanProjectRequestTest extends TestCase
         $reservations = array_map(static fn (array $r): array => [$r['bomEntry'], $r['lot'], $r['amount']], $request->getReservationsForPart($part));
         $this->assertSame([[$entry1, $lot1, 3.0], [$entry2, $lot1, 1.0], [$entry2, $lot2, 1.0]], $reservations);
     }
+
+    public function testNumberOfBuildsIsLimited(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new PlanProjectRequest(new Project(), PlanProjectRequest::MAX_NUMBER_OF_BUILDS + 1);
+    }
 }

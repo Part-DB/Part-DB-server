@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\EntityListeners;
 
+use App\Exceptions\ActiveReservationsException;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
@@ -62,7 +63,7 @@ class ProjectPlannedBuildUnlinkListener
                 }
 
                 if (PlannedBuildStatus::PLANNED === $plan->getStatus()) {
-                    throw new \RuntimeException('Cannot remove a project that still has active planned builds!');
+                    throw new ActiveReservationsException('Cannot remove a project that still has active planned builds!');
                 }
 
                 $plan->setProject(null);

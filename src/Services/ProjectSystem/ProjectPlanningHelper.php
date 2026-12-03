@@ -645,6 +645,82 @@ final readonly class ProjectPlanningHelper
     }
 
     /**
+     * Locks (and reloads) the given planned build, so that its status and reservations can not be changed by
+     * concurrent requests until the running transaction ends. Building, cancelling and deleting a plan all lock
+     * the plan first, so they can not run at the same time. Must be called inside a transaction, before anything
+     * is changed, as unsaved changes of the plan are discarded.
+     */
+    public function lockPlan(PlannedBuild $plannedBuild): void
+    {
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            throw new \LogicException('A planned build can only be locked inside a transaction!');
+        }
+
+        //This also resets the reservations collection, so it is loaded again from the database
+        $this->entityManager->refresh($plannedBuild, LockMode::PESSIMISTIC_WRITE);
+    }
+
+    /**
+     * Cancels the given planned build like cancel(), but safe against concurrent requests (e.g. building the same
+     * plan at the same time): the plan is locked and reloaded inside a transaction, and the changes are flushed.
+     * @return bool True if the plan was cancelled, false if it is not in the PLANNED status anymore (e.g. because it
+     *              was built by another request in the meantime), in which case nothing was changed.
+     */
+    public function cancelLocked(PlannedBuild $plannedBuild): bool
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+
+        try {
+            $this->lockPlan($plannedBuild);
+
+            if (PlannedBuildStatus::PLANNED !== $plannedBuild->getStatus()) {
+                $connection->rollBack();
+
+                return false;
+            }
+
+            $this->cancel($plannedBuild);
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /**
+     * Deletes the given planned build, safe against concurrent requests (see cancelLocked()). A plan that is still
+     * planned is cancelled first (releasing its reservations), so that no orphaned reservations are left behind.
+     */
+    public function deleteLocked(PlannedBuild $plannedBuild): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+
+        try {
+            $this->lockPlan($plannedBuild);
+
+            if (PlannedBuildStatus::PLANNED === $plannedBuild->getStatus()) {
+                $this->cancel($plannedBuild);
+            }
+
+            $this->entityManager->remove($plannedBuild);
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Locks (and reloads) the given planned build and all stock lots of the parts its source project uses, so that
      * neither its status nor the stock can be changed by concurrent requests (e.g. building the same plan twice, or
      * withdrawing the stock) until the running transaction ends. Must be called inside a transaction, before
@@ -656,8 +732,7 @@ final readonly class ProjectPlanningHelper
             throw new \LogicException('A planned build can only be locked inside a transaction!');
         }
 
-        //This also resets the reservations collection, so it is loaded again from the database
-        $this->entityManager->refresh($plannedBuild, LockMode::PESSIMISTIC_WRITE);
+        $this->lockPlan($plannedBuild);
 
         $lots = [];
         foreach ($plannedBuild->getProject()?->getBomEntries() ?? [] as $bomEntry) {
@@ -709,7 +784,7 @@ final readonly class ProjectPlanningHelper
             }
         }
 
-        $message = $buildRequest->getComment() . ' (Planned build build: ' . $plannedBuild->getName() . ')';
+        $message = $buildRequest->getComment() . ' (Planned build: ' . $plannedBuild->getName() . ')';
 
         $this->releaseAllReservations($plannedBuild);
 

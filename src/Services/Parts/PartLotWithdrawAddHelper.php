@@ -11,6 +11,7 @@ use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 
 /**
  * @see \App\Tests\Services\Parts\PartLotWithdrawAddHelperTest
@@ -35,18 +36,32 @@ final readonly class PartLotWithdrawAddHelper
             throw new \LogicException('Part lots can only be locked inside a transaction!');
         }
 
-        $by_id = [];
+        $ids = [];
         foreach ($lots as $lot) {
             if ($lot->getID() !== null) {
-                $by_id[$lot->getID()] = $lot;
+                $ids[$lot->getID()] = $lot->getID();
             }
         }
-        ksort($by_id);
 
-        foreach ($by_id as $lot) {
-            //This also resets the reservations collection, so it is loaded again from the database
-            $this->entityManager->refresh($lot, LockMode::PESSIMISTIC_WRITE);
+        if ($ids === []) {
+            return;
         }
+
+        //Use a query instead of EntityManager::refresh(): refreshing a PartLot also joins its (nullable, eagerly
+        //fetched) storage location, and PostgreSQL does not allow "FOR UPDATE" on the nullable side of an outer join.
+        //The hint makes the query overwrite the already loaded entities (amount, reservations) with the locked,
+        //current database state. Ordering by ID locks the rows in a fixed order, so concurrent requests can not
+        //deadlock each other.
+        $this->entityManager->createQueryBuilder()
+            ->select('lot')
+            ->from(PartLot::class, 'lot')
+            ->where('lot.id IN (:ids)')
+            ->orderBy('lot.id', 'ASC')
+            ->setParameter('ids', array_values($ids))
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult();
     }
 
     /**

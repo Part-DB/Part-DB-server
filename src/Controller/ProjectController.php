@@ -252,6 +252,8 @@ class ProjectController extends AbstractController
         if ($number_of_builds < 1) {
             $number_of_builds = 1;
         }
+        //The number of builds is stored in a 32 bit integer column, so do not allow absurd values
+        $number_of_builds = min($number_of_builds, PlanProjectRequest::MAX_NUMBER_OF_BUILDS);
 
         //Only lots the user may reserve from get a default amount: the fields of the other lots are disabled, so the
         //user could not clear them

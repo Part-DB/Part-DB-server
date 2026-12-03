@@ -311,9 +311,12 @@ class PlannedBuildController extends AbstractController
                 $commentHelper->setMessage($comment);
             }
 
-            $planningHelper->cancel($plannedBuild);
-            $this->entityManager->flush();
-            $this->addFlash('success', 'planned_build.cancel.flash.success');
+            //The plan is locked while cancelling, so that it can not be built at the same time
+            if ($planningHelper->cancelLocked($plannedBuild)) {
+                $this->addFlash('success', 'planned_build.cancel.flash.success');
+            } else {
+                $this->addFlash('error', 'planned_build.flash.not_planned');
+            }
         }
 
         return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
@@ -331,13 +334,9 @@ class PlannedBuildController extends AbstractController
 
         if ($this->isCsrfTokenValid('delete_planned_build' . $plannedBuild->getID(), $request->request->get('_token'))) {
             //A still-planned plan is cancelled (releasing its reservations) before it is removed, so removing
-            //a planned build from the history list can never leave orphaned reservations behind.
-            if (PlannedBuildStatus::PLANNED === $plannedBuild->getStatus()) {
-                $planningHelper->cancel($plannedBuild);
-            }
-
-            $this->entityManager->remove($plannedBuild);
-            $this->entityManager->flush();
+            //a planned build from the history list can never leave orphaned reservations behind. The plan is locked
+            //meanwhile, so that it can not be built at the same time.
+            $planningHelper->deleteLocked($plannedBuild);
             $this->addFlash('success', 'planned_build.delete.flash.success');
         }
 

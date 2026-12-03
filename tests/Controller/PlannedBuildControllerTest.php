@@ -501,4 +501,62 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertNotNull($this->entityManager->find(Project::class, $child->getID()), 'The child must not have been deleted');
         $this->entitiesToRemove = [];
     }
+
+    public function testLockingLotsReloadsReservationsMadeInTheMeantime(): void
+    {
+        $project = $this->createProject('Planned build lock reload test', [
+            ['PBLR part', 3.0, 5.0],
+        ]);
+        $bom_entry = $project->getBomEntries()->first();
+        $lot = $bom_entry->getPart()->getPartLots()->first();
+        $this->assertEqualsWithDelta(5.0, $lot->getAvailableAmount(), PHP_FLOAT_EPSILON);
+
+        //Another request reserves 4 pieces. The loaded lot does not know about it (stale state).
+        $other = new PlannedBuild();
+        $other->setName('PBLR other plan');
+        $other->setProject($project);
+        $reservation = new PartLotReservation($other, $bom_entry, $lot, 4.0);
+        $this->entityManager->persist($other);
+        $this->entityManager->persist($reservation);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $other;
+        $this->entitiesToRemove[] = $reservation;
+        $this->assertEqualsWithDelta(5.0, $lot->getAvailableAmount(), PHP_FLOAT_EPSILON);
+
+        $helper = self::getContainer()->get(PartLotWithdrawAddHelper::class);
+        $available = $helper->withLockedLots([$lot], static fn (): float => $lot->getAvailableAmount());
+
+        //Locking the lot reloads it, so the withdrawal checks the real availability
+        $this->assertEqualsWithDelta(1.0, $available, PHP_FLOAT_EPSILON);
+
+        //Clean up the in-memory associations, so that the test data can be removed again
+        $lot->removeReservation($reservation);
+        $bom_entry->removeReservation($reservation);
+        $other->removeReservation($reservation);
+    }
+
+    public function testCancellingAPlanThatWasBuiltInTheMeantimeIsRefused(): void
+    {
+        //Get the service before the first request: the client reboots the kernel for every request
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+
+        $project = $this->createProject('Planned build cancel race test', [
+            ['PBCR part', 1.0, 5.0],
+        ]);
+        $planned_build = $this->planProject($project, 'PBCR plan');
+        $planned_build_id = $planned_build->getID();
+        $this->assertSame(PlannedBuildStatus::PLANNED, $planned_build->getStatus());
+
+        //Another request builds the plan: the loaded plan is outdated now
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE planned_builds SET status = ? WHERE id = ?',
+            [PlannedBuildStatus::BUILT->value, $planned_build_id]
+        );
+        $this->assertSame(PlannedBuildStatus::PLANNED, $planned_build->getStatus());
+
+        $this->assertFalse($helper->cancelLocked($planned_build));
+
+        $this->entityManager->clear();
+        $this->assertSame(PlannedBuildStatus::BUILT, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+    }
 }

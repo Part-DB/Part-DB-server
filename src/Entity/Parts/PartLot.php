@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts;
 
+use App\Exceptions\ActiveReservationsException;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
@@ -419,7 +420,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     public function checkNoReservationsBeforeRemove(): void
     {
         if (!$this->reservations->isEmpty()) {
-            throw new \RuntimeException('Cannot remove a part lot that still has active reservations for planned builds!');
+            throw new ActiveReservationsException('Cannot remove a part lot that still has active reservations for planned builds!');
         }
     }
 

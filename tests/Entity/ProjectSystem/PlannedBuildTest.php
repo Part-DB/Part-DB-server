@@ -104,4 +104,18 @@ final class PlannedBuildTest extends TestCase
         $plannedBuild->setBuiltParts($snapshot);
         $this->assertSame($snapshot, $plannedBuild->getBuiltParts());
     }
+
+    public function testCloneOfABomEntryDoesNotCopyReservations(): void
+    {
+        $plannedBuild = new PlannedBuild();
+        $entry = new ProjectBOMEntry();
+        $lot = new PartLot();
+        $reservation = new PartLotReservation($plannedBuild, $entry, $lot, 2.0);
+        $entry->addReservation($reservation);
+
+        $clone = clone $entry;
+
+        $this->assertCount(1, $entry->getReservations());
+        $this->assertCount(0, $clone->getReservations());
+    }
 }

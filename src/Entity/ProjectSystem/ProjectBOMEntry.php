@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\ProjectSystem;
 
+use App\Exceptions\ActiveReservationsException;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
 use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
 use ApiPlatform\Metadata\ApiFilter;
@@ -153,6 +154,13 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     public function __construct()
     {
         $this->reservations = new ArrayCollection();
+    }
+
+    public function __clone()
+    {
+        //A copy of a BOM entry must not share the reservations (made by planned builds) of its source entry
+        $this->reservations = new ArrayCollection();
+        parent::__clone();
     }
 
     public function getQuantity(): float
@@ -352,7 +360,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     public function checkNoReservationsBeforeRemove(): void
     {
         if (!$this->reservations->isEmpty()) {
-            throw new \RuntimeException('Cannot remove a BOM entry that still has active reservations for planned builds!');
+            throw new ActiveReservationsException('Cannot remove a BOM entry that still has active reservations for planned builds!');
         }
     }
 

@@ -49,6 +49,11 @@ final class PlanProjectRequest
 {
     private const AMOUNT_PRECISION = 10;
 
+    /**
+     * The maximum number of builds that can be planned at once (it is stored in a 32 bit integer column).
+     */
+    public const MAX_NUMBER_OF_BUILDS = 1_000_000;
+
     private readonly int $number_of_builds;
 
     #[Assert\NotBlank]
@@ -72,6 +77,9 @@ final class PlanProjectRequest
     {
         if ($number_of_builds < 1) {
             throw new \InvalidArgumentException('Number of builds must be at least 1!');
+        }
+        if ($number_of_builds > self::MAX_NUMBER_OF_BUILDS) {
+            throw new \InvalidArgumentException('Number of builds must not be greater than ' . self::MAX_NUMBER_OF_BUILDS . '!');
         }
         $this->number_of_builds = $number_of_builds;
 
