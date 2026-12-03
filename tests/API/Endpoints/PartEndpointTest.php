@@ -117,4 +117,30 @@ final class PartEndpointTest extends CrudEndpointTestCase
         self::assertResponseIsSuccessful();
         self::assertJsonContains(['master_picture_attachment' => ['@id' => $attachmentIri]]);
     }
+
+    public function testCreateItemWithNestedPartLots(): void
+    {
+        $client = static::createAuthenticatedClient();
+
+        $response = $client->request('POST', '/api/parts', ['json' => [
+            'name' => 'Part with nested lots',
+            'category' => '/api/categories/1',
+            'partLots' => [
+                [
+                    'description' => 'Nested lot',
+                    'comment' => 'Created together with the part',
+                    'amount' => 42,
+                    'storage_location' => '/api/storage_locations/1',
+                ],
+            ],
+        ]]);
+        self::assertResponseIsSuccessful();
+
+        $lots = $response->toArray()['partLots'];
+        self::assertCount(1, $lots);
+        self::assertSame('Nested lot', $lots[0]['description']);
+        self::assertSame('Created together with the part', $lots[0]['comment']);
+        self::assertEqualsWithDelta(42.0, $lots[0]['amount'], 0.0001);
+        self::assertSame('/api/storage_locations/1', $lots[0]['storage_location']['@id']);
+    }
 }
