@@ -5,6 +5,7 @@
 <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom shadow-sm fixed-top py-0" id="navbar" {{ stimulus_controller('common/mobile_menu') }}>
     <div class="container-fluid">
         <div class="d-flex justify-content-start align-items-center">
+            {% if sidebar_items() is not empty %}
             {# On screens which show the sidebar permanently, it can be slid away with this button #}
             <button class="btn btn-sm d-none d-md-inline-flex" type="button" id="sidebar-toggle-button"
                     title="{% trans %}sidebar.big.toggle{% endtrans %} ([)" aria-label="{% trans %}sidebar.big.toggle{% endtrans %}"
@@ -22,6 +23,7 @@
                 <!-- <span class="navbar-toggler-icon"></span> -->
                 <i class="fas fa-folder-open fa-lg fa-fw"></i>
             </button>
+            {% endif %}
             {% if is_granted("@tools.label_scanner") %}
                 <a href="{{ path('scan_dialog') }}" class="navbar-toggler nav-link ms-3">
                     <i class="fas fa-camera-retro fa-fw"></i>
