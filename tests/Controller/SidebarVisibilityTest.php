@@ -88,6 +88,33 @@ final class SidebarVisibilityTest extends WebTestCase
         $this->assertCount(0, $crawler->filter('#sidebar-toggle-button'));
     }
 
+    public function testOnlyAllowedPanelsAndSourcesAreShownWithPartialPermissions(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $permissionManager = static::getContainer()->get(PermissionManager::class);
+        $anonymous = $em->find(User::class, User::ID_ANONYMOUS);
+        $anonymous->setGroup(null);
+        $permissionManager->setAllPermissions($anonymous, false);
+        //Allows the categories panel and the "parts" entry of the tools panel, but not the projects panel
+        $permissionManager->setPermission($anonymous, 'parts', 'read', true);
+        $permissionManager->setPermission($anonymous, 'categories', 'read', true);
+        $em->flush();
+
+        $crawler = $client->request('GET', '/en/');
+        $this->assertResponseIsSuccessful();
+
+        $this->assertCount(1, $crawler->filter('#sidebar-container'));
+        $panels = $crawler->filter('#sidebar [data-controller="elements--sidebar-tree"]');
+        //Panels keep the id of their configured slot (categories, projects, tools), as the selected source is saved per id
+        $this->assertSame(['sidebar-panel-1', 'sidebar-panel-3'], $panels->each(static fn($panel) => $panel->attr('id')));
+        $this->assertSame(['categories', 'tools'], $panels->each(static fn($panel) => $panel->attr('data-default-mode')));
+
+        //The data source dropdown only offers the allowed sources
+        $sources = $crawler->filter('#sidebar-panel-1 [data-mode]')->each(static fn($button) => $button->attr('data-mode'));
+        $this->assertSame(['categories', 'tools'], $sources);
+    }
+
     private function loginAs(string $username): KernelBrowser
     {
         $client = static::createClient();
