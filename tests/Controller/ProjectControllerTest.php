@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\ImportExportSystem\BOMImporter;
@@ -600,6 +601,50 @@ final class ProjectControllerTest extends WebTestCase
         $lots = $this->entityManager->find(Part::class, $buildPart->getID())->getPartLots();
         $this->assertCount(1, $lots);
         $this->assertSame(1.0, $lots->first()->getAmount());
+    }
+
+    public function testBuildIntoFullStorageLocationShowsFormError(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $location = new StorageLocation();
+        $location->setName('Full location');
+        $location->setIsFull(true);
+        $this->entityManager->persist($location);
+        $buildsLot = new PartLot();
+        $buildsLot->setAmount(5);
+        $buildsLot->setStorageLocation($location);
+        $buildPart->addPartLot($buildsLot);
+        $this->entityManager->flush();
+        //The location must be removed after the builds part (and its lot)
+        $this->entitiesToRemove = [$location, ...$this->entitiesToRemove];
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/build?n=1', $project->getID()));
+        $form = $crawler->filter('form[name="project_build"]')->form();
+        $form['project_build[addBuildsToBuildsPart]']->tick();
+        $form['project_build[buildsPartLot]']->setValue((string) $buildsLot->getID());
+        $this->client->submit($form);
+
+        $this->assertFalse($this->client->getResponse()->isRedirect());
+        $this->assertSelectorTextContains('form[name="project_build"]', 'Location is full');
+
+        $this->entityManager->clear();
+        $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->assertSame(5.0, $this->entityManager->find(PartLot::class, $buildsLot->getID())->getAmount());
+    }
+
+    public function testBuildShowsTranslatedSuccessMessage(): void
+    {
+        [$project] = $this->createBuildableProject();
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/build?n=1', $project->getID()));
+        $form = $crawler->filter('form[name="project_build"]')->form();
+        $form['project_build[addBuildsToBuildsPart]']->untick();
+        $this->client->submit($form);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('body', 'Project built successfully!');
+        $this->assertSelectorTextNotContains('body', 'project.build.flash.success');
     }
 
     private function createProject(string $name): Project
