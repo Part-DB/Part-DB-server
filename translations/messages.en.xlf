@@ -7701,6 +7701,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>You do not have enough [[part]] stocked to build this [project] %number_of_builds% times. The following [[part]] have missing instock:</target>
       </segment>
     </unit>
+    <unit id="f5uUPBE" name="project.build.flash.stock_changed">
+      <segment state="translated">
+        <source>project.build.flash.stock_changed</source>
+        <target>The build could not be done, because the available stock of at least one part lot changed in the meantime (e.g. because it was reserved for a planned build). Nothing was withdrawn, please check the amounts and try again.</target>
+      </segment>
+    </unit>
     <unit id="1BGl3Dv" name="project.build.flash.invalid_input">
       <segment state="translated">
         <source>project.build.flash.invalid_input</source>

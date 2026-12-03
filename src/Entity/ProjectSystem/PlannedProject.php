@@ -30,6 +30,7 @@ use App\EntityListeners\TreeCacheInvalidationListener;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
+use App\Validator\Constraints\Year2038BugWorkaround;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -90,6 +91,16 @@ class PlannedProject extends AbstractNamedDBElement
     #[ORM\Column(name: 'built_parts', type: Types::JSON, nullable: true)]
     protected ?array $builtParts = null;
 
+    /**
+     * @var \DateTimeImmutable|null When this plan was built or cancelled. Null as long as it is planned. This is kept
+     *      separately from the last modification date, as the plan can still be changed afterward (e.g. its project
+     *      link is cleared when the project is deleted).
+     */
+    #[Groups(['planned_project:read'])]
+    #[ORM\Column(name: 'completed_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Year2038BugWorkaround]
+    protected ?\DateTimeImmutable $completedAt = null;
+
     public function __construct()
     {
         $this->reservations = new ArrayCollection();
@@ -136,7 +147,23 @@ class PlannedProject extends AbstractNamedDBElement
     public function setStatus(PlannedProjectStatus $status): self
     {
         $this->status = $status;
+
+        //Remember when the plan was built or cancelled
+        if (PlannedProjectStatus::PLANNED === $status) {
+            $this->completedAt = null;
+        } elseif (!$this->completedAt instanceof \DateTimeImmutable) {
+            $this->completedAt = new \DateTimeImmutable();
+        }
+
         return $this;
+    }
+
+    /**
+     * Returns when this plan was built or cancelled, or null if it is still planned.
+     */
+    public function getCompletedAt(): ?\DateTimeImmutable
+    {
+        return $this->completedAt;
     }
 
     /**

@@ -14,24 +14,32 @@
     </tr>
     </thead>
     <tbody>
-    {% for bom_entry in plan_request.partBomEntries %}
-        <tr class="{% if plan_request.reservationAmountSum(bom_entry) >= plan_request.neededAmountForBOMEntry(bom_entry) %}table-primary{% else %}table-danger{% endif %}">
+    {# BOM entries using the same part share the lots of that part, so they are shown (and reserved) together #}
+    {% for group in plan_request.partGroups %}
+        {% set part = group.part %}
+        {% set needed = plan_request.neededAmountForPart(part) %}
+        <tr class="{% if plan_request.reservationAmountSumForPart(part) >= needed %}table-primary{% else %}table-danger{% endif %}">
             <td>
-                <b><a target="_blank" href="{{ entity_url(bom_entry.part) }}">{{ bom_entry.part.name }}</a></b> {% if bom_entry.name %}({{ bom_entry.name }}){% endif %}
+                <b><a target="_blank" href="{{ entity_url(part) }}">{{ part.name }}</a></b>
+                {% for bom_entry in group.entries %}
+                    {% if bom_entry.name %}({{ bom_entry.name }}){% endif %}
+                {% endfor %}
             </td>
             <td>
-                {% for tag in bom_entry.mountnames|split(',') %}
-                    <span class="badge bg-secondary badge-secondary">{{ tag | trim }}</span>
+                {% for bom_entry in group.entries %}
+                    {% for tag in bom_entry.mountnames|split(',') %}
+                        <span class="badge bg-secondary badge-secondary">{{ tag | trim }}</span>
+                    {% endfor %}
                 {% endfor %}
             </td>
             <td class="text-end">
-                <b>{{ plan_request.neededAmountForBOMEntry(bom_entry) | format_amount(bom_entry.part.partUnit ?? null) }}</b> {% trans %}project.builds.needed{% endtrans %}
-                (= {{ number_of_builds }} x {{ bom_entry.quantity | format_amount(bom_entry.part.partUnit ?? null) }})
+                <b>{{ needed | format_amount(part.partUnit ?? null) }}</b> {% trans %}project.builds.needed{% endtrans %}
+                (= {{ number_of_builds }} x {% for bom_entry in group.entries %}{% if not loop.first %} + {% endif %}{{ bom_entry.quantity | format_amount(part.partUnit ?? null) }}{% endfor %})
             </td>
         </tr>
         <tr>
             <td colspan="3">
-                {% set lots = plan_request.partLotsForBOMEntry(bom_entry) %}
+                {% set lots = plan_request.partLotsForPart(part) %}
                 {% if lots is empty %}
                     <small class="text-muted">
                         <i class="fa-solid fa-circle-info fa-fw"></i> {% trans %}planned_build.plan.no_lots{% endtrans %}
@@ -52,7 +60,7 @@
                                 {{ form_widget(form["lot_"~lot.id]) }}
                             </div>
                             <div class="col-sm-2 mt-1 text-end">
-                                / <b>{{ lot.availableAmount | format_amount(lot.part.partUnit) }}</b> {% trans %}planned_build.plan.available{% endtrans %}
+                                / <b>{{ max(0, lot.availableAmount) | format_amount(lot.part.partUnit) }}</b> {% trans %}planned_build.plan.available{% endtrans %}
                             </div>
                         </div>
                     {% endfor %}

@@ -173,4 +173,29 @@ class PermissionSchemaUpdater
             $permissions->setPermissionValue('parts_stock', 'stocktake', $new_value);
         }
     }
+
+    private function upgradeSchemaToVersion5(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Reserving and releasing stock for planned builds is just another stock operation: allow it, if withdrawing or
+        //adding stock is allowed
+        $stock_value = TrinaryLogicHelper::or(
+            $permissions->getPermissionValue('parts_stock', 'withdraw'),
+            $permissions->getPermissionValue('parts_stock', 'add')
+        );
+        foreach (['reserve', 'release'] as $operation) {
+            if (!$permissions->isPermissionSet('parts_stock', $operation)) {
+                $permissions->setPermissionValue('parts_stock', $operation, $stock_value);
+            }
+        }
+
+        //Planned builds are as sensitive as projects, so copy the defined values (allow and deny) of the projects
+        //permission. Values that are not defined stay unset, so they are still inherited.
+        if (!$permissions->isAnyOperationOfPermissionSet('planned_projects')) {
+            foreach (['read', 'edit', 'create', 'delete', 'show_history'] as $operation) {
+                $permissions->setPermissionValue('planned_projects', $operation, $permissions->getPermissionValue('projects', $operation));
+            }
+        }
+    }
 }

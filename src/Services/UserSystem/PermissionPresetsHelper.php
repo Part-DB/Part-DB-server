@@ -143,7 +143,7 @@ class PermissionPresetsHelper
         $this->permissionResolver->setAllOperationsOfPermissionExcept($permHolder, 'part_custom_states', PermissionData::ALLOW, ['import']);
         $this->permissionResolver->setAllOperationsOfPermissionExcept($permHolder, 'suppliers', PermissionData::ALLOW, ['import']);
         $this->permissionResolver->setAllOperationsOfPermissionExcept($permHolder, 'projects', PermissionData::ALLOW, ['import']);
-        $this->permissionResolver->setAllOperationsOfPermissionExcept($permHolder, 'planned_projects', PermissionData::ALLOW, ['import']);
+        $this->permissionResolver->setAllOperationsOfPermission($permHolder, 'planned_projects', PermissionData::ALLOW);
 
         //Attachments permissions
         $this->permissionResolver->setPermission($permHolder, 'attachments', 'show_private', PermissionData::ALLOW);

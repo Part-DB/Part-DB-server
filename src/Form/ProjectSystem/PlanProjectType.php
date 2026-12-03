@@ -82,13 +82,15 @@ class PlanProjectType extends AbstractType implements DataMapperInterface
             /** @var PlanProjectRequest $plan_request */
             $plan_request = $event->getData();
 
-            foreach ($plan_request->getPartBomEntries() as $bomEntry) {
+            //BOM entries using the same part share its lots, so every lot gets exactly one field
+            foreach ($plan_request->getPartGroups() as $group) {
+                $part = $group['part'];
                 //Every part lot has a field to specify the number of parts to reserve from this lot
-                foreach ($plan_request->getPartLotsForBOMEntry($bomEntry) as $lot) {
+                foreach ($plan_request->getPartLotsForPart($part) as $lot) {
                     $form->add('lot_' . $lot->getID(), SIUnitType::class, [
                         'label' => false,
-                        'measurement_unit' => $bomEntry->getPart()->getPartUnit(),
-                        'max' => max(0.0, min($plan_request->getNeededAmountForBOMEntry($bomEntry), $lot->getAvailableAmount())),
+                        'measurement_unit' => $part->getPartUnit(),
+                        'max' => max(0.0, min($plan_request->getNeededAmountForPart($part), $lot->getAvailableAmount())),
                         'disabled' => !$this->security->isGranted('reserve', $lot),
                     ]);
                 }

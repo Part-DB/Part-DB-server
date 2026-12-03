@@ -59,7 +59,7 @@ final class PlanProjectRequestTest extends TestCase
         $this->assertEqualsWithDelta(6.0, $request->getNeededAmountForBOMEntry($entry), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(2.0, $request->getLotReservationAmount($lot1), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(4.0, $request->getLotReservationAmount($lot2), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(6.0, $request->getReservationAmountSum($entry), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(6.0, $request->getReservationAmountSumForPart($entry->getPart()), PHP_FLOAT_EPSILON);
     }
 
     public function testStockThatIsAlreadyReservedIsNotReservedAgain(): void
@@ -93,7 +93,7 @@ final class PlanProjectRequestTest extends TestCase
         $request = new PlanProjectRequest($project, 1);
 
         $this->assertSame([], $request->getPartLotsForBOMEntry($entry));
-        $this->assertEqualsWithDelta(0.0, $request->getReservationAmountSum($entry), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $request->getReservationAmountSumForPart($entry->getPart()), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(1.0, $request->getNeededAmountForBOMEntry($entry), PHP_FLOAT_EPSILON);
     }
 
@@ -135,6 +135,80 @@ final class PlanProjectRequestTest extends TestCase
         //Each lot holds back whole pieces (see PartLot::getReservedAmount()), so each 0.6 counts as 1
         $this->assertEqualsWithDelta(1.0, $request->getLotReservationAmount($lot1), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(1.0, $request->getLotReservationAmount($lot2), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(2.0, $request->getReservationAmountSum($entry), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(2.0, $request->getReservationAmountSumForPart($entry->getPart()), PHP_FLOAT_EPSILON);
+    }
+
+    public function testExpiredLotsAreNotReservedFrom(): void
+    {
+        $part = new Part();
+        $expired = $this->createLot(1, 10);
+        $expired->setExpirationDate(new \DateTimeImmutable('-1 day'));
+        $usable = $this->createLot(2, 10);
+        $part->addPartLot($expired);
+        $part->addPartLot($usable);
+
+        $project = new Project();
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($part);
+        $entry->setQuantity(3);
+        $project->addBomEntry($entry);
+
+        $request = new PlanProjectRequest($project, 1);
+        $this->assertSame([$usable], $request->getPartLotsForPart($part));
+        $this->assertEqualsWithDelta(3.0, $request->getLotReservationAmount($usable), PHP_FLOAT_EPSILON);
+    }
+
+    public function testLotsThatMayNotBeReservedFromGetNoDefaultAmount(): void
+    {
+        $part = new Part();
+        $other_owners_lot = $this->createLot(1, 10);
+        $own_lot = $this->createLot(2, 10);
+        $part->addPartLot($other_owners_lot);
+        $part->addPartLot($own_lot);
+
+        $project = new Project();
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($part);
+        $entry->setQuantity(3);
+        $project->addBomEntry($entry);
+
+        $request = new PlanProjectRequest($project, 1, static fn (PartLot $lot): bool => $lot === $own_lot);
+        $this->assertEqualsWithDelta(0.0, $request->getLotReservationAmount($other_owners_lot), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(3.0, $request->getLotReservationAmount($own_lot), PHP_FLOAT_EPSILON);
+    }
+
+    public function testBomEntriesUsingTheSamePartShareItsLots(): void
+    {
+        $part = new Part();
+        $lot1 = $this->createLot(1, 4);
+        $lot2 = $this->createLot(2, 10);
+        $part->addPartLot($lot1);
+        $part->addPartLot($lot2);
+
+        $project = new Project();
+        $entry1 = new ProjectBOMEntry();
+        $entry1->setPart($part);
+        $entry1->setQuantity(3);
+        $project->addBomEntry($entry1);
+        $entry2 = new ProjectBOMEntry();
+        $entry2->setPart($part);
+        $entry2->setQuantity(2);
+        $project->addBomEntry($entry2);
+
+        $request = new PlanProjectRequest($project, 1);
+
+        //One group for the part, needing 3 + 2
+        $groups = $request->getPartGroups();
+        $this->assertCount(1, $groups);
+        $this->assertSame([$entry1, $entry2], $groups[0]['entries']);
+        $this->assertEqualsWithDelta(5.0, $request->getNeededAmountForPart($part), PHP_FLOAT_EPSILON);
+
+        //4 from the first lot, 1 from the second one
+        $this->assertEqualsWithDelta(4.0, $request->getLotReservationAmount($lot1), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, $request->getLotReservationAmount($lot2), PHP_FLOAT_EPSILON);
+
+        //Distributed over the entries: entry 1 gets 3 of lot 1, entry 2 gets the remaining 1 of lot 1 and 1 of lot 2
+        $reservations = array_map(static fn (array $r): array => [$r['bomEntry'], $r['lot'], $r['amount']], $request->getReservationsForPart($part));
+        $this->assertSame([[$entry1, $lot1, 3.0], [$entry2, $lot1, 1.0], [$entry2, $lot2, 1.0]], $reservations);
     }
 }

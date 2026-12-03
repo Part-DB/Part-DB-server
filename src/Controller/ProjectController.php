@@ -36,6 +36,7 @@ use App\Form\ProjectSystem\ProjectBuildType;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
+use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\ProjectSystem\ProjectBuildHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use App\Settings\BehaviorSettings\TableSettings;
@@ -52,6 +53,7 @@ use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Helpers\FilenameSanatizer;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -168,7 +170,7 @@ class ProjectController extends AbstractController
     }
 
     #[Route(path: '/{id}/build', name: 'project_build', requirements: ['id' => '\d+'])]
-    public function build(Project $project, Request $request, ProjectBuildHelper $buildHelper, EntityManagerInterface $entityManager): Response
+    public function build(Project $project, Request $request, ProjectBuildHelper $buildHelper, EntityManagerInterface $entityManager, PartLotWithdrawAddHelper $withdrawAddHelper): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
 
@@ -189,10 +191,39 @@ class ProjectController extends AbstractController
                 //Ensure that the user is allowed to perform every single stock operation of this build
                 $this->denyAccessUnlessBuildAllowed($projectBuildRequest);
 
-                //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
-                $entityManager->flush();
-                $buildHelper->doBuild($projectBuildRequest);
-                $entityManager->flush();
+                //Withdraw in a transaction with the used lots locked (and reloaded), so that stock that was reserved for a
+                //planned build in the meantime can not be taken. The availability is checked again while withdrawing.
+                $lots = [];
+                foreach ($projectBuildRequest->getPartBomEntries() as $bomEntry) {
+                    foreach ($projectBuildRequest->getPartLotsForBOMEntry($bomEntry) as $lot) {
+                        if ($projectBuildRequest->getLotWithdrawAmount($lot) > 0) {
+                            $lots[] = $lot;
+                        }
+                    }
+                }
+
+                $connection = $entityManager->getConnection();
+                $connection->beginTransaction();
+                try {
+                    $withdrawAddHelper->lockLots(...$lots);
+                    //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
+                    $entityManager->flush();
+                    $buildHelper->doBuild($projectBuildRequest);
+                    $entityManager->flush();
+                    $connection->commit();
+                } catch (\Throwable $e) {
+                    $connection->rollBack();
+                    if ($e instanceof AccessDeniedException || !$e instanceof \RuntimeException) {
+                        throw $e;
+                    }
+
+                    //Not enough stock available anymore: nothing was saved, so discard the unsaved changes too
+                    $entityManager->clear();
+                    $this->addFlash('error', 'project.build.flash.stock_changed');
+
+                    return $this->redirectToRoute('project_build', ['id' => $project->getID(), 'n' => $number_of_builds]);
+                }
+
                 $this->addFlash('success', 'project.build.flash.success');
 
                 return $this->safeRedirect($request->get('_redirect'), 'project_info', ['id' => $project->getID()]);
@@ -222,7 +253,10 @@ class ProjectController extends AbstractController
             $number_of_builds = 1;
         }
 
-        $planProjectRequest = new PlanProjectRequest($project, $number_of_builds);
+        //Only lots the user may reserve from get a default amount: the fields of the other lots are disabled, so the
+        //user could not clear them
+        $planProjectRequest = new PlanProjectRequest($project, $number_of_builds,
+            fn (PartLot $lot): bool => $this->isGranted('reserve', $lot));
         $form = $this->createForm(PlanProjectType::class, $planProjectRequest);
 
         $form->handleRequest($request);
@@ -278,8 +312,8 @@ class ProjectController extends AbstractController
      */
     private function denyAccessUnlessPlanAllowed(PlanProjectRequest $planRequest): void
     {
-        foreach ($planRequest->getPartBomEntries() as $bomEntry) {
-            foreach ($planRequest->getPartLotsForBOMEntry($bomEntry) ?? [] as $lot) {
+        foreach ($planRequest->getPartGroups() as $group) {
+            foreach ($planRequest->getPartLotsForPart($group['part']) as $lot) {
                 if ($planRequest->getLotReservationAmount($lot) > 0) {
                     $this->denyAccessUnlessGranted('reserve', $lot);
                 }

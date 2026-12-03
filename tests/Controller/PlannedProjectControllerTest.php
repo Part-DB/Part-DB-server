@@ -15,6 +15,7 @@ use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Exceptions\PlanningStockConflictException;
 use App\Helpers\Projects\PlanProjectRequest;
+use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -395,5 +396,109 @@ final class PlannedProjectControllerTest extends WebTestCase
             $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
             $this->assertCount(1, $plan->getReservations());
         }
+    }
+
+    public function testLockingAPlanForBuildingReloadsItsStatus(): void
+    {
+        $project = $this->createProject('Planned build twice test', [
+            ['PBTT part', 2.0, 10.0],
+        ]);
+        $planned_project = $this->planProject($project, 'PBTT plan');
+        $planned_project_id = $planned_project->getID();
+
+        //Use the services of the current container (the client might have rebooted the kernel)
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        $plan = $em->find(PlannedProject::class, $planned_project_id);
+        $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
+
+        //Another request builds the plan in the meantime. The already loaded plan does not know about it (stale state).
+        $connection = $em->getConnection();
+        $connection->executeStatement(
+            'UPDATE planned_projects SET status = ? WHERE id = ?', [PlannedProjectStatus::BUILT->value, $planned_project_id]
+        );
+        $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
+
+        //Locking it for the build (what the build action does first) reloads it, so it is not built a second time
+        $connection->beginTransaction();
+        try {
+            $helper->lockForBuild($plan);
+            $this->assertSame(PlannedProjectStatus::BUILT, $plan->getStatus());
+        } finally {
+            $connection->rollBack();
+        }
+
+        //Back to planned, so that the test data can be removed again
+        $connection->executeStatement(
+            'UPDATE planned_projects SET status = ? WHERE id = ?', [PlannedProjectStatus::PLANNED->value, $planned_project_id]
+        );
+    }
+
+    public function testWithdrawingIsRejectedIfStockWasReservedConcurrently(): void
+    {
+        $project = $this->createProject('Planned build withdraw race test', [
+            ['PBWR part', 3.0, 5.0],
+        ]);
+        $bom_entry = $project->getBomEntries()->first();
+        $lot = $bom_entry->getPart()->getPartLots()->first();
+
+        //Another request reserves 4 of the 5 pieces. The in-memory lot does not know about it (stale state).
+        $other = new PlannedProject();
+        $other->setName('PBWR other plan');
+        $other->setProject($project);
+        $reservation = new PartLotReservation($other, $bom_entry, $lot, 4.0);
+        $this->entityManager->persist($other);
+        $this->entityManager->persist($reservation);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $other;
+        $this->entitiesToRemove[] = $reservation;
+        $this->assertEqualsWithDelta(5.0, $lot->getAvailableAmount(), PHP_FLOAT_EPSILON);
+
+        $helper = self::getContainer()->get(PartLotWithdrawAddHelper::class);
+        try {
+            $helper->withLockedLots([$lot], static fn () => $helper->withdraw($lot, 4.0, 'race'));
+            $this->fail('The withdrawal must be rejected, as only 1 piece is still available');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Not enough stock', $e->getMessage());
+        }
+
+        //The lot was reloaded while locking it, so it knows the reservation now, and nothing was withdrawn
+        $this->assertEqualsWithDelta(4.0, $lot->getReservedAmount(), PHP_FLOAT_EPSILON);
+        $this->entityManager->clear();
+        $this->assertEqualsWithDelta(5.0, $this->entityManager->find(PartLot::class, $lot->getID())->getAmount(), PHP_FLOAT_EPSILON);
+
+        //Remove the test data via SQL, as the entity manager was cleared
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM part_lot_reservations WHERE id = ?', [$reservation->getID()]);
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM planned_projects WHERE id = ?', [$other->getID()]);
+        $this->entitiesToRemove = [];
+    }
+
+    public function testRecursiveProjectDeletionChecksSubProjects(): void
+    {
+        $parent = new Project();
+        $parent->setName('PBRD parent');
+        $this->entityManager->persist($parent);
+        $this->entitiesToRemove[] = $parent;
+
+        $child = $this->createProject('PBRD child', [
+            ['PBRD part', 1.0, 5.0],
+        ]);
+        $child->setParent($parent);
+        $this->entityManager->flush();
+        $this->planProject($child, 'PBRD plan');
+
+        //The parent has no active plan itself, but its sub-project has
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/edit', $parent->getID()));
+        $token = $crawler->filter(sprintf('form[action$="/project/%d"] input[name="_token"]', $parent->getID()))->attr('value');
+        $this->client->request('DELETE', sprintf('/en/project/%d', $parent->getID()), [
+            '_token' => $token,
+            'delete_recursive' => '1',
+        ]);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        $this->entityManager->clear();
+        $this->assertNotNull($this->entityManager->find(Project::class, $parent->getID()), 'The parent must not have been deleted');
+        $this->assertNotNull($this->entityManager->find(Project::class, $child->getID()), 'The child must not have been deleted');
+        $this->entitiesToRemove = [];
     }
 }

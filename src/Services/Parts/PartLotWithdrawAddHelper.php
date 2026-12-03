@@ -9,6 +9,7 @@ use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\Parts\PartLot;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -19,6 +20,59 @@ final readonly class PartLotWithdrawAddHelper
     public function __construct(private EventLogger $eventLogger,
         private EventCommentHelper $eventCommentHelper, private EntityManagerInterface $entityManager)
     {
+    }
+
+    /**
+     * Locks the given part lots in the database (pessimistic write lock) and reloads them, so that their amount and
+     * reservations reflect the current database state and can not be changed by concurrent requests (e.g. a planned
+     * build reserving the same stock) until the running transaction ends. Must be called inside a transaction and
+     * before the lots are modified, as unsaved changes of the lots are discarded. Lots without ID are ignored.
+     * The lots are locked in the order of their IDs, so that concurrent requests can not deadlock each other.
+     */
+    public function lockLots(PartLot ...$lots): void
+    {
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            throw new \LogicException('Part lots can only be locked inside a transaction!');
+        }
+
+        $by_id = [];
+        foreach ($lots as $lot) {
+            if ($lot->getID() !== null) {
+                $by_id[$lot->getID()] = $lot;
+            }
+        }
+        ksort($by_id);
+
+        foreach ($by_id as $lot) {
+            //This also resets the reservations collection, so it is loaded again from the database
+            $this->entityManager->refresh($lot, LockMode::PESSIMISTIC_WRITE);
+        }
+    }
+
+    /**
+     * Runs the given operation in a database transaction, with the given lots locked and reloaded (see lockLots()).
+     * The changes are flushed and committed afterward. If the operation throws an exception, everything is rolled
+     * back and the exception is rethrown.
+     * @template T
+     * @param  PartLot[]  $lots
+     * @param  callable(): T  $operation
+     * @return T
+     */
+    public function withLockedLots(array $lots, callable $operation): mixed
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $this->lockLots(...$lots);
+            $result = $operation();
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+
+        return $result;
     }
 
     /**

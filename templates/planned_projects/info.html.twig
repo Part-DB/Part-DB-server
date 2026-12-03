@@ -39,9 +39,9 @@
         {% endif %}
         <b>{% trans %}planned_build.info.planned_at{% endtrans %}:</b> {{ helper.entity_created_at(planned_project) }}<br>
         {% if planned_project.status.value == 'built' %}
-            <b>{% trans %}planned_build.info.built_at{% endtrans %}:</b> {{ helper.entity_last_modified(planned_project) }}<br>
+            <b>{% trans %}planned_build.info.built_at{% endtrans %}:</b> {% if planned_project.completedAt %}{{ planned_project.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_project) }}{% endif %}<br>
         {% elseif planned_project.status.value == 'cancelled' %}
-            <b>{% trans %}planned_build.info.cancelled_at{% endtrans %}:</b> {{ helper.entity_last_modified(planned_project) }}<br>
+            <b>{% trans %}planned_build.info.cancelled_at{% endtrans %}:</b> {% if planned_project.completedAt %}{{ planned_project.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_project) }}{% endif %}<br>
         {% endif %}
     </p>
 

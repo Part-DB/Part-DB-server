@@ -27,6 +27,7 @@ use App\Entity\ProjectSystem\PlannedProject;
 use App\Entity\ProjectSystem\PlannedProjectStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Services\AdminPages\AbstractAdminPageExtension;
+use App\Services\Trees\StructuralElementRecursionHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -36,12 +37,14 @@ final class ProjectAdminExtension extends AbstractAdminPageExtension
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RequestStack $requestStack,
+        private readonly StructuralElementRecursionHelper $recursionHelper,
     ) {
     }
 
     /**
      * A project that still has an active (not yet built/cancelled) planned project referencing it must not be
      * deleted, as that plan's reservations would otherwise be orphaned, breaking the reservation invariant.
+     * For a recursive deletion this applies to every sub-project that is deleted, too.
      */
     public function checkDelete(object $entity): bool
     {
@@ -49,8 +52,17 @@ final class ProjectAdminExtension extends AbstractAdminPageExtension
             throw new \InvalidArgumentException('Expected Project, got ' . $entity::class . '.');
         }
 
+        $projects = [$entity];
+        if ($this->requestStack->getCurrentRequest()?->get('delete_recursive', false)) {
+            //This includes the project itself
+            $projects = [];
+            $this->recursionHelper->execute($entity, static function (Project $element) use (&$projects): void {
+                $projects[] = $element;
+            });
+        }
+
         $active_plans = $this->entityManager->getRepository(PlannedProject::class)->count([
-            'project' => $entity,
+            'project' => $projects,
             'status' => PlannedProjectStatus::PLANNED,
         ]);
 

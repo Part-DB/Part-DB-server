@@ -27,7 +27,6 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PlannedProject;
 use App\Entity\ProjectSystem\PlannedProjectStatus;
-use App\Entity\ProjectSystem\Project;
 use App\Form\ProjectSystem\BuildPlannedProjectType;
 use App\Helpers\Projects\BuildPlannedProjectRequest;
 use App\Services\LogSystem\EventCommentHelper;
@@ -41,6 +40,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 #[Route(path: '/planned_project')]
 class PlannedProjectController extends AbstractController
@@ -101,22 +101,21 @@ class PlannedProjectController extends AbstractController
 
             $rows = [];
 
-            $project = $plannedProject->getProject();
-            if ($project instanceof Project) {
-                foreach ($project->getBomEntries() as $bomEntry) {
-                    $shortfall = $planningHelper->getShortfallForBomEntry($plannedProject, $bomEntry);
-                    if ($shortfall <= 0) {
-                        continue;
-                    }
-
-                    $rows[] = [
-                        'part' => $bomEntry->getPart(),
-                        'reason' => $plannedProject->getReservedAmountForBOMEntry($bomEntry) < $plannedProject->getRequiredAmountForBOMEntry($bomEntry)
-                            ? 'planned_build.missing_parts.reason.partial_reservation'
-                            : 'planned_build.missing_parts.reason.lot_overcommitted',
-                        'shortfall' => $shortfall,
-                    ];
+            //Uses the same allocation as building, so stock is not counted twice for BOM entries using the same part
+            foreach ($planningHelper->getPlannedWithdrawals($plannedProject) as $allocation) {
+                $bomEntry = $allocation['bomEntry'];
+                $shortfall = $allocation['remaining'];
+                if ($shortfall <= 0) {
+                    continue;
                 }
+
+                $rows[] = [
+                    'part' => $bomEntry->getPart(),
+                    'reason' => $plannedProject->getReservedAmountForBOMEntry($bomEntry) < $plannedProject->getRequiredAmountForBOMEntry($bomEntry)
+                        ? 'planned_build.missing_parts.reason.partial_reservation'
+                        : 'planned_build.missing_parts.reason.lot_overcommitted',
+                    'shortfall' => $shortfall,
+                ];
             }
 
             if ($rows !== []) {
@@ -150,7 +149,9 @@ class PlannedProjectController extends AbstractController
         $missingBomEntries = [];
         if (PlannedProjectStatus::PLANNED === $plannedProject->getStatus()) {
             $missingBomEntries = $planningHelper->getMissingBomEntriesForPlan($plannedProject);
-            $canBuild = [] === $missingBomEntries;
+            //The current user can only build it from lots they may withdraw from
+            $canBuild = [] === $missingBomEntries && $planningHelper->isFullyReserved($plannedProject,
+                fn (PartLot $lot): bool => $this->isGranted('withdraw', $lot));
 
             $buildForm = $this->createForm(BuildPlannedProjectType::class, new BuildPlannedProjectRequest($plannedProject));
 
@@ -194,9 +195,33 @@ class PlannedProjectController extends AbstractController
         $form = $this->createForm(BuildPlannedProjectType::class, $buildRequest);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            $this->addFlash('error', 'planned_build.build.flash.invalid_input');
+
+            return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
+        }
+
+        //Stock is only taken from lots the user may withdraw from (lots can be owned by other users)
+        $canUseLot = fn (PartLot $lot): bool => $this->isGranted('withdraw', $lot);
+
+        //Everything happens in one transaction, with the plan and the stock locked: otherwise two concurrent requests
+        //could build the same plan twice, or the stock could be withdrawn by someone else in the meantime. If the
+        //build is refused, everything (including a newly created lot for the builds) is rolled back.
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $planningHelper->lockForBuild($plannedProject);
+
+            //The plan might have been built or cancelled by another request while we were waiting for the lock
+            if (PlannedProjectStatus::PLANNED !== $plannedProject->getStatus()) {
+                $connection->rollBack();
+                $this->addFlash('error', 'planned_build.flash.not_planned');
+
+                return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
+            }
+
             //The global stock permissions are not enough, as the lots can be owned by other users
-            $this->denyAccessUnlessBuildAllowed($plannedProject, $buildRequest, $planningHelper);
+            $this->denyAccessUnlessBuildAllowed($plannedProject, $buildRequest, $planningHelper, $canUseLot);
 
             //When the user asked to add the builds to the builds part, but did not select an existing lot,
             //create a new one for them - mirroring ProjectBuildType's "create new lot" behavior.
@@ -219,17 +244,22 @@ class PlannedProjectController extends AbstractController
 
             //Flush first, so that a newly created part lot gets a DB id before it is logged.
             $this->entityManager->flush();
+            $planningHelper->doBuild($buildRequest, $canUseLot);
+            $this->entityManager->flush();
+            $connection->commit();
 
-            try {
-                $planningHelper->doBuild($buildRequest);
-                $this->entityManager->flush();
-
-                $this->addFlash('success', 'planned_build.build.flash.success');
-            } catch (\RuntimeException) {
-                $this->addFlash('error', 'planned_build.build.flash.not_fully_reserved');
+            $this->addFlash('success', 'planned_build.build.flash.success');
+        } catch (\Throwable $e) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
             }
-        } else {
-            $this->addFlash('error', 'planned_build.build.flash.invalid_input');
+            if ($e instanceof AccessDeniedException || !$e instanceof \RuntimeException) {
+                throw $e;
+            }
+
+            //Not enough usable stock: nothing was saved, so discard the unsaved changes too
+            $this->entityManager->clear();
+            $this->addFlash('error', 'planned_build.build.flash.not_fully_reserved');
         }
 
         return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
@@ -238,9 +268,10 @@ class PlannedProjectController extends AbstractController
     /**
      * Checks the permissions of the user for every stock operation building the given planned project will perform.
      */
-    private function denyAccessUnlessBuildAllowed(PlannedProject $plannedProject, BuildPlannedProjectRequest $buildRequest, ProjectPlanningHelper $planningHelper): void
+    private function denyAccessUnlessBuildAllowed(PlannedProject $plannedProject, BuildPlannedProjectRequest $buildRequest, ProjectPlanningHelper $planningHelper, \Closure $canUseLot): void
     {
-        foreach ($planningHelper->getPlannedWithdrawals($plannedProject) as $allocation) {
+        //The allocation only uses lots the user may withdraw from, this is just a safety net
+        foreach ($planningHelper->getPlannedWithdrawals($plannedProject, $canUseLot) as $allocation) {
             foreach ($allocation['lots'] as $used) {
                 $this->denyAccessUnlessGranted('withdraw', $used['lot']);
             }

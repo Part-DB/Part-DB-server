@@ -25,6 +25,7 @@ final class Version20261201120000 extends AbstractMultiPlatformMigration
                 number_of_builds INT NOT NULL,
                 status VARCHAR(20) NOT NULL,
                 built_parts JSON DEFAULT NULL,
+                completed_at DATETIME DEFAULT NULL,
                 last_modified DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 datetime_added DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 INDEX IDX_7D676FF6F12E799E (id_project),
@@ -95,6 +96,7 @@ final class Version20261201120000 extends AbstractMultiPlatformMigration
                 number_of_builds INTEGER NOT NULL,
                 status VARCHAR(20) NOT NULL,
                 built_parts CLOB DEFAULT NULL,
+                completed_at DATETIME DEFAULT NULL,
                 last_modified DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 datetime_added DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 CONSTRAINT FK_planned_projects_project FOREIGN KEY (id_project) REFERENCES "projects" (id) ON DELETE SET NULL NOT DEFERRABLE INITIALLY IMMEDIATE
@@ -148,6 +150,7 @@ final class Version20261201120000 extends AbstractMultiPlatformMigration
                 number_of_builds INT NOT NULL,
                 status VARCHAR(20) NOT NULL,
                 built_parts JSON DEFAULT NULL,
+                completed_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL,
                 last_modified TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 datetime_added TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 PRIMARY KEY(id)

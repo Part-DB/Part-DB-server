@@ -23,6 +23,9 @@ declare(strict_types=1);
 namespace App\Services\LogSystem;
 
 use App\Entity\Attachments\AttachmentType;
+use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Entity\Parts\PartLot;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Contracts\TimeStampableInterface;
@@ -134,6 +137,8 @@ class TimeTravel
             if (
                 ($element instanceof AbstractStructuralDBElement && ('parts' === $field || 'children' === $field))
                 || ($element instanceof AttachmentType && 'attachments' === $field)
+                //Reservations of planned builds are not historized (they have no timestamps), so they can not be reverted
+                || (($element instanceof PartLot || $element instanceof ProjectBOMEntry || $element instanceof PlannedProject) && 'reservations' === $field)
             ) {
                 continue;
             }

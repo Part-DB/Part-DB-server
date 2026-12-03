@@ -14,7 +14,9 @@ withdrawals or builds can not use it up by accident.
 
 Open a project and use the **Plan build** tab next to **Build**. Enter the number of builds you want to plan for and
 confirm the form on the next page. There you can choose from which stock lot of every part the stock should be reserved,
-and in which amount. By default, the stock is reserved from the lots in the order they are listed.
+and in which amount. By default, the stock is reserved from the lots in the order they are listed. Lots with unknown
+or expired stock can not be reserved from, and lots you are not allowed to reserve from (e.g. lots owned by another
+user) are not used by default. If several BOM entries use the same part, they are shown together and share its lots.
 
 Planning always works, even if there is not enough stock right now: in that case only what is available gets reserved
 (partially), and the rest is taken from stock when the build is made. A part that has no stock lot at all (yet) is listed
@@ -47,6 +49,9 @@ missing, so you know what you have to order.
   once the part was restocked. If there is still not enough stock, the build is refused.
 * **Cancel plan** releases all reservations again. The stock was never touched, so it is simply available again.
 
+When building, the stock that the planned build has reserved is used first, any missing amount is taken from the other
+lots of the part that you are allowed to withdraw from.
+
 Parts, lots and BOM entries that are used by a planned build which is still *planned* can not be deleted. Cancel or
 build the planned build first. The same applies to replacing the whole BOM of a project via the BOM import, and to
 deleting a project itself. Deleting a project keeps its finished (built or cancelled) planned builds as history.
@@ -63,3 +68,8 @@ deleting a project itself. Deleting a project keeps its finished (built or cance
 * Deleting a planned build that is still *planned* releases its reservations, so it needs the release permission as well.
 * The planned builds list in the sidebar is available with the *read* permission of planned builds alone, independent of
   the permission to read projects.
+* For existing users and groups, these permissions are set automatically when upgrading: whoever may withdraw or add
+  stock may also reserve and release it, and the planned builds permissions are taken over from the projects
+  permissions.
+* Planned builds can not be reverted via the history (undo / time travel), as this would not give back the used stock.
+  Cancel a planned build instead, as long as it is not built yet.

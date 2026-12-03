@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\ProjectSystem;
 
+use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
@@ -15,6 +16,7 @@ use App\Helpers\Projects\BuildPlannedProjectRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * A PartLot subclass with a settable, distinct fake ID - needed because PlanProjectRequest keys its per-lot
@@ -429,7 +431,114 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->assertEqualsWithDelta(0.0, $withdrawals[0]['remaining'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(2.0, $withdrawals[1]['remaining'], PHP_FLOAT_EPSILON);
 
+        //The shortage checks use the same shared allocation, so the shortage of the second entry is reported
+        $this->assertSame([$second], $this->service->getMissingBomEntriesForPlan($plannedProject));
+        $this->assertFalse($this->service->isFullyReserved($plannedProject));
+
         $this->expectException(\RuntimeException::class);
         $this->service->doBuild(new BuildPlannedProjectRequest($plannedProject));
+    }
+
+    public function testReservedLotIsUsedBeforeOtherLots(): void
+    {
+        //A big free lot comes first, but the plan has reserved its stock on the second lot
+        $free_lot = new TestPlanningPartLot(441);
+        $free_lot->setAmount(100);
+        $this->part->addPartLot($free_lot);
+        $reserved_lot = new TestPlanningPartLot(442);
+        $reserved_lot->setAmount(3);
+        $this->part->addPartLot($reserved_lot);
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan reserved first');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+        $this->reserve($plannedProject, $this->bomEntry, $reserved_lot, 3.0);
+
+        $withdrawals = $this->service->getPlannedWithdrawals($plannedProject);
+        $this->assertCount(1, $withdrawals[0]['lots']);
+        $this->assertSame($reserved_lot, $withdrawals[0]['lots'][0]['lot']);
+        $this->assertEqualsWithDelta(3.0, $withdrawals[0]['lots'][0]['amount'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testLotsThatMayNotBeUsedAreSkipped(): void
+    {
+        $other_owners_lot = new TestPlanningPartLot(451);
+        $other_owners_lot->setAmount(10);
+        $this->part->addPartLot($other_owners_lot);
+        $own_lot = new TestPlanningPartLot(452);
+        $own_lot->setAmount(3);
+        $this->part->addPartLot($own_lot);
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan filtered');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+
+        $only_own = static fn (PartLot $lot): bool => $lot === $own_lot;
+        $withdrawals = $this->service->getPlannedWithdrawals($plannedProject, $only_own);
+        $this->assertSame($own_lot, $withdrawals[0]['lots'][0]['lot']);
+        $this->assertTrue($this->service->isFullyReserved($plannedProject, $only_own));
+
+        //If no lot may be used, nothing can be built
+        $this->assertFalse($this->service->isFullyReserved($plannedProject, static fn (PartLot $lot): bool => false));
+        $this->expectException(\RuntimeException::class);
+        $this->service->doBuild(new BuildPlannedProjectRequest($plannedProject), static fn (PartLot $lot): bool => false);
+    }
+
+    public function testDecimalStockThatExactlyCoversTheNeedCanBeBuilt(): void
+    {
+        $unit = new MeasurementUnit();
+        $unit->setIsInteger(false);
+        $this->part->setPartUnit($unit);
+        $this->bomEntry->setQuantity(0.8);
+
+        $lot1 = new TestPlanningPartLot(461);
+        $lot1->setAmount(0.7);
+        $this->part->addPartLot($lot1);
+        $lot2 = new TestPlanningPartLot(462);
+        $lot2->setAmount(0.1);
+        $this->part->addPartLot($lot2);
+
+        $plannedProject = new PlannedProject();
+        $plannedProject->setName('Plan decimal');
+        $plannedProject->setProject($this->project)->setNumberOfBuilds(1);
+
+        //0.8 - 0.7 - 0.1 is not exactly 0 with floating point numbers
+        $this->assertTrue($this->service->isFullyReserved($plannedProject));
+        $this->service->doBuild(new BuildPlannedProjectRequest($plannedProject));
+        $this->assertSame(PlannedProjectStatus::BUILT, $plannedProject->getStatus());
+    }
+
+    public function testCompletionDateIsSetWhenBuiltOrCancelled(): void
+    {
+        $lot = new TestPlanningPartLot(471);
+        $lot->setAmount(10);
+        $this->part->addPartLot($lot);
+
+        $built = new PlannedProject();
+        $built->setName('Plan completed');
+        $built->setProject($this->project)->setNumberOfBuilds(1);
+        $this->assertNull($built->getCompletedAt());
+        $this->service->doBuild(new BuildPlannedProjectRequest($built));
+        $this->assertInstanceOf(\DateTimeImmutable::class, $built->getCompletedAt());
+
+        $cancelled = new PlannedProject();
+        $cancelled->setProject($this->project)->setNumberOfBuilds(1);
+        $this->service->cancel($cancelled);
+        $this->assertInstanceOf(\DateTimeImmutable::class, $cancelled->getCompletedAt());
+    }
+
+    public function testPlanNameIsValidated(): void
+    {
+        $validator = self::getContainer()->get(ValidatorInterface::class);
+
+        $request = new PlanProjectRequest($this->project, 1);
+        $request->setName(str_repeat('a', 256));
+        $this->assertContains('name', array_map(static fn ($v) => $v->getPropertyPath(), iterator_to_array($validator->validate($request))));
+
+        $request->setName('');
+        $this->assertContains('name', array_map(static fn ($v) => $v->getPropertyPath(), iterator_to_array($validator->validate($request))));
+
+        $request->setName('Valid name');
+        $this->assertNotContains('name', array_map(static fn ($v) => $v->getPropertyPath(), iterator_to_array($validator->validate($request))));
     }
 }

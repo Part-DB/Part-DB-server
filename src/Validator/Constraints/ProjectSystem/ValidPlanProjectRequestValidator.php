@@ -58,12 +58,13 @@ class ValidPlanProjectRequestValidator extends ConstraintValidator
         //blocking the whole plan from being created. The only things that must still be rejected are physically
         //impossible inputs: a negative amount, or reserving more than a lot actually has available, or
         //reserving more than the BOM entry actually needs (over-allocating stock that isn't required).
-        foreach ($value->getPartBomEntries() as $bom_entry) {
-            $reservation_sum = $value->getReservationAmountSum($bom_entry);
-            $needed_amount = $value->getNeededAmountForBOMEntry($bom_entry);
-            $lots = $value->getPartLotsForBOMEntry($bom_entry) ?? [];
+        //BOM entries using the same part share the lots of that part, so validate per part
+        foreach ($value->getPartGroups() as $group) {
+            $part = $group['part'];
+            $reservation_sum = $value->getReservationAmountSumForPart($part);
+            $needed_amount = $value->getNeededAmountForPart($part);
 
-            foreach ($lots as $lot) {
+            foreach ($value->getPartLotsForPart($part) as $lot) {
                 $reservation_amount = $value->getLotReservationAmount($lot);
 
                 if ($reservation_amount < 0) {
