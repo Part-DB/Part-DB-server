@@ -25,7 +25,7 @@ namespace App\Tests\Entity\Parts;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use DateTime;
@@ -48,12 +48,12 @@ final class PartLotTest extends TestCase
 
     private function makeReservation(PartLot $lot, float $amount): PartLotReservation
     {
-        $plannedProject = new PlannedProject();
+        $plannedBuild = new PlannedBuild();
         $project = new Project();
         $bomEntry = new ProjectBOMEntry();
         $bomEntry->setProject($project);
 
-        return new PartLotReservation($plannedProject, $bomEntry, $lot, $amount);
+        return new PartLotReservation($plannedBuild, $bomEntry, $lot, $amount);
     }
 
     public function testGetReservedAmountIsZeroWithoutReservations(): void
@@ -80,7 +80,7 @@ final class PartLotTest extends TestCase
 
     public function testGetAvailableAmountCanBecomeNegativeAfterStocktakeBelowReserved(): void
     {
-        //A stocktake can legitimately reduce a lot's amount below what is still reserved for a planned project
+        //A stocktake can legitimately reduce a lot's amount below what is still reserved for a planned build
         $lot = new PartLot();
         $lot->setPart(new Part());
         $lot->setAmount(2);

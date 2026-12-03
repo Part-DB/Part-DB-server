@@ -144,7 +144,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     protected ?Currency $price_currency = null;
 
     /**
-     * @var Collection<int, PartLotReservation> The reservations made for planned projects against this BOM entry.
+     * @var Collection<int, PartLotReservation> The reservations made for planned builds against this BOM entry.
      *                      Used only to guard against deleting a BOM entry that still has active reservations.
      */
     #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'bomEntry')]
@@ -343,7 +343,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
 
 
     /**
-     * Safety net: a BOM entry must never be removed while it still has reservations for planned projects, as
+     * Safety net: a BOM entry must never be removed while it still has reservations for planned builds, as
      * that would silently break the "Total = Available + Reserved" invariant. The normal deletion path
      * (ProjectController::deleteBOMEntry()) already guards against this with a friendly error message; this
      * only catches paths we didn't anticipate.
@@ -352,7 +352,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     public function checkNoReservationsBeforeRemove(): void
     {
         if (!$this->reservations->isEmpty()) {
-            throw new \RuntimeException('Cannot remove a BOM entry that still has active reservations for planned projects!');
+            throw new \RuntimeException('Cannot remove a BOM entry that still has active reservations for planned builds!');
         }
     }
 

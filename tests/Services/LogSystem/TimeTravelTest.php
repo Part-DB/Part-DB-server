@@ -26,7 +26,7 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\LogSystem\TimeTravel;
 use Doctrine\ORM\EntityManagerInterface;
@@ -90,7 +90,7 @@ final class TimeTravelTest extends KernelTestCase
         $lot = $this->em->find(PartLot::class, 1);
         $this->assertInstanceOf(PartLot::class, $lot);
         $bomEntry = new ProjectBOMEntry();
-        $lot->addReservation(new PartLotReservation(new PlannedProject(), $bomEntry, $lot, 1.0));
+        $lot->addReservation(new PartLotReservation(new PlannedBuild(), $bomEntry, $lot, 1.0));
 
         $this->service->revertEntityToTimestamp($lot, new \DateTime('2022-01-01 00:00:00'));
 

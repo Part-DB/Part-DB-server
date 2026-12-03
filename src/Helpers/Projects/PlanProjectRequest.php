@@ -31,7 +31,7 @@ use App\Validator\Constraints\ProjectSystem\ValidPlanProjectRequest;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Represents a request to reserve stock for a future build of a project (i.e. to create a PlannedProject).
+ * Represents a request to reserve stock for a future build of a project (i.e. to create a PlannedBuild).
  * This is the planning-time analogue of ProjectBuildRequest: an unpersisted, per-request value object that
  * is validated and then handed to ProjectPlanningHelper::createPlan(). Unlike a build, planning never touches
  * stock levels directly (only reservations) and never adds to a builds part. Planning always succeeds: if

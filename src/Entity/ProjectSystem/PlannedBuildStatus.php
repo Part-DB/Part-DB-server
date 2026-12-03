@@ -22,7 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Entity\ProjectSystem;
 
-enum PlannedProjectStatus: string
+enum PlannedBuildStatus: string
 {
     case PLANNED = 'planned';
     case BUILT = 'built';

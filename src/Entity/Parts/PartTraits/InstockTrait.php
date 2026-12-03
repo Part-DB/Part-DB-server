@@ -206,7 +206,7 @@ trait InstockTrait
     }
 
     /**
-     * Returns the summed amount that is currently reserved for planned projects (over all part lots).
+     * Returns the summed amount that is currently reserved for planned builds (over all part lots).
      * Part Lots that have unknown value or are expired, are not used for this value (counted as 0), mirroring
      * getAmountSum().
      */
@@ -229,7 +229,7 @@ trait InstockTrait
     }
 
     /**
-     * Whether any lot of this part still has reservations for planned projects. Such a part (and its lots) must
+     * Whether any lot of this part still has reservations for planned builds. Such a part (and its lots) must
      * not be deleted, as that would silently break the reservations.
      */
     public function hasReservations(): bool
@@ -244,7 +244,7 @@ trait InstockTrait
     }
 
     /**
-     * Returns the summed amount of this part that is not reserved for any planned project, i.e. the amount
+     * Returns the summed amount of this part that is not reserved for any planned build, i.e. the amount
      * that could actually be withdrawn or used to build a project right now.
      */
     public function getAvailableAmountSum(): float

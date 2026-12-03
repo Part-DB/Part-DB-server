@@ -8,8 +8,8 @@ use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
-use App\Entity\ProjectSystem\PlannedProjectStatus;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
-final class PlannedProjectControllerTest extends WebTestCase
+final class PlannedBuildControllerTest extends WebTestCase
 {
     private EntityManagerInterface $entityManager;
 
@@ -102,7 +102,7 @@ final class PlannedProjectControllerTest extends WebTestCase
     /**
      * Plans the given project through the plan form (exactly like a user would), and returns the planned build.
      */
-    private function planProject(Project $project, string $name): PlannedProject
+    private function planProject(Project $project, string $name): PlannedBuild
     {
         $crawler = $this->client->request('GET', sprintf('/en/project/%d/plan?n=1', $project->getID()));
         $this->assertTrue($this->client->getResponse()->isSuccessful());
@@ -113,20 +113,20 @@ final class PlannedProjectControllerTest extends WebTestCase
 
         $this->assertTrue($this->client->getResponse()->isRedirect(), 'Planning should redirect to the new planned build');
 
-        $planned_project = $this->entityManager->getRepository(PlannedProject::class)->findOneBy(['name' => $name]);
-        $this->assertInstanceOf(PlannedProject::class, $planned_project);
-        $this->entitiesToRemove[] = $planned_project;
+        $planned_build = $this->entityManager->getRepository(PlannedBuild::class)->findOneBy(['name' => $name]);
+        $this->assertInstanceOf(PlannedBuild::class, $planned_build);
+        $this->entitiesToRemove[] = $planned_build;
 
-        return $planned_project;
+        return $planned_build;
     }
 
     public function testIndexCanBeLoadedAndHandlesTheDataTableCallback(): void
     {
-        $this->client->request('GET', '/en/planned_project');
+        $this->client->request('GET', '/en/planned_build');
         $this->assertTrue($this->client->getResponse()->isSuccessful());
 
         //The DataTable JS posts back to the same URL, so it must not be restricted to GET
-        $this->client->request('POST', '/en/planned_project');
+        $this->client->request('POST', '/en/planned_build');
         $this->assertTrue($this->client->getResponse()->isSuccessful());
     }
 
@@ -137,12 +137,12 @@ final class PlannedProjectControllerTest extends WebTestCase
             ['PBCT part with stock', 1.0, 10.0],
         ]);
 
-        $planned_project = $this->planProject($project, 'PBCT plan');
-        $this->assertSame(PlannedProjectStatus::PLANNED, $planned_project->getStatus());
+        $planned_build = $this->planProject($project, 'PBCT plan');
+        $this->assertSame(PlannedBuildStatus::PLANNED, $planned_build->getStatus());
         //Only the part with stock got something reserved
-        $this->assertCount(1, $planned_project->getReservations());
+        $this->assertCount(1, $planned_build->getReservations());
 
-        $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project->getID()));
+        $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build->getID()));
         $this->assertTrue($this->client->getResponse()->isSuccessful());
         $content = (string) $this->client->getResponse()->getContent();
 
@@ -161,11 +161,11 @@ final class PlannedProjectControllerTest extends WebTestCase
             ['PBST alpha', 1.0, 20.0],
             ['PBST charlie', 3.0, null],
         ]);
-        $planned_project = $this->planProject($project, 'PBST plan');
+        $planned_build = $this->planProject($project, 'PBST plan');
 
         //The order in which the parts show up in the parts table
-        $positions = function (string $query) use ($planned_project): array {
-            $crawler = $this->client->request('GET', sprintf('/en/planned_project/%d%s', $planned_project->getID(), $query));
+        $positions = function (string $query) use ($planned_build): array {
+            $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d%s', $planned_build->getID(), $query));
             $this->assertTrue($this->client->getResponse()->isSuccessful());
 
             return $crawler->filter('table tbody tr td:first-child a')->each(
@@ -185,7 +185,7 @@ final class PlannedProjectControllerTest extends WebTestCase
         $this->assertSame(['alpha', 'bravo', 'charlie'], $positions('?sort=%22%3E%3Cscript%3E&dir=sideways'));
 
         //The column headers link to the sorting
-        $crawler = $this->client->request('GET', sprintf('/en/planned_project/%d?sort=name&dir=asc', $planned_project->getID()));
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d?sort=name&dir=asc', $planned_build->getID()));
         $this->assertGreaterThan(0, $crawler->filter('th a[href*="sort=needed"]')->count());
         //The currently sorted column links to the reversed order
         $this->assertGreaterThan(0, $crawler->filter('th a[href*="sort=name"][href*="dir=desc"]')->count());
@@ -196,32 +196,32 @@ final class PlannedProjectControllerTest extends WebTestCase
         $project = $this->createProject('Planned build build test', [
             ['PBBT part', 2.0, 10.0],
         ]);
-        $planned_project = $this->planProject($project, 'PBBT plan');
-        $planned_project_id = $planned_project->getID();
+        $planned_build = $this->planProject($project, 'PBBT plan');
+        $planned_build_id = $planned_build->getID();
 
-        $crawler = $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project_id));
-        $form = $crawler->filter('form[name="build_planned_project"]')->form();
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
+        $form = $crawler->filter('form[name="build_planned_build"]')->form();
         $this->client->submit($form);
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
         $this->entityManager->clear();
-        $planned_project = $this->entityManager->find(PlannedProject::class, $planned_project_id);
-        $this->entitiesToRemove[] = $planned_project;
+        $planned_build = $this->entityManager->find(PlannedBuild::class, $planned_build_id);
+        $this->entitiesToRemove[] = $planned_build;
 
         //It is not deleted, but marked as built
-        $this->assertInstanceOf(PlannedProject::class, $planned_project);
-        $this->assertSame(PlannedProjectStatus::BUILT, $planned_project->getStatus());
-        $this->assertCount(0, $planned_project->getReservations());
+        $this->assertInstanceOf(PlannedBuild::class, $planned_build);
+        $this->assertSame(PlannedBuildStatus::BUILT, $planned_build->getStatus());
+        $this->assertCount(0, $planned_build->getReservations());
 
-        $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project_id));
+        $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
         $content = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('PBBT part', $content);
 
         //A built plan can not be built or cancelled again (e.g. by submitting a stale page)
-        $this->client->request('POST', sprintf('/en/planned_project/%d/cancel', $planned_project_id));
+        $this->client->request('POST', sprintf('/en/planned_build/%d/cancel', $planned_build_id));
         $this->assertTrue($this->client->getResponse()->isRedirect());
         $this->entityManager->clear();
-        $this->assertSame(PlannedProjectStatus::BUILT, $this->entityManager->find(PlannedProject::class, $planned_project_id)->getStatus());
+        $this->assertSame(PlannedBuildStatus::BUILT, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
     }
 
     public function testPartWithActiveReservationsCanNotBeDeleted(): void
@@ -229,7 +229,7 @@ final class PlannedProjectControllerTest extends WebTestCase
         $project = $this->createProject('Planned build part delete test', [
             ['PBDT part', 1.0, 5.0],
         ]);
-        $planned_project = $this->planProject($project, 'PBDT plan');
+        $planned_build = $this->planProject($project, 'PBDT plan');
 
         $part = $this->entityManager->getRepository(Part::class)->findOneBy(['name' => 'PBDT part']);
         $this->assertInstanceOf(Part::class, $part);
@@ -244,7 +244,7 @@ final class PlannedProjectControllerTest extends WebTestCase
         $this->assertTrue($this->client->getResponse()->isRedirect());
         $this->entityManager->clear();
         $this->assertNotNull($this->entityManager->find(Part::class, $part_id), 'The part must not have been deleted');
-        $this->assertNotNull($this->entityManager->find(PlannedProject::class, $planned_project->getID()));
+        $this->assertNotNull($this->entityManager->find(PlannedBuild::class, $planned_build->getID()));
     }
 
     public function testReservedStockCanNotBeWithdrawnManually(): void
@@ -292,31 +292,31 @@ final class PlannedProjectControllerTest extends WebTestCase
         $project = $this->createProject('Planned build project delete test', [
             ['PBPD part', 1.0, 5.0],
         ]);
-        $planned_project = $this->planProject($project, 'PBPD plan');
-        $planned_project_id = $planned_project->getID();
+        $planned_build = $this->planProject($project, 'PBPD plan');
+        $planned_build_id = $planned_build->getID();
         $project_id = $project->getID();
 
-        $crawler = $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project_id));
-        $this->client->submit($crawler->filter('form[name="build_planned_project"]')->form());
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
+        $this->client->submit($crawler->filter('form[name="build_planned_build"]')->form());
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
         $this->entityManager->clear();
-        $planned_project = $this->entityManager->find(PlannedProject::class, $planned_project_id);
-        $this->entitiesToRemove[] = $planned_project;
-        $this->assertSame(PlannedProjectStatus::BUILT, $planned_project->getStatus());
-        $this->assertSame($project_id, $planned_project->getProject()?->getID());
+        $planned_build = $this->entityManager->find(PlannedBuild::class, $planned_build_id);
+        $this->entitiesToRemove[] = $planned_build;
+        $this->assertSame(PlannedBuildStatus::BUILT, $planned_build->getStatus());
+        $this->assertSame($project_id, $planned_build->getProject()?->getID());
 
         //Delete the project: SQLite does not enforce "ON DELETE SET NULL", so the link has to be cleared by the ORM
         $this->entityManager->remove($this->entityManager->find(Project::class, $project_id));
         $this->entityManager->flush();
         $this->entityManager->clear();
 
-        $planned_project = $this->entityManager->find(PlannedProject::class, $planned_project_id);
-        $this->entitiesToRemove[] = $planned_project;
-        $this->assertNull($planned_project->getProject());
+        $planned_build = $this->entityManager->find(PlannedBuild::class, $planned_build_id);
+        $this->entitiesToRemove[] = $planned_build;
+        $this->assertNull($planned_build->getProject());
 
         //The history of the plan can still be opened
-        $this->client->request('GET', sprintf('/en/planned_project/%d', $planned_project_id));
+        $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
         $this->assertTrue($this->client->getResponse()->isSuccessful());
     }
 
@@ -334,7 +334,7 @@ final class PlannedProjectControllerTest extends WebTestCase
         $this->assertEqualsWithDelta(3.0, $request->getLotReservationAmount($lot), PHP_FLOAT_EPSILON);
 
         //Meanwhile another request reserves 4 of them. The in-memory lot does not know about it (stale state).
-        $other = new PlannedProject();
+        $other = new PlannedBuild();
         $other->setName('PBCT other plan');
         $other->setProject($project);
         $reservation = new PartLotReservation($other, $bom_entry, $lot, 4.0);
@@ -353,7 +353,7 @@ final class PlannedProjectControllerTest extends WebTestCase
             //expected
         }
 
-        $this->assertNull($this->entityManager->getRepository(PlannedProject::class)->findOneBy(['name' => 'PBCT plan']));
+        $this->assertNull($this->entityManager->getRepository(PlannedBuild::class)->findOneBy(['name' => 'PBCT plan']));
         //The lot was reloaded while checking, so it knows the real amount now
         $this->assertEqualsWithDelta(5.0, $lot->getAmount(), PHP_FLOAT_EPSILON);
 
@@ -368,8 +368,8 @@ final class PlannedProjectControllerTest extends WebTestCase
         $project = $this->createProject('Planned build delete permission test', [
             ['PBDP part', 1.0, 5.0],
         ]);
-        $planned_project = $this->planProject($project, 'PBDP plan');
-        $planned_project_id = $planned_project->getID();
+        $planned_build = $this->planProject($project, 'PBDP plan');
+        $planned_build_id = $planned_build->getID();
 
         //A user that may delete planned builds, but is not allowed to release stock
         $user = new User();
@@ -377,8 +377,8 @@ final class PlannedProjectControllerTest extends WebTestCase
         $user->setPassword('not-used');
         $user->setNeedPwChange(false);
         $user->getPermissions()
-            ->setPermissionValue('planned_projects', 'read', true)
-            ->setPermissionValue('planned_projects', 'delete', true)
+            ->setPermissionValue('planned_builds', 'read', true)
+            ->setPermissionValue('planned_builds', 'delete', true)
             ->setPermissionValue('parts_stock', 'release', false);
         $this->entityManager->persist($user);
         $this->entityManager->flush();
@@ -388,12 +388,12 @@ final class PlannedProjectControllerTest extends WebTestCase
 
         $this->expectException(AccessDeniedException::class);
         try {
-            $this->client->request('DELETE', sprintf('/en/planned_project/%d', $planned_project_id), ['_token' => 'invalid']);
+            $this->client->request('DELETE', sprintf('/en/planned_build/%d', $planned_build_id), ['_token' => 'invalid']);
         } finally {
             $this->entityManager->clear();
             //The plan is still active and its reservations are intact
-            $plan = $this->entityManager->find(PlannedProject::class, $planned_project_id);
-            $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
+            $plan = $this->entityManager->find(PlannedBuild::class, $planned_build_id);
+            $this->assertSame(PlannedBuildStatus::PLANNED, $plan->getStatus());
             $this->assertCount(1, $plan->getReservations());
         }
     }
@@ -403,34 +403,34 @@ final class PlannedProjectControllerTest extends WebTestCase
         $project = $this->createProject('Planned build twice test', [
             ['PBTT part', 2.0, 10.0],
         ]);
-        $planned_project = $this->planProject($project, 'PBTT plan');
-        $planned_project_id = $planned_project->getID();
+        $planned_build = $this->planProject($project, 'PBTT plan');
+        $planned_build_id = $planned_build->getID();
 
         //Use the services of the current container (the client might have rebooted the kernel)
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $helper = self::getContainer()->get(ProjectPlanningHelper::class);
-        $plan = $em->find(PlannedProject::class, $planned_project_id);
-        $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
+        $plan = $em->find(PlannedBuild::class, $planned_build_id);
+        $this->assertSame(PlannedBuildStatus::PLANNED, $plan->getStatus());
 
         //Another request builds the plan in the meantime. The already loaded plan does not know about it (stale state).
         $connection = $em->getConnection();
         $connection->executeStatement(
-            'UPDATE planned_projects SET status = ? WHERE id = ?', [PlannedProjectStatus::BUILT->value, $planned_project_id]
+            'UPDATE planned_builds SET status = ? WHERE id = ?', [PlannedBuildStatus::BUILT->value, $planned_build_id]
         );
-        $this->assertSame(PlannedProjectStatus::PLANNED, $plan->getStatus());
+        $this->assertSame(PlannedBuildStatus::PLANNED, $plan->getStatus());
 
         //Locking it for the build (what the build action does first) reloads it, so it is not built a second time
         $connection->beginTransaction();
         try {
             $helper->lockForBuild($plan);
-            $this->assertSame(PlannedProjectStatus::BUILT, $plan->getStatus());
+            $this->assertSame(PlannedBuildStatus::BUILT, $plan->getStatus());
         } finally {
             $connection->rollBack();
         }
 
         //Back to planned, so that the test data can be removed again
         $connection->executeStatement(
-            'UPDATE planned_projects SET status = ? WHERE id = ?', [PlannedProjectStatus::PLANNED->value, $planned_project_id]
+            'UPDATE planned_builds SET status = ? WHERE id = ?', [PlannedBuildStatus::PLANNED->value, $planned_build_id]
         );
     }
 
@@ -443,7 +443,7 @@ final class PlannedProjectControllerTest extends WebTestCase
         $lot = $bom_entry->getPart()->getPartLots()->first();
 
         //Another request reserves 4 of the 5 pieces. The in-memory lot does not know about it (stale state).
-        $other = new PlannedProject();
+        $other = new PlannedBuild();
         $other->setName('PBWR other plan');
         $other->setProject($project);
         $reservation = new PartLotReservation($other, $bom_entry, $lot, 4.0);
@@ -469,7 +469,7 @@ final class PlannedProjectControllerTest extends WebTestCase
 
         //Remove the test data via SQL, as the entity manager was cleared
         $this->entityManager->getConnection()->executeStatement('DELETE FROM part_lot_reservations WHERE id = ?', [$reservation->getID()]);
-        $this->entityManager->getConnection()->executeStatement('DELETE FROM planned_projects WHERE id = ?', [$other->getID()]);
+        $this->entityManager->getConnection()->executeStatement('DELETE FROM planned_builds WHERE id = ?', [$other->getID()]);
         $this->entitiesToRemove = [];
     }
 

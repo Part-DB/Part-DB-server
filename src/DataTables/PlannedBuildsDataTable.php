@@ -27,8 +27,8 @@ use App\DataTables\Column\EntityColumn;
 use App\DataTables\Column\EnumColumn;
 use App\DataTables\Column\IconLinkColumn;
 use App\DataTables\Column\LocaleDateTimeColumn;
-use App\Entity\ProjectSystem\PlannedProject;
-use App\Entity\ProjectSystem\PlannedProjectStatus;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\PlannedBuildStatus;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
@@ -40,7 +40,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
+final readonly class PlannedBuildsDataTable implements DataTableTypeInterface
 {
     public function __construct(
         private TranslatorInterface $translator,
@@ -54,7 +54,7 @@ final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
         $dataTable
             ->add('name', TextColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.name'),
-                'orderField' => 'NATSORT(planned_project.name)',
+                'orderField' => 'NATSORT(planned_build.name)',
             ])
             ->add('project', EntityColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.project'),
@@ -67,13 +67,13 @@ final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
             ])
             ->add('status', EnumColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.status'),
-                'data' => static fn (PlannedProject $context): PlannedProjectStatus => $context->getStatus(),
-                'class' => PlannedProjectStatus::class,
-                'render' => function (PlannedProjectStatus $status): string {
+                'data' => static fn (PlannedBuild $context): PlannedBuildStatus => $context->getStatus(),
+                'class' => PlannedBuildStatus::class,
+                'render' => function (PlannedBuildStatus $status): string {
                     $badge_class = match ($status) {
-                        PlannedProjectStatus::PLANNED => 'text-bg-primary',
-                        PlannedProjectStatus::BUILT => 'text-bg-success',
-                        PlannedProjectStatus::CANCELLED => 'text-bg-secondary',
+                        PlannedBuildStatus::PLANNED => 'text-bg-primary',
+                        PlannedBuildStatus::BUILT => 'text-bg-success',
+                        PlannedBuildStatus::CANCELLED => 'text-bg-secondary',
                     };
 
                     return sprintf(
@@ -89,11 +89,11 @@ final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
             ->add('info', IconLinkColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.info'),
                 'className' => 'no-colvis no-export',
-                'href' => fn (mixed $value, PlannedProject $context): string => $this->urlGenerator->generate(
-                    'planned_project_info',
+                'href' => fn (mixed $value, PlannedBuild $context): string => $this->urlGenerator->generate(
+                    'planned_build_info',
                     ['id' => $context->getId()]
                 ),
-                'disabled' => fn (mixed $value, PlannedProject $context): bool => !$this->security->isGranted('read', $context),
+                'disabled' => fn (mixed $value, PlannedBuild $context): bool => !$this->security->isGranted('read', $context),
                 'title' => $this->translator->trans('planned_build.table.info.title'),
             ])
         ;
@@ -101,7 +101,7 @@ final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
         $dataTable->addOrderBy('addedDate', DataTable::SORT_DESCENDING);
 
         $dataTable->createAdapter(TwoStepORMAdapter::class, [
-            'entity' => PlannedProject::class,
+            'entity' => PlannedBuild::class,
             'hydrate' => AbstractQuery::HYDRATE_OBJECT,
             'filter_query' => function (QueryBuilder $builder) use ($options): void {
                 $this->getFilterQuery($builder, $options);
@@ -116,9 +116,9 @@ final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
     private function getFilterQuery(QueryBuilder $builder, array $options): void
     {
         $builder
-            ->select('planned_project.id')
-            ->from(PlannedProject::class, 'planned_project')
-            ->leftJoin('planned_project.project', 'project')
+            ->select('planned_build.id')
+            ->from(PlannedBuild::class, 'planned_build')
+            ->leftJoin('planned_build.project', 'project')
         ;
     }
 
@@ -130,11 +130,11 @@ final readonly class PlannedProjectsDataTable implements DataTableTypeInterface
         }
 
         $builder
-            ->select('planned_project')
+            ->select('planned_build')
             ->addSelect('project')
-            ->from(PlannedProject::class, 'planned_project')
-            ->leftJoin('planned_project.project', 'project')
-            ->where('planned_project.id IN (:ids)')
+            ->from(PlannedBuild::class, 'planned_build')
+            ->leftJoin('planned_build.project', 'project')
+            ->where('planned_build.id IN (:ids)')
             ->setParameter('ids', $ids)
             ->setHint(Query::HINT_READ_ONLY, true)
             ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, false)

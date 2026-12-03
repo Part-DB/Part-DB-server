@@ -7773,9 +7773,9 @@ Element 1 -&gt; Element 1.2</target>
         <target>The existing BOM can not be replaced, because some of its entries still have active reservations for planned builds. Cancel or build the affected planned builds first.</target>
       </segment>
     </unit>
-    <unit id="02c8ph5" name="project.delete.blocked_by_planned_projects">
+    <unit id="fI8iqun" name="project.delete.blocked_by_planned_builds">
       <segment state="translated">
-        <source>project.delete.blocked_by_planned_projects</source>
+        <source>project.delete.blocked_by_planned_builds</source>
         <target>This [project] can not be deleted, because it still has active planned builds referencing it. Cancel or build them first.</target>
       </segment>
     </unit>
@@ -8133,9 +8133,9 @@ Element 1 -&gt; Element 1.2</target>
         <target>The stock of a reserved lot was reduced since planning (e.g. by a stocktake)</target>
       </segment>
     </unit>
-    <unit id="dMz7Plg" name="perm.planned_projects">
+    <unit id="AoznRqA" name="perm.planned_builds">
       <segment state="translated">
-        <source>perm.planned_projects</source>
+        <source>perm.planned_builds</source>
         <target>Planned builds</target>
       </segment>
     </unit>

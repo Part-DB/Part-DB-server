@@ -33,7 +33,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
@@ -169,9 +169,9 @@ class EntityURLGenerator
      */
     public function infoURL(AbstractDBElement $entity): string
     {
-        //Planned projects are not managed via the generic admin system and have their own routes
-        if ($entity instanceof PlannedProject) {
-            return $this->urlGenerator->generate('planned_project_info', ['id' => $entity->getID()]);
+        //Planned builds are not managed via the generic admin system and have their own routes
+        if ($entity instanceof PlannedBuild) {
+            return $this->urlGenerator->generate('planned_build_info', ['id' => $entity->getID()]);
         }
 
         $class = ClassUtils::getClass($entity);
@@ -280,8 +280,8 @@ class EntityURLGenerator
 
     public function deleteURL(AbstractDBElement $entity): string
     {
-        if ($entity instanceof PlannedProject) {
-            return $this->urlGenerator->generate('planned_project_delete', ['id' => $entity->getID()]);
+        if ($entity instanceof PlannedBuild) {
+            return $this->urlGenerator->generate('planned_build_delete', ['id' => $entity->getID()]);
         }
 
         $class = ClassUtils::getClass($entity);

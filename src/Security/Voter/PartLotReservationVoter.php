@@ -24,14 +24,14 @@ declare(strict_types=1);
 namespace App\Security\Voter;
 
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * Reservations are only a part of a planned project, so the permissions of the planned project are used for them.
+ * Reservations are only a part of a planned build, so the permissions of the planned build are used for them.
  *
  * @phpstan-extends Voter<non-empty-string, PartLotReservation|class-string>
  */
@@ -50,10 +50,10 @@ final class PartLotReservationVoter extends Voter
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        //If a class string was given, use the general planned project permissions
-        $plannedProject = is_object($subject) ? $subject->getPlannedProject() : PlannedProject::class;
+        //If a class string was given, use the general planned build permissions
+        $plannedBuild = is_object($subject) ? $subject->getPlannedBuild() : PlannedBuild::class;
 
-        return $this->security->isGranted($attribute, $plannedProject);
+        return $this->security->isGranted($attribute, $plannedBuild);
     }
 
     public function supportsAttribute(string $attribute): bool

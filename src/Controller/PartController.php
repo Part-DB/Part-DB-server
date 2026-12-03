@@ -614,7 +614,7 @@ final class PartController extends AbstractController
 
         $form->handleRequest($request);
 
-        //A part lot that still has active reservations for planned projects must not be removed via the
+        //A part lot that still has active reservations for planned builds must not be removed via the
         //part edit form's collection widget, as that would silently break the reservation invariant.
         $blocked_by_reservations = false;
         if ($form->isSubmitted() && $form->isValid()) {

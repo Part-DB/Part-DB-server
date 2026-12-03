@@ -31,7 +31,7 @@ use App\Entity\Parts\StorageLocation;
  *
  * @see \App\Services\ProjectSystem\ProjectPlanningHelper::getPartRows()
  */
-final readonly class PlannedProjectPartRow
+final readonly class PlannedBuildPartRow
 {
     /**
      * @param  Part|null  $part The part, or null if it does not exist anymore (only possible for built plans)

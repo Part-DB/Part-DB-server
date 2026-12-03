@@ -22,8 +22,8 @@ declare(strict_types=1);
  */
 namespace App\Services\Trees;
 
-use App\Entity\ProjectSystem\PlannedProject;
-use App\Entity\ProjectSystem\PlannedProjectStatus;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Helpers\Trees\TreeViewNode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -31,12 +31,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Builds the "Planned Projects" node that is appended to the Projects sidebar tree. Unlike Project itself,
- * PlannedProject is a flat (non-hierarchical) list, so this hand-assembles a single group node with leaf
+ * Builds the "Planned Builds" node that is appended to the Projects sidebar tree. Unlike Project itself,
+ * PlannedBuild is a flat (non-hierarchical) list, so this hand-assembles a single group node with leaf
  * children, mirroring ToolsTreeBuilder's style rather than the generic TreeViewGenerator (which is built
  * around hierarchical AbstractStructuralDBElement classes).
  */
-class PlannedProjectTreeBuilder
+class PlannedBuildTreeBuilder
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
@@ -47,36 +47,36 @@ class PlannedProjectTreeBuilder
     }
 
     /**
-     * Returns the "Planned Projects" tree node (as a single-element array), or an empty array if the current
-     * user is not allowed to see planned projects at all.
+     * Returns the "Planned Builds" tree node (as a single-element array), or an empty array if the current
+     * user is not allowed to see planned builds at all.
      *
      * @return TreeViewNode[]
      */
     public function getTree(): array
     {
-        if (!$this->security->isGranted('@planned_projects.read')) {
+        if (!$this->security->isGranted('@planned_builds.read')) {
             return [];
         }
 
-        $plannedProjects = $this->entityManager->getRepository(PlannedProject::class)->findBy(
-            ['status' => PlannedProjectStatus::PLANNED],
+        $plannedBuilds = $this->entityManager->getRepository(PlannedBuild::class)->findBy(
+            ['status' => PlannedBuildStatus::PLANNED],
             ['name' => 'ASC']
         );
 
-        $children = array_map(function (PlannedProject $plannedProject): TreeViewNode {
+        $children = array_map(function (PlannedBuild $plannedBuild): TreeViewNode {
             $node = new TreeViewNode(
-                $plannedProject->getName(),
-                $this->urlGenerator->generate('planned_project_info', ['id' => $plannedProject->getID()])
+                $plannedBuild->getName(),
+                $this->urlGenerator->generate('planned_build_info', ['id' => $plannedBuild->getID()])
             );
-            $node->setId($plannedProject->getID());
+            $node->setId($plannedBuild->getID());
 
             return $node;
-        }, $plannedProjects);
+        }, $plannedBuilds);
 
         return [
             (new TreeViewNode(
                 $this->translator->trans('planned_build.labelp'),
-                $this->urlGenerator->generate('planned_project_index'),
+                $this->urlGenerator->generate('planned_build_index'),
                 $children
             ))->setIcon('fa-fw fa-treeview fa-solid fa-list-check'),
         ];

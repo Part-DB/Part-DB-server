@@ -7,7 +7,7 @@ namespace App\Tests\Helpers\Projects;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Helpers\Projects\PlanProjectRequest;
@@ -75,7 +75,7 @@ final class PlanProjectRequestTest extends TestCase
         $project->addBomEntry($entry);
 
         //4 of the 5 are already reserved by another plan
-        $other_plan = new PlannedProject();
+        $other_plan = new PlannedBuild();
         $lot->addReservation(new PartLotReservation($other_plan, $entry, $lot, 4.0));
 
         $request = new PlanProjectRequest($project, 1);

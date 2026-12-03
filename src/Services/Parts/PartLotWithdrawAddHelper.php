@@ -99,7 +99,7 @@ final readonly class PartLotWithdrawAddHelper
         if ($partLot->isInstockUnknown()) {
             return false;
         }
-        //Part must contain more than 0 parts that are not already reserved for a planned project
+        //Part must contain more than 0 parts that are not already reserved for a planned build
         return $partLot->getAvailableAmount() > 0;
     }
 
@@ -131,7 +131,7 @@ final readonly class PartLotWithdrawAddHelper
             throw new \RuntimeException("Cannot withdraw from this part lot!");
         }
 
-        //Ensure that there is enough stock (not already reserved for a planned project) to withdraw
+        //Ensure that there is enough stock (not already reserved for a planned build) to withdraw
         if ($amount > $partLot->getAvailableAmount()) {
             throw new \RuntimeException('Not enough stock to withdraw!');
         }
@@ -227,7 +227,7 @@ final readonly class PartLotWithdrawAddHelper
             throw new \RuntimeException("Cannot move instock between these part lots!");
         }
 
-        //Ensure that there is enough stock (not already reserved for a planned project) to withdraw
+        //Ensure that there is enough stock (not already reserved for a planned build) to withdraw
         if ($amount > $origin->getAvailableAmount()) {
             throw new \RuntimeException('Not enough stock to withdraw!');
         }

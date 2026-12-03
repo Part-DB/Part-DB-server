@@ -23,8 +23,8 @@ declare(strict_types=1);
 
 namespace App\Services\AdminPages\Extension;
 
-use App\Entity\ProjectSystem\PlannedProject;
-use App\Entity\ProjectSystem\PlannedProjectStatus;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Services\AdminPages\AbstractAdminPageExtension;
 use App\Services\Trees\StructuralElementRecursionHelper;
@@ -42,7 +42,7 @@ final class ProjectAdminExtension extends AbstractAdminPageExtension
     }
 
     /**
-     * A project that still has an active (not yet built/cancelled) planned project referencing it must not be
+     * A project that still has an active (not yet built/cancelled) planned build referencing it must not be
      * deleted, as that plan's reservations would otherwise be orphaned, breaking the reservation invariant.
      * For a recursive deletion this applies to every sub-project that is deleted, too.
      */
@@ -61,15 +61,15 @@ final class ProjectAdminExtension extends AbstractAdminPageExtension
             });
         }
 
-        $active_plans = $this->entityManager->getRepository(PlannedProject::class)->count([
+        $active_plans = $this->entityManager->getRepository(PlannedBuild::class)->count([
             'project' => $projects,
-            'status' => PlannedProjectStatus::PLANNED,
+            'status' => PlannedBuildStatus::PLANNED,
         ]);
 
         if ($active_plans > 0) {
             /** @var Session $session */
             $session = $this->requestStack->getSession();
-            $session->getFlashBag()->add('error', 'project.delete.blocked_by_planned_projects');
+            $session->getFlashBag()->add('error', 'project.delete.blocked_by_planned_builds');
 
             return false;
         }

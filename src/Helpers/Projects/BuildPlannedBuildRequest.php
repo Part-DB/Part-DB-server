@@ -24,15 +24,15 @@ namespace App\Helpers\Projects;
 
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 
 /**
- * Represents the (much smaller) confirmation step for building an already-planned project: unlike a normal
+ * Represents the (much smaller) confirmation step for building an already-planned build: unlike a normal
  * build, the amounts to withdraw are already fixed by the plan's reservations, so this only collects a
  * comment and, if the source project has a "builds part", where the finished builds should be added to.
  */
-final class BuildPlannedProjectRequest
+final class BuildPlannedBuildRequest
 {
     private string $comment = '';
 
@@ -40,9 +40,9 @@ final class BuildPlannedProjectRequest
 
     private bool $add_build_to_builds_part = false;
 
-    public function __construct(private readonly PlannedProject $plannedProject)
+    public function __construct(private readonly PlannedBuild $plannedBuild)
     {
-        $project = $plannedProject->getProject();
+        $project = $plannedBuild->getProject();
 
         //By default, use the first available lot of the builds part, if there is one.
         if ($project instanceof Project && $project->getBuildPart() instanceof Part) {
@@ -56,9 +56,9 @@ final class BuildPlannedProjectRequest
         }
     }
 
-    public function getPlannedProject(): PlannedProject
+    public function getPlannedBuild(): PlannedBuild
     {
-        return $this->plannedProject;
+        return $this->plannedBuild;
     }
 
     public function getComment(): string
@@ -82,7 +82,7 @@ final class BuildPlannedProjectRequest
      */
     public function setBuildsPartLot(?PartLot $new_part_lot): self
     {
-        $project = $this->plannedProject->getProject();
+        $project = $this->plannedBuild->getProject();
 
         if ($new_part_lot instanceof PartLot && (!$project instanceof Project || $new_part_lot->getPart() !== $project->getBuildPart())) {
             throw new \InvalidArgumentException('The given part lot does not belong to the projects build part!');

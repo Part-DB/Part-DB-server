@@ -30,8 +30,8 @@ use App\Entity\Base\PartsContainingRepositoryInterface;
 use App\Mcp\DTO\DeleteStructuralElementInput;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Settings\AISettings\McpSettings;
-use App\Entity\ProjectSystem\PlannedProject;
-use App\Entity\ProjectSystem\PlannedProjectStatus;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Schema\Content\TextContent;
@@ -105,13 +105,13 @@ final class DeleteStructuralElementProcessor implements ProcessorInterface
             }
         }
 
-        //A project with active planned projects must not be deleted, as their reservations would be orphaned
-        if ($element instanceof Project && $this->entityManager->getRepository(PlannedProject::class)->count([
+        //A project with active planned builds must not be deleted, as their reservations would be orphaned
+        if ($element instanceof Project && $this->entityManager->getRepository(PlannedBuild::class)->count([
             'project' => $element,
-            'status' => PlannedProjectStatus::PLANNED,
+            'status' => PlannedBuildStatus::PLANNED,
         ]) > 0) {
             throw new BadRequestHttpException(sprintf(
-                '"%s" still has active planned projects and cannot be deleted. Build or cancel those first.',
+                '"%s" still has active planned builds and cannot be deleted. Build or cancel those first.',
                 $element->getName()
             ));
         }

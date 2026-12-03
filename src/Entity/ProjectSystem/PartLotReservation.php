@@ -29,7 +29,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Records that a PlannedProject has reserved a specific amount of stock from a specific PartLot, on behalf of
+ * Records that a PlannedBuild has reserved a specific amount of stock from a specific PartLot, on behalf of
  * one of the source project's BOM entries. This is the sole source of truth for "reserved quantity" - it is
  * never denormalized onto PartLot, it is always summed on demand (see PartLot::getReservedAmount()).
  *
@@ -39,9 +39,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'part_lot_reservations')]
 class PartLotReservation extends AbstractDBElement
 {
-    #[ORM\ManyToOne(targetEntity: PlannedProject::class, inversedBy: 'reservations')]
-    #[ORM\JoinColumn(name: 'id_planned_project', nullable: false, onDelete: 'CASCADE')]
-    protected PlannedProject $plannedProject;
+    #[ORM\ManyToOne(targetEntity: PlannedBuild::class, inversedBy: 'reservations')]
+    #[ORM\JoinColumn(name: 'id_planned_build', nullable: false, onDelete: 'CASCADE')]
+    protected PlannedBuild $plannedBuild;
 
     /**
      * @var ProjectBOMEntry The BOM entry of the source project this reservation was made for.
@@ -64,17 +64,17 @@ class PartLotReservation extends AbstractDBElement
     #[ORM\Column(type: Types::FLOAT)]
     protected float $amount;
 
-    public function __construct(PlannedProject $plannedProject, ProjectBOMEntry $bomEntry, PartLot $partLot, float $amount)
+    public function __construct(PlannedBuild $plannedBuild, ProjectBOMEntry $bomEntry, PartLot $partLot, float $amount)
     {
-        $this->plannedProject = $plannedProject;
+        $this->plannedBuild = $plannedBuild;
         $this->bomEntry = $bomEntry;
         $this->partLot = $partLot;
         $this->amount = $amount;
     }
 
-    public function getPlannedProject(): PlannedProject
+    public function getPlannedBuild(): PlannedBuild
     {
-        return $this->plannedProject;
+        return $this->plannedBuild;
     }
 
     public function getBomEntry(): ProjectBOMEntry

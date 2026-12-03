@@ -25,7 +25,7 @@ namespace App\Tests\Validator\Constraints\ProjectSystem;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Helpers\Projects\PlanProjectRequest;
@@ -112,7 +112,7 @@ final class ValidPlanProjectRequestValidatorTest extends ConstraintValidatorTest
         $project->addBomEntry($bomEntry);
 
         //8 of the 10 in stock are already reserved by another plan, leaving only 2 truly available
-        $otherPlan = new PlannedProject();
+        $otherPlan = new PlannedBuild();
         $otherReservation = new PartLotReservation($otherPlan, $bomEntry, $lot, 8.0);
         $lot->addReservation($otherReservation);
 
@@ -161,7 +161,7 @@ final class ValidPlanProjectRequestValidatorTest extends ConstraintValidatorTest
         //A lot that has less stock than is reserved on it (e.g. after a stocktake) has a negative available
         //amount. Reserving nothing from it must not be rejected.
         [$request, $lot] = $this->makeRequest(2, 3);
-        $other = new PlannedProject();
+        $other = new PlannedBuild();
         $entry = $request->getPartBomEntries()[0];
         $reservation = new PartLotReservation($other, $entry, $lot, 5.0);
         $lot->addReservation($reservation);

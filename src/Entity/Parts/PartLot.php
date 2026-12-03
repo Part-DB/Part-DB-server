@@ -180,7 +180,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     protected ?\DateTimeImmutable $last_stocktake_at = null;
 
     /**
-     * @var Collection<int, PartLotReservation> The reservations made against this lot by planned projects.
+     * @var Collection<int, PartLotReservation> The reservations made against this lot by planned builds.
      *                      This is the sole source of truth for the reserved amount - see getReservedAmount().
      */
     #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'partLot')]
@@ -196,7 +196,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
         if ($this->id) {
             $this->addedDate = null;
         }
-        //A copy of a lot must not share the reservations (made by planned projects) of its source lot
+        //A copy of a lot must not share the reservations (made by planned builds) of its source lot
         $this->reservations = new ArrayCollection();
         parent::__clone();
     }
@@ -379,7 +379,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     }
 
     /**
-     * Returns the amount of this lot that is currently reserved for planned projects (sum of all reservations).
+     * Returns the amount of this lot that is currently reserved for planned builds (sum of all reservations).
      * For integer-quantities parts this value is rounded to the next integer, just like getAmount().
      */
     #[Groups(['simple', 'extended', 'full', 'part_lot:read'])]
@@ -399,7 +399,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     }
 
     /**
-     * Returns the amount of this lot that is not reserved for any planned project, i.e. the amount that can
+     * Returns the amount of this lot that is not reserved for any planned build, i.e. the amount that can
      * actually be withdrawn or moved. This can become negative if a stocktake reduced the amount below what is
      * currently reserved - callers that need a purely non-negative "available" figure should clamp this.
      */
@@ -411,7 +411,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     }
 
     /**
-     * Safety net: a part lot must never be removed while it still has reservations for planned projects, as that
+     * Safety net: a part lot must never be removed while it still has reservations for planned builds, as that
      * would silently break the "Total = Available + Reserved" invariant. The normal deletion paths already guard
      * against this with friendly error messages; this only catches paths we didn't anticipate.
      */
@@ -419,7 +419,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     public function checkNoReservationsBeforeRemove(): void
     {
         if (!$this->reservations->isEmpty()) {
-            throw new \RuntimeException('Cannot remove a part lot that still has active reservations for planned projects!');
+            throw new \RuntimeException('Cannot remove a part lot that still has active reservations for planned builds!');
         }
     }
 

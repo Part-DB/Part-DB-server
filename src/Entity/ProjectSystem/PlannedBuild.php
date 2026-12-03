@@ -36,50 +36,50 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * A PlannedProject represents a reservation of stock (of a Project's BOM parts) for a future build of that
+ * A PlannedBuild represents a reservation of stock (of a Project's BOM parts) for a future build of that
  * project, without immediately consuming the stock. See PartLotReservation for the actual per-lot reservations.
  *
- * @see \App\Tests\Entity\ProjectSystem\PlannedProjectTest
+ * @see \App\Tests\Entity\ProjectSystem\PlannedBuildTest
  */
 #[ORM\Entity]
 #[ORM\EntityListeners([TreeCacheInvalidationListener::class])]
-#[ORM\Table(name: 'planned_projects')]
+#[ORM\Table(name: 'planned_builds')]
 #[ApiResource(
     operations: [
         new Get(security: 'is_granted("read", object)'),
-        new GetCollection(security: 'is_granted("@planned_projects.read")'),
+        new GetCollection(security: 'is_granted("@planned_builds.read")'),
     ],
-    normalizationContext: ['groups' => ['planned_project:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
+    normalizationContext: ['groups' => ['planned_build:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
 )]
-class PlannedProject extends AbstractNamedDBElement
+class PlannedBuild extends AbstractNamedDBElement
 {
     /**
      * @var Project|null The project (BOM template) this plan was created from. Kept nullable so a built/cancelled
      *                    plan survives as history if the template project is later deleted.
      */
-    #[Groups(['planned_project:read'])]
+    #[Groups(['planned_build:read'])]
     #[ORM\ManyToOne(targetEntity: Project::class)]
     #[ORM\JoinColumn(name: 'id_project', nullable: true, onDelete: 'SET NULL')]
     protected ?Project $project = null;
 
-    #[Groups(['planned_project:read'])]
+    #[Groups(['planned_build:read'])]
     #[ORM\Column(type: Types::TEXT)]
     protected string $comment = '';
 
     #[Assert\Positive]
-    #[Groups(['planned_project:read'])]
+    #[Groups(['planned_build:read'])]
     #[ORM\Column(name: 'number_of_builds', type: Types::INTEGER)]
     protected int $numberOfBuilds = 1;
 
-    #[Groups(['planned_project:read'])]
-    #[ORM\Column(type: Types::STRING, length: 20, enumType: PlannedProjectStatus::class)]
-    protected PlannedProjectStatus $status = PlannedProjectStatus::PLANNED;
+    #[Groups(['planned_build:read'])]
+    #[ORM\Column(type: Types::STRING, length: 20, enumType: PlannedBuildStatus::class)]
+    protected PlannedBuildStatus $status = PlannedBuildStatus::PLANNED;
 
     /**
      * @var Collection<int, PartLotReservation> The stock currently held back for this plan. Only a plan that is
      *                                          still PLANNED has reservations: building or cancelling it releases them.
      */
-    #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'plannedProject', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'plannedBuild', cascade: ['persist', 'remove'], orphanRemoval: true)]
     protected Collection $reservations;
 
     /**
@@ -96,7 +96,7 @@ class PlannedProject extends AbstractNamedDBElement
      *      separately from the last modification date, as the plan can still be changed afterward (e.g. its project
      *      link is cleared when the project is deleted).
      */
-    #[Groups(['planned_project:read'])]
+    #[Groups(['planned_build:read'])]
     #[ORM\Column(name: 'completed_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]
     #[Year2038BugWorkaround]
     protected ?\DateTimeImmutable $completedAt = null;
@@ -139,17 +139,17 @@ class PlannedProject extends AbstractNamedDBElement
         return $this;
     }
 
-    public function getStatus(): PlannedProjectStatus
+    public function getStatus(): PlannedBuildStatus
     {
         return $this->status;
     }
 
-    public function setStatus(PlannedProjectStatus $status): self
+    public function setStatus(PlannedBuildStatus $status): self
     {
         $this->status = $status;
 
         //Remember when the plan was built or cancelled
-        if (PlannedProjectStatus::PLANNED === $status) {
+        if (PlannedBuildStatus::PLANNED === $status) {
             $this->completedAt = null;
         } elseif (!$this->completedAt instanceof \DateTimeImmutable) {
             $this->completedAt = new \DateTimeImmutable();

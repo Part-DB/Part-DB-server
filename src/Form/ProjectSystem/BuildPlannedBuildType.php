@@ -24,7 +24,7 @@ namespace App\Form\ProjectSystem;
 
 use App\Entity\Parts\Part;
 use App\Form\Type\PartLotSelectType;
-use App\Helpers\Projects\BuildPlannedProjectRequest;
+use App\Helpers\Projects\BuildPlannedBuildRequest;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Event\PreSetDataEvent;
@@ -36,11 +36,11 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Confirmation form for building an already-planned project. Much simpler than ProjectBuildType, as the
+ * Confirmation form for building an already-planned build. Much simpler than ProjectBuildType, as the
  * amounts to withdraw are already fixed by the plan's reservations - only a comment and (if applicable) the
  * builds-part lot need to be collected.
  */
-class BuildPlannedProjectType extends AbstractType
+class BuildPlannedBuildType extends AbstractType
 {
     public function __construct(private readonly Security $security)
     {
@@ -49,7 +49,7 @@ class BuildPlannedProjectType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => BuildPlannedProjectRequest::class,
+            'data_class' => BuildPlannedBuildRequest::class,
         ]);
     }
 
@@ -68,9 +68,9 @@ class BuildPlannedProjectType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
             $form = $event->getForm();
-            /** @var BuildPlannedProjectRequest $build_request */
+            /** @var BuildPlannedBuildRequest $build_request */
             $build_request = $event->getData();
-            $project = $build_request->getPlannedProject()->getProject();
+            $project = $build_request->getPlannedBuild()->getProject();
             $has_builds_part = $project?->getBuildPart() instanceof Part;
 
             if ($has_builds_part) {

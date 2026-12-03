@@ -152,7 +152,7 @@ class ProjectController extends AbstractController
         $this->denyAccessUnlessGranted('delete', $bomEntry);
 
         if ($this->isCsrfTokenValid('delete' . $bomEntry->getId(), $request->request->get('_token'))) {
-            //A BOM entry that still has reservations for planned projects must not be deleted, as that would
+            //A BOM entry that still has reservations for planned builds must not be deleted, as that would
             //silently break the "Total = Available + Reserved" invariant.
             if (!$bomEntry->getReservations()->isEmpty()) {
                 $this->addFlash('error', 'project.bom_entry.delete.blocked_by_reservations');
@@ -245,7 +245,7 @@ class ProjectController extends AbstractController
     public function plan(Project $project, Request $request, ProjectPlanningHelper $planningHelper): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
-        $this->denyAccessUnlessGranted('@planned_projects.create');
+        $this->denyAccessUnlessGranted('@planned_builds.create');
 
         //If no number of builds is given (or it is invalid), just assume 1
         $number_of_builds = $request->query->getInt('n', 1);
@@ -269,10 +269,10 @@ class ProjectController extends AbstractController
                 $this->denyAccessUnlessPlanAllowed($planProjectRequest);
 
                 try {
-                    $plannedProject = $planningHelper->createAndSavePlan($planProjectRequest);
+                    $plannedBuild = $planningHelper->createAndSavePlan($planProjectRequest);
                     $this->addFlash('success', 'planned_build.plan.flash.success');
 
-                    return $this->redirectToRoute('planned_project_info', ['id' => $plannedProject->getID()]);
+                    return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
                 } catch (PlanningStockConflictException) {
                     //Somebody else reserved or withdrew the stock in the meantime
                     $this->addFlash('error', 'planned_build.plan.flash.stock_conflict');
@@ -292,7 +292,7 @@ class ProjectController extends AbstractController
     }
 
     /**
-     * Returns whether any BOM entry of the given project still has reservations for planned projects. Such entries
+     * Returns whether any BOM entry of the given project still has reservations for planned builds. Such entries
      * must not be removed (see deleteBOMEntry()), so the BOM can not be replaced as a whole either.
      */
     private function hasReservedBomEntries(Project $project): bool

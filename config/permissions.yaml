@@ -130,8 +130,8 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
     <<: *PART_CONTAINING
     label: "[[Project]]"
 
-  planned_projects:
-    label: "perm.planned_projects"
+  planned_builds:
+    label: "perm.planned_builds"
     group: "data"
     # No revert_element (and therefore no generic undo / time travel): reverting a built plan would not give back the
     # consumed stock or restore its reservations, so the plan could be built (and consume stock) a second time.

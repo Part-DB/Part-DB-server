@@ -9,19 +9,19 @@
 
     <form method="get" class="mb-3">
         <div class="mb-2">
-            {% for plannedProject in all_planned_projects %}
+            {% for plannedBuild in all_planned_builds %}
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="plan[]" value="{{ plannedProject.id }}"
-                           id="plan_check_{{ plannedProject.id }}"
-                           {% if plannedProject.id in selected_ids %}checked{% endif %}>
-                    <label class="form-check-label" for="plan_check_{{ plannedProject.id }}">
-                        {{ plannedProject.name }}
+                    <input class="form-check-input" type="checkbox" name="plan[]" value="{{ plannedBuild.id }}"
+                           id="plan_check_{{ plannedBuild.id }}"
+                           {% if plannedBuild.id in selected_ids %}checked{% endif %}>
+                    <label class="form-check-label" for="plan_check_{{ plannedBuild.id }}">
+                        {{ plannedBuild.name }}
                     </label>
                 </div>
             {% endfor %}
         </div>
         <button type="submit" class="btn btn-outline-secondary">{% trans %}filter.submit{% endtrans %}</button>
-        <a href="{{ path('planned_project_missing_parts') }}" class="btn btn-outline-secondary">{% trans %}filter.clear_filters{% endtrans %}</a>
+        <a href="{{ path('planned_build_missing_parts') }}" class="btn btn-outline-secondary">{% trans %}filter.clear_filters{% endtrans %}</a>
     </form>
 
     {% if shortages is empty %}
@@ -31,7 +31,7 @@
     {% else %}
         {% for shortage in shortages %}
             <h5>
-                <a href="{{ path('planned_project_info', {'id': shortage.plannedProject.id}) }}">{{ shortage.plannedProject.name }}</a>
+                <a href="{{ path('planned_build_info', {'id': shortage.plannedBuild.id}) }}">{{ shortage.plannedBuild.name }}</a>
             </h5>
             <table class="table table-sm table-hover mb-4">
                 <thead>

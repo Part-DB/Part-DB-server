@@ -285,7 +285,7 @@ readonly class PartDataTableHelper
     }
 
     /**
-     * Renders the amount of this part that is currently reserved for planned projects (over all part lots).
+     * Renders the amount of this part that is currently reserved for planned builds (over all part lots).
      * Returns an empty string if nothing is reserved.
      */
     public function renderReservedAmount(Part $context): string
@@ -299,7 +299,7 @@ readonly class PartDataTableHelper
     }
 
     /**
-     * Renders the amount of this part that is not reserved for any planned project, i.e. the amount that
+     * Renders the amount of this part that is not reserved for any planned build, i.e. the amount that
      * could actually be withdrawn or used to build a project right now. Highlighted red if negative (which
      * can happen if a stocktake reduced the stock below what is still reserved).
      */

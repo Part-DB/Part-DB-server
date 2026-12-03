@@ -5,9 +5,9 @@
 
 {# A column header that sorts the parts list by this column when clicked (and reverses the order when it is already
    sorted by it). The sorting is done on the server, so it works without any additional JavaScript. #}
-{% macro sort_header(label, column, sort, dir, planned_project) %}
+{% macro sort_header(label, column, sort, dir, planned_build) %}
     {% set is_sorted = sort == column %}
-    <a href="{{ path('planned_project_info', {'id': planned_project.id, 'sort': column, 'dir': (is_sorted and dir == 'asc') ? 'desc' : 'asc'}) }}"
+    <a href="{{ path('planned_build_info', {'id': planned_build.id, 'sort': column, 'dir': (is_sorted and dir == 'asc') ? 'desc' : 'asc'}) }}"
        class="text-reset text-decoration-none text-nowrap">
         {{ label }}
         {% if is_sorted %}
@@ -20,28 +20,28 @@
 
 {% set badge_classes = {'planned': 'text-bg-primary', 'built': 'text-bg-success', 'cancelled': 'text-bg-secondary'} %}
 
-{% block title %}{{ planned_project.name }}{% endblock %}
+{% block title %}{{ planned_build.name }}{% endblock %}
 
 {% block card_title %}
     <i class="fa-solid fa-clipboard-list fa-fw me-1"></i>
-    {{ planned_project.name }}
-    <span class="badge rounded-pill {{ badge_classes[planned_project.status.value] }}">{{ planned_project.status.toTranslationKey|trans }}</span>
+    {{ planned_build.name }}
+    <span class="badge rounded-pill {{ badge_classes[planned_build.status.value] }}">{{ planned_build.status.toTranslationKey|trans }}</span>
 {% endblock %}
 
 {% block card_content %}
     <p>
-        {% if planned_project.project %}
-            <b>{% trans %}planned_build.info.project{% endtrans %}:</b> <a href="{{ entity_url(planned_project.project) }}">{{ planned_project.project.name }}</a><br>
+        {% if planned_build.project %}
+            <b>{% trans %}planned_build.info.project{% endtrans %}:</b> <a href="{{ entity_url(planned_build.project) }}">{{ planned_build.project.name }}</a><br>
         {% endif %}
-        <b>{% trans %}planned_build.table.number_of_builds{% endtrans %}:</b> {{ planned_project.numberOfBuilds }}<br>
-        {% if planned_project.comment is not empty %}
-            <b>{% trans %}planned_build.plan.comment{% endtrans %}:</b> {{ planned_project.comment }}<br>
+        <b>{% trans %}planned_build.table.number_of_builds{% endtrans %}:</b> {{ planned_build.numberOfBuilds }}<br>
+        {% if planned_build.comment is not empty %}
+            <b>{% trans %}planned_build.plan.comment{% endtrans %}:</b> {{ planned_build.comment }}<br>
         {% endif %}
-        <b>{% trans %}planned_build.info.planned_at{% endtrans %}:</b> {{ helper.entity_created_at(planned_project) }}<br>
-        {% if planned_project.status.value == 'built' %}
-            <b>{% trans %}planned_build.info.built_at{% endtrans %}:</b> {% if planned_project.completedAt %}{{ planned_project.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_project) }}{% endif %}<br>
-        {% elseif planned_project.status.value == 'cancelled' %}
-            <b>{% trans %}planned_build.info.cancelled_at{% endtrans %}:</b> {% if planned_project.completedAt %}{{ planned_project.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_project) }}{% endif %}<br>
+        <b>{% trans %}planned_build.info.planned_at{% endtrans %}:</b> {{ helper.entity_created_at(planned_build) }}<br>
+        {% if planned_build.status.value == 'built' %}
+            <b>{% trans %}planned_build.info.built_at{% endtrans %}:</b> {% if planned_build.completedAt %}{{ planned_build.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_build) }}{% endif %}<br>
+        {% elseif planned_build.status.value == 'cancelled' %}
+            <b>{% trans %}planned_build.info.cancelled_at{% endtrans %}:</b> {% if planned_build.completedAt %}{{ planned_build.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_build) }}{% endif %}<br>
         {% endif %}
     </p>
 
@@ -50,7 +50,7 @@
        "at risk". #}
     {% set has_shortage = false %}
     {% if build_form is not null %}
-        {% for reservation in planned_project.reservations %}
+        {% for reservation in planned_build.reservations %}
             {% if reservation.partLot.availableAmount < 0 %}
                 {% set has_shortage = true %}
             {% endif %}
@@ -68,26 +68,26 @@
             <h5><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.not_fully_reserved{% endtrans %}</h5>
             <ul>
                 {% for bom_entry in missing_bom_entries %}
-                    <li>{{ project_macros.project_bom_entry_with_missing_instock(bom_entry, planned_project.numberOfBuilds) }}</li>
+                    <li>{{ project_macros.project_bom_entry_with_missing_instock(bom_entry, planned_build.numberOfBuilds) }}</li>
                 {% endfor %}
             </ul>
         </div>
     {% endif %}
 
     {% set is_planned = build_form is not null %}
-    {% set is_cancelled = planned_project.status.value == 'cancelled' %}
+    {% set is_cancelled = planned_build.status.value == 'cancelled' %}
 
     <div class="table-responsive">
         <table class="table table-sm table-striped table-hover">
             <thead>
             <tr>
-                <th>{{ _self.sort_header('part.table.name'|trans, 'name', sort, dir, planned_project) }}</th>
-                <th>{{ _self.sort_header('part_lots.storage_location'|trans, 'storage', sort, dir, planned_project) }}</th>
-                <th class="text-end">{{ _self.sort_header('planned_build.info.needed'|trans, 'needed', sort, dir, planned_project) }}</th>
+                <th>{{ _self.sort_header('part.table.name'|trans, 'name', sort, dir, planned_build) }}</th>
+                <th>{{ _self.sort_header('part_lots.storage_location'|trans, 'storage', sort, dir, planned_build) }}</th>
+                <th class="text-end">{{ _self.sort_header('planned_build.info.needed'|trans, 'needed', sort, dir, planned_build) }}</th>
                 {% if not is_cancelled %}
-                    <th class="text-end">{{ _self.sort_header((is_planned ? 'planned_build.info.reserved_amount' : 'planned_build.info.consumed_amount')|trans, 'reserved', sort, dir, planned_project) }}</th>
+                    <th class="text-end">{{ _self.sort_header((is_planned ? 'planned_build.info.reserved_amount' : 'planned_build.info.consumed_amount')|trans, 'reserved', sort, dir, planned_build) }}</th>
                 {% endif %}
-                <th class="text-end">{{ _self.sort_header('part_lots.amount'|trans, 'amount', sort, dir, planned_project) }}</th>
+                <th class="text-end">{{ _self.sort_header('part_lots.amount'|trans, 'amount', sort, dir, planned_build) }}</th>
             </tr>
             </thead>
             <tbody>
@@ -158,7 +158,7 @@
         <div class="modal fade" id="planned-project-build-modal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
-                    {{ form_start(build_form, {'action': path('planned_project_build', {'id': planned_project.id})}) }}
+                    {{ form_start(build_form, {'action': path('planned_build_build', {'id': planned_build.id})}) }}
                     <div class="modal-header">
                         <h1 class="modal-title fs-5">{% trans %}planned_build.build.btn_build{% endtrans %}</h1>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -184,8 +184,8 @@
         <div class="modal fade" id="planned-project-cancel-modal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
-                    <form method="post" action="{{ path('planned_project_cancel', {'id': planned_project.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ planned_project.id) }}">
+                    <form method="post" action="{{ path('planned_build_cancel', {'id': planned_build.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ planned_build.id) }}">
                         <div class="modal-header">
                             <h1 class="modal-title fs-5">{% trans %}planned_build.cancel.btn{% endtrans %}</h1>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -205,13 +205,13 @@
             </div>
         </div>
     {% else %}
-        <form method="post" action="{{ path('planned_project_delete', {'id': planned_project.id}) }}"
+        <form method="post" action="{{ path('planned_build_delete', {'id': planned_build.id}) }}"
               {{ stimulus_controller('elements/delete_btn') }}
               {{ stimulus_action('elements/delete_btn', "submit", "submit") }}
-              data-delete-title="{% trans with {'%name%': planned_project.name|escape} %}entity.delete.confirm_title{% endtrans %}"
+              data-delete-title="{% trans with {'%name%': planned_build.name|escape} %}entity.delete.confirm_title{% endtrans %}"
               data-delete-message="{% trans %}entity.delete.message{% endtrans %}">
             <input type="hidden" name="_method" value="DELETE">
-            <input type="hidden" name="_token" value="{{ csrf_token('delete_planned_project' ~ planned_project.id) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete_planned_build' ~ planned_build.id) }}">
             <button type="submit" class="btn btn-outline-danger">
                 <i class="fa-solid fa-trash fa-fw"></i> {% trans %}entity.delete{% endtrans %}
             </button>

@@ -37,9 +37,9 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Form used to review/adjust and confirm a PlanProjectRequest before it is turned into a PlannedProject.
+ * Form used to review/adjust and confirm a PlanProjectRequest before it is turned into a PlannedBuild.
  * Mirrors ProjectBuildType's dynamic per-lot DataMapperInterface structure, but reserves stock (never touches
- * amounts) and additionally collects a name and comment for the resulting PlannedProject.
+ * amounts) and additionally collects a name and comment for the resulting PlannedBuild.
  */
 class PlanProjectType extends AbstractType implements DataMapperInterface
 {

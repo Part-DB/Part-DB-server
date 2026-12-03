@@ -141,9 +141,9 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
         self::assertSame(PermissionData::ALLOW, $permissions->getPermissionValue('parts_stock', 'release'));
 
         //Both allow and deny of the projects permission are copied, undefined values stay inherited
-        self::assertSame(PermissionData::ALLOW, $permissions->getPermissionValue('planned_projects', 'read'));
-        self::assertSame(PermissionData::DISALLOW, $permissions->getPermissionValue('planned_projects', 'edit'));
-        self::assertSame(PermissionData::INHERIT, $permissions->getPermissionValue('planned_projects', 'delete'));
+        self::assertSame(PermissionData::ALLOW, $permissions->getPermissionValue('planned_builds', 'read'));
+        self::assertSame(PermissionData::DISALLOW, $permissions->getPermissionValue('planned_builds', 'edit'));
+        self::assertSame(PermissionData::INHERIT, $permissions->getPermissionValue('planned_builds', 'delete'));
     }
 
     public function testUpgradeSchemaToVersion5KeepsExistingValues(): void
@@ -153,11 +153,11 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
         $perm_data->setPermissionValue('parts_stock', 'withdraw', PermissionData::ALLOW);
         $perm_data->setPermissionValue('parts_stock', 'reserve', PermissionData::DISALLOW);
         $perm_data->setPermissionValue('projects', 'read', PermissionData::ALLOW);
-        $perm_data->setPermissionValue('planned_projects', 'read', PermissionData::DISALLOW);
+        $perm_data->setPermissionValue('planned_builds', 'read', PermissionData::DISALLOW);
         $user = new TestPermissionHolder($perm_data);
 
         self::assertTrue($this->service->upgradeSchema($user, 5));
         self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
-        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('planned_projects', 'read'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('planned_builds', 'read'));
     }
 }

@@ -9,7 +9,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\PartLotReservation;
-use App\Entity\ProjectSystem\PlannedProject;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\Parts\PartLotWithdrawAddHelper;
@@ -383,12 +383,12 @@ final class PartLotWithdrawAddHelperTest extends WebTestCase
 
     private function makeReservation(PartLot $lot, float $amount): PartLotReservation
     {
-        $plannedProject = new PlannedProject();
+        $plannedBuild = new PlannedBuild();
         $project = new Project();
         $bomEntry = new ProjectBOMEntry();
         $bomEntry->setProject($project);
 
-        return new PartLotReservation($plannedProject, $bomEntry, $lot, $amount);
+        return new PartLotReservation($plannedBuild, $bomEntry, $lot, $amount);
     }
 
     public function testCanWithdrawIsFalseWhenFullyReserved(): void
@@ -407,7 +407,7 @@ final class PartLotWithdrawAddHelperTest extends WebTestCase
         $this->assertEqualsWithDelta(4.0, $this->partLot1->getAvailableAmount(), PHP_FLOAT_EPSILON);
 
         //Withdrawing 5 would be allowed if only getAmount() (10) were checked, but must be rejected because
-        //only 4 are actually available (not already reserved for a planned project)
+        //only 4 are actually available (not already reserved for a planned build)
         $this->expectException(\RuntimeException::class);
         $this->service->withdraw($this->partLot1, 5, "Test");
     }

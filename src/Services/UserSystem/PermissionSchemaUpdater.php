@@ -192,9 +192,9 @@ class PermissionSchemaUpdater
 
         //Planned builds are as sensitive as projects, so copy the defined values (allow and deny) of the projects
         //permission. Values that are not defined stay unset, so they are still inherited.
-        if (!$permissions->isAnyOperationOfPermissionSet('planned_projects')) {
+        if (!$permissions->isAnyOperationOfPermissionSet('planned_builds')) {
             foreach (['read', 'edit', 'create', 'delete', 'show_history'] as $operation) {
-                $permissions->setPermissionValue('planned_projects', $operation, $permissions->getPermissionValue('projects', $operation));
+                $permissions->setPermissionValue('planned_builds', $operation, $permissions->getPermissionValue('projects', $operation));
             }
         }
     }
