@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="pl">
-  <file id="messages.en">
+  <file id="messages.pl">
     <unit id="x_wTSQS" name="attachment_type.caption">
       <segment state="translated">
         <source>attachment_type.caption</source>
@@ -3310,7 +3310,7 @@ Jeśli zrobiłeś to niepoprawnie lub komputer nie jest już godny zaufania, mo�
     <unit id="udG3rSL" name="label_options.barcode_size.help">
       <segment state="translated">
         <source>label_options.barcode_size.help</source>
-        <target>Długość krawędzi kodów 2D (np. kodów QR) lub szerokość kodów paskowych 1D. Pozostaw puste, aby zachować domyślny rozmiar i układ.</target>
+        <target>Długość krawędzi kodów 2D (np. kodów QR) lub szerokość kodów paskowych 1D. Pozostaw puste, aby zachować domyślny rozmiar i układ. Użyj przycisku „Barcode" w edytorze, aby swobodnie umieścić kod kreskowy w treści etykiety.</target>
       </segment>
     </unit>
     <unit id="OnaZspp" name="label_profile.lines.label">
@@ -12907,6 +12907,12 @@ Serwer autoryzacji Buerklin API:
         <target>Nie zamykaj ani nie zmieniaj tej strony w trakcie cofania do starszej wersji. Proces będzie kontynuowany po zamknięciu strony, ale nie będzie możliwe monitorowanie jego postępu.</target>
       </segment>
     </unit>
+    <unit id="3Zex3Bk" name="update_manager.progress.error_500_hint">
+      <segment state="translated">
+        <source>update_manager.progress.error_500_hint</source>
+        <target>Gdy trwa aktualizacja, ta strona może tymczasowo wyświetlać błąd (np. HTTP 500), ponieważ zamieniane są pliki i cache. Jest to normalne. Poczekaj chwilę, a następnie odśwież stronę.</target>
+      </segment>
+    </unit>
     <unit id="k056kqg" name="update_manager.confirm_downgrade">
       <segment state="translated">
         <source>update_manager.confirm_downgrade</source>
@@ -14375,6 +14381,12 @@ Serwer autoryzacji Buerklin API:
       <segment state="translated">
         <source>update_manager.docker.do_not_close</source>
         <target>Nie zamykaj tej strony. Strona automatycznie wykryje, kiedy aktualizacja zostanie ukończona.</target>
+      </segment>
+    </unit>
+    <unit id="ZEO87OB" name="update_manager.docker.outage_hint">
+      <segment state="translated">
+        <source>update_manager.docker.outage_hint</source>
+        <target>W trakcie aktualizacji kontener Part-DB jest uruchamiany ponownie, więc Part-DB będzie niedostępna przez pewien czas. Jest to normalne. Ta strona automatycznie sprawdza i wyświetla, kiedy Part-DB jest ponownie dostępna. Jeśli wtedy Part-DB wciąż wyświetla błąd, poczekaj chwilę i odśwież stronę.</target>
       </segment>
     </unit>
     <unit id="JOGLw48" name="update_manager.docker.updating_via_watchtower">

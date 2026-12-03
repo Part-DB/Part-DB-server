@@ -1,4 +1,4 @@
-# Generated on Mon Nov 16 09:19:53 UTC 2026
+# Generated on Mon Nov 30 11:21:38 UTC 2026
 # This file contains all footprints available in the offical KiCAD library
 Audio_Module:Reverb_BTDR-1H
 Audio_Module:Reverb_BTDR-1V
@@ -11037,6 +11037,7 @@ Package_BGA:Texas_DSBGA-6_0.855x1.255mm_Layout2x3_P0.4mm_LevelC
 Package_BGA:Texas_DSBGA-6_0.95x1.488mm_Layout2x3_P0.4mm
 Package_BGA:Texas_DSBGA-6_0.9x1.4mm_Layout2x3_P0.5mm
 Package_BGA:Texas_DSBGA-8_0.705x1.468mm_Layout2x4_P0.4mm
+Package_BGA:Texas_DSBGA-8_0.861x1.6mm_Layout2x4_P0.35mm
 Package_BGA:Texas_DSBGA-8_0.9x1.9mm_Layout2x4_P0.5mm
 Package_BGA:Texas_DSBGA-8_1.43x1.41mm_Layout3x3_P0.5mm
 Package_BGA:Texas_DSBGA-8_1.5195x1.5195mm_Layout3x3_P0.5mm
