@@ -2,7 +2,7 @@
 
 
 <div class="nav flex-column">
-    {% for item in settings_instance('sidebar').items %}
+    {% for item in sidebar_items() %}
         {{ tree.treeview_sidebar('sidebar-panel-' ~ loop.index, item.value) }}
         <div class="mb-2"></div>
     {% endfor %}
