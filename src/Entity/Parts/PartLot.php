@@ -75,7 +75,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         new Delete(security: 'is_granted("delete", object)'),
     ],
     normalizationContext: ['groups' => ['part_lot:read', 'part_lot:read:standalone',  'api:basic:read', 'pricedetail:read'], 'openapi_definition_name' => 'Read'],
-    denormalizationContext: ['groups' => ['part_lot:write', 'api:basic:write'], 'openapi_definition_name' => 'Write'],
+    denormalizationContext: ['groups' => ['part_lot:write', 'part_lot:write:standalone', 'api:basic:write'], 'openapi_definition_name' => 'Write'],
 )]
 #[ApiFilter(PropertyFilter::class)]
 #[ApiFilter(LikeFilter::class, properties: ["description", "comment", "user_barcode"])]
@@ -147,7 +147,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     #[Assert\NotNull]
     #[ORM\ManyToOne(targetEntity: Part::class, inversedBy: 'partLots')]
     #[ORM\JoinColumn(name: 'id_part', nullable: false, onDelete: 'CASCADE')]
-    #[Groups(['part_lot:read:standalone', 'part_lot:write'])]
+    #[Groups(['part_lot:read:standalone', 'part_lot:write:standalone'])]
     #[ApiProperty(writableLink: false)]
     protected ?Part $part = null;
 
