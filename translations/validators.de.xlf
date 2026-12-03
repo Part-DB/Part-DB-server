@@ -169,7 +169,7 @@
         <target>Sie haben weniger zur Entnahme ausgewählt, als zum Bau notwendig ist! Fügen Sie mehr hinzu.</target>
       </segment>
     </unit>
-    <unit id="oSM0L8j" name="validator.project_build.builds_lot_instock_unknown">
+    <unit id="B7XDAYh" name="validator.project_build.builds_lot_instock_unknown">
       <segment state="translated">
         <source>validator.project_build.builds_lot_instock_unknown</source>
         <target>Die Menge dieses Bestands ist unbekannt, daher können die gebauten Exemplare nicht hinzugefügt werden. Wählen Sie einen anderen Ziel-Bestand oder legen Sie einen neuen an.</target>
