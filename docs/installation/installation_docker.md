@@ -19,6 +19,10 @@ where docker is available (especially recommended for Windows and macOS).
 It is recommended to install Part-DB on a 64-bit system, as the 32-bit version of PHP is affected by the
 [Year 2038 problem](https://en.wikipedia.org/wiki/Year_2038_problem) and can not handle dates after 2038 correctly.
 
+## Hosted deployment on Weeny Cloud
+
+[Deploy Part-DB on Weeny Cloud](https://weeny.cloud/deploy/part-db) provisions an instance with private HTTPS and persistent storage for SQLite, uploads, and public media. The [deployment guide](https://weeny.cloud/recipes/part-db) covers first sign-in and backups. Weeny Cloud maintains this deployment option.
+
 ## `docker compose`
 
 `docker compose` configures the needed images and automatically creates the needed containers and volumes.
