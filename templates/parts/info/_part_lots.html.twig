@@ -12,6 +12,8 @@
             <th>{% trans %}part_lots.description{% endtrans %}</th>
             <th>{% trans %}part_lots.storage_location{% endtrans %}</th>
             <th>{% trans %}part_lots.amount{% endtrans %}</th>
+            <th>{% trans %}part_lots.reserved_amount{% endtrans %}</th>
+            <th>{% trans %}part_lots.available_amount{% endtrans %}</th>
             <th></th> {# Tags row #}
             <th></th>
             <th></th> {# Button row #}
@@ -40,6 +42,22 @@
                     </span>
                     {% else %}
                         {{ lot.amount | format_amount(part.partUnit, {'decimals': 5}) }}
+                    {% endif %}
+                </td>
+                <td class="part-lot-reserved" data-label="{% trans %}part_lots.reserved_amount{% endtrans %}">
+                    {{ lot.reservedAmount | format_amount(part.partUnit, {'decimals': 5}) }}
+                </td>
+                <td class="part-lot-available" data-label="{% trans %}part_lots.available_amount{% endtrans %}">
+                    {% if lot.instockUnknown %}
+                        <b class="text-primary" title="{% trans %}part_lots.instock_unknown{% endtrans %}">?</b>
+                    {% else %}
+                        {% if lot.availableAmount < 0 %}
+                            <span class="text-danger" title="{% trans %}part_lots.available_amount.negative_hint{% endtrans %}">
+                        {% endif %}
+                        {{ lot.availableAmount | format_amount(part.partUnit, {'decimals': 5}) }}
+                        {% if lot.availableAmount < 0 %}
+                            </span>
+                        {% endif %}
                     {% endif %}
                 </td>
                 <td class="part-lot-badges">
@@ -77,7 +95,7 @@
                 <td class="part-lot-actions">
                     <div class="btn-group" role="group">
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#withdraw-modal"
-                                data-action="withdraw" data-lot-id="{{ lot.id }}" data-lot-amount="{{ lot.amount }}"
+                                data-action="withdraw" data-lot-id="{{ lot.id }}" data-lot-amount="{{ max(0, lot.availableAmount) }}"
                                 title="{% trans %}part.info.withdraw_modal.title.withdraw{% endtrans %}"
                                 {% if not is_granted('withdraw', lot) or not withdraw_add_helper.canWithdraw(lot) %}disabled{% endif %}
                         >
@@ -91,7 +109,7 @@
                             <i class="fa-solid fa-plus fa-fw"></i>
                         </button>
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#withdraw-modal"
-                                data-action="move" data-lot-id="{{ lot.id }}" data-lot-amount="{{ lot.amount }}"
+                                data-action="move" data-lot-id="{{ lot.id }}" data-lot-amount="{{ max(0, lot.availableAmount) }}"
                                 title="{% trans %}part.info.withdraw_modal.title.move{% endtrans %}"
                                 {% if not is_granted('move', lot) or not withdraw_add_helper.canWithdraw(lot) %}disabled{% endif %}
                         >

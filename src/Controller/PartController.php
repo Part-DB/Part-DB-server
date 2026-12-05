@@ -33,6 +33,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Exceptions\StockConflictException;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
 use App\Exceptions\AttachmentDownloadException;
@@ -347,6 +348,12 @@ final class PartController extends AbstractController
         $this->denyAccessUnlessGranted('delete', $part);
 
         if ($this->isCsrfTokenValid('delete' . $part->getID(), $request->request->get('_token'))) {
+            //A part with lots that still have active reservations for planned builds must not be deleted
+            if ($part->hasReservations()) {
+                $this->addFlash('error', 'part.delete.blocked_by_reservations');
+
+                return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+            }
 
             $this->commentHelper->setMessage($request->request->get('log_comment', null));
 
@@ -600,11 +607,34 @@ final class PartController extends AbstractController
 
         $new_part = $data;
 
+        //Snapshot the part lots before the form (whose partLots CollectionType allows deleting rows) mutates
+        //the collection, so we can detect afterward whether a lot with active reservations was removed.
+        $partLotsBeforeSubmit = $new_part->getPartLots()->toArray();
+
         $form = $this->createForm(PartBaseType::class, $new_part, $form_options);
 
         $form->handleRequest($request);
 
+        //A part lot that still has active reservations for planned builds must not be removed via the
+        //part edit form's collection widget, as that would silently break the reservation invariant.
+        $blocked_by_reservations = false;
         if ($form->isSubmitted() && $form->isValid()) {
+            //When merging, the other part gets deleted, so it must not have any active reservations either
+            if ('merge' === $mode && ($merge_infos['other_part'] ?? null) instanceof Part && $merge_infos['other_part']->hasReservations()) {
+                $blocked_by_reservations = true;
+            }
+
+            foreach ($partLotsBeforeSubmit as $lot) {
+                if (!$new_part->getPartLots()->contains($lot) && !$lot->getReservations()->isEmpty()) {
+                    $blocked_by_reservations = true;
+                    break;
+                }
+            }
+        }
+
+        if ($blocked_by_reservations) {
+            $this->addFlash('error', 'part_lot.delete.blocked_by_reservations');
+        } elseif ($form->isSubmitted() && $form->isValid()) {
             //Upload passed files
             $attachments = $form['attachments'];
             foreach ($attachments as $attachment) {
@@ -725,15 +755,26 @@ final class PartController extends AbstractController
             $timestamp = new DateTime($timestamp_str);
         }
 
-        $withdrawAddHelper->stocktake($partLot, $actualAmount, $comment, $timestamp);
-
         //Ensure that the timestamp is not in the future
         if ($timestamp !== null && $timestamp > new DateTime("+20min")) {
             throw new \LogicException("The timestamp must not be in the future!");
         }
 
-        //Save the changes to the DB
-        $em->flush();
+        //Like the other stock changes, with the lot locked and reloaded: otherwise the old amount in the log could be
+        //outdated, or a concurrent change of the lot could be overwritten. The changes are saved to the DB by this.
+        try {
+            $withdrawAddHelper->withLockedLots([$partLot], static function () use ($withdrawAddHelper, $partLot, $part, $actualAmount, $comment, $timestamp): void {
+                if ($partLot->getPart() !== $part) {
+                    throw new StockConflictException('The part lot was moved to another part in the meantime!');
+                }
+                $withdrawAddHelper->stocktake($partLot, $actualAmount, $comment, $timestamp);
+            });
+        } catch (StockConflictException) {
+            //The lot was deleted or moved in the meantime
+            $this->addFlash('error', 'part.withdraw.stock_changed');
+
+            return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
+        }
         $this->addFlash('success', 'part.withdraw.success');
 
         //If a (local) redirect was passed, then redirect there, otherwise just redirect to the part page
@@ -785,51 +826,89 @@ final class PartController extends AbstractController
                 goto err;
             }
 
+            //The stock change runs in a transaction, with the affected lots locked and reloaded: otherwise stock that is
+            //reserved for a planned build at the same time could still be withdrawn or moved away.
+            $error = null;
+            $connection = $em->getConnection();
+            $connection->beginTransaction();
             try {
-                switch ($action) {
-                    case "withdraw":
-                    case "remove":
-                        $this->denyAccessUnlessGranted('withdraw', $partLot);
-                        $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                        break;
-                    case "add":
-                        $this->denyAccessUnlessGranted('add', $partLot);
-                        $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
-                        break;
-                    case "move":
-                        $this->denyAccessUnlessGranted('move', $partLot);
-                        if ($targetId === 'new') {
-                            $targetLot = new PartLot();
-                            $targetLot->setPart($part);
-                            $this->denyAccessUnlessGranted('create', $targetLot);
+                //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
+                //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it)
+                $withdrawAddHelper->lockLots(...array_filter([$partLot, $targetLot]));
 
-                            $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
-                                'measurement_unit' => $part->getPartUnit(),
-                                //CSRF is already covered by the outer withdraw/move form's token
-                                'csrf_protection' => false,
-                            ]);
-                            $newLotForm->handleRequest($request);
-                            if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
-                                $this->addFlash('error', 'part.created_flash.invalid');
-                                goto err;
-                            }
+                //Stock that is reserved for planned builds can not be withdrawn or moved away
+                $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
+                if (in_array($action, ['withdraw', 'remove', 'move'], true) && $amount_to_take > $partLot->getAvailableAmount()) {
+                    $error = 'part.withdraw.not_enough_available';
+                } else {
+                    try {
+                        switch ($action) {
+                            case "withdraw":
+                            case "remove":
+                                $this->denyAccessUnlessGranted('withdraw', $partLot);
+                                $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                break;
+                            case "add":
+                                $this->denyAccessUnlessGranted('add', $partLot);
+                                $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
+                                break;
+                            case "move":
+                                $this->denyAccessUnlessGranted('move', $partLot);
+                                if ($targetId === 'new') {
+                                    $targetLot = new PartLot();
+                                    $targetLot->setPart($part);
+                                    $this->denyAccessUnlessGranted('create', $targetLot);
 
-                            $em->persist($targetLot);
-                        } else {
-                            $this->denyAccessUnlessGranted('move', $targetLot);
+                                    $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
+                                        'measurement_unit' => $part->getPartUnit(),
+                                        //CSRF is already covered by the outer withdraw/move form's token
+                                        'csrf_protection' => false,
+                                    ]);
+                                    $newLotForm->handleRequest($request);
+                                    if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
+                                        $error = 'part.created_flash.invalid';
+                                        break;
+                                    }
+
+                                    $em->persist($targetLot);
+                                } else {
+                                    $this->denyAccessUnlessGranted('move', $targetLot);
+                                }
+                                $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                break;
+                            default:
+                                throw new \RuntimeException("Unknown action!");
                         }
-                        $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                        break;
-                    default:
-                        throw new \RuntimeException("Unknown action!");
+                    } catch (AccessDeniedException) {
+                        $error = t('part.withdraw.access_denied');
+                    }
                 }
-            } catch (AccessDeniedException) {
-                $this->addFlash('error', t('part.withdraw.access_denied'));
+
+                if ($error === null) {
+                    //Save the changes to the DB
+                    $em->flush();
+                    $connection->commit();
+                } else {
+                    $connection->rollBack();
+                }
+            } catch (StockConflictException) {
+                //E.g. one of the lots was deleted, or its stock reserved, by a concurrent request
+                if ($connection->isTransactionActive()) {
+                    $connection->rollBack();
+                }
+                $error = 'part.withdraw.stock_changed';
+            } catch (\Throwable $e) {
+                if ($connection->isTransactionActive()) {
+                    $connection->rollBack();
+                }
+                throw $e;
+            }
+
+            if ($error !== null) {
+                $this->addFlash('error', $error);
                 goto err;
             }
 
-            //Save the changes to the DB
-            $em->flush();
             $this->addFlash('success', 'part.withdraw.success');
 
         } else {

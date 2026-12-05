@@ -173,4 +173,29 @@ class PermissionSchemaUpdater
             $permissions->setPermissionValue('parts_stock', 'stocktake', $new_value);
         }
     }
+
+    private function upgradeSchemaToVersion5(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Reserving stock takes it away from everyone else, just like withdrawing it, and the reserved stock is withdrawn
+        //when the plan is built. So reserving (and releasing) stock is allowed, if withdrawing stock is allowed. The
+        //value is copied as it is: if withdrawing is inherited from the group, reserving is inherited from it too, which
+        //gives the same result, as the group is upgraded the same way.
+        $stock_value = $permissions->getPermissionValue('parts_stock', 'withdraw');
+
+        foreach (['reserve', 'release'] as $operation) {
+            if (!$permissions->isPermissionSet('parts_stock', $operation)) {
+                $permissions->setPermissionValue('parts_stock', $operation, $stock_value);
+            }
+        }
+
+        //Planned builds are as sensitive as projects, so copy the defined values (allow and deny) of the projects
+        //permission. Values that are not defined stay unset, so they are still inherited.
+        if (!$permissions->isAnyOperationOfPermissionSet('planned_builds')) {
+            foreach (['read', 'edit', 'create', 'delete', 'show_history'] as $operation) {
+                $permissions->setPermissionValue('planned_builds', $operation, $permissions->getPermissionValue('projects', $operation));
+            }
+        }
+    }
 }

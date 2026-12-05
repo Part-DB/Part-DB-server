@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\ProjectSystem;
 
+use App\Exceptions\ActiveReservationsException;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
 use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
 use ApiPlatform\Metadata\ApiFilter;
@@ -45,6 +46,10 @@ use App\Entity\PriceInformations\Currency;
 use App\Validator\Constraints\BigDecimal\BigDecimalPositive;
 use App\Validator\Constraints\Selectable;
 use Brick\Math\BigDecimal;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Event\PreRemoveEventArgs;
+use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -141,8 +146,24 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     #[Selectable(groups: ['Default', 'project_bom'])]
     protected ?Currency $price_currency = null;
 
+    /**
+     * @var Collection<int, PartLotReservation> The reservations made for planned builds against this BOM entry.
+     *                      Used only to guard against deleting (or changing the part or project of) a BOM entry that
+     *                      still has active reservations.
+     */
+    #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'bomEntry')]
+    protected Collection $reservations;
+
     public function __construct()
     {
+        $this->reservations = new ArrayCollection();
+    }
+
+    public function __clone()
+    {
+        //A copy of a BOM entry must not share the reservations (made by planned builds) of its source entry
+        $this->reservations = new ArrayCollection();
+        parent::__clone();
     }
 
     public function getQuantity(): float
@@ -248,6 +269,26 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     }
 
     /**
+     * @return Collection<int, PartLotReservation>
+     */
+    public function getReservations(): Collection
+    {
+        return $this->reservations;
+    }
+
+    public function addReservation(PartLotReservation $reservation): self
+    {
+        $this->reservations->add($reservation);
+        return $this;
+    }
+
+    public function removeReservation(PartLotReservation $reservation): self
+    {
+        $this->reservations->removeElement($reservation);
+        return $this;
+    }
+
+    /**
      * Checks whether this BOM entry is a part associated BOM entry or not.
      * @return bool True if this BOM entry is a part associated BOM entry, false otherwise.
      */
@@ -287,6 +328,25 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
                 ->addViolation();
         }
 
+        //Planned builds reserved stock of this entry's part for this project, which must stay the same until they are
+        //built or cancelled (otherwise the reserved stock would be blocked for a part or project that does not use it)
+        foreach ($this->reservations as $reservation) {
+            if ($reservation->getPartLot()->getPart() !== $this->part) {
+                $context->buildViolation('project.bom_entry.part_has_reservations')
+                    ->atPath('part')
+                    ->addViolation();
+                break;
+            }
+        }
+        foreach ($this->reservations as $reservation) {
+            if ($reservation->getPlannedBuild()->getProject() !== $this->project) {
+                $context->buildViolation('project.bom_entry.project_has_reservations')
+                    ->atPath('project')
+                    ->addViolation();
+                break;
+            }
+        }
+
         //Prices are only allowed on non-part BOM entries
         if ($this->part instanceof Part && $this->price instanceof BigDecimal) {
             $context->buildViolation('project.bom_entry.price_not_allowed_on_parts')
@@ -311,6 +371,34 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         }
     }
 
+
+    /**
+     * Safety net: a BOM entry must never be removed while it still has reservations for planned builds, as
+     * that would silently break the "Total = Available + Reserved" invariant. The normal deletion path
+     * (ProjectController::deleteBOMEntry()) already guards against this with a friendly error message; this
+     * only catches paths we didn't anticipate (and reservations that were made by another request after this BOM
+     * entry was loaded).
+     */
+    #[ORM\PreRemove]
+    public function checkNoReservationsBeforeRemove(PreRemoveEventArgs $args): void
+    {
+        if (PartLotReservation::existForElement($args->getObjectManager(), 'bomEntry', $this, $this->reservations)) {
+            throw new ActiveReservationsException('Cannot remove a BOM entry that still has active reservations for planned builds!');
+        }
+    }
+
+    /**
+     * Safety net for changes that are not validated (like reverting the entry via the history): the reservations
+     * must stay with the part and project they were made for (see validate()).
+     */
+    #[ORM\PreUpdate]
+    public function checkNoReservationsBeforePartChange(PreUpdateEventArgs $args): void
+    {
+        if (($args->hasChangedField('part') || $args->hasChangedField('project'))
+            && PartLotReservation::existForElement($args->getObjectManager(), 'bomEntry', $this, $this->reservations)) {
+            throw new ActiveReservationsException('Cannot change the part or project of a BOM entry that has active reservations for planned builds!');
+        }
+    }
 
     public function getComparableFields(): array
     {

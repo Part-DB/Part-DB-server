@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts;
 
+use App\Exceptions\ActiveReservationsException;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
@@ -44,11 +45,17 @@ use App\Entity\Base\TimestampTrait;
 use App\Entity\Contracts\NamedElementInterface;
 use App\Entity\Contracts\TimeStampableInterface;
 use App\Entity\UserSystem\User;
+use App\Entity\ProjectSystem\PartLotReservation;
 use App\Validator\Constraints\Selectable;
 use App\Validator\Constraints\ValidPartLot;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Event\PreRemoveEventArgs;
+use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -85,6 +92,12 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiFilter(OrderFilter::class, properties: ['description', 'comment', 'addedDate', 'lastModified'])]
 class PartLot extends AbstractDBElement implements TimeStampableInterface, NamedElementInterface
 {
+    /**
+     * The number of decimal places that reserved and available amounts are rounded to, to get rid of floating point
+     * noise. Amounts are never entered with that many decimals (same precision as ProjectBuildRequest).
+     */
+    public const AMOUNT_PRECISION = 10;
+
     use TimestampTrait;
 
     /**
@@ -175,11 +188,27 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     #[Year2038BugWorkaround]
     protected ?\DateTimeImmutable $last_stocktake_at = null;
 
+    /**
+     * @var Collection<int, PartLotReservation> The reservations made against this lot by planned builds.
+     *                      This is the sole source of truth for the reserved amount - see getReservedAmount().
+     *                      They are loaded eagerly (for all lots loaded at once, in one query), as the reserved and
+     *                      available amounts are shown wherever lots are shown (e.g. in API responses).
+     */
+    #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'partLot', fetch: 'EAGER')]
+    protected Collection $reservations;
+
+    public function __construct()
+    {
+        $this->reservations = new ArrayCollection();
+    }
+
     public function __clone()
     {
         if ($this->id) {
             $this->addedDate = null;
         }
+        //A copy of a lot must not share the reservations (made by planned builds) of its source lot
+        $this->reservations = new ArrayCollection();
         parent::__clone();
     }
 
@@ -340,6 +369,88 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
         return $this;
     }
 
+    /**
+     * @return Collection<int, PartLotReservation>
+     */
+    public function getReservations(): Collection
+    {
+        return $this->reservations;
+    }
+
+    public function addReservation(PartLotReservation $reservation): self
+    {
+        $this->reservations->add($reservation);
+        return $this;
+    }
+
+    public function removeReservation(PartLotReservation $reservation): self
+    {
+        $this->reservations->removeElement($reservation);
+        return $this;
+    }
+
+    /**
+     * Returns the amount of this lot that is currently reserved for planned builds (sum of all reservations).
+     * For integer-quantities parts this value is rounded to the next integer, just like getAmount(). Otherwise it is
+     * rounded to AMOUNT_PRECISION decimals, to get rid of floating point noise (e.g. 0.1 + 0.2 = 0.30000000000000004).
+     */
+    #[Groups(['simple', 'extended', 'full', 'part_lot:read'])]
+    #[SerializedName('reserved_amount')]
+    public function getReservedAmount(): float
+    {
+        $sum = 0.0;
+        foreach ($this->reservations as $reservation) {
+            $sum += $reservation->getAmount();
+        }
+
+        if ($this->part instanceof Part && !$this->part->useFloatAmount()) {
+            return round($sum);
+        }
+
+        return round($sum, self::AMOUNT_PRECISION);
+    }
+
+    /**
+     * Returns the amount of this lot that is not reserved for any planned build, i.e. the amount that can
+     * actually be withdrawn or moved. This can become negative if a stocktake reduced the amount below what is
+     * currently reserved - callers that need a purely non-negative "available" figure should clamp this.
+     */
+    #[Groups(['simple', 'extended', 'full', 'part_lot:read'])]
+    #[SerializedName('available_amount')]
+    public function getAvailableAmount(): float
+    {
+        //Rounded, so that floating point noise (e.g. 0.3 - 0.1 = 0.19999999999999998) does not make the amount that is
+        //shown (and prefilled in forms) unavailable, or a fully reserved lot look over-committed
+        return round($this->getAmount() - $this->getReservedAmount(), self::AMOUNT_PRECISION);
+    }
+
+    /**
+     * Safety net: a part lot must never be removed while it still has reservations for planned builds, as that
+     * would silently break the "Total = Available + Reserved" invariant. The normal deletion paths already guard
+     * against this with friendly error messages; this only catches paths we didn't anticipate (and reservations that
+     * were made by another request after this lot was loaded).
+     */
+    #[ORM\PreRemove]
+    public function checkNoReservationsBeforeRemove(PreRemoveEventArgs $args): void
+    {
+        if (PartLotReservation::existForElement($args->getObjectManager(), 'partLot', $this, $this->reservations)) {
+            throw new ActiveReservationsException('Cannot remove a part lot that still has active reservations for planned builds!');
+        }
+    }
+
+    /**
+     * Safety net for changes that are not validated (like reverting the lot via the history): the reserved stock
+     * must stay stock of the part its BOM entries use (see validate()).
+     */
+    #[ORM\PreUpdate]
+    public function checkNoReservationsBeforePartChange(PreUpdateEventArgs $args): void
+    {
+        if ($args->hasChangedField('part')
+            && PartLotReservation::existForElement($args->getObjectManager(), 'partLot', $this, $this->reservations)) {
+            throw new ActiveReservationsException('Cannot move a part lot that has active reservations for planned builds to another part!');
+        }
+    }
+
     public function isNeedsRefill(): bool
     {
         return $this->needs_refill;
@@ -420,6 +531,16 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     #[Assert\Callback]
     public function validate(ExecutionContextInterface $context, $payload): void
     {
+        //Stock reserved for planned builds must stay with the part it was reserved for (the part of the BOM entry)
+        foreach ($this->reservations as $reservation) {
+            if ($reservation->getBomEntry()->getPart() !== $this->part) {
+                $context->buildViolation('validator.part_lot.part_has_reservations')
+                    ->atPath('part')
+                    ->addViolation();
+                break;
+            }
+        }
+
         //Ensure that the owner is not the anonymous user
         if ($this->getOwner() && $this->getOwner()->isAnonymousUser()) {
             $context->buildViolation('validator.part_lot.owner_must_not_be_anonymous')

@@ -206,6 +206,83 @@ trait InstockTrait
     }
 
     /**
+     * Returns the summed amount that is currently reserved for planned builds (over all part lots).
+     * Part Lots that have unknown value or are expired, are not used for this value (counted as 0), mirroring
+     * getAmountSum().
+     */
+    public function getReservedAmountSum(): float
+    {
+        $sum = 0.0;
+        foreach ($this->getPartLots() as $lot) {
+            if ($lot->isInstockUnknown() || ($lot->isExpired() ?? false)) {
+                continue;
+            }
+
+            $sum += $lot->getReservedAmount();
+        }
+
+        if ($this->useFloatAmount()) {
+            return round($sum, PartLot::AMOUNT_PRECISION);
+        }
+
+        return round($sum);
+    }
+
+    /**
+     * Whether any lot of this part still has reservations for planned builds. Such a part (and its lots) must
+     * not be deleted, as that would silently break the reservations.
+     */
+    public function hasReservations(): bool
+    {
+        foreach ($this->getPartLots() as $lot) {
+            if (!$lot->getReservations()->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns the summed amount of this part that is not reserved for any planned build, i.e. the amount
+     * that could actually be withdrawn or used to build a project right now. Part lots that have unknown value or are
+     * expired are not used (like in getAmountSum()). A lot whose stock was reduced below what is reserved on it (e.g. by
+     * a stocktake) counts as 0: it has nothing to offer, but must not reduce what the other lots can provide.
+     */
+    public function getAvailableAmountSum(): float
+    {
+        $sum = 0.0;
+        foreach ($this->getPartLots() as $lot) {
+            if ($lot->isInstockUnknown() || ($lot->isExpired() ?? false)) {
+                continue;
+            }
+
+            $sum += max(0.0, $lot->getAvailableAmount());
+        }
+
+        if ($this->useFloatAmount()) {
+            return round($sum, PartLot::AMOUNT_PRECISION);
+        }
+
+        return round($sum);
+    }
+
+    /**
+     * Returns true, if the stock of at least one (usable) part lot was reduced below what is reserved on it for planned
+     * builds (e.g. by a stocktake), so that not all planned builds can be served from it anymore.
+     */
+    public function hasOverCommittedLots(): bool
+    {
+        foreach ($this->getPartLots() as $lot) {
+            if (!$lot->isInstockUnknown() && !($lot->isExpired() ?? false) && $lot->getAvailableAmount() < 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Returns the summed amount of all part lots that are expired. If no part lots are expired 0 is returned.
      */
     public function getExpiredAmountSum(): float

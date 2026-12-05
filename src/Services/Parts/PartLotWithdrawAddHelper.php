@@ -7,9 +7,12 @@ namespace App\Services\Parts;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\Parts\PartLot;
+use App\Exceptions\StockConflictException;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 
 /**
  * @see \App\Tests\Services\Parts\PartLotWithdrawAddHelperTest
@@ -19,6 +22,84 @@ final readonly class PartLotWithdrawAddHelper
     public function __construct(private EventLogger $eventLogger,
         private EventCommentHelper $eventCommentHelper, private EntityManagerInterface $entityManager)
     {
+    }
+
+    /**
+     * Locks the given part lots in the database (pessimistic write lock) and reloads them, so that their amount and
+     * reservations reflect the current database state and can not be changed by concurrent requests (e.g. a planned
+     * build reserving the same stock) until the running transaction ends. Must be called inside a transaction and
+     * before the lots are modified, as unsaved changes of the lots are discarded. Lots without ID are ignored.
+     * The lots are locked in the order of their IDs, so that concurrent requests can not deadlock each other.
+     *
+     * On MySQL/MariaDB (REPEATABLE READ), this should be the first query of the transaction: the reservations of the
+     * lots are loaded afterward with normal (non-locking) queries, which see the state at the first such query of the
+     * transaction. Reservations of the locked lots can not be added concurrently (planning locks the lots, too).
+     *
+     * @throws StockConflictException If one of the lots was deleted in the meantime
+     */
+    public function lockLots(PartLot ...$lots): void
+    {
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            throw new \LogicException('Part lots can only be locked inside a transaction!');
+        }
+
+        $ids = [];
+        foreach ($lots as $lot) {
+            if ($lot->getID() !== null) {
+                $ids[$lot->getID()] = $lot->getID();
+            }
+        }
+
+        if ($ids === []) {
+            return;
+        }
+
+        //Use a query instead of EntityManager::refresh(): refreshing a PartLot also joins its (nullable, eagerly
+        //fetched) storage location, and PostgreSQL does not allow "FOR UPDATE" on the nullable side of an outer join.
+        //The hint makes the query overwrite the already loaded entities (amount, reservations) with the locked,
+        //current database state. Ordering by ID locks the rows in a fixed order, so concurrent requests can not
+        //deadlock each other.
+        $locked = $this->entityManager->createQueryBuilder()
+            ->select('lot')
+            ->from(PartLot::class, 'lot')
+            ->where('lot.id IN (:ids)')
+            ->orderBy('lot.id', 'ASC')
+            ->setParameter('ids', array_values($ids))
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult();
+
+        //A lot that was deleted in the meantime is not returned (and not reloaded), so its stale amount would be used
+        if (count($locked) !== count($ids)) {
+            throw new StockConflictException('A part lot was deleted in the meantime!');
+        }
+    }
+
+    /**
+     * Runs the given operation in a database transaction, with the given lots locked and reloaded (see lockLots()).
+     * The changes are flushed and committed afterward. If the operation throws an exception, everything is rolled
+     * back and the exception is rethrown.
+     * @template T
+     * @param  PartLot[]  $lots
+     * @param  callable(): T  $operation
+     * @return T
+     */
+    public function withLockedLots(array $lots, callable $operation): mixed
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $this->lockLots(...$lots);
+            $result = $operation();
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+
+        return $result;
     }
 
     /**
@@ -45,8 +126,8 @@ final readonly class PartLotWithdrawAddHelper
         if ($partLot->isInstockUnknown()) {
             return false;
         }
-        //Part must contain more than 0 parts
-        return $partLot->getAmount() > 0;
+        //Part must contain more than 0 parts that are not already reserved for a planned build
+        return $partLot->getAvailableAmount() > 0;
     }
 
     /**
@@ -73,18 +154,19 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         //Ensure that we can withdraw from the part lot
-        if (!$this->canWithdraw($partLot)) {
+        if ($partLot->isInstockUnknown()) {
             throw new \RuntimeException("Cannot withdraw from this part lot!");
         }
 
-        //Ensure that there is enough stock to withdraw
-        if ($amount > $partLot->getAmount()) {
-            throw new \RuntimeException('Not enough stock to withdraw!');
+        //Ensure that there is enough stock (not already reserved for a planned build) to withdraw
+        if ($amount > $partLot->getAvailableAmount()) {
+            throw new StockConflictException(sprintf('Not enough stock to withdraw %s: only %s are available (%s in stock, of which %s are reserved for planned builds)!',
+                $amount, $partLot->getAvailableAmount(), $partLot->getAmount(), $partLot->getReservedAmount()));
         }
 
-        //Subtract the amount from the part lot
+        //Subtract the amount from the part lot (rounded, so that floating point noise does not accumulate)
         $oldAmount = $partLot->getAmount();
-        $partLot->setAmount($oldAmount - $amount);
+        $partLot->setAmount(round($oldAmount - $amount, PartLot::AMOUNT_PRECISION));
 
         $event = PartStockChangedLogEntry::withdraw($partLot, $oldAmount, $partLot->getAmount(), $part->getAmountSum() , $comment, $action_timestamp);
         $this->eventLogger->log($event);
@@ -94,7 +176,9 @@ final readonly class PartLotWithdrawAddHelper
             $this->eventCommentHelper->setMessage($comment);
         }
 
-        if ($delete_lot_if_empty && $partLot->getAmount() === 0.0) {
+        //A lot that still has reservations for planned builds must be kept (even fractional reservations, that are
+        //rounded away for parts counted in whole pieces)
+        if ($delete_lot_if_empty && $partLot->getAmount() === 0.0 && $partLot->getReservations()->isEmpty()) {
             $this->entityManager->remove($partLot);
         }
     }
@@ -127,7 +211,7 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         $oldAmount = $partLot->getAmount();
-        $partLot->setAmount($oldAmount + $amount);
+        $partLot->setAmount(round($oldAmount + $amount, PartLot::AMOUNT_PRECISION));
 
         $event = PartStockChangedLogEntry::add($partLot, $oldAmount, $partLot->getAmount(), $part->getAmountSum() , $comment, $action_timestamp);
         $this->eventLogger->log($event);
@@ -169,21 +253,22 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         //Ensure that we can withdraw from origin and add to target
-        if (!$this->canWithdraw($origin) || !$this->canAdd($target)) {
+        if ($origin->isInstockUnknown() || !$this->canAdd($target)) {
             throw new \RuntimeException("Cannot move instock between these part lots!");
         }
 
-        //Ensure that there is enough stock to withdraw
-        if ($amount > $origin->getAmount()) {
-            throw new \RuntimeException('Not enough stock to withdraw!');
+        //Ensure that there is enough stock (not already reserved for a planned build) to withdraw
+        if ($amount > $origin->getAvailableAmount()) {
+            throw new StockConflictException(sprintf('Not enough stock to move %s: only %s are available (%s in stock, of which %s are reserved for planned builds)!',
+                $amount, $origin->getAvailableAmount(), $origin->getAmount(), $origin->getReservedAmount()));
         }
 
         $oldOriginAmount = $origin->getAmount();
 
-        //Subtract the amount from the part lot
-        $origin->setAmount($origin->getAmount() - $amount);
+        //Subtract the amount from the part lot (rounded, so that floating point noise does not accumulate)
+        $origin->setAmount(round($origin->getAmount() - $amount, PartLot::AMOUNT_PRECISION));
         //And add it to the target
-        $target->setAmount($target->getAmount() + $amount);
+        $target->setAmount(round($target->getAmount() + $amount, PartLot::AMOUNT_PRECISION));
 
         $event = PartStockChangedLogEntry::move($origin, $oldOriginAmount, $origin->getAmount(), $part->getAmountSum() , $comment, $target, $action_timestamp);
         $this->eventLogger->log($event);
@@ -193,7 +278,8 @@ final readonly class PartLotWithdrawAddHelper
             $this->eventCommentHelper->setMessage($comment);
         }
 
-        if ($delete_lot_if_empty && $origin->getAmount() === 0.0) {
+        //A lot that still has reservations for planned builds must be kept
+        if ($delete_lot_if_empty && $origin->getAmount() === 0.0 && $origin->getReservations()->isEmpty()) {
             $this->entityManager->remove($origin);
         }
     }

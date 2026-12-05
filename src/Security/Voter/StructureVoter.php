@@ -24,6 +24,7 @@ namespace App\Security\Voter;
 
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Parts\PartCustomState;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
@@ -48,6 +49,7 @@ final class StructureVoter extends Voter
         AttachmentType::class => 'attachment_types',
         Category::class => 'categories',
         Project::class => 'projects',
+        PlannedBuild::class => 'planned_builds',
         Footprint::class => 'footprints',
         Manufacturer::class => 'manufacturers',
         StorageLocation::class => 'storelocations',
