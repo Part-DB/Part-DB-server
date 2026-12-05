@@ -65,11 +65,14 @@ final readonly class PlannedBuildsDataTable implements DataTableTypeInterface
             ->add('numberOfBuilds', TextColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.number_of_builds'),
                 'className' => 'text-center',
+                //Searching compares the text with the column, which MySQL/PostgreSQL do not allow for numbers and dates
+                'globalSearchable' => false,
             ])
             ->add('status', EnumColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.status'),
                 'data' => static fn (PlannedBuild $context): PlannedBuildStatus => $context->getStatus(),
                 'class' => PlannedBuildStatus::class,
+                'globalSearchable' => false,
                 'render' => function (PlannedBuildStatus $status): string {
                     $badge_class = match ($status) {
                         PlannedBuildStatus::PLANNED => 'text-bg-primary',
@@ -86,6 +89,7 @@ final readonly class PlannedBuildsDataTable implements DataTableTypeInterface
             ])
             ->add('addedDate', LocaleDateTimeColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.added_date'),
+                'globalSearchable' => false,
             ])
             ->add('info', IconLinkColumn::class, [
                 'label' => $this->translator->trans('planned_build.table.info'),
