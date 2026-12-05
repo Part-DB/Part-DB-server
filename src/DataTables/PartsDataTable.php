@@ -469,26 +469,6 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 ->setHint(Query::HINT_READ_ONLY, true)
                 ->getResult();
         }
-
-        //The reserved / available amount columns need the reservations of every part lot (already fetched by the
-        //detail query). Load them for all lots at once, instead of one lazy query per lot while rendering.
-        $lots = [];
-        foreach ($parts as $part) {
-            foreach ($part->getPartLots() as $lot) {
-                $lots[] = $lot;
-            }
-        }
-        if ($lots !== []) {
-            $em->createQueryBuilder()
-                ->select('PARTIAL lot.{id}', 'reservations')
-                ->from(PartLot::class, 'lot')
-                ->leftJoin('lot.reservations', 'reservations')
-                ->where('lot IN (:lots)')
-                ->setParameter('lots', $lots)
-                ->getQuery()
-                ->setHint(Query::HINT_READ_ONLY, true)
-                ->getResult();
-        }
     }
 
     /**

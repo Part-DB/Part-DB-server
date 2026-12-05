@@ -40,9 +40,13 @@ final readonly class PlannedBuildPartRow
      * @param  string  $mountnames The mountnames of the BOM entry
      * @param  float  $needed The amount that is needed for the planned number of builds
      * @param  float  $reserved The amount that is reserved for this plan (if still planned) or that was consumed (if built)
-     * @param  array<int, array{name: string, storage_location: StorageLocation|null, storage_location_name: string|null, amount: float, over_committed: bool}>  $lots The lots the reserved/consumed amount comes from. The storage location is only available as an entity while the lot still exists (planned plans), the name is always given
+     * @param  array<int, array{name: string, storage_location: StorageLocation|null, storage_location_name: string|null, amount: float, over_committed: bool, unusable: bool}>  $lots The lots the reserved/consumed amount comes from. The storage location is only available as an entity while the lot still exists (planned plans), the name is always given
      * @param  float|null  $stock The current total stock of the part, or null if the part does not exist anymore
      * @param  bool  $missing True if the part can currently not be provided in the needed amount (only for planned plans)
+     * @param  array{unit?: string, is_integer?: bool, show_prefix?: bool}  $amountFormat Options for formatting the
+     *         needed, reserved/consumed and lot amounts (see AmountFormatter::format()), overriding the current unit of
+     *         the part. Used for built plans, whose amounts are shown in the unit they were recorded in. The current
+     *         stock is always shown in the current unit of the part.
      */
     public function __construct(
         public ?Part $part,
@@ -54,6 +58,7 @@ final readonly class PlannedBuildPartRow
         public array $lots,
         public ?float $stock,
         public bool $missing,
+        public array $amountFormat = [],
     ) {
     }
 

@@ -7779,6 +7779,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>This [project] can not be deleted, because it still has active planned builds referencing it. Cancel or build them first.</target>
       </segment>
     </unit>
+    <unit id="nDnBj4E" name="project.delete.blocked_by_build_part_reservations">
+      <segment state="translated">
+        <source>project.delete.blocked_by_build_part_reservations</source>
+        <target>This [project] can not be deleted, because stock of its builds [part] is reserved by planned builds of other [[project]]. Cancel or build them first.</target>
+      </segment>
+    </unit>
     <unit id="y8PtCXd" name="planned_build.label">
       <segment state="translated">
         <source>planned_build.label</source>
@@ -7929,6 +7935,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>This planned build can not be completed yet, because there is not enough stock (reserved or otherwise available) to cover the full bill of materials.</target>
       </segment>
     </unit>
+    <unit id="jbHKTCF" name="planned_build.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>planned_build.build.flash.builds_lot_not_addable</source>
+        <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
     <unit id="e2LlDVZ" name="planned_build.cancel.btn">
       <segment state="translated">
         <source>planned_build.cancel.btn</source>
@@ -7975,6 +7987,24 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>planned_build.info.not_fully_reserved</source>
         <target>This planned build can not be completed yet, because there is not enough stock (reserved or otherwise available) to cover the full bill of materials. The following parts are still missing:</target>
+      </segment>
+    </unit>
+    <unit id=".O6Ov.I" name="planned_build.info.missing_amount">
+      <segment state="translated">
+        <source>planned_build.info.missing_amount</source>
+        <target>missing</target>
+      </segment>
+    </unit>
+    <unit id="vfmxyvd" name="planned_build.info.not_buildable_by_user">
+      <segment state="translated">
+        <source>planned_build.info.not_buildable_by_user</source>
+        <target>You can not build this planned build, because you are not allowed to withdraw the needed stock from all of the [[part_lot]] it needs (e.g. because they are owned by other users).</target>
+      </segment>
+    </unit>
+    <unit id="A4mfPTh" name="planned_build.info.project_deleted">
+      <segment state="translated">
+        <source>planned_build.info.project_deleted</source>
+        <target>The [project] of this planned build was deleted, so it is unknown which [[part]] it needs. It can not be built anymore, only cancelled.</target>
       </segment>
     </unit>
     <unit id="nQ6XK_C" name="planned_build.info.planned_at">
@@ -8047,6 +8077,12 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>part.withdraw.not_enough_available</source>
         <target>The requested amount is higher than what is available in this lot. Stock that is reserved for planned builds can not be withdrawn or moved.</target>
+      </segment>
+    </unit>
+    <unit id="F8cRzUZ" name="part.withdraw.stock_changed">
+      <segment state="translated">
+        <source>part.withdraw.stock_changed</source>
+        <target>The stock of the [[part_lot]] was changed in the meantime (e.g. because stock of it was reserved for a planned build). Please check the amounts and try again.</target>
       </segment>
     </unit>
     <unit id="YwCJfPI" name="planned_build.table.name">
@@ -16734,6 +16770,30 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>scan_dialog.return_to_scanner</source>
         <target>Return to scanner after creating a new part</target>
+      </segment>
+    </unit>
+    <unit id="5Sd.Fgj" name="planned_build.missing_parts.reason.lot_unusable">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_unusable</source>
+        <target>A reserved [[part_lot]] expired or its stock is unknown, so its stock can not be used for the build</target>
+      </segment>
+    </unit>
+    <unit id="7aeQbX0" name="planned_build.info.lot_unusable_hint">
+      <segment state="translated">
+        <source>planned_build.info.lot_unusable_hint</source>
+        <target>This [[part_lot]] expired or its stock is unknown, so the stock reserved on it can not be used for the build.</target>
+      </segment>
+    </unit>
+    <unit id="S0vWKJk" name="project.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>project.build.flash.builds_lot_not_addable</source>
+        <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
+    <unit id="sy83LQE" name="log.undo.blocked_by_reservations">
+      <segment state="translated">
+        <source>log.undo.blocked_by_reservations</source>
+        <target>This can not be undone or reverted, because it would delete or change [[part_lot]]s or BOM entries that stock is reserved for by planned builds. Cancel or build the affected planned builds first.</target>
       </segment>
     </unit>
   </file>

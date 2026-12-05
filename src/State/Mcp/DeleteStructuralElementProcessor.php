@@ -30,6 +30,7 @@ use App\Entity\Base\PartsContainingRepositoryInterface;
 use App\Mcp\DTO\DeleteStructuralElementInput;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Settings\AISettings\McpSettings;
+use App\Entity\Parts\Part;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
@@ -112,6 +113,14 @@ final class DeleteStructuralElementProcessor implements ProcessorInterface
         ]) > 0) {
             throw new BadRequestHttpException(sprintf(
                 '"%s" still has active planned builds and cannot be deleted. Build or cancel those first.',
+                $element->getName()
+            ));
+        }
+
+        //Deleting a project also deletes its builds part, whose stock could be reserved by planned builds of other projects
+        if ($element instanceof Project && $element->getBuildPart() instanceof Part && $element->getBuildPart()->hasReservations()) {
+            throw new BadRequestHttpException(sprintf(
+                'Stock of the builds part of "%s" is reserved by planned builds of other projects, so it cannot be deleted. Build or cancel those first.',
                 $element->getName()
             ));
         }

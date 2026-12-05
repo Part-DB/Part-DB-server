@@ -8,10 +8,10 @@
         <h5><i class="fa-solid fa-circle-exclamation fa-fw"></i> {% trans %}project.builds.no_bom_entries{% endtrans %}</h5>
     {% elseif not can_plan %}
         <h5><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.plan.not_possible{% endtrans %}</h5>
-        <b>{% trans %}planned_build.plan.following_bom_entries_miss_available_stock{% endtrans %}</b>
+        <b>{% trans with {"%number_of_builds%": 1} %}planned_build.plan.following_bom_entries_miss_available_stock{% endtrans %}</b>
         <ul>
-            {% for bom_entry in planningHelper.nonPlannableProjectBomEntries(project) %}
-                <li>{{ project_macros.project_bom_entry_with_missing_instock(bom_entry) }}</li>
+            {% for non_plannable in planningHelper.nonPlannableParts(project) %}
+                <li>{{ project_macros.part_with_missing_available_stock(non_plannable) }}</li>
             {% endfor %}
         </ul>
     {% else %}

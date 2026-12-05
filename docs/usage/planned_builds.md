@@ -50,7 +50,14 @@ missing, so you know what you have to order.
 * **Cancel plan** releases all reservations again. The stock was never touched, so it is simply available again.
 
 When building, the stock that the planned build has reserved is used first, any missing amount is taken from the other
-lots of the part that you are allowed to withdraw from.
+lots of the part that you are allowed to withdraw from. Stock reserved on a lot that has expired or whose stock became
+unknown since planning can not be used.
+
+If the stock of a lot is reduced below what is reserved on it (e.g. by a stocktake), every planned build that has
+reserved stock on it can only use what is left of it after the reservations of the other planned builds. Such lots are
+marked on the planned build page. Correct the stock of the lot, add stock to another lot of the part, or cancel one of
+the planned builds. The *Missing parts* list shows what is missing if the planned builds are built from the oldest to the
+newest one, so it counts such a shortfall only once.
 
 Parts, lots and BOM entries that are used by a planned build which is still *planned* can not be deleted. Cancel or
 build the planned build first. The same applies to replacing the whole BOM of a project via the BOM import, and to
@@ -59,17 +66,19 @@ deleting a project itself. Deleting a project keeps its finished (built or cance
 ## Permissions
 
 * Planned builds have their own permission group (`Planned builds`) with the usual read / edit / create / delete
-  operations. Planning a build needs *create*, building or cancelling needs *edit*.
+  operations. Planning a build needs *create* (and the permission to read parts), building or cancelling needs *edit*.
 * Reserving stock needs `Reserve parts for planned builds`, cancelling needs `Release reservations of planned builds`
   (both in the *Parts stock* group), and building needs the permission to withdraw parts.
 * Stock permissions are also checked for every single lot: reserving stock needs the reserve permission for the lot, and
   building needs the withdraw permission for every lot that stock is taken from. If a lot has an owner, only the owner
-  can do this (like for manual stock changes).
+  can do this (like for manual stock changes). Releasing reservations is not checked per lot, as it never changes the
+  stock: whoever may cancel a planned build may release all of its reservations.
 * Deleting a planned build that is still *planned* releases its reservations, so it needs the release permission as well.
-* The planned builds list in the sidebar is available with the *read* permission of planned builds alone, independent of
-  the permission to read projects.
-* For existing users and groups, these permissions are set automatically when upgrading: whoever may withdraw or add
-  stock may also reserve and release it, and the planned builds permissions are taken over from the projects
-  permissions.
+* Planned builds show the parts and projects they use, so viewing them (the planned builds list in the sidebar, and
+  reading them via the API, too) also needs the permissions to read parts and projects.
+* For existing users and groups, these permissions are set automatically when upgrading: whoever may withdraw stock
+  may also reserve and release it (reserving stock takes it away from everyone else, just like withdrawing it), and the
+  planned builds permissions are taken over from the projects permissions.
 * Planned builds can not be reverted via the history (undo / time travel), as this would not give back the used stock.
-  Cancel a planned build instead, as long as it is not built yet.
+  Cancel a planned build instead, as long as it is not built yet. Reverting or undoing other changes via the history is
+  refused as well, if it would delete or change lots or BOM entries that stock is reserved for.

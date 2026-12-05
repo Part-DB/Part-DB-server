@@ -1,7 +1,6 @@
 {% extends "main_card.html.twig" %}
 
 {% import "helper.twig" as helper %}
-{% import "components/projects.macro.html.twig" as project_macros %}
 
 {# A column header that sorts the parts list by this column when clicked (and reverses the order when it is already
    sorted by it). The sorting is done on the server, so it works without any additional JavaScript. #}
@@ -49,7 +48,7 @@
        once built, the reservation is a historical record of what was already consumed and is no longer
        "at risk". #}
     {% set has_shortage = false %}
-    {% if build_form is not null %}
+    {% if is_planned %}
         {% for reservation in planned_build.reservations %}
             {% if reservation.partLot.availableAmount < 0 %}
                 {% set has_shortage = true %}
@@ -63,18 +62,32 @@
         </div>
     {% endif %}
 
-    {% if build_form is not null and not can_build %}
-        <div class="alert alert-warning" role="alert">
-            <h5><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.not_fully_reserved{% endtrans %}</h5>
-            <ul>
-                {% for bom_entry in missing_bom_entries %}
-                    <li>{{ project_macros.project_bom_entry_with_missing_instock(bom_entry, planned_build.numberOfBuilds) }}</li>
-                {% endfor %}
-            </ul>
-        </div>
+    {% if is_planned %}
+        {% if planned_build.project is null %}
+            <div class="alert alert-warning" role="alert">
+                <i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.project_deleted{% endtrans %}
+            </div>
+        {% elseif missing_parts is not empty %}
+            <div class="alert alert-warning" role="alert">
+                <h5><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.not_fully_reserved{% endtrans %}</h5>
+                <ul>
+                    {% for missing in missing_parts %}
+                        {% set missing_part = missing.bomEntry.part %}
+                        <li>
+                            <b><a href="{{ entity_url(missing_part) }}">{{ missing_part.name }}</a></b>
+                            {% if missing.bomEntry.name %}&nbsp;({{ missing.bomEntry.name }}){% endif %}:
+                            <b>{{ missing.shortfall | format_amount(missing_part.partUnit) }}</b> {% trans %}planned_build.info.missing_amount{% endtrans %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% elseif may_build and not can_build %}
+            <div class="alert alert-warning" role="alert">
+                <i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.not_buildable_by_user{% endtrans %}
+            </div>
+        {% endif %}
     {% endif %}
 
-    {% set is_planned = build_form is not null %}
     {% set is_cancelled = planned_build.status.value == 'cancelled' %}
 
     <div class="table-responsive">
@@ -117,9 +130,12 @@
                                     <small>{{ lot.storage_location_name }}</small>
                                 {% endif %}
                                 {% if lot.name is not empty %}(<small>{{ lot.name }}</small>){% endif %}
-                                <small class="text-muted">&times; {{ lot.amount | format_amount(unit) }}</small>
+                                <small class="text-muted">&times; {{ lot.amount | format_amount(unit, row.amountFormat) }}</small>
                                 {% if lot.over_committed and is_planned %}
                                     <i class="fa-solid fa-triangle-exclamation fa-fw text-danger" title="{% trans %}part_lots.available_amount.negative_hint{% endtrans %}"></i>
+                                {% endif %}
+                                {% if lot.unusable and is_planned %}
+                                    <i class="fa-solid fa-ban fa-fw text-danger" title="{% trans %}planned_build.info.lot_unusable_hint{% endtrans %}"></i>
                                 {% endif %}
                             </div>
                         {% else %}
@@ -130,9 +146,9 @@
                             {% endif %}
                         {% endfor %}
                     </td>
-                    <td class="text-end">{{ row.needed | format_amount(unit) }}</td>
+                    <td class="text-end">{{ row.needed | format_amount(unit, row.amountFormat) }}</td>
                     {% if not is_cancelled %}
-                        <td class="text-end">{{ row.reserved | format_amount(unit) }}</td>
+                        <td class="text-end">{{ row.reserved | format_amount(unit, row.amountFormat) }}</td>
                     {% endif %}
                     <td class="text-end">{% if row.stock is not null %}{{ row.stock | format_amount(unit) }}{% else %}-{% endif %}</td>
                 </tr>
@@ -147,14 +163,15 @@
         </p>
     {% endif %}
 
-    {% if build_form is not null %}
-        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#planned-project-build-modal" {% if not can_build %}disabled{% endif %}>
+    {% if is_planned %}
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#planned-project-build-modal" {% if not can_build or build_form is null %}disabled{% endif %}>
             <i class="fa-solid fa-check fa-fw"></i> {% trans %}planned_build.build.btn_build{% endtrans %}
         </button>
-        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#planned-project-cancel-modal">
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#planned-project-cancel-modal" {% if not may_cancel %}disabled{% endif %}>
             <i class="fa-solid fa-xmark fa-fw"></i> {% trans %}planned_build.cancel.btn{% endtrans %}
         </button>
 
+        {% if build_form is not null %}
         <div class="modal fade" id="planned-project-build-modal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
@@ -180,7 +197,9 @@
                 </div>
             </div>
         </div>
+        {% endif %}
 
+        {% if may_cancel %}
         <div class="modal fade" id="planned-project-cancel-modal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
@@ -204,6 +223,7 @@
                 </div>
             </div>
         </div>
+        {% endif %}
     {% else %}
         <form method="post" action="{{ path('planned_build_delete', {'id': planned_build.id}) }}"
               {{ stimulus_controller('elements/delete_btn') }}
@@ -212,7 +232,7 @@
               data-delete-message="{% trans %}entity.delete.message{% endtrans %}">
             <input type="hidden" name="_method" value="DELETE">
             <input type="hidden" name="_token" value="{{ csrf_token('delete_planned_build' ~ planned_build.id) }}">
-            <button type="submit" class="btn btn-outline-danger">
+            <button type="submit" class="btn btn-outline-danger" {% if not is_granted('delete', planned_build) %}disabled{% endif %}>
                 <i class="fa-solid fa-trash fa-fw"></i> {% trans %}entity.delete{% endtrans %}
             </button>
         </form>

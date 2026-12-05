@@ -33,6 +33,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Exceptions\StockConflictException;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
 use App\Exceptions\AttachmentDownloadException;
@@ -754,15 +755,26 @@ final class PartController extends AbstractController
             $timestamp = new DateTime($timestamp_str);
         }
 
-        $withdrawAddHelper->stocktake($partLot, $actualAmount, $comment, $timestamp);
-
         //Ensure that the timestamp is not in the future
         if ($timestamp !== null && $timestamp > new DateTime("+20min")) {
             throw new \LogicException("The timestamp must not be in the future!");
         }
 
-        //Save the changes to the DB
-        $em->flush();
+        //Like the other stock changes, with the lot locked and reloaded: otherwise the old amount in the log could be
+        //outdated, or a concurrent change of the lot could be overwritten. The changes are saved to the DB by this.
+        try {
+            $withdrawAddHelper->withLockedLots([$partLot], static function () use ($withdrawAddHelper, $partLot, $part, $actualAmount, $comment, $timestamp): void {
+                if ($partLot->getPart() !== $part) {
+                    throw new StockConflictException('The part lot was moved to another part in the meantime!');
+                }
+                $withdrawAddHelper->stocktake($partLot, $actualAmount, $comment, $timestamp);
+            });
+        } catch (StockConflictException) {
+            //The lot was deleted or moved in the meantime
+            $this->addFlash('error', 'part.withdraw.stock_changed');
+
+            return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
+        }
         $this->addFlash('success', 'part.withdraw.success');
 
         //If a (local) redirect was passed, then redirect there, otherwise just redirect to the part page
@@ -820,9 +832,9 @@ final class PartController extends AbstractController
             $connection = $em->getConnection();
             $connection->beginTransaction();
             try {
-                if (in_array($action, ['withdraw', 'remove', 'move'], true)) {
-                    $withdrawAddHelper->lockLots(...array_filter([$partLot, $targetLot]));
-                }
+                //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
+                //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it)
+                $withdrawAddHelper->lockLots(...array_filter([$partLot, $targetLot]));
 
                 //Stock that is reserved for planned builds can not be withdrawn or moved away
                 $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
@@ -879,6 +891,12 @@ final class PartController extends AbstractController
                 } else {
                     $connection->rollBack();
                 }
+            } catch (StockConflictException) {
+                //E.g. one of the lots was deleted, or its stock reserved, by a concurrent request
+                if ($connection->isTransactionActive()) {
+                    $connection->rollBack();
+                }
+                $error = 'part.withdraw.stock_changed';
             } catch (\Throwable $e) {
                 if ($connection->isTransactionActive()) {
                     $connection->rollBack();

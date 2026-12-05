@@ -54,7 +54,9 @@ class PlannedBuildTreeBuilder
      */
     public function getTree(): array
     {
-        if (!$this->security->isGranted('@planned_builds.read')) {
+        //Planned build pages show the parts and projects they use, so they also need the permission to read those
+        if (!$this->security->isGranted('@planned_builds.read') || !$this->security->isGranted('@projects.read')
+            || !$this->security->isGranted('@parts.read')) {
             return [];
         }
 

@@ -300,15 +300,23 @@ readonly class PartDataTableHelper
 
     /**
      * Renders the amount of this part that is not reserved for any planned build, i.e. the amount that
-     * could actually be withdrawn or used to build a project right now. Highlighted red if negative (which
-     * can happen if a stocktake reduced the stock below what is still reserved).
+     * could actually be withdrawn or used to build a project right now. Highlighted red if a lot has less stock than
+     * is reserved on it (which can happen if a stocktake reduced the stock below what is still reserved).
      */
     public function renderAvailableAmount(Part $context): string
     {
         $available = $context->getAvailableAmountSum();
         $ret = htmlspecialchars($this->amountFormatter->format($available, $context->getPartUnit()));
 
-        if ($available < 0) {
+        //Like for the amount: lots with unknown stock are not counted, so there might be more available
+        if ($context->isAmountUnknown()) {
+            $ret = sprintf('<b class="text-primary" title="%s">%s</b>%s',
+                $this->translator->trans('part_lots.instock_unknown'),
+                $available === 0.0 ? '?' : '≥',
+                $available === 0.0 ? '' : $ret);
+        }
+
+        if ($context->hasOverCommittedLots()) {
             $ret = sprintf('<b class="text-danger" title="%s">%s</b>',
                 $this->translator->trans('part_lots.available_amount.negative_hint'),
                 $ret);

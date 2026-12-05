@@ -123,18 +123,14 @@ class TreeController extends AbstractController
     #[Route(path: '/devices', name: 'tree_device_root')]
     public function deviceTree(#[MapEntity(id: 'id')] ?Project $device = null, ?PlannedBuildTreeBuilder $plannedBuildTreeBuilder = null): JsonResponse
     {
-        $can_read_projects = $this->isGranted('@projects.read');
-
-        //The planned builds branch is independent of the projects permission, so it must be available with
-        //@planned_builds.read alone. Sub-branches of a specific project always need the projects permission.
-        if (!$can_read_projects && (null !== $device || !$this->isGranted('@planned_builds.read'))) {
+        if (!$this->isGranted('@projects.read')) {
             return new JsonResponse("Access denied", Response::HTTP_FORBIDDEN);
         }
 
-        $tree = $can_read_projects ? $this->treeGenerator->getTreeView(Project::class, $device, 'devices') : [];
+        $tree = $this->treeGenerator->getTreeView(Project::class, $device, 'devices');
 
         //Only append the "Planned Builds" branch on the root fetch of the tree, not on a lazy-loaded
-        //sub-branch fetch for a specific project's children.
+        //sub-branch fetch for a specific project's children. It checks its own permissions.
         if (null === $device && $plannedBuildTreeBuilder instanceof PlannedBuildTreeBuilder) {
             $tree = array_merge($tree, $plannedBuildTreeBuilder->getTree());
         }

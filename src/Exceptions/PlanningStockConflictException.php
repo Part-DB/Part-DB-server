@@ -27,6 +27,6 @@ namespace App\Exceptions;
  * Thrown when the stock of a part lot changed (e.g. because it was reserved by a concurrent request) in the
  * meantime, so that the requested reservation is not possible anymore.
  */
-class PlanningStockConflictException extends \RuntimeException
+class PlanningStockConflictException extends StockConflictException
 {
 }

@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Form\ProjectSystem;
 
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
 use App\Form\Type\PartLotSelectType;
 use App\Helpers\Projects\BuildPlannedBuildRequest;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -72,6 +73,17 @@ class BuildPlannedBuildType extends AbstractType
             $build_request = $event->getData();
             $project = $build_request->getPlannedBuild()->getProject();
             $has_builds_part = $project?->getBuildPart() instanceof Part;
+            //Like ProjectBuildType: the builds can only be added to the builds part, if the user may add stock
+            $can_add = $has_builds_part && $this->security->isGranted('@parts_stock.add');
+
+            //Do not preselect a builds part lot, the user is not allowed to add stock to (e.g. one owned by another user)
+            $default_lot = $build_request->getBuildsPartLot();
+            if ($default_lot instanceof PartLot && !$this->security->isGranted('add', $default_lot)) {
+                $build_request->setBuildsPartLot(null);
+            }
+            if (!$can_add) {
+                $build_request->setAddBuildsToBuildsPart(false);
+            }
 
             if ($has_builds_part) {
                 $form->add('buildsPartLot', PartLotSelectType::class, [
@@ -79,6 +91,9 @@ class BuildPlannedBuildType extends AbstractType
                     'required' => false,
                     'part' => $project->getBuildPart(),
                     'placeholder' => 'project.build.buildsPartLot.new_lot',
+                    //Disabled fields are not mapped back to the request, so without the permission to add stock
+                    //choosing a lot can not enable adding the builds again
+                    'disabled' => !$can_add,
                 ]);
             }
 
@@ -87,7 +102,7 @@ class BuildPlannedBuildType extends AbstractType
             $form->add('addBuildsToBuildsPart', CheckboxType::class, [
                 'label' => 'project.build.add_builds_to_builds_part',
                 'required' => false,
-                'disabled' => !$has_builds_part,
+                'disabled' => !$can_add,
             ]);
         });
     }

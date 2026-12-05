@@ -25,6 +25,7 @@ namespace App\Entity\ProjectSystem;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\PartLot;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -96,5 +97,39 @@ class PartLotReservation extends AbstractDBElement
     {
         $this->amount = $amount;
         return $this;
+    }
+
+    /**
+     * Checks whether the given part lot or BOM entry still has reservations that are not about to be removed (e.g.
+     * together with their planned build). The database is checked too, as the reservations that were loaded with the
+     * element can be outdated: a planned build could have reserved stock on it in another request in the meantime.
+     * @param  'partLot'|'bomEntry'  $field The field of the reservations that references the element
+     * @param  iterable<PartLotReservation>  $loaded The (loaded) reservations of the element
+     */
+    public static function existForElement(EntityManagerInterface $entityManager, string $field, PartLot|ProjectBOMEntry $element, iterable $loaded): bool
+    {
+        $reservations = [];
+        foreach ($loaded as $reservation) {
+            $reservations[] = $reservation;
+        }
+        if (null !== $element->getID()) {
+            $stored = $entityManager->createQueryBuilder()
+                ->select('r')
+                ->from(self::class, 'r')
+                ->where('r.'.$field.' = :element')
+                ->setParameter('element', $element)
+                ->getQuery()
+                ->getResult();
+            array_push($reservations, ...$stored);
+        }
+
+        $unitOfWork = $entityManager->getUnitOfWork();
+        foreach ($reservations as $reservation) {
+            if (!$unitOfWork->isScheduledForDelete($reservation)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

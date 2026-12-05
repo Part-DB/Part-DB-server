@@ -13,7 +13,9 @@ use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
+use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\PlanningStockConflictException;
+use App\Helpers\Projects\BuildPlannedBuildRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
@@ -21,6 +23,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class PlannedBuildControllerTest extends WebTestCase
 {
@@ -287,6 +290,33 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertEqualsWithDelta(3.0, $this->entityManager->find(PartLot::class, $lot_id)->getReservedAmount(), PHP_FLOAT_EPSILON);
     }
 
+    public function testStocktakeOfAReservedLotKeepsTheReservation(): void
+    {
+        $project = $this->createProject('Planned build stocktake test', [
+            ['PBST part', 3.0, 5.0],
+        ]);
+        $this->planProject($project, 'PBST plan');
+        $part = $project->getBomEntries()->first()->getPart();
+        $lot_id = $part->getPartLots()->first()->getID();
+
+        $crawler = $this->client->request('GET', sprintf('/en/part/%d/info', $part->getID()));
+        $token = $crawler->filter('#stocktake-modal input[name="_token"]')->attr('value');
+
+        //The stocktake is done with the lot locked (like the other stock changes), and it can reduce the stock below
+        //what is reserved
+        $this->client->request('POST', sprintf('/en/part/%d/stocktake', $part->getID()), [
+            '_token' => $token,
+            'lot_id' => $lot_id,
+            'actual_amount' => 2,
+            'comment' => '',
+        ]);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        $connection = $this->entityManager->getConnection();
+        $this->assertEqualsWithDelta(2.0, (float) $connection->fetchOne('SELECT amount FROM part_lots WHERE id = ?', [$lot_id]), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(3.0, (float) $connection->fetchOne('SELECT SUM(amount) FROM part_lot_reservations WHERE id_part_lot = ?', [$lot_id]), PHP_FLOAT_EPSILON);
+    }
+
     public function testDeletingAProjectKeepsItsBuiltPlanWithoutProjectLink(): void
     {
         $project = $this->createProject('Planned build project delete test', [
@@ -363,6 +393,69 @@ final class PlannedBuildControllerTest extends WebTestCase
         $other->removeReservation($reservation);
     }
 
+    public function testPlanIsRejectedIfTheBOMOrALotWasChangedConcurrently(): void
+    {
+        $project = $this->createProject('Planned build BOM change test', [
+            ['PBBC part', 1.0, 5.0],
+            ['PBBC other part', 1.0, 5.0],
+        ]);
+        [$entry, $other_entry] = $project->getBomEntries()->toArray();
+        $lot = $entry->getPart()->getPartLots()->first();
+        $other_part_id = $other_entry->getPart()->getID();
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        $connection = $this->entityManager->getConnection();
+
+        $changes = [
+            //Another request changes the part of a BOM entry: the reservations would not belong to the entry's part anymore
+            'part of a BOM entry' => [
+                'UPDATE project_bom_entries SET id_part = ? WHERE id = ?', [$other_part_id, $entry->getID()],
+                'UPDATE project_bom_entries SET id_part = ? WHERE id = ?', [$entry->getPart()->getID(), $entry->getID()],
+            ],
+            //Or the lot expired in the meantime, so its stock can not be used for the build anymore
+            'expired lot' => [
+                'UPDATE part_lots SET expiration_date = ? WHERE id = ?', ['2000-01-01 00:00:00', $lot->getID()],
+                'UPDATE part_lots SET expiration_date = NULL WHERE id = ?', [$lot->getID()],
+            ],
+        ];
+
+        foreach ($changes as $change => [$sql, $params, $undo_sql, $undo_params]) {
+            $request = new PlanProjectRequest($project, 1);
+            $request->setName('PBBC plan');
+            $connection->executeStatement($sql, $params);
+            try {
+                $helper->createAndSavePlan($request);
+                $this->fail(sprintf('The plan must be rejected after a concurrent change of the %s', $change));
+            } catch (PlanningStockConflictException) {
+                //expected
+            } finally {
+                $connection->executeStatement($undo_sql, $undo_params);
+                $this->entityManager->refresh($entry);
+                $this->entityManager->refresh($lot);
+            }
+            $this->assertNull($this->entityManager->getRepository(PlannedBuild::class)->findOneBy(['name' => 'PBBC plan']));
+        }
+
+        //A BOM entry that was added in the meantime is not part of the (validated) request, so it is not reloaded and
+        //nothing is reserved for it
+        $new_part = (new Part())->setName('PBBC new part')->setCategory($entry->getPart()->getCategory());
+        $new_part->addPartLot((new PartLot())->setAmount(5.0));
+        $this->entityManager->persist($new_part);
+        $this->entityManager->flush();
+        array_unshift($this->entitiesToRemove, $new_part);
+        $request = new PlanProjectRequest($project, 1);
+        $request->setName('PBBC plan');
+        $connection->executeStatement("INSERT INTO project_bom_entries (id_device, id_part, quantity, mountnames, comment) VALUES (?, ?, 1, '', '')",
+            [$project->getID(), $new_part->getID()]);
+        try {
+            $plan = $helper->createAndSavePlan($request);
+            $this->entitiesToRemove[] = $plan;
+            $this->assertCount(2, $plan->getReservations());
+            $this->assertCount(2, $project->getBomEntries());
+        } finally {
+            $connection->executeStatement('DELETE FROM project_bom_entries WHERE id_part = ?', [$new_part->getID()]);
+        }
+    }
+
     public function testDeletingAnActivePlanRequiresThePermissionToReleaseStock(): void
     {
         $project = $this->createProject('Planned build delete permission test', [
@@ -420,9 +513,11 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertSame(PlannedBuildStatus::PLANNED, $plan->getStatus());
 
         //Locking it for the build (what the build action does first) reloads it, so it is not built a second time
+        $build_request = new BuildPlannedBuildRequest($plan);
+        $lots = $helper->getLotsToLockForBuild($build_request);
         $connection->beginTransaction();
         try {
-            $helper->lockForBuild($plan);
+            $this->assertTrue($helper->lockForBuild($build_request, $lots));
             $this->assertSame(PlannedBuildStatus::BUILT, $plan->getStatus());
         } finally {
             $connection->rollBack();
@@ -558,5 +653,637 @@ final class PlannedBuildControllerTest extends WebTestCase
 
         $this->entityManager->clear();
         $this->assertSame(PlannedBuildStatus::BUILT, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+    }
+
+    /**
+     * Gives the given project a builds part, with a single lot of the given amount (or no lot at all, if null).
+     */
+    private function addBuildPart(Project $project, string $name, ?float $lot_amount): Part
+    {
+        $category = $this->entityManager->find(Category::class, 1);
+        $this->assertInstanceOf(Category::class, $category);
+
+        $build_part = (new Part())->setName($name)->setCategory($category);
+        if (null !== $lot_amount) {
+            $lot = new PartLot();
+            $lot->setAmount($lot_amount);
+            $build_part->addPartLot($lot);
+        }
+        $this->entityManager->persist($build_part);
+        $project->setBuildPart($build_part);
+        $this->entityManager->flush();
+        //Removed last, after the project that references it
+        array_unshift($this->entitiesToRemove, $build_part);
+
+        return $build_part;
+    }
+
+    public function testLockingForBuildReloadsTheLotTheBuildsAreAddedTo(): void
+    {
+        $project = $this->createProject('Planned build builds lot lock test', [
+            ['PBBL part', 1.0, 5.0],
+        ]);
+        $build_part = $this->addBuildPart($project, 'PBBL builds part', 5.0);
+        $builds_lot_id = $build_part->getPartLots()->first()->getID();
+        $planned_build = $this->planProject($project, 'PBBL plan');
+        $planned_build_id = $planned_build->getID();
+
+        //Use the services of the current container (the client might have rebooted the kernel)
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        $build_request = new BuildPlannedBuildRequest($em->find(PlannedBuild::class, $planned_build_id));
+        $builds_lot = $build_request->getBuildsPartLot();
+        $this->assertInstanceOf(PartLot::class, $builds_lot);
+        $this->assertSame($builds_lot_id, $builds_lot->getID());
+        $this->assertEqualsWithDelta(5.0, $builds_lot->getAmount(), PHP_FLOAT_EPSILON);
+
+        //Another build adds its builds to the same lot in the meantime. The loaded lot does not know about it.
+        $connection = $em->getConnection();
+        $connection->executeStatement('UPDATE part_lots SET amount = ? WHERE id = ?', [8.0, $builds_lot_id]);
+        $this->assertEqualsWithDelta(5.0, $builds_lot->getAmount(), PHP_FLOAT_EPSILON);
+
+        //Locking for the build reloads the lot, so the builds are added to the current amount (and nothing gets lost)
+        $lots = $helper->getLotsToLockForBuild($build_request);
+        $this->assertContains($builds_lot, $lots);
+        $connection->beginTransaction();
+        try {
+            $this->assertTrue($helper->lockForBuild($build_request, $lots));
+            $this->assertEqualsWithDelta(8.0, $builds_lot->getAmount(), PHP_FLOAT_EPSILON);
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
+    /**
+     * Creates (and logs in) a user with the given permissions. Reading planned builds also needs the permissions to read
+     * projects and parts, which are always given.
+     * @param  array<string, array<string, bool>>  $permissions
+     */
+    private function loginUserWithPermissions(string $name, array $permissions): User
+    {
+        $user = new User();
+        $user->setName($name);
+        $user->setPassword('not-used');
+        $user->setNeedPwChange(false);
+        $user->getPermissions()
+            ->setPermissionValue('projects', 'read', true)
+            ->setPermissionValue('parts', 'read', true);
+        foreach ($permissions as $permission => $operations) {
+            foreach ($operations as $operation => $value) {
+                $user->getPermissions()->setPermissionValue($permission, $operation, $value);
+            }
+        }
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $user;
+
+        $this->client->loginUser($user);
+
+        return $user;
+    }
+
+    public function testUsersWhoMayNotAddStockBuildWithoutAddingTheBuilds(): void
+    {
+        $project = $this->createProject('Planned build new builds lot test', [
+            ['PBNL part', 1.0, 5.0],
+        ]);
+        //Without a lot, the builds would be added to a new lot by default
+        $build_part = $this->addBuildPart($project, 'PBNL builds part', null);
+        $build_part_id = $build_part->getID();
+        $planned_build = $this->planProject($project, 'PBNL plan');
+        $planned_build_id = $planned_build->getID();
+
+        //A user that may build the plan and edit parts, but may not add stock
+        $this->loginUserWithPermissions('pbnl_user', [
+            'planned_builds' => ['read' => true, 'edit' => true],
+            'parts' => ['edit' => true],
+            'parts_stock' => ['withdraw' => true, 'add' => false],
+        ]);
+
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
+        $form = $crawler->filter('form[name="build_planned_build"]')->form();
+        //Adding the builds is not offered to them
+        $this->assertNotNull($crawler->filter('#build_planned_build_addBuildsToBuildsPart')->attr('disabled'));
+        $this->assertNull($crawler->filter('#build_planned_build_addBuildsToBuildsPart')->attr('checked'));
+
+        //Even if they try anyway, the builds are not added (the disabled field is ignored)
+        $values = $form->getPhpValues();
+        $values['build_planned_build']['addBuildsToBuildsPart'] = '1';
+        $this->client->request('POST', $form->getUri(), $values);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        //The plan was built, but no lot was created
+        $this->entityManager->clear();
+        $this->assertSame(PlannedBuildStatus::BUILT, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+        $this->assertCount(0, $this->entityManager->find(Part::class, $build_part_id)->getPartLots());
+    }
+
+    public function testPlannedBuildsCanOnlyBeViewedWithThePermissionToReadProjectsAndParts(): void
+    {
+        $project = $this->createProject('Planned build read permission test', [
+            ['PBRP part', 1.0, 5.0],
+        ]);
+        $planned_build = $this->planProject($project, 'PBRP plan');
+
+        //A user that may read planned builds, but not the projects (and parts) they show
+        $user = new User();
+        $user->setName('pbrp_user');
+        $user->setPassword('not-used');
+        $user->setNeedPwChange(false);
+        $user->getPermissions()
+            ->setPermissionValue('planned_builds', 'read', true)
+            ->setPermissionValue('projects', 'read', false)
+            ->setPermissionValue('parts', 'read', true);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $user;
+        $this->client->loginUser($user);
+
+        $this->expectException(AccessDeniedException::class);
+        $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build->getID()));
+    }
+
+    public function testReadOnlyUsersAreNotOfferedTheActionsOfAPlannedBuild(): void
+    {
+        $project = $this->createProject('Planned build read only test', [
+            ['PBRO part', 1.0, 5.0],
+        ]);
+        $planned_build = $this->planProject($project, 'PBRO plan');
+
+        $this->loginUserWithPermissions('pbro_user', [
+            'planned_builds' => ['read' => true],
+        ]);
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build->getID()));
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+
+        //No build form (it would list the lots of the builds part), and the actions are disabled
+        $this->assertCount(0, $crawler->filter('form[name="build_planned_build"]'));
+        $this->assertNotNull($crawler->filter('button[data-bs-target="#planned-project-build-modal"]')->attr('disabled'));
+        $this->assertNotNull($crawler->filter('button[data-bs-target="#planned-project-cancel-modal"]')->attr('disabled'));
+        //The plan can be built (by someone who may), so no warning about missing parts is shown
+        $this->assertCount(0, $crawler->filter('.alert-warning'));
+    }
+
+    public function testBuildsCanNotBeAddedToALotWithUnknownStock(): void
+    {
+        $project = $this->createProject('Planned build unknown builds lot test', [
+            ['PBUL part', 1.0, 5.0],
+        ]);
+        $build_part = $this->addBuildPart($project, 'PBUL builds part', 0.0);
+        $builds_lot = $build_part->getPartLots()->first();
+        $builds_lot->setInstockUnknown(true);
+        $this->entityManager->flush();
+        $planned_build = $this->planProject($project, 'PBUL plan');
+        $planned_build_id = $planned_build->getID();
+
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
+        $form = $crawler->filter('form[name="build_planned_build"]')->form();
+        $form['build_planned_build[buildsPartLot]']->select((string) $builds_lot->getID());
+        $this->client->submit($form);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        //The user is told why, and nothing was built
+        $this->client->followRedirect();
+        $this->assertStringContainsString(
+            self::getContainer()->get('translator')->trans('planned_build.build.flash.builds_lot_not_addable'),
+            $this->client->getResponse()->getContent()
+        );
+        $this->entityManager->clear();
+        $this->assertSame(PlannedBuildStatus::PLANNED, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+        $this->entitiesToRemove = [
+            $this->entityManager->find(Part::class, $build_part->getID()),
+            ...array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove),
+        ];
+    }
+
+    public function testMissingPartsCountUnreservedStockOnlyOnce(): void
+    {
+        //Plan A needs 10 pieces, but only 5 of them are reserved for it, as the other 5 were added to the lot afterward
+        $project_a = $this->createProject('Planned build missing parts test A', [
+            ['PBMP part', 10.0, 10.0],
+        ]);
+        $entry_a = $project_a->getBomEntries()->first();
+        $part = $entry_a->getPart();
+        $lot = $part->getPartLots()->first();
+
+        //Plan B needs the same part, but has nothing reserved
+        $project_b = new Project();
+        $project_b->setName('Planned build missing parts test B');
+        $entry_b = new ProjectBOMEntry();
+        $entry_b->setPart($part);
+        $entry_b->setQuantity(5.0);
+        $project_b->addBomEntry($entry_b);
+        $this->entityManager->persist($project_b);
+        $this->entitiesToRemove[] = $project_b;
+
+        $plan_a = new PlannedBuild();
+        $plan_a->setName('PBMP plan A');
+        $plan_a->setProject($project_a);
+        $reservation = new PartLotReservation($plan_a, $entry_a, $lot, 5.0);
+        $plan_a->addReservation($reservation);
+        $entry_a->addReservation($reservation);
+        $lot->addReservation($reservation);
+        $this->entityManager->persist($plan_a);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $plan_a;
+
+        $plan_b = new PlannedBuild();
+        $plan_b->setName('PBMP plan B');
+        $plan_b->setProject($project_b);
+        $this->entityManager->persist($plan_b);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $plan_b;
+
+        //The 5 unreserved pieces can only be used by one of them: the plan that was created first
+        $crawler = $this->client->request('GET', '/en/planned_build/missing_parts', ['plan' => [$plan_a->getID(), $plan_b->getID()]]);
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+        $this->assertSame(['PBMP plan B'], $crawler->filter('h5 a')->each(static fn ($node): string => trim($node->text())));
+    }
+
+    public function testDeletingIsRefusedIfStockWasReservedInTheMeantime(): void
+    {
+        $project = $this->createProject('Planned build delete race test', [
+            ['PBDR part', 1.0, 5.0],
+        ]);
+        $bom_entry = $project->getBomEntries()->first();
+        $lot = $bom_entry->getPart()->getPartLots()->first();
+
+        //Another request reserves stock. The loaded lot and BOM entry do not know about it (stale state).
+        $other = new PlannedBuild();
+        $other->setName('PBDR other plan');
+        $other->setProject($project);
+        $reservation = new PartLotReservation($other, $bom_entry, $lot, 1.0);
+        $this->entityManager->persist($other);
+        $this->entityManager->persist($reservation);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $other;
+        $this->entitiesToRemove[] = $reservation;
+        $this->assertTrue($lot->getReservations()->isEmpty());
+
+        foreach ([$lot, $bom_entry] as $element) {
+            try {
+                $this->entityManager->remove($element);
+                $this->fail('Removing an element with reservations must be refused');
+            } catch (ActiveReservationsException) {
+                //Expected
+            }
+        }
+    }
+
+    public function testThePartOrProjectOfReservedStockCanNotBeChanged(): void
+    {
+        $project = $this->createProject('Planned build change validation test', [
+            ['PBCV part', 1.0, 5.0],
+        ]);
+        $bom_entry = $project->getBomEntries()->first();
+        $part = $bom_entry->getPart();
+        $lot = $part->getPartLots()->first();
+
+        $plan = new PlannedBuild();
+        $plan->setName('PBCV plan');
+        $plan->setProject($project);
+        $reservation = new PartLotReservation($plan, $bom_entry, $lot, 1.0);
+        $plan->addReservation($reservation);
+        $bom_entry->addReservation($reservation);
+        $lot->addReservation($reservation);
+        $this->entityManager->persist($plan);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $plan;
+
+        $validator = self::getContainer()->get(ValidatorInterface::class);
+        $templates = static fn (iterable $violations): array => array_map(
+            static fn ($violation): string => $violation->getMessageTemplate(), iterator_to_array($violations)
+        );
+        $this->assertNotContains('validator.part_lot.part_has_reservations', $templates($validator->validate($lot)));
+        $this->assertNotContains('project.bom_entry.part_has_reservations', $templates($validator->validate($bom_entry)));
+
+        $other_part = (new Part())->setName('PBCV other part')->setCategory($part->getCategory());
+        try {
+            $lot->setPart($other_part);
+            $this->assertContains('validator.part_lot.part_has_reservations', $templates($validator->validate($lot)));
+        } finally {
+            $lot->setPart($part);
+        }
+
+        try {
+            $bom_entry->setPart($other_part);
+            $this->assertContains('project.bom_entry.part_has_reservations', $templates($validator->validate($bom_entry)));
+        } finally {
+            $bom_entry->setPart($part);
+        }
+
+        try {
+            $bom_entry->setProject(new Project());
+            $this->assertContains('project.bom_entry.project_has_reservations', $templates($validator->validate($bom_entry)));
+        } finally {
+            $bom_entry->setProject($project);
+        }
+    }
+
+    public function testDeletingAProjectWhoseBuildsPartIsReservedIsRefused(): void
+    {
+        $module = $this->createProject('PBBP module', [
+            ['PBBP module part', 1.0, 5.0],
+        ]);
+        $builds_part = $this->addBuildPart($module, 'PBBP builds part', 5.0);
+
+        //Another project uses the builds of the first one, and its plan reserves them
+        $device = new Project();
+        $device->setName('PBBP device');
+        $this->entityManager->persist($device);
+        $this->entitiesToRemove[] = $device;
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($builds_part);
+        $entry->setQuantity(1.0);
+        $device->addBomEntry($entry);
+        $this->entityManager->persist($entry);
+        $this->entitiesToRemove[] = $entry;
+        $this->entityManager->flush();
+        $plan = $this->planProject($device, 'PBBP plan');
+        $this->assertCount(1, $plan->getReservations());
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/edit', $module->getID()));
+        $token = $crawler->filter(sprintf('form[action$="/project/%d"] input[name="_token"]', $module->getID()))->attr('value');
+        $this->client->request('DELETE', sprintf('/en/project/%d', $module->getID()), ['_token' => $token]);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        //Not deleted (with the builds part), and the user is told why
+        $this->client->followRedirect();
+        $this->assertStringContainsString(
+            self::getContainer()->get('translator')->trans('project.delete.blocked_by_build_part_reservations'),
+            $this->client->getResponse()->getContent()
+        );
+        $this->assertSame(1, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM projects WHERE id = ?', [$module->getID()]));
+        $this->assertSame(1, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM parts WHERE id = ?', [$builds_part->getID()]));
+    }
+
+    public function testPlannedBuildsTableKeepsTheChosenOrder(): void
+    {
+        //Created in an order that is neither ascending nor descending by name
+        foreach (['PBTO b', 'PBTO c', 'PBTO a'] as $name) {
+            $plan = new PlannedBuild();
+            $plan->setName($name);
+            $plan->setStatus(PlannedBuildStatus::CANCELLED);
+            $this->entityManager->persist($plan);
+            $this->entitiesToRemove[] = $plan;
+        }
+        $this->entityManager->flush();
+
+        $names = function (string $direction): array {
+            $column = static fn (string $data, bool $searchable): array => [
+                'data' => $data,
+                'name' => '',
+                'searchable' => $searchable,
+                'orderable' => true,
+                'search' => ['value' => '', 'regex' => false],
+            ];
+
+            $this->client->request('POST', '/en/planned_build', [
+                '_dt' => 'dt',
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'columns' => [
+                    $column('name', true),
+                    $column('project', false),
+                    $column('numberOfBuilds', false),
+                    $column('status', false),
+                    $column('addedDate', false),
+                    $column('info', false),
+                ],
+                'order' => [['column' => 0, 'dir' => $direction, 'name' => '']],
+                'search' => ['value' => 'PBTO', 'regex' => false],
+            ]);
+            $this->assertTrue($this->client->getResponse()->isSuccessful());
+
+            $data = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+            return array_map(static fn (array $row): string => strip_tags((string) $row['name']), $data['data']);
+        };
+
+        $this->assertSame(['PBTO a', 'PBTO b', 'PBTO c'], $names('asc'));
+        $this->assertSame(['PBTO c', 'PBTO b', 'PBTO a'], $names('desc'));
+    }
+
+    public function testUsersWhoMayNotAddStockCanNotChooseALotForTheBuilds(): void
+    {
+        $project = $this->createProject('Planned build builds lot permission test', [
+            ['PBLP part', 1.0, 5.0],
+        ]);
+        $build_part = $this->addBuildPart($project, 'PBLP builds part', 5.0);
+        $builds_lot_id = $build_part->getPartLots()->first()->getID();
+        $planned_build = $this->planProject($project, 'PBLP plan');
+        $planned_build_id = $planned_build->getID();
+
+        $this->loginUserWithPermissions('pblp_user', [
+            'planned_builds' => ['read' => true, 'edit' => true],
+            'parts_stock' => ['withdraw' => true, 'add' => false],
+        ]);
+
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
+        $form = $crawler->filter('form[name="build_planned_build"]')->form();
+        //Choosing a lot would add the builds to it, so it is not offered either
+        $this->assertNotNull($crawler->filter('#build_planned_build_buildsPartLot')->attr('disabled'));
+
+        //Even if they choose one anyway, it is ignored: the plan is built without adding the builds (instead of an error)
+        $values = $form->getPhpValues();
+        $values['build_planned_build']['buildsPartLot'] = (string) $builds_lot_id;
+        $this->client->request('POST', $form->getUri(), $values);
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+
+        $this->entityManager->clear();
+        $this->assertSame(PlannedBuildStatus::BUILT, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+        $this->assertEqualsWithDelta(5.0, $this->entityManager->find(PartLot::class, $builds_lot_id)->getAmount(), PHP_FLOAT_EPSILON);
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+    }
+
+    public function testPlanningNeedsThePermissionToReadParts(): void
+    {
+        $project = $this->createProject('Planned build plan permission test', [
+            ['PBPP part', 1.0, 5.0],
+        ]);
+
+        //The planning page shows the parts and their stock, and the plan could not be viewed afterward
+        $this->loginUserWithPermissions('pbpp_user', [
+            'planned_builds' => ['read' => true, 'edit' => true, 'create' => true],
+            'parts_stock' => ['reserve' => true],
+            'parts' => ['read' => false],
+        ]);
+
+        $this->expectException(AccessDeniedException::class);
+        $this->client->request('GET', sprintf('/en/project/%d/plan?n=1', $project->getID()));
+    }
+
+    public function testCancellingAPlanThatWasDeletedInTheMeantimeIsRefused(): void
+    {
+        //Get the service before the first request: the client reboots the kernel for every request
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+
+        $project = $this->createProject('Planned build cancel delete race test', [
+            ['PBCD part', 1.0, 5.0],
+        ]);
+        $planned_build = $this->planProject($project, 'PBCD plan');
+        $planned_build_id = $planned_build->getID();
+
+        //Another request deletes the plan
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement('DELETE FROM part_lot_reservations WHERE id_planned_build = ?', [$planned_build_id]);
+        $connection->executeStatement('DELETE FROM planned_builds WHERE id = ?', [$planned_build_id]);
+
+        $this->assertFalse($helper->cancelLocked($planned_build));
+
+        $this->entitiesToRemove = array_values(array_filter($this->entitiesToRemove, static fn (object $entity): bool => $entity !== $planned_build));
+        $this->entityManager->detach($planned_build);
+    }
+
+    /**
+     * Creates a plan for the given BOM entry with a reservation of the given amount on the given lot (without checks).
+     */
+    private function createPlanWithReservation(string $name, ProjectBOMEntry $entry, PartLot $lot, float $amount): PlannedBuild
+    {
+        $plan = new PlannedBuild();
+        $plan->setName($name);
+        $plan->setProject($entry->getProject());
+        $reservation = new PartLotReservation($plan, $entry, $lot, $amount);
+        $plan->addReservation($reservation);
+        $entry->addReservation($reservation);
+        $lot->addReservation($reservation);
+        $this->entityManager->persist($plan);
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $plan;
+
+        return $plan;
+    }
+
+    /**
+     * Returns the names of the plans the missing parts report lists for the given plans.
+     * @param  PlannedBuild[]  $plans
+     * @return string[]
+     */
+    private function getPlansWithMissingParts(array $plans): array
+    {
+        $crawler = $this->client->request('GET', '/en/planned_build/missing_parts',
+            ['plan' => array_map(static fn (PlannedBuild $plan): ?int => $plan->getID(), $plans)]);
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+
+        return $crawler->filter('h5 a')->each(static fn ($node): string => trim($node->text()));
+    }
+
+    public function testMissingPartsCountAReducedLotOnlyOnce(): void
+    {
+        //Both plans need 4 pieces and reserved them on the same lot, whose stock was reduced to 5 (e.g. by a stocktake)
+        $project_a = $this->createProject('Planned build reduced lot test A', [
+            ['PBRL part', 4.0, 5.0],
+        ]);
+        $entry_a = $project_a->getBomEntries()->first();
+        $part = $entry_a->getPart();
+        $lot = $part->getPartLots()->first();
+
+        $project_b = new Project();
+        $project_b->setName('Planned build reduced lot test B');
+        $entry_b = new ProjectBOMEntry();
+        $entry_b->setPart($part);
+        $entry_b->setQuantity(4.0);
+        $project_b->addBomEntry($entry_b);
+        $this->entityManager->persist($project_b);
+        $this->entitiesToRemove[] = $project_b;
+
+        $plans = [
+            $this->createPlanWithReservation('PBRL plan A', $entry_a, $lot, 4.0),
+            $this->createPlanWithReservation('PBRL plan B', $entry_b, $lot, 4.0),
+        ];
+
+        //Only 3 pieces are missing in total: they are listed for the older plan, the newer one gets the rest of the lot
+        $this->assertSame(['PBRL plan A'], $this->getPlansWithMissingParts($plans));
+
+        //With 3 more pieces in another lot, the older plan can be built, which gives the rest of the lot to the newer one
+        $other_lot = new PartLot();
+        $other_lot->setAmount(3.0);
+        $part->addPartLot($other_lot);
+        $this->entityManager->flush();
+        $this->assertSame([], $this->getPlansWithMissingParts($plans));
+    }
+
+    public function testMissingPartsExplainThatAReservedLotExpired(): void
+    {
+        $project = $this->createProject('Planned build expired lot test', [
+            ['PBEL part', 2.0, 5.0],
+        ]);
+        $planned_build = $this->planProject($project, 'PBEL plan');
+        $lot_id = $project->getBomEntries()->first()->getPart()->getPartLots()->first()->getID();
+
+        //The lot expires after planning, so the stock reserved on it can not be used anymore
+        $this->entityManager->getConnection()->executeStatement('UPDATE part_lots SET expiration_date = ? WHERE id = ?', ['2000-01-01 00:00:00', $lot_id]);
+
+        $this->assertSame(['PBEL plan'], $this->getPlansWithMissingParts([$planned_build]));
+        $translator = self::getContainer()->get('translator');
+        $this->assertStringContainsString($translator->trans('planned_build.missing_parts.reason.lot_unusable'), $this->client->getResponse()->getContent());
+
+        //The lot is marked on the page of the plan, too
+        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build->getID()));
+        $this->assertCount(1, $crawler->filter(sprintf('i[title="%s"]', $translator->trans('planned_build.info.lot_unusable_hint'))));
+    }
+
+    public function testRemovingAReservedBOMEntryInTheProjectEditFormIsRefused(): void
+    {
+        $project = $this->createProject('Planned build BOM edit test', [
+            ['PBBE part', 1.0, 5.0],
+        ]);
+        $this->planProject($project, 'PBBE plan');
+        $entry_id = $project->getBomEntries()->first()->getID();
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/edit', $project->getID()));
+        $form = $crawler->filter('form[name="project_admin_form"]')->form();
+        $values = $form->getPhpValues();
+        $this->assertCount(1, $values['project_admin_form']['bom_entries']);
+        //Remove the only (reserved) BOM entry
+        unset($values['project_admin_form']['bom_entries']);
+        $this->client->request('POST', $form->getUri(), $values);
+
+        //The user is told why (instead of an error page), and nothing was deleted
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+        $this->assertStringContainsString(
+            self::getContainer()->get('translator')->trans('project.bom_entry.delete.blocked_by_reservations'),
+            $this->client->getResponse()->getContent()
+        );
+        $this->assertSame(1, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM project_bom_entries WHERE id = ?', [$entry_id]));
+    }
+
+    public function testTheHistoryCanNotMoveReservedStockToAnotherPart(): void
+    {
+        $project = $this->createProject('Planned build revert test', [
+            ['PBRV part', 1.0, 5.0],
+        ]);
+        $bom_entry = $project->getBomEntries()->first();
+        $part = $bom_entry->getPart();
+        $lot = $part->getPartLots()->first();
+        $this->createPlanWithReservation('PBRV plan', $bom_entry, $lot, 1.0);
+        $other_part = (new Part())->setName('PBRV other part')->setCategory($part->getCategory());
+        $this->entityManager->persist($other_part);
+        $this->entityManager->flush();
+        array_unshift($this->entitiesToRemove, $other_part);
+
+        $part_id = $part->getID();
+        $other_part_id = $other_part->getID();
+
+        //Changes that are not validated (like reverting an element via the history) are refused when they are saved
+        foreach ([[PartLot::class, $lot->getID()], [ProjectBOMEntry::class, $bom_entry->getID()]] as [$class, $id]) {
+            $element = $this->entityManager->find($class, $id);
+            $element->setPart($this->entityManager->find(Part::class, $other_part_id));
+            try {
+                $this->entityManager->flush();
+                $this->fail('Moving reserved stock to another part must be refused');
+            } catch (ActiveReservationsException) {
+                //Expected
+            }
+            //A failed flush closes the entity manager
+            $this->entityManager = self::getContainer()->get('doctrine')->resetManager();
+        }
+
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+        $part = $this->entityManager->find(Part::class, $part_id);
+        $connection = $this->entityManager->getConnection();
+        $this->assertSame($part->getID(), (int) $connection->fetchOne('SELECT id_part FROM part_lots WHERE id = ?', [$lot->getID()]));
+        $this->assertSame($part->getID(), (int) $connection->fetchOne('SELECT id_part FROM project_bom_entries WHERE id = ?', [$bom_entry->getID()]));
     }
 }

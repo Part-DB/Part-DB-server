@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\ImportExportSystem\BOMImporter;
@@ -600,6 +601,40 @@ final class ProjectControllerTest extends WebTestCase
         $lots = $this->entityManager->find(Part::class, $buildPart->getID())->getPartLots();
         $this->assertCount(1, $lots);
         $this->assertSame(1.0, $lots->first()->getAmount());
+    }
+
+    public function testBuildIsRefusedIfTheBuildsCanNotBeAddedToTheChosenLot(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $storageLocation = new StorageLocation();
+        $storageLocation->setName('Full build storage location');
+        $storageLocation->setIsFull(true);
+        $this->entityManager->persist($storageLocation);
+        $fullLot = new PartLot();
+        $fullLot->setAmount(2);
+        $fullLot->setStorageLocation($storageLocation);
+        $buildPart->addPartLot($fullLot);
+        $this->entityManager->flush();
+        //Removed after the parts (and their lots)
+        array_unshift($this->entitiesToRemove, $storageLocation);
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/build?n=1', $project->getID()));
+        $form = $crawler->filter('form[name="project_build"]')->form();
+        $form['project_build[addBuildsToBuildsPart]']->tick();
+        $form['project_build[buildsPartLot]']->setValue((string) $fullLot->getID());
+        $this->client->submit($form);
+
+        //The user is told why (instead of an error page), and nothing was withdrawn or added
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+        $this->client->followRedirect();
+        $this->assertStringContainsString(
+            self::getContainer()->get('translator')->trans('project.build.flash.builds_lot_not_addable'),
+            $this->client->getResponse()->getContent()
+        );
+        $this->entityManager->clear();
+        $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->assertSame(2.0, $this->entityManager->find(PartLot::class, $fullLot->getID())->getAmount());
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
     }
 
     private function createProject(string $name): Project

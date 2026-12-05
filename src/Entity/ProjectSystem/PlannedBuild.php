@@ -22,10 +22,12 @@ declare(strict_types=1);
  */
 namespace App\Entity\ProjectSystem;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use App\Entity\Base\AbstractNamedDBElement;
+use App\Entity\Parts\PartLot;
 use App\EntityListeners\TreeCacheInvalidationListener;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -46,8 +48,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'planned_builds')]
 #[ApiResource(
     operations: [
-        new Get(security: 'is_granted("read", object)'),
-        new GetCollection(security: 'is_granted("@planned_builds.read")'),
+        //Like the planned build pages: a plan is only useful together with the project and parts it is about
+        new Get(security: 'is_granted("read", object) and is_granted("@projects.read") and is_granted("@parts.read")'),
+        new GetCollection(security: 'is_granted("@planned_builds.read") and is_granted("@projects.read") and is_granted("@parts.read")'),
     ],
     normalizationContext: ['groups' => ['planned_build:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
 )]
@@ -56,8 +59,10 @@ class PlannedBuild extends AbstractNamedDBElement
     /**
      * @var Project|null The project (BOM template) this plan was created from. Kept nullable so a built/cancelled
      *                    plan survives as history if the template project is later deleted.
+     *                    Only its IRI is given by the API: its details need the permission to read projects.
      */
     #[Groups(['planned_build:read'])]
+    #[ApiProperty(readableLink: false)]
     #[ORM\ManyToOne(targetEntity: Project::class)]
     #[ORM\JoinColumn(name: 'id_project', nullable: true, onDelete: 'SET NULL')]
     protected ?Project $project = null;
@@ -83,7 +88,7 @@ class PlannedBuild extends AbstractNamedDBElement
     protected Collection $reservations;
 
     /**
-     * @var array<int, array{part_id: int|null, part_name: string, bom_entry_name: string|null, mountnames: string, needed: float, lots: array<int, array{name: string, storage_location: string|null, amount: float}>}>|null
+     * @var array<int, array{part_id: int|null, part_name: string, bom_entry_name: string|null, mountnames: string, unit?: array{symbol: string, is_integer: bool, use_si_prefix: bool}, needed: float, lots: array<int, array{name: string, storage_location: string|null, amount: float}>}>|null
      *      Snapshot of which parts (and from which lots) were actually consumed when this plan was built, so the
      *      plan keeps a record of that even after the parts, lots or the source project are changed or deleted.
      *      Null as long as the plan has not been built.
@@ -187,7 +192,7 @@ class PlannedBuild extends AbstractNamedDBElement
     }
 
     /**
-     * @return array<int, array{part_id: int|null, part_name: string, bom_entry_name: string|null, mountnames: string, needed: float, lots: array<int, array{name: string, storage_location: string|null, amount: float}>}>|null
+     * @return array<int, array{part_id: int|null, part_name: string, bom_entry_name: string|null, mountnames: string, unit?: array{symbol: string, is_integer: bool, use_si_prefix: bool}, needed: float, lots: array<int, array{name: string, storage_location: string|null, amount: float}>}>|null
      */
     public function getBuiltParts(): ?array
     {
@@ -195,7 +200,7 @@ class PlannedBuild extends AbstractNamedDBElement
     }
 
     /**
-     * @param array<int, array{part_id: int|null, part_name: string, bom_entry_name: string|null, mountnames: string, needed: float, lots: array<int, array{name: string, storage_location: string|null, amount: float}>}>|null $builtParts
+     * @param array<int, array{part_id: int|null, part_name: string, bom_entry_name: string|null, mountnames: string, unit?: array{symbol: string, is_integer: bool, use_si_prefix: bool}, needed: float, lots: array<int, array{name: string, storage_location: string|null, amount: float}>}>|null $builtParts
      */
     public function setBuiltParts(?array $builtParts): self
     {
@@ -215,7 +220,8 @@ class PlannedBuild extends AbstractNamedDBElement
             return round($amount);
         }
 
-        return $amount;
+        //Rounded at the stock precision, so floating point noise (e.g. 0.1 * 3 = 0.30000000000000004) is not missing
+        return round($amount, PartLot::AMOUNT_PRECISION);
     }
 
     /**
@@ -232,6 +238,7 @@ class PlannedBuild extends AbstractNamedDBElement
             }
         }
 
-        return $sum;
+        //Like the stock amounts, so that e.g. 0.7 + 0.2 (= 0.8999999999999999) covers a need of 0.9
+        return round($sum, PartLot::AMOUNT_PRECISION);
     }
 }

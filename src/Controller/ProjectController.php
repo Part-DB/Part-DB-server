@@ -27,6 +27,7 @@ use App\Controller\Helpers\SafeRedirectTrait;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Exceptions\PlanningStockConflictException;
+use App\Exceptions\StockConflictException;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Form\ProjectSystem\BOMEntryEditType;
@@ -53,7 +54,6 @@ use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Helpers\FilenameSanatizer;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -201,20 +201,41 @@ class ProjectController extends AbstractController
                         }
                     }
                 }
+                //The lot the finished builds are added to is locked (and reloaded) too, so that concurrent builds can
+                //not both add to the same old amount. A newly created lot (without ID) is skipped by lockLots().
+                if ($projectBuildRequest->getAddBuildsToBuildsPart() && $projectBuildRequest->getBuildsPartLot() instanceof PartLot) {
+                    $lots[] = $projectBuildRequest->getBuildsPartLot();
+                }
 
                 $connection = $entityManager->getConnection();
                 $connection->beginTransaction();
                 try {
                     $withdrawAddHelper->lockLots(...$lots);
+
+                    $buildsPartLot = $projectBuildRequest->getBuildsPartLot();
+                    if ($projectBuildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && $buildsPartLot->getID() !== null) {
+                        //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
+                        if ($buildsPartLot->getPart() !== $project->getBuildPart()) {
+                            throw new StockConflictException('The builds part lot was moved to another part in the meantime!');
+                        }
+                        //Adding the builds would fail (e.g. its storage location is full), so tell the user before withdrawing anything
+                        if (!$withdrawAddHelper->canAdd($buildsPartLot)) {
+                            $connection->rollBack();
+                            $entityManager->clear();
+                            $this->addFlash('error', 'project.build.flash.builds_lot_not_addable');
+
+                            return $this->redirectToRoute('project_build', ['id' => $project->getID(), 'n' => $number_of_builds]);
+                        }
+                    }
+
                     //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
                     $entityManager->flush();
                     $buildHelper->doBuild($projectBuildRequest);
                     $entityManager->flush();
                     $connection->commit();
-                } catch (\Throwable $e) {
-                    $connection->rollBack();
-                    if ($e instanceof AccessDeniedException || !$e instanceof \RuntimeException) {
-                        throw $e;
+                } catch (StockConflictException) {
+                    if ($connection->isTransactionActive()) {
+                        $connection->rollBack();
                     }
 
                     //Not enough stock available anymore: nothing was saved, so discard the unsaved changes too
@@ -222,6 +243,11 @@ class ProjectController extends AbstractController
                     $this->addFlash('error', 'project.build.flash.stock_changed');
 
                     return $this->redirectToRoute('project_build', ['id' => $project->getID(), 'n' => $number_of_builds]);
+                } catch (\Throwable $e) {
+                    if ($connection->isTransactionActive()) {
+                        $connection->rollBack();
+                    }
+                    throw $e;
                 }
 
                 $this->addFlash('success', 'project.build.flash.success');
@@ -246,6 +272,8 @@ class ProjectController extends AbstractController
     {
         $this->denyAccessUnlessGranted('read', $project);
         $this->denyAccessUnlessGranted('@planned_builds.create');
+        //The planning page shows the parts and their stock (and the planned build pages require this permission too)
+        $this->denyAccessUnlessGranted('@parts.read');
 
         //If no number of builds is given (or it is invalid), just assume 1
         $number_of_builds = $request->query->getInt('n', 1);

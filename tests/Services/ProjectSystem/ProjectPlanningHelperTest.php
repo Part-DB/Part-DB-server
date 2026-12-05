@@ -12,8 +12,10 @@ use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Exceptions\StockConflictException;
 use App\Helpers\Projects\BuildPlannedBuildRequest;
 use App\Helpers\Projects\PlanProjectRequest;
+use App\Services\Formatters\AmountFormatter;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -540,5 +542,296 @@ final class ProjectPlanningHelperTest extends WebTestCase
 
         $request->setName('Valid name');
         $this->assertNotContains('name', array_map(static fn ($v) => $v->getPropertyPath(), iterator_to_array($validator->validate($request))));
+    }
+
+    /**
+     * Reserves the given amounts on new lots (with the given stock each) for a plan of one build, with the part
+     * counted in a fractional unit.
+     * @param  list<array{0: float, 1: float}>  $lots [stock, reserved amount] for every lot
+     */
+    private function createPlanWithFractionalReservations(array $lots): PlannedBuild
+    {
+        $unit = new MeasurementUnit();
+        $unit->setIsInteger(false);
+        $this->part->setPartUnit($unit);
+        $this->bomEntry->setQuantity(1);
+
+        $plannedBuild = new PlannedBuild();
+        $plannedBuild->setName('Plan unit change');
+        $plannedBuild->setProject($this->project)->setNumberOfBuilds(1);
+
+        foreach ($lots as $index => [$stock, $reserved]) {
+            $lot = new TestPlanningPartLot(480 + $index);
+            $lot->setAmount($stock);
+            $this->part->addPartLot($lot);
+
+            $reservation = new PartLotReservation($plannedBuild, $this->bomEntry, $lot, $reserved);
+            $plannedBuild->addReservation($reservation);
+            $this->bomEntry->addReservation($reservation);
+            $lot->addReservation($reservation);
+        }
+
+        return $plannedBuild;
+    }
+
+    public function testFractionalReservationsAreOnlyUsedInWholePiecesAfterTheUnitChanged(): void
+    {
+        $plannedBuild = $this->createPlanWithFractionalReservations([[1.0, 0.4], [1.0, 0.3], [1.0, 0.3]]);
+        $this->assertTrue($this->service->isFullyReserved($plannedBuild));
+
+        //The part is counted in whole pieces now
+        $this->part->setPartUnit(null);
+
+        //The fractional reservations together would cover the one piece, but nothing would actually be withdrawn
+        //(withdraw() rounds 0.4 and 0.3 to 0). So a whole piece is taken from one lot instead.
+        $allocations = $this->service->getPlannedWithdrawals($plannedBuild);
+        $this->assertCount(1, $allocations);
+        $this->assertEqualsWithDelta(0.0, $allocations[0]['remaining'], PHP_FLOAT_EPSILON);
+        foreach ($allocations[0]['lots'] as $used) {
+            $this->assertEqualsWithDelta(round($used['amount']), $used['amount'], PHP_FLOAT_EPSILON);
+        }
+
+        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
+
+        //Exactly the one needed piece was consumed
+        $this->assertEqualsWithDelta(2.0, $this->part->getAmountSum(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testFractionalStockDoesNotCountAsWholePiecesAfterTheUnitChanged(): void
+    {
+        //Only fractions of a piece are in stock (and reserved)
+        $plannedBuild = $this->createPlanWithFractionalReservations([[0.4, 0.4], [0.3, 0.3], [0.3, 0.3]]);
+        $this->assertTrue($this->service->isFullyReserved($plannedBuild));
+
+        $this->part->setPartUnit(null);
+
+        //No whole piece can be withdrawn, so the plan can not be built anymore
+        $this->assertFalse($this->service->isFullyReserved($plannedBuild));
+        $this->assertEqualsWithDelta(1.0, $this->service->getShortfallForBomEntry($plannedBuild, $this->bomEntry), PHP_FLOAT_EPSILON);
+
+        try {
+            $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+            $this->fail('The plan must not be built, as nothing would be consumed');
+        } catch (\RuntimeException) {
+            $this->assertSame(PlannedBuildStatus::PLANNED, $plannedBuild->getStatus());
+            $this->assertCount(3, $plannedBuild->getReservations());
+        }
+    }
+
+    public function testBuiltPartsKeepTheUnitTheAmountsWereRecordedIn(): void
+    {
+        $unit = new MeasurementUnit();
+        $unit->setUnit('m');
+        $unit->setIsInteger(false);
+        $this->part->setPartUnit($unit);
+        $this->part->setName('Cable');
+        $this->bomEntry->setQuantity(0.25);
+
+        $lot = new TestPlanningPartLot(491);
+        $lot->setAmount(2);
+        $this->part->addPartLot($lot);
+
+        $plannedBuild = new PlannedBuild();
+        $plannedBuild->setName('Plan with unit');
+        $plannedBuild->setProject($this->project)->setNumberOfBuilds(1);
+        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+
+        $snapshot = $plannedBuild->getBuiltParts();
+        $this->assertSame(['symbol' => 'm', 'is_integer' => false, 'use_si_prefix' => false], $snapshot[0]['unit']);
+
+        //The part is not in the database (like a deleted part), so the history can only use the recorded unit
+        $rows = $this->service->getPartRows($plannedBuild);
+        $this->assertCount(1, $rows);
+        $this->assertNull($rows[0]->part);
+
+        $formatter = self::getContainer()->get(AmountFormatter::class);
+        $this->assertSame('0.25 m', $formatter->format($rows[0]->needed, null, $rows[0]->amountFormat));
+        $this->assertSame('0.25 m', $formatter->format($rows[0]->reserved, null, $rows[0]->amountFormat));
+        $this->assertSame('0.25 m', $formatter->format($rows[0]->lots[0]['amount'], null, $rows[0]->amountFormat));
+
+        //Snapshots recorded without a unit (of deleted parts) at least do not round fractions away
+        $legacy_snapshot = $snapshot;
+        unset($legacy_snapshot[0]['unit']);
+        $plannedBuild->setBuiltParts($legacy_snapshot);
+        $rows = $this->service->getPartRows($plannedBuild);
+        $this->assertSame('0.25', $formatter->format($rows[0]->needed, null, $rows[0]->amountFormat));
+    }
+
+    public function testProjectWithoutPartBomEntriesIsPlannable(): void
+    {
+        $project = new Project();
+        $entry = new ProjectBOMEntry();
+        $entry->setName('Screws');
+        $entry->setQuantity(4);
+        $project->addBomEntry($entry);
+
+        //Nothing has to be reserved, like it can be built any number of times
+        $this->assertSame(PHP_INT_MAX, $this->service->getMaximumPlannableCount($project));
+        $this->assertTrue($this->service->isProjectPlannable($project, 100));
+        $this->assertSame([], $this->service->getNonPlannableProjectBomEntries($project, 100));
+    }
+
+    public function testPlanWithoutProjectCanNotBeBuilt(): void
+    {
+        $plannedBuild = new PlannedBuild();
+        $plannedBuild->setName('Plan without project');
+
+        //Without its project, it is unknown what it needs, so it must not be marked as built without consuming anything
+        $this->assertFalse($this->service->isFullyReserved($plannedBuild));
+        try {
+            $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+            $this->fail('A plan without project must not be built');
+        } catch (StockConflictException) {
+            $this->assertSame(PlannedBuildStatus::PLANNED, $plannedBuild->getStatus());
+        }
+    }
+
+    public function testStockPromisedToOtherPlansIsNotUsedTwice(): void
+    {
+        $lot = new TestPlanningPartLot(501);
+        $lot->setAmount(5);
+        $this->part->addPartLot($lot);
+
+        $first = new PlannedBuild();
+        $first->setProject($this->project)->setNumberOfBuilds(1);
+        $second = new PlannedBuild();
+        $second->setProject($this->project)->setNumberOfBuilds(1);
+
+        //Each plan on its own can be built from the 5 pieces that are not reserved
+        $this->assertEqualsWithDelta(0.0, $this->service->getPlannedWithdrawals($second)[0]['remaining'], PHP_FLOAT_EPSILON);
+
+        //But not both of them: the first plan takes 3 of them, so only 2 are left for the second one
+        $promised = [];
+        $this->assertEqualsWithDelta(0.0, $this->service->getPlannedWithdrawals($first, null, $promised)[0]['remaining'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, $this->service->getPlannedWithdrawals($second, null, $promised)[0]['remaining'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testDecimalStockLeftByOtherReservationsCanBeBuilt(): void
+    {
+        $unit = new MeasurementUnit();
+        $unit->setIsInteger(false);
+        $this->part->setPartUnit($unit);
+        $this->bomEntry->setQuantity(0.2);
+
+        $lot = new TestPlanningPartLot(511);
+        $lot->setAmount(0.3);
+        $this->part->addPartLot($lot);
+
+        //Another plan reserved 0.1 of the lot, which leaves 0.2 (0.3 - 0.1 is not exactly 0.2 with floating point numbers)
+        $other = new PlannedBuild();
+        $other->setProject($this->project)->setNumberOfBuilds(1);
+        $reservation = new PartLotReservation($other, $this->bomEntry, $lot, 0.1);
+        $other->addReservation($reservation);
+        $lot->addReservation($reservation);
+
+        $plannedBuild = new PlannedBuild();
+        $plannedBuild->setName('Plan decimal leftover');
+        $plannedBuild->setProject($this->project)->setNumberOfBuilds(1);
+
+        $this->assertTrue($this->service->isFullyReserved($plannedBuild));
+        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
+        $this->assertEqualsWithDelta(0.1, $lot->getAmount(), 1e-9);
+    }
+
+    public function testLotsMovedToAnotherPartAreNotUsed(): void
+    {
+        $lot = new TestPlanningPartLot(521);
+        $lot->setAmount(5);
+        $this->part->addPartLot($lot);
+        //E.g. moved by another request and reloaded while locking: the collection of the part still contains it
+        $lot->setPart(new Part());
+
+        $plannedBuild = new PlannedBuild();
+        $plannedBuild->setProject($this->project)->setNumberOfBuilds(1);
+
+        $this->assertEqualsWithDelta(3.0, $this->service->getPlannedWithdrawals($plannedBuild)[0]['remaining'], PHP_FLOAT_EPSILON);
+        $this->assertSame([], $this->service->getPlannedWithdrawals($plannedBuild)[0]['lots']);
+    }
+
+    public function testFloatingPointNoiseIsNotMissing(): void
+    {
+        $unit = new MeasurementUnit();
+        $unit->setIsInteger(false);
+        $this->part->setPartUnit($unit);
+        $this->bomEntry->setQuantity(0.1);
+        $lot = new TestPlanningPartLot(531);
+        $lot->setAmount(0.3);
+        $this->part->addPartLot($lot);
+
+        //0.1 * 3 is not exactly 0.3 with floating point numbers, but exactly 0.3 is needed
+        $this->assertSame(3, $this->service->getMaximumPlannableCount($this->project));
+        $this->assertSame(3, $this->service->getMaximumPlannableCountForBOMEntry($this->bomEntry));
+        $this->assertTrue($this->service->isProjectPlannable($this->project, 3));
+        $this->assertSame([], $this->service->getNonPlannableParts($this->project, 3));
+
+        $plannedBuild = new PlannedBuild();
+        $plannedBuild->setProject($this->project)->setNumberOfBuilds(3);
+        $this->assertSame(0.3, $plannedBuild->getRequiredAmountForBOMEntry($this->bomEntry));
+
+        //0.7 + 0.2 is not exactly 0.9 either, but covers it
+        $this->bomEntry->setQuantity(0.3);
+        $other_lot = new TestPlanningPartLot(532);
+        $other_lot->setAmount(1.0);
+        $this->part->addPartLot($other_lot);
+        $this->reserve($plannedBuild, $this->bomEntry, $other_lot, 0.7);
+        $this->reserve($plannedBuild, $this->bomEntry, $lot, 0.2);
+        $this->assertSame(0.9, $plannedBuild->getReservedAmountForBOMEntry($this->bomEntry));
+        $this->assertSame(0.9, $plannedBuild->getRequiredAmountForBOMEntry($this->bomEntry));
+    }
+
+    public function testNonPlannablePartsAddUpTheNeedsOfTheirBomEntries(): void
+    {
+        $this->bomEntry->setQuantity(2);
+        $this->bomEntry->setName('R1');
+        $other_entry = new ProjectBOMEntry();
+        $other_entry->setPart($this->part);
+        $other_entry->setQuantity(3);
+        $other_entry->setName('R2');
+        $this->project->addBomEntry($other_entry);
+        $lot = new TestPlanningPartLot(541);
+        $lot->setAmount(4);
+        $this->part->addPartLot($lot);
+
+        //Each entry on its own could be planned, but both together need 5 of the 4 pieces
+        $this->assertFalse($this->service->isProjectPlannable($this->project));
+        $non_plannable = $this->service->getNonPlannableParts($this->project);
+        $this->assertCount(1, $non_plannable);
+        $this->assertSame($this->part, $non_plannable[0]['part']);
+        $this->assertEqualsWithDelta(5.0, $non_plannable[0]['needed'], PHP_FLOAT_EPSILON);
+        $this->assertSame([$this->bomEntry, $other_entry], $non_plannable[0]['entries']);
+        $this->assertSame([$this->bomEntry, $other_entry], $this->service->getNonPlannableProjectBomEntries($this->project));
+
+        $lot->setAmount(5);
+        $this->assertTrue($this->service->isProjectPlannable($this->project));
+    }
+
+    public function testPlansAllocatedBeforeGiveBackWhatTheyDoNotUseOfTheirReservations(): void
+    {
+        //Both plans reserved 3 pieces on the lot, but a stocktake reduced it to 4
+        $lot = new TestPlanningPartLot(551);
+        $lot->setAmount(4);
+        $this->part->addPartLot($lot);
+        $first = new PlannedBuild();
+        $first->setProject($this->project)->setNumberOfBuilds(1);
+        $this->reserve($first, $this->bomEntry, $lot, 3);
+        $second = new PlannedBuild();
+        $second->setProject($this->project)->setNumberOfBuilds(1);
+        $this->reserve($second, $this->bomEntry, $lot, 3);
+
+        //On its own, each plan only gets what the other one did not reserve
+        $this->assertEqualsWithDelta(2.0, $this->service->getPlannedWithdrawals($second)[0]['remaining'], PHP_FLOAT_EPSILON);
+
+        //Built one after another, the first plan takes 1 piece and leaves the remaining 3 to the second one
+        $promised = [];
+        $this->assertEqualsWithDelta(2.0, $this->service->getPlannedWithdrawals($first, null, $promised)[0]['remaining'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $this->service->getPlannedWithdrawals($second, null, $promised)[0]['remaining'], PHP_FLOAT_EPSILON);
+
+        //A plan that can take nothing gives back its whole reservation, but not more than the lot has
+        $lot->setAmount(1);
+        $promised = [];
+        $this->assertEqualsWithDelta(3.0, $this->service->getPlannedWithdrawals($first, null, $promised)[0]['remaining'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(2.0, $this->service->getPlannedWithdrawals($second, null, $promised)[0]['remaining'], PHP_FLOAT_EPSILON);
     }
 }

@@ -178,12 +178,12 @@ class PermissionSchemaUpdater
     {
         $permissions = $holder->getPermissions();
 
-        //Reserving and releasing stock for planned builds is just another stock operation: allow it, if withdrawing or
-        //adding stock is allowed
-        $stock_value = TrinaryLogicHelper::or(
-            $permissions->getPermissionValue('parts_stock', 'withdraw'),
-            $permissions->getPermissionValue('parts_stock', 'add')
-        );
+        //Reserving stock takes it away from everyone else, just like withdrawing it, and the reserved stock is withdrawn
+        //when the plan is built. So reserving (and releasing) stock is allowed, if withdrawing stock is allowed. The
+        //value is copied as it is: if withdrawing is inherited from the group, reserving is inherited from it too, which
+        //gives the same result, as the group is upgraded the same way.
+        $stock_value = $permissions->getPermissionValue('parts_stock', 'withdraw');
+
         foreach (['reserve', 'release'] as $operation) {
             if (!$permissions->isPermissionSet('parts_stock', $operation)) {
                 $permissions->setPermissionValue('parts_stock', $operation, $stock_value);

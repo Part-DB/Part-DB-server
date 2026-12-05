@@ -19,8 +19,8 @@
             <h5><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.plan.not_possible{% endtrans %}</h5>
             <b>{% trans with {"%number_of_builds%": number_of_builds} %}planned_build.plan.following_bom_entries_miss_available_stock{% endtrans %}</b>
             <ul>
-                {% for bom_entry in planningHelper.nonPlannableProjectBomEntries(project, number_of_builds) %}
-                    <li>{{ project_macros.project_bom_entry_with_missing_instock(bom_entry, number_of_builds) }}</li>
+                {% for non_plannable in planningHelper.nonPlannableParts(project, number_of_builds) %}
+                    <li>{{ project_macros.part_with_missing_available_stock(non_plannable) }}</li>
                 {% endfor %}
             </ul>
         {% else %}

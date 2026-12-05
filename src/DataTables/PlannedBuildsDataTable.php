@@ -27,6 +27,7 @@ use App\DataTables\Column\EntityColumn;
 use App\DataTables\Column\EnumColumn;
 use App\DataTables\Column\IconLinkColumn;
 use App\DataTables\Column\LocaleDateTimeColumn;
+use App\Doctrine\Helpers\FieldHelper;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use Doctrine\ORM\AbstractQuery;
@@ -139,5 +140,9 @@ final readonly class PlannedBuildsDataTable implements DataTableTypeInterface
             ->setHint(Query::HINT_READ_ONLY, true)
             ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, false)
         ;
+
+        //The filter query sorted (and paginated) the IDs, and the results are shown in the order of this query, so it
+        //has to return them in exactly that order (like PartsDataTable)
+        FieldHelper::addOrderByFieldParam($builder, 'planned_build.id', 'ids');
     }
 }

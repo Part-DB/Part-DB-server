@@ -57,6 +57,7 @@ use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Schema\Result\CallToolResult;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -510,9 +511,18 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
             }
         }
 
+        $inputs = array_map(static fn (array $raw): PartLotInput => PartLotInput::fromArray($raw), $rawItems);
+
+        //Checked before anything is changed: a lot with stock reserved for planned builds can not be removed
+        $keptIds = array_map(static fn (PartLotInput $input): ?int => $input->id, $inputs);
+        foreach ($existingById as $id => $lot) {
+            if (!in_array($id, $keptIds, true) && !$lot->getReservations()->isEmpty()) {
+                throw new ConflictHttpException(sprintf('Part lot with id %d can not be removed, because stock of it is reserved for planned builds. Build or cancel those first.', $id));
+            }
+        }
+
         $seenIds = [];
-        foreach ($rawItems as $raw) {
-            $input = PartLotInput::fromArray($raw);
+        foreach ($inputs as $input) {
             if ($input->id !== null) {
                 $lot = $existingById[$input->id]
                     ?? throw new NotFoundHttpException(sprintf('Part lot with id %d does not belong to this part.', $input->id));
