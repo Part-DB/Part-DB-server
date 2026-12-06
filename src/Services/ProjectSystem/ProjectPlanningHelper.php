@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\Services\ProjectSystem;
 
-use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
@@ -33,12 +32,11 @@ use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Helpers\Projects\PlannedProjectBuildRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Helpers\Projects\PlannedBuildPartRow;
+use App\Services\Misc\TransactionHelper;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Exceptions\PlanningStockConflictException;
 use App\Exceptions\StockConflictException;
-use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Query;
 
 /**
  * This service handles the whole lifecycle of a PlannedBuild: creating a plan (reserving stock without
@@ -56,6 +54,7 @@ final readonly class ProjectPlanningHelper
     public function __construct(
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EntityManagerInterface $entityManager,
+        private TransactionHelper $transactionHelper,
     ) {
     }
 
@@ -512,26 +511,20 @@ final readonly class ProjectPlanningHelper
      */
     public function createAndSavePlan(PlanProjectRequest $request): PlannedBuild
     {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-
         try {
-            $this->lockAndCheckAvailability($request);
+            return $this->transactionHelper->inTransaction(function () use ($request): PlannedBuild {
+                $this->lockAndCheckAvailability($request);
 
-            $plannedBuild = $this->createPlan($request);
-            $this->entityManager->flush();
-            $connection->commit();
-        } catch (PlanningStockConflictException $e) {
-            //Nothing was persisted yet, so the entity manager is still usable
-            $connection->rollBack();
-            throw $e;
+                return $this->createPlan($request);
+            });
         } catch (\Throwable $e) {
-            $this->entityManager->close();
-            $connection->rollBack();
+            //A stock conflict is detected before anything is persisted, so the entity manager is still usable then.
+            //Otherwise, it might contain the half-created plan, which must not be saved by a later flush.
+            if (!$e instanceof PlanningStockConflictException) {
+                $this->entityManager->close();
+            }
             throw $e;
         }
-
-        return $plannedBuild;
     }
 
     /**
@@ -566,7 +559,7 @@ final readonly class ProjectPlanningHelper
         //Lock (and reload) the lots first. Concurrent plans for the same lots have to wait here, until we are done.
         //Lock in a fixed order (like PartLotWithdrawAddHelper::lockLots()), so concurrent requests can not deadlock.
         if ([] !== $ids) {
-            $locked = $this->lockRows(PartLot::class, $ids, true);
+            $locked = $this->entityManager->getRepository(PartLot::class)->findAndLockByIDs($ids);
             foreach ($requested as $id => ['part' => $part]) {
                 //Deleted, moved to another part or (like an expired lot) not usable for builds anymore in the meantime
                 if (!isset($locked[$id]) || $locked[$id]->getPart() !== $part
@@ -580,7 +573,7 @@ final readonly class ProjectPlanningHelper
         //use the parts the reservations were requested for. The entries are reloaded for this, but the project is
         //not: reloading it would also reload its BOM, which the (already validated) request is based on.
         if ([] !== $bom_entry_parts) {
-            $locked_entries = $this->lockRows(ProjectBOMEntry::class, array_keys($bom_entry_parts), true);
+            $locked_entries = $this->entityManager->getRepository(ProjectBOMEntry::class)->findAndLockByIDs(array_keys($bom_entry_parts));
             foreach ($bom_entry_parts as $id => $part) {
                 $locked_entry = $locked_entries[$id] ?? null;
                 if (null === $locked_entry || $locked_entry->getPart() !== $part || $locked_entry->getProject() !== $request->getProject()) {
@@ -589,7 +582,7 @@ final readonly class ProjectPlanningHelper
             }
         }
         $project_id = $request->getProject()->getID() ?? throw new \RuntimeException('Project needs to have an ID!');
-        if ([] === $this->lockRows(Project::class, [$project_id], false)) {
+        if ([] === $this->entityManager->getRepository(Project::class)->findAndLockByIDs([$project_id], false)) {
             throw new PlanningStockConflictException('The project was deleted in the meantime!');
         }
 
@@ -622,41 +615,6 @@ final readonly class ProjectPlanningHelper
                 throw new PlanningStockConflictException(sprintf('The part lot "%s" does not have enough available stock anymore!', $lot->getName()));
             }
         }
-    }
-
-    /**
-     * Locks (pessimistic write lock) the rows of the given entities with the given IDs (in the order of their IDs, so
-     * that concurrent requests can not deadlock each other). Must be called inside a transaction.
-     * @template T of AbstractDBElement
-     * @param  class-string<T>  $class
-     * @param  list<int>  $ids
-     * @param  bool  $reload Whether to overwrite the already loaded entities with the current database state
-     * @return array<int, T> The locked entities that (still) exist, by ID
-     */
-    private function lockRows(string $class, array $ids, bool $reload): array
-    {
-        $query = $this->entityManager->createQueryBuilder()
-            ->select('element')
-            ->from($class, 'element')
-            ->where('element.id IN (:ids)')
-            ->orderBy('element.id', 'ASC')
-            ->setParameter('ids', $ids)
-            ->getQuery()
-            ->setLockMode(LockMode::PESSIMISTIC_WRITE);
-        //Doctrine only checks whether the hint is set, not its value, so it must not be set at all to keep the entities
-        if ($reload) {
-            $query->setHint(Query::HINT_REFRESH, true);
-        }
-
-        /** @var list<T> $result */
-        $result = $query->getResult();
-
-        $by_id = [];
-        foreach ($result as $element) {
-            $by_id[$element->getID()] = $element;
-        }
-
-        return $by_id;
     }
 
     /**
@@ -822,15 +780,12 @@ final readonly class ProjectPlanningHelper
      * is changed, as unsaved changes of the plan are discarded.
      * @return bool False if the plan does not exist anymore (it was deleted by a concurrent request), true otherwise
      */
-    public function lockPlan(PlannedBuild $plannedBuild): bool
+    private function lockPlan(PlannedBuild $plannedBuild): bool
     {
-        if (!$this->entityManager->getConnection()->isTransactionActive()) {
-            throw new \LogicException('A planned build can only be locked inside a transaction!');
-        }
-
-        //A query instead of EntityManager::refresh(), as refresh() silently keeps the old state if the row is gone.
         //Reloading also resets the reservations collection, so it is loaded again from the database.
-        return [] !== $this->lockRows(PlannedBuild::class, [$plannedBuild->getID() ?? throw new \LogicException('The planned build needs to have an ID!')], true);
+        $id = $plannedBuild->getID() ?? throw new \LogicException('The planned build needs to have an ID!');
+
+        return [] !== $this->entityManager->getRepository(PlannedBuild::class)->findAndLockByIDs([$id]);
     }
 
     /**
@@ -841,27 +796,15 @@ final readonly class ProjectPlanningHelper
      */
     public function cancelLocked(PlannedBuild $plannedBuild): bool
     {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-
-        try {
+        return $this->transactionHelper->inTransaction(function () use ($plannedBuild): bool {
             if (!$this->lockPlan($plannedBuild) || PlannedBuildStatus::PLANNED !== $plannedBuild->getStatus()) {
-                $connection->rollBack();
-
                 return false;
             }
 
             $this->cancel($plannedBuild);
-            $this->entityManager->flush();
-            $connection->commit();
-        } catch (\Throwable $e) {
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            throw $e;
-        }
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -870,14 +813,9 @@ final readonly class ProjectPlanningHelper
      */
     public function deleteLocked(PlannedBuild $plannedBuild): void
     {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-
-        try {
+        $this->transactionHelper->inTransaction(function () use ($plannedBuild): void {
             //Already deleted by a concurrent request: nothing left to do
             if (!$this->lockPlan($plannedBuild)) {
-                $connection->rollBack();
-
                 return;
             }
 
@@ -886,21 +824,14 @@ final readonly class ProjectPlanningHelper
             }
 
             $this->entityManager->remove($plannedBuild);
-            $this->entityManager->flush();
-            $connection->commit();
-        } catch (\Throwable $e) {
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 
     /**
      * Builds the given planned build like doBuild() and saves the result to the database, safe against concurrent
-     * requests: everything happens in one transaction, with the stock and the plan locked (see lockForBuild()), so
-     * that two concurrent requests can not build the same plan twice, and the stock can not be withdrawn by someone
-     * else in the meantime. If the build is refused, nothing is saved (including a newly created lot for the builds).
+     * requests: everything happens in one transaction, with the stock and the plan locked, so that two concurrent
+     * requests can not build the same plan twice, and the stock can not be withdrawn by someone else in the meantime.
+     * If the build is refused, nothing is saved (including a newly created lot for the builds).
      *
      * If the builds should be added to the builds part, but no existing lot was selected, a new lot is created for them.
      *
@@ -917,72 +848,60 @@ final readonly class ProjectPlanningHelper
         //Determined before the transaction starts, see getLotsToLockForBuild()
         $lots = $this->getLotsToLockForBuild($buildRequest);
 
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
         try {
-            //The plan might have been deleted, built or cancelled by another request while we were waiting for the lock
-            //(locking reloads the plan)
-            if (!$this->lockForBuild($buildRequest, $lots) || PlannedBuildStatus::PLANNED !== $plannedBuild->getStatus()) {
-                $connection->rollBack();
-
-                return 'planned_build.flash.not_planned';
-            }
-
-            $project = $plannedBuild->getProject();
-            $buildsPartLot = $buildRequest->getBuildsPartLot();
-            if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot) {
-                //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
-                if ($buildsPartLot->getPart() !== $project?->getBuildPart()) {
-                    $connection->rollBack();
-
-                    return 'part.withdraw.stock_changed';
+            //The lots are locked (and reloaded) first: their locks guarantee that no reservations can be added to them
+            //concurrently, so that the reservations loaded afterward are complete. Then the plan is locked, so the order
+            //(lots, then plan) is the same for every build.
+            return $this->withdrawAddHelper->tryWithLockedLots($lots, function () use ($buildRequest, $plannedBuild, $canUseLot, $authorize): ?string {
+                //The plan might have been deleted, built or cancelled by another request while we were waiting for the
+                //lock (locking reloads the plan)
+                if (!$this->lockPlan($plannedBuild) || PlannedBuildStatus::PLANNED !== $plannedBuild->getStatus()) {
+                    return 'planned_build.flash.not_planned';
                 }
 
-                //The builds can not be added to a lot with unknown stock, or in a full storage location
-                if (!$this->withdrawAddHelper->canAdd($buildsPartLot)) {
-                    $connection->rollBack();
+                $project = $plannedBuild->getProject();
+                $buildsPartLot = $buildRequest->getBuildsPartLot();
+                if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot) {
+                    //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
+                    if ($buildsPartLot->getPart() !== $project?->getBuildPart()) {
+                        return 'part.withdraw.stock_changed';
+                    }
 
-                    return 'planned_build.build.flash.builds_lot_not_addable';
+                    //The builds can not be added to a lot with unknown stock, or in a full storage location
+                    if (!$this->withdrawAddHelper->canAdd($buildsPartLot)) {
+                        return 'planned_build.build.flash.builds_lot_not_addable';
+                    }
                 }
-            }
 
-            $authorize();
+                $authorize();
 
-            //Mirrors ProjectBuildType's "create new lot" behavior
-            if ($buildRequest->getAddBuildsToBuildsPart() && !$buildsPartLot instanceof PartLot
-                && $project?->getBuildPart() instanceof Part) {
-                $lot = new PartLot();
-                $description = 'Build ' . date('Y-m-d H:i:s');
-                if ('' !== $buildRequest->getComment()) {
-                    $description .= ' (' . $buildRequest->getComment() . ')';
+                //Mirrors ProjectBuildType's "create new lot" behavior
+                if ($buildRequest->getAddBuildsToBuildsPart() && !$buildsPartLot instanceof PartLot
+                    && $project?->getBuildPart() instanceof Part) {
+                    $lot = new PartLot();
+                    $description = 'Build ' . date('Y-m-d H:i:s');
+                    if ('' !== $buildRequest->getComment()) {
+                        $description .= ' (' . $buildRequest->getComment() . ')';
+                    }
+                    $lot->setDescription($description);
+                    $project->getBuildPart()->addPartLot($lot);
+                    $buildRequest->setBuildsPartLot($lot);
                 }
-                $lot->setDescription($description);
-                $project->getBuildPart()->addPartLot($lot);
-                $buildRequest->setBuildsPartLot($lot);
-            }
 
-            //Flush first, so that a newly created part lot gets a DB id before it is logged.
-            $this->entityManager->flush();
-            $this->doBuild($buildRequest, $canUseLot);
-            $this->entityManager->flush();
-            $connection->commit();
+                //Flush first, so that a newly created part lot gets a DB id before it is logged.
+                $this->entityManager->flush();
+                $this->doBuild($buildRequest, $canUseLot);
+
+                return null;
+            });
         } catch (StockConflictException) {
             //Not enough usable stock (or it was changed in the meantime)
-            $connection->rollBack();
-
             return 'planned_build.build.flash.not_fully_reserved';
-        } catch (\Throwable $e) {
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            throw $e;
         }
-
-        return null;
     }
 
     /**
-     * Returns the stock lots that building the given request can change and that lockForBuild() has to lock: all lots
+     * Returns the stock lots that building the given request can change and that have to be locked for it: all lots
      * of the parts the plan's source project uses, the lots the plan has reserved stock on, and the existing lot the
      * finished builds are added to (if any). Call this BEFORE starting the transaction of the build, as it might
      * have to load these from the database: on MySQL/MariaDB (REPEATABLE READ) the first normal (non-locking) query in
@@ -990,7 +909,7 @@ final readonly class ProjectPlanningHelper
      * locked (otherwise reservations made while waiting for the locks would be missed).
      * @return PartLot[]
      */
-    public function getLotsToLockForBuild(PlannedProjectBuildRequest $buildRequest): array
+    private function getLotsToLockForBuild(PlannedProjectBuildRequest $buildRequest): array
     {
         $plannedBuild = $buildRequest->getPlannedBuild();
 
@@ -1011,29 +930,6 @@ final readonly class ProjectPlanningHelper
         }
 
         return $lots;
-    }
-
-    /**
-     * Locks (and reloads) the given stock lots (see getLotsToLockForBuild()) and the planned build of the given
-     * request, so that neither the stock nor the plan's status can be changed by concurrent requests (e.g. building the
-     * same plan twice, withdrawing or reserving the stock, or another build adding to the same lot) until the running
-     * transaction ends. Must be the first thing done in the transaction (see getLotsToLockForBuild()). Unsaved changes
-     * of these entities are discarded.
-     * @param  PartLot[]  $lots The lots returned by getLotsToLockForBuild(), before the transaction was started
-     * @return bool False if the plan does not exist anymore (it was deleted by a concurrent request), true otherwise
-     * @throws StockConflictException If one of the lots was deleted in the meantime
-     */
-    public function lockForBuild(PlannedProjectBuildRequest $buildRequest, array $lots): bool
-    {
-        if (!$this->entityManager->getConnection()->isTransactionActive()) {
-            throw new \LogicException('A planned build can only be locked inside a transaction!');
-        }
-
-        //The lots first: their locks guarantee that no reservations can be added to them concurrently, so that the
-        //reservations loaded afterward are complete. The order (lots, then plan) is the same for every build.
-        $this->withdrawAddHelper->lockLots(...$lots);
-
-        return $this->lockPlan($buildRequest->getPlannedBuild());
     }
 
     /**

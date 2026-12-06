@@ -10,9 +10,8 @@ use App\Entity\Parts\PartLot;
 use App\Exceptions\StockConflictException;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
-use Doctrine\DBAL\LockMode;
+use App\Services\Misc\TransactionHelper;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Query;
 
 /**
  * @see \App\Tests\Services\Parts\PartLotWithdrawAddHelperTest
@@ -20,7 +19,8 @@ use Doctrine\ORM\Query;
 final readonly class PartLotWithdrawAddHelper
 {
     public function __construct(private EventLogger $eventLogger,
-        private EventCommentHelper $eventCommentHelper, private EntityManagerInterface $entityManager)
+        private EventCommentHelper $eventCommentHelper, private EntityManagerInterface $entityManager,
+        private TransactionHelper $transactionHelper)
     {
     }
 
@@ -39,10 +39,6 @@ final readonly class PartLotWithdrawAddHelper
      */
     public function lockLots(PartLot ...$lots): void
     {
-        if (!$this->entityManager->getConnection()->isTransactionActive()) {
-            throw new \LogicException('Part lots can only be locked inside a transaction!');
-        }
-
         $ids = [];
         foreach ($lots as $lot) {
             if ($lot->getID() !== null) {
@@ -50,25 +46,8 @@ final readonly class PartLotWithdrawAddHelper
             }
         }
 
-        if ($ids === []) {
-            return;
-        }
-
-        //Use a query instead of EntityManager::refresh(): refreshing a PartLot also joins its (nullable, eagerly
-        //fetched) storage location, and PostgreSQL does not allow "FOR UPDATE" on the nullable side of an outer join.
-        //The hint makes the query overwrite the already loaded entities (amount, reservations) with the locked,
-        //current database state. Ordering by ID locks the rows in a fixed order, so concurrent requests can not
-        //deadlock each other.
-        $locked = $this->entityManager->createQueryBuilder()
-            ->select('lot')
-            ->from(PartLot::class, 'lot')
-            ->where('lot.id IN (:ids)')
-            ->orderBy('lot.id', 'ASC')
-            ->setParameter('ids', array_values($ids))
-            ->getQuery()
-            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
-            ->setHint(Query::HINT_REFRESH, true)
-            ->getResult();
+        //Reloads the lots, so that their amount and reservations reflect the locked, current database state
+        $locked = $this->entityManager->getRepository(PartLot::class)->findAndLockByIDs(array_values($ids));
 
         //A lot that was deleted in the meantime is not returned (and not reloaded), so its stale amount would be used
         if (count($locked) !== count($ids)) {
@@ -78,28 +57,20 @@ final readonly class PartLotWithdrawAddHelper
 
     /**
      * Runs the given operation in a database transaction, with the given lots locked and reloaded (see lockLots()).
-     * The changes are flushed and committed afterward. If the operation throws an exception, everything is rolled
-     * back and the exception is rethrown.
+     * Afterward, the changes are flushed and committed. If the operation throws an exception, everything is rolled back.
      * @template T
      * @param  PartLot[]  $lots
      * @param  callable(): T  $operation
-     * @return T
+     * @return T The return value of the operation
+     * @throws StockConflictException If one of the lots was deleted in the meantime
      */
     public function withLockedLots(array $lots, callable $operation): mixed
     {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-        try {
+        return $this->transactionHelper->inTransaction(function () use ($lots, $operation): mixed {
             $this->lockLots(...$lots);
-            $result = $operation();
-            $this->entityManager->flush();
-            $connection->commit();
-        } catch (\Throwable $e) {
-            $connection->rollBack();
-            throw $e;
-        }
 
-        return $result;
+            return $operation();
+        });
     }
 
     /**
@@ -110,26 +81,15 @@ final readonly class PartLotWithdrawAddHelper
      * @param  PartLot[]  $lots
      * @param  callable(): (T|null)  $operation
      * @return T|null Null if the changes were committed, otherwise the value the operation aborted with
+     * @throws StockConflictException If one of the lots was deleted in the meantime
      */
     public function tryWithLockedLots(array $lots, callable $operation): mixed
     {
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-        try {
+        return $this->transactionHelper->tryInTransaction(function () use ($lots, $operation): mixed {
             $this->lockLots(...$lots);
-            $abort = $operation();
-            if ($abort !== null) {
-                $connection->rollBack();
-                return $abort;
-            }
-            $this->entityManager->flush();
-            $connection->commit();
-        } catch (\Throwable $e) {
-            $connection->rollBack();
-            throw $e;
-        }
 
-        return null;
+            return $operation();
+        });
     }
 
     /**

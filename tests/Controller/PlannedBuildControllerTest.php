@@ -540,7 +540,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         }
     }
 
-    public function testLockingAPlanForBuildingReloadsItsStatus(): void
+    public function testBuildingReloadsTheStatusOfThePlan(): void
     {
         $project = $this->createProject('Planned build twice test', [
             ['PBTT part', 2.0, 10.0],
@@ -561,16 +561,14 @@ final class PlannedBuildControllerTest extends WebTestCase
         );
         $this->assertSame(PlannedBuildStatus::PLANNED, $plan->getStatus());
 
-        //Locking it for the build (what the build action does first) reloads it, so it is not built a second time
-        $build_request = new PlannedProjectBuildRequest($plan);
-        $lots = $helper->getLotsToLockForBuild($build_request);
-        $connection->beginTransaction();
-        try {
-            $this->assertTrue($helper->lockForBuild($build_request, $lots));
-            $this->assertSame(PlannedBuildStatus::BUILT, $plan->getStatus());
-        } finally {
-            $connection->rollBack();
-        }
+        //Building it locks and reloads it first, so it is not built a second time
+        $error = $helper->buildAndSave(new PlannedProjectBuildRequest($plan), static fn (PartLot $lot): bool => true,
+            static function (): void {});
+        $this->assertSame('planned_build.flash.not_planned', $error);
+        $this->assertSame(PlannedBuildStatus::BUILT, $plan->getStatus());
+        //Nothing was withdrawn
+        $this->assertEqualsWithDelta(10.0, (float) $connection->fetchOne('SELECT amount FROM part_lots WHERE id = ?',
+            [$project->getBomEntries()->first()->getPart()->getPartLots()->first()->getID()]), PHP_FLOAT_EPSILON);
 
         //Back to planned, so that the test data can be removed again
         $connection->executeStatement(
@@ -823,7 +821,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         return $build_part;
     }
 
-    public function testLockingForBuildReloadsTheLotTheBuildsAreAddedTo(): void
+    public function testBuildingReloadsTheLotTheBuildsAreAddedTo(): void
     {
         $project = $this->createProject('Planned build builds lot lock test', [
             ['PBBL part', 1.0, 5.0],
@@ -847,16 +845,11 @@ final class PlannedBuildControllerTest extends WebTestCase
         $connection->executeStatement('UPDATE part_lots SET amount = ? WHERE id = ?', [8.0, $builds_lot_id]);
         $this->assertEqualsWithDelta(5.0, $builds_lot->getAmount(), PHP_FLOAT_EPSILON);
 
-        //Locking for the build reloads the lot, so the builds are added to the current amount (and nothing gets lost)
-        $lots = $helper->getLotsToLockForBuild($build_request);
-        $this->assertContains($builds_lot, $lots);
-        $connection->beginTransaction();
-        try {
-            $this->assertTrue($helper->lockForBuild($build_request, $lots));
-            $this->assertEqualsWithDelta(8.0, $builds_lot->getAmount(), PHP_FLOAT_EPSILON);
-        } finally {
-            $connection->rollBack();
-        }
+        //Building locks and reloads the lot first, so the builds are added to the current amount (and nothing gets lost)
+        $error = $helper->buildAndSave($build_request, static fn (PartLot $lot): bool => true, static function (): void {});
+        $this->assertNull($error);
+        $this->assertEqualsWithDelta(9.0, (float) $connection->fetchOne('SELECT amount FROM part_lots WHERE id = ?', [$builds_lot_id]),
+            PHP_FLOAT_EPSILON);
     }
 
     /**
