@@ -191,10 +191,20 @@ trait AdvancedPropertyTrait
      */
     public function getTagNames(): array
     {
-        $names = $this->tagEntities->map(static fn(Tag $tag): string => $tag->getName())->toArray();
-        usort($names, strnatcasecmp(...));
+        return array_map(static fn(Tag $tag): string => $tag->getName(), $this->getSortedTagEntities());
+    }
 
-        return $names;
+    /**
+     * Returns the tags assigned to this part, in natural order of their names (like getTagNames()).
+     * Use this to show the tags, as the order of the collection is not defined.
+     * @return list<Tag>
+     */
+    public function getSortedTagEntities(): array
+    {
+        $tags = $this->tagEntities->toArray();
+        usort($tags, Tag::compareByName(...));
+
+        return $tags;
     }
 
     /**

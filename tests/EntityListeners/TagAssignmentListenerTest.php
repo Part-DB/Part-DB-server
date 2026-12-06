@@ -150,6 +150,16 @@ final class TagAssignmentListenerTest extends KernelTestCase
         $this->assertSame($tagCount, $this->countTags());
     }
 
+    public function testSortedTagEntitiesAreInTheOrderOfTheTagNames(): void
+    {
+        $part = $this->createPart();
+        $part->setTags('b10, B2, a1');
+        $this->em->flush();
+
+        $this->assertSame(['a1', 'B2', 'b10'], $part->getTagNames());
+        $this->assertSame(['a1', 'B2', 'b10'], array_map(static fn (Tag $t) => $t->getName(), $part->getSortedTagEntities()));
+    }
+
     public function testChangingOnlyTheTagsIsAnEditOfThePart(): void
     {
         $part = $this->em->find(Part::class, 2);

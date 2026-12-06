@@ -35,7 +35,7 @@ class TagsColumn extends AbstractColumn
     /**
      * The normalize function is responsible for converting parsed and processed data to a datatables-appropriate type.
      *
-     * @param mixed $value The tags of the part
+     * @param mixed $value The tags of the part, which are expected to be sorted already (see Part::getSortedTagEntities())
      * @return Tag[]
      */
     public function normalize(mixed $value): mixed
@@ -44,10 +44,7 @@ class TagsColumn extends AbstractColumn
             return [];
         }
 
-        $tags = is_array($value) ? $value : iterator_to_array($value, false);
-        usort($tags, static fn(Tag $a, Tag $b): int => strnatcasecmp($a->getName(), $b->getName()));
-
-        return $tags;
+        return is_array($value) ? $value : iterator_to_array($value, false);
     }
 
     public function render($tags, $context): string

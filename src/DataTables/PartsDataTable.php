@@ -279,7 +279,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('tags', TagsColumn::class, [
                 'label' => $this->translator->trans('part.table.tags'),
-                'data' => static fn(Part $context) => $context->getTagEntities(),
+                'data' => static fn(Part $context) => $context->getSortedTagEntities(),
                 //Sorted by the first tag name in a subquery: joining the tags would repeat the rows counted by other
                 //filters (like the number of lots), and change their results
                 'orderField' => 'CASE WHEN EXISTS (SELECT _tagSort1 FROM '.Tag::class.' _tagSort1 WHERE _tagSort1 MEMBER OF part.tagEntities) THEN 0 ELSE 1 END, '

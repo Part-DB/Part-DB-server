@@ -98,7 +98,7 @@
 {% if part.tagEntities is not empty %}
     <div class="mt-1">
         <h6 style="line-height: 1.5;">
-            {{ helper.tags_to_badges(part.tagEntities) }}
+            {{ helper.tags_to_badges(part.sortedTagEntities) }}
         </h6>
     </div>
 {% endif %}

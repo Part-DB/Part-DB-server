@@ -260,6 +260,15 @@ class Tag extends AbstractPartsContainingDBElement
         parent::__clone();
     }
 
+    /**
+     * Compares two tags by their names in natural order, ignoring the case. All places which show the tags of a part
+     * sort them like this, so they are in the same order everywhere.
+     */
+    public static function compareByName(self $a, self $b): int
+    {
+        return strnatcasecmp($a->getName(), $b->getName());
+    }
+
     public function isCreatedForAssignment(): bool
     {
         return $this->createdForAssignment;
