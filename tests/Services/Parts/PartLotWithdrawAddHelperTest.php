@@ -432,4 +432,69 @@ final class PartLotWithdrawAddHelperTest extends WebTestCase
         $scheduled = $em->getUnitOfWork()->getScheduledEntityDeletions();
         $this->assertContains($origin, $scheduled);
     }
+
+    /**
+     * Loads the amount of the given lot directly from the database, bypassing the (possibly modified) loaded entity.
+     */
+    private function loadAmountFromDatabase(int $id): float
+    {
+        $em = self::getContainer()->get('doctrine.orm.entity_manager');
+        $em->clear();
+
+        return $em->find(PartLot::class, $id)->getAmount();
+    }
+
+    private function loadFixtureLot(): PartLot
+    {
+        $lot = self::getContainer()->get('doctrine.orm.entity_manager')->find(PartLot::class, 1);
+        $this->assertInstanceOf(PartLot::class, $lot);
+
+        return $lot;
+    }
+
+    public function testTryWithLockedLotsCommitsIfOperationReturnsNull(): void
+    {
+        $lot = $this->loadFixtureLot();
+        $original = $lot->getAmount();
+
+        $result = $this->service->tryWithLockedLots([$lot], static function () use ($lot, $original): ?string {
+            $lot->setAmount($original + 5);
+            return null;
+        });
+
+        $this->assertNull($result);
+        $this->assertEqualsWithDelta($original + 5, $this->loadAmountFromDatabase(1), PHP_FLOAT_EPSILON);
+    }
+
+    public function testTryWithLockedLotsRollsBackIfOperationAborts(): void
+    {
+        $lot = $this->loadFixtureLot();
+        $original = $lot->getAmount();
+
+        $result = $this->service->tryWithLockedLots([$lot], static function () use ($lot, $original): string {
+            $lot->setAmount($original + 5);
+            return 'some.error';
+        });
+
+        $this->assertSame('some.error', $result);
+        $this->assertEqualsWithDelta($original, $this->loadAmountFromDatabase(1), PHP_FLOAT_EPSILON);
+    }
+
+    public function testTryWithLockedLotsRollsBackAndRethrowsExceptions(): void
+    {
+        $lot = $this->loadFixtureLot();
+        $original = $lot->getAmount();
+
+        try {
+            $this->service->tryWithLockedLots([$lot], static function () use ($lot, $original): ?string {
+                $lot->setAmount($original + 5);
+                throw new \RuntimeException('failed');
+            });
+            $this->fail('The exception should have been rethrown');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('failed', $e->getMessage());
+        }
+
+        $this->assertEqualsWithDelta($original, $this->loadAmountFromDatabase(1), PHP_FLOAT_EPSILON);
+    }
 }

@@ -74,6 +74,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
@@ -828,80 +829,64 @@ final class PartController extends AbstractController
 
             //The stock change runs in a transaction, with the affected lots locked and reloaded: otherwise stock that is
             //reserved for a planned build at the same time could still be withdrawn or moved away.
-            $error = null;
-            $connection = $em->getConnection();
-            $connection->beginTransaction();
+            //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
+            //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it).
+            //If an error is returned, nothing is saved.
             try {
-                //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
-                //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it)
-                $withdrawAddHelper->lockLots(...array_filter([$partLot, $targetLot]));
-
-                //Stock that is reserved for planned builds can not be withdrawn or moved away
-                $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
-                if (in_array($action, ['withdraw', 'remove', 'move'], true) && $amount_to_take > $partLot->getAvailableAmount()) {
-                    $error = 'part.withdraw.not_enough_available';
-                } else {
-                    try {
-                        switch ($action) {
-                            case "withdraw":
-                            case "remove":
-                                $this->denyAccessUnlessGranted('withdraw', $partLot);
-                                $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                                break;
-                            case "add":
-                                $this->denyAccessUnlessGranted('add', $partLot);
-                                $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
-                                break;
-                            case "move":
-                                $this->denyAccessUnlessGranted('move', $partLot);
-                                if ($targetId === 'new') {
-                                    $targetLot = new PartLot();
-                                    $targetLot->setPart($part);
-                                    $this->denyAccessUnlessGranted('create', $targetLot);
-
-                                    $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
-                                        'measurement_unit' => $part->getPartUnit(),
-                                        //CSRF is already covered by the outer withdraw/move form's token
-                                        'csrf_protection' => false,
-                                    ]);
-                                    $newLotForm->handleRequest($request);
-                                    if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
-                                        $error = 'part.created_flash.invalid';
-                                        break;
-                                    }
-
-                                    $em->persist($targetLot);
-                                } else {
-                                    $this->denyAccessUnlessGranted('move', $targetLot);
-                                }
-                                $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                                break;
-                            default:
-                                throw new \RuntimeException("Unknown action!");
+                $error = $withdrawAddHelper->tryWithLockedLots(array_filter([$partLot, $targetLot]),
+                    function () use ($withdrawAddHelper, $em, $request, $part, $partLot, &$targetLot, $targetId, $action, $amount, $comment, $timestamp, $delete_lot_if_empty): string|TranslatableInterface|null {
+                        //Stock that is reserved for planned builds can not be withdrawn or moved away
+                        $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
+                        if (in_array($action, ['withdraw', 'remove', 'move'], true) && $amount_to_take > $partLot->getWithdrawableAmount()) {
+                            return 'part.withdraw.not_enough_available';
                         }
-                    } catch (AccessDeniedException) {
-                        $error = t('part.withdraw.access_denied');
-                    }
-                }
 
-                if ($error === null) {
-                    //Save the changes to the DB
-                    $em->flush();
-                    $connection->commit();
-                } else {
-                    $connection->rollBack();
-                }
+                        try {
+                            switch ($action) {
+                                case "withdraw":
+                                case "remove":
+                                    $this->denyAccessUnlessGranted('withdraw', $partLot);
+                                    $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                    break;
+                                case "add":
+                                    $this->denyAccessUnlessGranted('add', $partLot);
+                                    $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
+                                    break;
+                                case "move":
+                                    $this->denyAccessUnlessGranted('move', $partLot);
+                                    if ($targetId === 'new') {
+                                        $targetLot = new PartLot();
+                                        $targetLot->setPart($part);
+                                        $this->denyAccessUnlessGranted('create', $targetLot);
+
+                                        $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
+                                            'measurement_unit' => $part->getPartUnit(),
+                                            //CSRF is already covered by the outer withdraw/move form's token
+                                            'csrf_protection' => false,
+                                        ]);
+                                        $newLotForm->handleRequest($request);
+                                        if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
+                                            return 'part.created_flash.invalid';
+                                        }
+
+                                        $em->persist($targetLot);
+                                    } else {
+                                        $this->denyAccessUnlessGranted('move', $targetLot);
+                                    }
+                                    $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                    break;
+                                default:
+                                    throw new \RuntimeException("Unknown action!");
+                            }
+                        } catch (AccessDeniedException) {
+                            return t('part.withdraw.access_denied');
+                        }
+
+                        return null;
+                    });
             } catch (StockConflictException) {
                 //E.g. one of the lots was deleted, or its stock reserved, by a concurrent request
-                if ($connection->isTransactionActive()) {
-                    $connection->rollBack();
-                }
                 $error = 'part.withdraw.stock_changed';
-            } catch (\Throwable $e) {
-                if ($connection->isTransactionActive()) {
-                    $connection->rollBack();
-                }
-                throw $e;
             }
 
             if ($error !== null) {

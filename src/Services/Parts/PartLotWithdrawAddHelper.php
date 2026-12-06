@@ -103,6 +103,36 @@ final readonly class PartLotWithdrawAddHelper
     }
 
     /**
+     * Like withLockedLots(), but the operation can abort without throwing an exception: if it returns null, the changes
+     * are flushed and committed; any other value (e.g. an error message for the user) rolls everything back and is
+     * returned. Exceptions thrown by the operation also roll everything back and are rethrown.
+     * @template T
+     * @param  PartLot[]  $lots
+     * @param  callable(): (T|null)  $operation
+     * @return T|null Null if the changes were committed, otherwise the value the operation aborted with
+     */
+    public function tryWithLockedLots(array $lots, callable $operation): mixed
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $this->lockLots(...$lots);
+            $abort = $operation();
+            if ($abort !== null) {
+                $connection->rollBack();
+                return $abort;
+            }
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+
+        return null;
+    }
+
+    /**
      * Checks whether the given part can
      */
     public function canAdd(PartLot $partLot): bool
