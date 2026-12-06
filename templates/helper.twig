@@ -30,10 +30,14 @@
     <span class="{{ class }}">{{ _self.bool_icon(value) }} {{ _self.boolean(value) }}</span>
 {% endmacro %}
 
-{# Renders the given tag entities as badges, in their color or in default_class if they have no color #}
-{% macro tags_to_badges(tags, default_class="bg-info") %}
+{# Renders the given tag entities as badges, in their color or in default_class if they have no color. If link is false, plain badges without a link to the tag's part list are rendered #}
+{% macro tags_to_badges(tags, default_class="bg-info", link=true) %}
     {% for tag in tags %}
-        <a href="{{ path('part_list_tags', {'tag': tag.name}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
+        {% if link %}
+            <a href="{{ path('part_list_tags', {'tag': tag.name}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
+        {% else %}
+            <span class="badge {{ tag.badgeClass(default_class) }}">{{ tag.name }}</span>
+        {% endif %}
     {% endfor %}
 {% endmacro %}
 
