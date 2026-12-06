@@ -443,7 +443,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     #[ORM\PreRemove]
     public function checkNoReservationsBeforeRemove(PreRemoveEventArgs $args): void
     {
-        if (PartLotReservation::existForElement($args->getObjectManager(), 'partLot', $this, $this->reservations)) {
+        if ($args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
             throw new ActiveReservationsException('Cannot remove a part lot that still has active reservations for planned builds!');
         }
     }
@@ -456,7 +456,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     public function checkNoReservationsBeforePartChange(PreUpdateEventArgs $args): void
     {
         if ($args->hasChangedField('part')
-            && PartLotReservation::existForElement($args->getObjectManager(), 'partLot', $this, $this->reservations)) {
+            && $args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
             throw new ActiveReservationsException('Cannot move a part lot that has active reservations for planned builds to another part!');
         }
     }

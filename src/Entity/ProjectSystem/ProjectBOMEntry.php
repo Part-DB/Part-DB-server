@@ -382,7 +382,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     #[ORM\PreRemove]
     public function checkNoReservationsBeforeRemove(PreRemoveEventArgs $args): void
     {
-        if (PartLotReservation::existForElement($args->getObjectManager(), 'bomEntry', $this, $this->reservations)) {
+        if ($args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
             throw new ActiveReservationsException('Cannot remove a BOM entry that still has active reservations for planned builds!');
         }
     }
@@ -395,7 +395,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     public function checkNoReservationsBeforePartChange(PreUpdateEventArgs $args): void
     {
         if (($args->hasChangedField('part') || $args->hasChangedField('project'))
-            && PartLotReservation::existForElement($args->getObjectManager(), 'bomEntry', $this, $this->reservations)) {
+            && $args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
             throw new ActiveReservationsException('Cannot change the part or project of a BOM entry that has active reservations for planned builds!');
         }
     }
