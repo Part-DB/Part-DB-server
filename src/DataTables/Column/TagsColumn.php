@@ -65,7 +65,7 @@ class TagsColumn extends AbstractColumn
             }
             $html .= sprintf(
                 '<a href="%s" class="badge %s badge-table">%s</a>',
-                $this->urlGenerator->generate('part_list_tags', ['tag' => $tag->getName()]),
+                $this->urlGenerator->generate('part_list_tag', ['id' => $tag->getID()]),
                 $tag->getBadgeClass(),
                 htmlspecialchars($tag->getName())
             );

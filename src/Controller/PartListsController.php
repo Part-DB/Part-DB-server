@@ -305,7 +305,7 @@ class PartListsController extends AbstractController
         return $this->showTagList($tag, $this->entityManager->getRepository(Tag::class)->findOneByName($tag), $request);
     }
 
-    #[Route(path: '/tags/{id}/parts', name: 'part_list_tag', requirements: ['id' => '\d+'])]
+    #[Route(path: '/tag/{id}/parts', name: 'part_list_tag', requirements: ['id' => '\d+'])]
     public function showTagById(Tag $tag, Request $request): Response
     {
         $this->denyAccessUnlessGranted('@tags.read');

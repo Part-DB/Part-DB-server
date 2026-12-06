@@ -115,6 +115,6 @@ final class EntityURLGeneratorTest extends WebTestCase
     public function testListPartsUrlForTagUsesTheIdRoute(): void
     {
         $tag = $this->entityWithId(Tag::class, 7);
-        $this->assertStringEndsWith('/tags/7/parts', self::$service->listPartsURL($tag));
+        $this->assertStringEndsWith('/tag/7/parts', self::$service->listPartsURL($tag));
     }
 }

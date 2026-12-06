@@ -34,7 +34,7 @@
 {% macro tags_to_badges(tags, default_class="bg-info", link=true) %}
     {% for tag in tags %}
         {% if link %}
-            <a href="{{ path('part_list_tags', {'tag': tag.name}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
+            <a href="{{ path('part_list_tag', {'id': tag.id}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
         {% else %}
             <span class="badge {{ tag.badgeClass(default_class) }}">{{ tag.name }}</span>
         {% endif %}
