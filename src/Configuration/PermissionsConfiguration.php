@@ -48,14 +48,17 @@ final class PermissionsConfiguration implements ConfigurationInterface
             ->arrayPrototype()
             ->children()
             ->scalarNode('label')->end()
+            ->scalarNode('description')->defaultNull()->info('Optional translation key of a description, which is shown as a tooltip in the permission editor.')->end()
             ->scalarNode('group')->end()
             ->arrayNode('operations')
             ->arrayPrototype()
             ->children()
             ->scalarNode('name')->end()
             ->scalarNode('label')->end()
+            ->scalarNode('description')->defaultNull()->info('Optional translation key of a description, which is shown as a tooltip in the permission editor.')->end()
             ->scalarNode('bit')->end()
             ->scalarNode('apiTokenRole')->defaultNull()->end()
+            ->booleanNode('dangerous')->defaultFalse()->info('Marks operations, that allow a user to gain full control over the system (e.g. by escalating its own privileges). A warning is shown in the permission editor for these operations.')->end()
             ->arrayNode('alsoSet')
             ->beforeNormalization()->castToArray()->end()->scalarPrototype()->end();
 

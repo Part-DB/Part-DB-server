@@ -86,5 +86,17 @@ class PermissionType extends AbstractType
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
         $view->vars['multi_checkbox'] = $options['multi_checkbox'];
+        $view->vars['tooltip_description'] = $this->perm_structure['perms'][$options['perm_name']]['description'] ?? null;
+    }
+
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        //The children views only exist at this point (not yet in buildView)
+        foreach ($view->children as $op_name => $child) {
+            $op_name = (string) $op_name;
+            //Mark operations, which allow a user to gain full control over the system, so we can show a warning
+            $child->vars['dangerous'] = $this->resolver->isDangerousOperation($options['perm_name'], $op_name);
+            $child->vars['tooltip_description'] = $this->perm_structure['perms'][$options['perm_name']]['operations'][$op_name]['description'] ?? null;
+        }
     }
 }

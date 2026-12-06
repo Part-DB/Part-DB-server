@@ -13,6 +13,10 @@ groups:
 
 
 perms: # Here comes a list with all Permission names (they have a perm_[name] coloumn in DB)
+# Operations marked with "dangerous: true" allow a user to gain full control over Part-DB (e.g. by changing the
+# permissions or password of an administrator). Operations depending on them (via alsoSet) are treated as dangerous too.
+# The permission editor shows a warning sign next to them.
+# Permissions and operations can have an optional "description" (translation key), which is shown as a tooltip in the editor.
 
   # Part related permissions
 
@@ -232,8 +236,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       edit_permissions:
         label: "perm.edit_permissions"
+        description: "perm.groups.edit_permissions.desc"
         alsoSet: ['read', 'edit']
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       show_history:
         label: "perm.show_history"
         apiTokenRole: ROLE_API_ADMIN
@@ -271,16 +277,22 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       edit_permissions:
         label: "perm.users.edit_permissions"
+        description: "perm.users.edit_permissions.desc"
         alsoSet: 'read'
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       set_password:
         label: "perm.users.set_password"
+        description: "perm.users.set_password.desc"
         alsoSet: 'read'
         apiTokenRole: ROLE_API_FULL
+        dangerous: true
       impersonate:
         label: "perm.users.impersonate"
+        description: "perm.users.impersonate.desc"
         alsoSet: ['set_password']
         apiTokenRole: ROLE_API_FULL
+        dangerous: true
       change_user_settings:
         label: "perm.users.change_user_settings"
         apiTokenRole: ROLE_API_ADMIN
@@ -328,8 +340,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       delete_logs:
         label: "perm.delete_logs"
+        description: "perm.delete_logs.desc"
         alsoSet: 'show_logs'
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       server_infos:
         label: "perm.server_infos"
         apiTokenRole: ROLE_API_ADMIN
@@ -344,8 +358,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       manage_updates:
         label: "perm.system.manage_updates"
+        description: "perm.system.manage_updates.desc"
         alsoSet: ['show_updates', 'server_infos']
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
 
 
   attachments:
@@ -402,8 +418,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_EDIT
       use_twig:
         label: "perm.labels.use_twig"
+        description: "perm.labels.use_twig.desc"
         alsoSet: ['create_labels', 'edit_options']
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       show_history:
         label: "perm.show_history"
         alsoSet: ['read_profiles']

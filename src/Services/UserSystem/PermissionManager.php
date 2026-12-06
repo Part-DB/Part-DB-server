@@ -318,6 +318,43 @@ class PermissionManager
     }
 
     /**
+     * Checks if the given operation is marked as dangerous, meaning that it allows a user to gain full control over the
+     * system (e.g. by escalating its own privileges). An operation is also considered dangerous, if it implies
+     * (via alsoSet, recursively) a dangerous operation.
+     */
+    public function isDangerousOperation(string $permission, string $operation): bool
+    {
+        if (!$this->isValidOperation($permission, $operation)) {
+            throw new InvalidArgumentException(sprintf('The permission/operation combination "%s.%s" is not valid!', $permission, $operation));
+        }
+
+        //Do a graph traversal over the alsoSet dependencies
+        $visited = [];
+        $stack = [[$permission, $operation]];
+        while ($stack !== []) {
+            [$perm, $op] = array_pop($stack);
+            if (isset($visited[$perm.'.'.$op])) {
+                continue;
+            }
+            $visited[$perm.'.'.$op] = true;
+
+            $op_def = $this->permission_structure['perms'][$perm]['operations'][$op] ?? null;
+            if ($op_def === null) {
+                continue;
+            }
+            if ($op_def['dangerous'] ?? false) {
+                return true;
+            }
+
+            foreach ((array) ($op_def['alsoSet'] ?? []) as $set_also) {
+                $stack[] = str_contains((string) $set_also, '.') ? explode('.', (string) $set_also, 2) : [$perm, $set_also];
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * This function checks if the given user has any permission set to allow, either directly or inherited.
      * @param  User  $user
      * @return bool
