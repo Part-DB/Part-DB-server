@@ -32,7 +32,7 @@ use App\Entity\ProjectSystem\Project;
  * build, the amounts to withdraw are already fixed by the plan's reservations, so this only collects a
  * comment and, if the source project has a "builds part", where the finished builds should be added to.
  */
-final class BuildPlannedBuildRequest
+final class PlannedProjectBuildRequest
 {
     private string $comment = '';
 

@@ -25,7 +25,7 @@ namespace App\Form\ProjectSystem;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Form\Type\PartLotSelectType;
-use App\Helpers\Projects\BuildPlannedBuildRequest;
+use App\Helpers\Projects\PlannedProjectBuildRequest;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Event\PreSetDataEvent;
@@ -41,7 +41,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * amounts to withdraw are already fixed by the plan's reservations - only a comment and (if applicable) the
  * builds-part lot need to be collected.
  */
-class BuildPlannedBuildType extends AbstractType
+class PlannedProjectBuildType extends AbstractType
 {
     public function __construct(private readonly Security $security)
     {
@@ -50,7 +50,7 @@ class BuildPlannedBuildType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => BuildPlannedBuildRequest::class,
+            'data_class' => PlannedProjectBuildRequest::class,
         ]);
     }
 
@@ -69,7 +69,7 @@ class BuildPlannedBuildType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
             $form = $event->getForm();
-            /** @var BuildPlannedBuildRequest $build_request */
+            /** @var PlannedProjectBuildRequest $build_request */
             $build_request = $event->getData();
             $project = $build_request->getPlannedBuild()->getProject();
             $has_builds_part = $project?->getBuildPart() instanceof Part;

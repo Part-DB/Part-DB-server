@@ -13,7 +13,7 @@ use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Exceptions\StockConflictException;
-use App\Helpers\Projects\BuildPlannedBuildRequest;
+use App\Helpers\Projects\PlannedProjectBuildRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Services\Formatters\AmountFormatter;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
@@ -107,7 +107,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->bomEntry->addReservation($reservation);
         $lot->addReservation($reservation);
 
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
 
         //A built plan is kept around (not deleted) as a historical record - only its status changes.
         $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
@@ -144,7 +144,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $lot->setAmount(10);
         $this->assertEmpty($this->service->getMissingBomEntriesForPlan($plannedBuild));
 
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
 
         $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
         $this->assertEqualsWithDelta(7.0, $lot->getAmount(), PHP_FLOAT_EPSILON); //10 - 3 needed
@@ -168,7 +168,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $lot->addReservation($reservation);
 
         $this->expectException(\RuntimeException::class);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
     }
 
     public function testDoBuildThrowsWhenReservedLotLostStockToStocktakeWithNothingElseAvailable(): void
@@ -193,7 +193,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $lot->setAmount(1);
 
         $this->expectException(\RuntimeException::class);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
     }
 
     public function testDoBuildThrowsWhenPlanIsNotInPlannedStatus(): void
@@ -202,7 +202,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $plannedBuild->setStatus(PlannedBuildStatus::CANCELLED);
 
         $this->expectException(\RuntimeException::class);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
     }
 
     public function testPartWithoutLotsIsStillListedAndBuildableOnceItHasStock(): void
@@ -233,7 +233,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->assertFalse($rows[0]->missing);
         $this->assertEmpty($this->service->getMissingBomEntriesForPlan($plannedBuild));
 
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
         $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
         $this->assertEqualsWithDelta(7.0, $lot->getAmount(), PHP_FLOAT_EPSILON);
 
@@ -358,7 +358,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->assertEqualsWithDelta(3.0, $this->service->getShortfallForBomEntry($plannedBuild, $this->bomEntry), PHP_FLOAT_EPSILON);
 
         $this->expectException(\RuntimeException::class);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
     }
 
     public function testReservationOfAnotherPartDoesNotHideShortage(): void
@@ -438,7 +438,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->assertFalse($this->service->isFullyReserved($plannedBuild));
 
         $this->expectException(\RuntimeException::class);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
     }
 
     public function testReservedLotIsUsedBeforeOtherLots(): void
@@ -483,7 +483,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         //If no lot may be used, nothing can be built
         $this->assertFalse($this->service->isFullyReserved($plannedBuild, static fn (PartLot $lot): bool => false));
         $this->expectException(\RuntimeException::class);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild), static fn (PartLot $lot): bool => false);
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild), static fn (PartLot $lot): bool => false);
     }
 
     public function testDecimalStockThatExactlyCoversTheNeedCanBeBuilt(): void
@@ -506,7 +506,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
 
         //0.8 - 0.7 - 0.1 is not exactly 0 with floating point numbers
         $this->assertTrue($this->service->isFullyReserved($plannedBuild));
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
         $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
     }
 
@@ -520,7 +520,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $built->setName('Plan completed');
         $built->setProject($this->project)->setNumberOfBuilds(1);
         $this->assertNull($built->getCompletedAt());
-        $this->service->doBuild(new BuildPlannedBuildRequest($built));
+        $this->service->doBuild(new PlannedProjectBuildRequest($built));
         $this->assertInstanceOf(\DateTimeImmutable::class, $built->getCompletedAt());
 
         $cancelled = new PlannedBuild();
@@ -591,7 +591,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
             $this->assertEqualsWithDelta(round($used['amount']), $used['amount'], PHP_FLOAT_EPSILON);
         }
 
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
         $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
 
         //Exactly the one needed piece was consumed
@@ -611,7 +611,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $this->assertEqualsWithDelta(1.0, $this->service->getShortfallForBomEntry($plannedBuild, $this->bomEntry), PHP_FLOAT_EPSILON);
 
         try {
-            $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+            $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
             $this->fail('The plan must not be built, as nothing would be consumed');
         } catch (\RuntimeException) {
             $this->assertSame(PlannedBuildStatus::PLANNED, $plannedBuild->getStatus());
@@ -635,7 +635,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $plannedBuild = new PlannedBuild();
         $plannedBuild->setName('Plan with unit');
         $plannedBuild->setProject($this->project)->setNumberOfBuilds(1);
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
 
         $snapshot = $plannedBuild->getBuiltParts();
         $this->assertSame(['symbol' => 'm', 'is_integer' => false, 'use_si_prefix' => false], $snapshot[0]['unit']);
@@ -680,7 +680,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         //Without its project, it is unknown what it needs, so it must not be marked as built without consuming anything
         $this->assertFalse($this->service->isFullyReserved($plannedBuild));
         try {
-            $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+            $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
             $this->fail('A plan without project must not be built');
         } catch (StockConflictException) {
             $this->assertSame(PlannedBuildStatus::PLANNED, $plannedBuild->getStatus());
@@ -730,7 +730,7 @@ final class ProjectPlanningHelperTest extends WebTestCase
         $plannedBuild->setProject($this->project)->setNumberOfBuilds(1);
 
         $this->assertTrue($this->service->isFullyReserved($plannedBuild));
-        $this->service->doBuild(new BuildPlannedBuildRequest($plannedBuild));
+        $this->service->doBuild(new PlannedProjectBuildRequest($plannedBuild));
         $this->assertSame(PlannedBuildStatus::BUILT, $plannedBuild->getStatus());
         $this->assertEqualsWithDelta(0.1, $lot->getAmount(), 1e-9);
     }

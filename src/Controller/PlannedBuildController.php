@@ -29,8 +29,8 @@ use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
-use App\Form\ProjectSystem\BuildPlannedBuildType;
-use App\Helpers\Projects\BuildPlannedBuildRequest;
+use App\Form\ProjectSystem\PlannedProjectBuildType;
+use App\Helpers\Projects\PlannedProjectBuildRequest;
 use App\Helpers\Projects\PlannedBuildPartRow;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
@@ -203,7 +203,7 @@ class PlannedBuildController extends AbstractController
 
             //Only for users who may build it, as it lists the lots of the builds part
             if ($mayBuild) {
-                $buildForm = $this->createForm(BuildPlannedBuildType::class, new BuildPlannedBuildRequest($plannedBuild));
+                $buildForm = $this->createForm(PlannedProjectBuildType::class, new PlannedProjectBuildRequest($plannedBuild));
             }
         }
 
@@ -235,8 +235,8 @@ class PlannedBuildController extends AbstractController
             return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
         }
 
-        $buildRequest = new BuildPlannedBuildRequest($plannedBuild);
-        $form = $this->createForm(BuildPlannedBuildType::class, $buildRequest);
+        $buildRequest = new PlannedProjectBuildRequest($plannedBuild);
+        $form = $this->createForm(PlannedProjectBuildType::class, $buildRequest);
         $form->handleRequest($request);
 
         if (!$form->isSubmitted() || !$form->isValid()) {
@@ -279,7 +279,7 @@ class PlannedBuildController extends AbstractController
     /**
      * Checks the permissions of the user for every stock operation building the given planned build will perform.
      */
-    private function denyAccessUnlessBuildAllowed(PlannedBuild $plannedBuild, BuildPlannedBuildRequest $buildRequest, ProjectPlanningHelper $planningHelper, \Closure $canUseLot): void
+    private function denyAccessUnlessBuildAllowed(PlannedBuild $plannedBuild, PlannedProjectBuildRequest $buildRequest, ProjectPlanningHelper $planningHelper, \Closure $canUseLot): void
     {
         //The allocation only uses lots the user may withdraw from, this is just a safety net
         foreach ($planningHelper->getPlannedWithdrawals($plannedBuild, $canUseLot) as $allocation) {

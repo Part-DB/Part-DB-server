@@ -15,7 +15,7 @@ use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\PlanningStockConflictException;
-use App\Helpers\Projects\BuildPlannedBuildRequest;
+use App\Helpers\Projects\PlannedProjectBuildRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
@@ -253,7 +253,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         $planned_build_id = $planned_build->getID();
 
         $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
-        $form = $crawler->filter('form[name="build_planned_build"]')->form();
+        $form = $crawler->filter('form[name="planned_project_build"]')->form();
         $this->client->submit($form);
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
@@ -376,7 +376,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         $project_id = $project->getID();
 
         $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
-        $this->client->submit($crawler->filter('form[name="build_planned_build"]')->form());
+        $this->client->submit($crawler->filter('form[name="planned_project_build"]')->form());
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
         $this->entityManager->clear();
@@ -562,7 +562,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertSame(PlannedBuildStatus::PLANNED, $plan->getStatus());
 
         //Locking it for the build (what the build action does first) reloads it, so it is not built a second time
-        $build_request = new BuildPlannedBuildRequest($plan);
+        $build_request = new PlannedProjectBuildRequest($plan);
         $lots = $helper->getLotsToLockForBuild($build_request);
         $connection->beginTransaction();
         try {
@@ -734,7 +734,7 @@ final class PlannedBuildControllerTest extends WebTestCase
             'UPDATE planned_builds SET status = ? WHERE id = ?', [PlannedBuildStatus::BUILT->value, $planned_build_id]
         );
 
-        $error = $helper->buildAndSave(new BuildPlannedBuildRequest($plan), static fn (PartLot $lot): bool => true,
+        $error = $helper->buildAndSave(new PlannedProjectBuildRequest($plan), static fn (PartLot $lot): bool => true,
             static function (): void {});
 
         //It is not built a second time
@@ -763,7 +763,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         //A stocktake reduces the stock below what the plan needs in the meantime
         $em->getConnection()->executeStatement('UPDATE part_lots SET amount = ? WHERE id = ?', [1.0, $lot_id]);
 
-        $error = $helper->buildAndSave(new BuildPlannedBuildRequest($plan), static fn (PartLot $lot): bool => true,
+        $error = $helper->buildAndSave(new PlannedProjectBuildRequest($plan), static fn (PartLot $lot): bool => true,
             static function (): void {});
 
         //Refused, and nothing was saved
@@ -786,7 +786,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         $lot_id = $plan->getReservations()->first()->getPartLot()->getID();
 
         try {
-            $helper->buildAndSave(new BuildPlannedBuildRequest($plan), static fn (PartLot $lot): bool => true,
+            $helper->buildAndSave(new PlannedProjectBuildRequest($plan), static fn (PartLot $lot): bool => true,
                 static function (): void {
                     throw new AccessDeniedException();
                 });
@@ -836,7 +836,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         //Use the services of the current container (the client might have rebooted the kernel)
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $helper = self::getContainer()->get(ProjectPlanningHelper::class);
-        $build_request = new BuildPlannedBuildRequest($em->find(PlannedBuild::class, $planned_build_id));
+        $build_request = new PlannedProjectBuildRequest($em->find(PlannedBuild::class, $planned_build_id));
         $builds_lot = $build_request->getBuildsPartLot();
         $this->assertInstanceOf(PartLot::class, $builds_lot);
         $this->assertSame($builds_lot_id, $builds_lot->getID());
@@ -906,14 +906,14 @@ final class PlannedBuildControllerTest extends WebTestCase
         ]);
 
         $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
-        $form = $crawler->filter('form[name="build_planned_build"]')->form();
+        $form = $crawler->filter('form[name="planned_project_build"]')->form();
         //Adding the builds is not offered to them
-        $this->assertNotNull($crawler->filter('#build_planned_build_addBuildsToBuildsPart')->attr('disabled'));
-        $this->assertNull($crawler->filter('#build_planned_build_addBuildsToBuildsPart')->attr('checked'));
+        $this->assertNotNull($crawler->filter('#planned_project_build_addBuildsToBuildsPart')->attr('disabled'));
+        $this->assertNull($crawler->filter('#planned_project_build_addBuildsToBuildsPart')->attr('checked'));
 
         //Even if they try anyway, the builds are not added (the disabled field is ignored)
         $values = $form->getPhpValues();
-        $values['build_planned_build']['addBuildsToBuildsPart'] = '1';
+        $values['planned_project_build']['addBuildsToBuildsPart'] = '1';
         $this->client->request('POST', $form->getUri(), $values);
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
@@ -962,7 +962,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertTrue($this->client->getResponse()->isSuccessful());
 
         //No build form (it would list the lots of the builds part), and the actions are disabled
-        $this->assertCount(0, $crawler->filter('form[name="build_planned_build"]'));
+        $this->assertCount(0, $crawler->filter('form[name="planned_project_build"]'));
         $this->assertNotNull($crawler->filter('button[data-bs-target="#planned-project-build-modal"]')->attr('disabled'));
         $this->assertNotNull($crawler->filter('button[data-bs-target="#planned-project-cancel-modal"]')->attr('disabled'));
         //The plan can be built (by someone who may), so no warning about missing parts is shown
@@ -982,8 +982,8 @@ final class PlannedBuildControllerTest extends WebTestCase
         $planned_build_id = $planned_build->getID();
 
         $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
-        $form = $crawler->filter('form[name="build_planned_build"]')->form();
-        $form['build_planned_build[buildsPartLot]']->select((string) $builds_lot->getID());
+        $form = $crawler->filter('form[name="planned_project_build"]')->form();
+        $form['planned_project_build[buildsPartLot]']->select((string) $builds_lot->getID());
         $this->client->submit($form);
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
@@ -1224,13 +1224,13 @@ final class PlannedBuildControllerTest extends WebTestCase
         ]);
 
         $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
-        $form = $crawler->filter('form[name="build_planned_build"]')->form();
+        $form = $crawler->filter('form[name="planned_project_build"]')->form();
         //Choosing a lot would add the builds to it, so it is not offered either
-        $this->assertNotNull($crawler->filter('#build_planned_build_buildsPartLot')->attr('disabled'));
+        $this->assertNotNull($crawler->filter('#planned_project_build_buildsPartLot')->attr('disabled'));
 
         //Even if they choose one anyway, it is ignored: the plan is built without adding the builds (instead of an error)
         $values = $form->getPhpValues();
-        $values['build_planned_build']['buildsPartLot'] = (string) $builds_lot_id;
+        $values['planned_project_build']['buildsPartLot'] = (string) $builds_lot_id;
         $this->client->request('POST', $form->getUri(), $values);
         $this->assertTrue($this->client->getResponse()->isRedirect());
 

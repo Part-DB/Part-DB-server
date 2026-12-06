@@ -30,7 +30,7 @@ use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
-use App\Helpers\Projects\BuildPlannedBuildRequest;
+use App\Helpers\Projects\PlannedProjectBuildRequest;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Helpers\Projects\PlannedBuildPartRow;
 use App\Services\Parts\PartLotWithdrawAddHelper;
@@ -910,7 +910,7 @@ final readonly class ProjectPlanningHelper
      * @return string|null Null if the plan was built, otherwise the translation key of the reason it was refused.
      *                     If the plan was deleted in the meantime, 'planned_build.flash.not_planned' is returned.
      */
-    public function buildAndSave(BuildPlannedBuildRequest $buildRequest, \Closure $canUseLot, \Closure $authorize): ?string
+    public function buildAndSave(PlannedProjectBuildRequest $buildRequest, \Closure $canUseLot, \Closure $authorize): ?string
     {
         $plannedBuild = $buildRequest->getPlannedBuild();
 
@@ -990,7 +990,7 @@ final readonly class ProjectPlanningHelper
      * locked (otherwise reservations made while waiting for the locks would be missed).
      * @return PartLot[]
      */
-    public function getLotsToLockForBuild(BuildPlannedBuildRequest $buildRequest): array
+    public function getLotsToLockForBuild(PlannedProjectBuildRequest $buildRequest): array
     {
         $plannedBuild = $buildRequest->getPlannedBuild();
 
@@ -1023,7 +1023,7 @@ final readonly class ProjectPlanningHelper
      * @return bool False if the plan does not exist anymore (it was deleted by a concurrent request), true otherwise
      * @throws StockConflictException If one of the lots was deleted in the meantime
      */
-    public function lockForBuild(BuildPlannedBuildRequest $buildRequest, array $lots): bool
+    public function lockForBuild(PlannedProjectBuildRequest $buildRequest, array $lots): bool
     {
         if (!$this->entityManager->getConnection()->isTransactionActive()) {
             throw new \LogicException('A planned build can only be locked inside a transaction!');
@@ -1037,7 +1037,7 @@ final readonly class ProjectPlanningHelper
     }
 
     /**
-     * Builds the given planned build (via its BuildPlannedBuildRequest): withdraws the full amount its
+     * Builds the given planned build (via its PlannedProjectBuildRequest): withdraws the full amount its
      * source project's BOM needs for the planned number of builds and marks the plan as BUILT. The plan is kept
      * (it is not deleted) as a record of who planned and built it and what was consumed: the lots actually used
      * are stored on the plan as a snapshot, see PlannedBuild::getBuiltParts(). Optionally also adds the
@@ -1059,7 +1059,7 @@ final readonly class ProjectPlanningHelper
      *                                requested, so it is refused outright instead - or if its source project does not
      *                                exist anymore (then it is unknown what it needs).
      */
-    public function doBuild(BuildPlannedBuildRequest $buildRequest, ?\Closure $canUseLot = null): void
+    public function doBuild(PlannedProjectBuildRequest $buildRequest, ?\Closure $canUseLot = null): void
     {
         $plannedBuild = $buildRequest->getPlannedBuild();
 
