@@ -16850,5 +16850,59 @@ Buerklin-API Authentication server:
         <target>If enabled, the tag is deleted automatically when no [[part]] uses it anymore. Tags which are created by typing them in at a [[part]] are deleted automatically, other tags are kept.</target>
       </segment>
     </unit>
+    <unit id="Yx94WQU" name="permission.dangerous.tooltip">
+      <segment state="translated">
+        <source>permission.dangerous.tooltip</source>
+        <target>Dangerous permission: This allows a user to gain full control over Part-DB (e.g. by changing passwords or permissions of administrators, or impersonating them).</target>
+      </segment>
+    </unit>
+    <unit id="oX4mqjo" name="permission.legend.dangerous">
+      <segment state="translated">
+        <source>permission.legend.dangerous</source>
+        <target>Operations marked with this sign are dangerous: they allow a user to gain full control over Part-DB (e.g. administrator access).</target>
+      </segment>
+    </unit>
+    <unit id="lAXreRs" name="perm.groups.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.groups.edit_permissions.desc</source>
+        <target>Allows changing the permissions of groups. As users inherit permissions from their group, this can be used to grant any permission to any user, including the user itself.</target>
+      </segment>
+    </unit>
+    <unit id="xKTauPY" name="perm.users.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.users.edit_permissions.desc</source>
+        <target>Allows changing the permissions of all users, including the user itself and administrators. This can be used to grant any permission to oneself.</target>
+      </segment>
+    </unit>
+    <unit id="S7MWQ4Z" name="perm.users.set_password.desc">
+      <segment state="translated">
+        <source>perm.users.set_password.desc</source>
+        <target>Allows setting a new password (and disabling two-factor authentication) for any user, including administrators. This can be used to log in as any other user.</target>
+      </segment>
+    </unit>
+    <unit id="ycHB0lt" name="perm.users.impersonate.desc">
+      <segment state="translated">
+        <source>perm.users.impersonate.desc</source>
+        <target>Allows logging in as any other user (including administrators) without knowing their password, and acting with all their permissions until the impersonation is stopped.</target>
+      </segment>
+    </unit>
+    <unit id="Qof3QL." name="perm.labels.use_twig.desc">
+      <segment state="translated">
+        <source>perm.labels.use_twig.desc</source>
+        <target>Allows using Twig mode in label templates. Twig templates have access to the data of the labeled elements and their related objects, which can potentially be used to circumvent certain access checks and read information the user is otherwise not allowed to see.</target>
+      </segment>
+    </unit>
+    <unit id="z4JewLT" name="perm.delete_logs.desc">
+      <segment state="translated">
+        <source>perm.delete_logs.desc</source>
+        <target>Allows deleting entries of the event log. This can be used to remove the audit trail of actions, and breaks the history of elements, so that old versions can no longer be viewed or restored.</target>
+      </segment>
+    </unit>
+    <unit id="BwiNNsW" name="perm.system.manage_updates.desc">
+      <segment state="translated">
+        <source>perm.system.manage_updates.desc</source>
+        <target>Allows updating Part-DB and managing backups (if not disabled by the server configuration). Backups contain sensitive data like password hashes and secrets, and restoring a backup replaces the whole database, including all users and their permissions.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
