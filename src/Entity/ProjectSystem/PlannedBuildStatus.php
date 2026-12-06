@@ -39,9 +39,9 @@ enum PlannedBuildStatus: string
     public function getBadgeClass(): string
     {
         return match ($this) {
-            self::PLANNED => 'text-bg-primary',
+            self::PLANNED => 'text-bg-secondary',
             self::BUILT => 'text-bg-success',
-            self::CANCELLED => 'text-bg-secondary',
+            self::CANCELLED => 'text-bg-danger',
         };
     }
 }
