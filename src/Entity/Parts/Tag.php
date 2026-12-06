@@ -148,6 +148,15 @@ class Tag extends AbstractPartsContainingDBElement
     private bool $createdForAssignment = false;
 
     /**
+     * @var bool Whether this tag is deleted automatically, when no part uses it anymore.
+     * It is set for the tags created by assigning them by their name to a part, and not for the tags created otherwise
+     * (e.g. on the admin pages), which are meant to be kept. See TagCleanupListener.
+     */
+    #[ORM\Column(name: 'auto_delete', type: Types::BOOLEAN)]
+    #[Groups(['tag:read', 'tag:write', 'full', 'import'])]
+    protected bool $autoDelete = false;
+
+    /**
      * @var string The comment info for this element as markdown
      */
     #[Groups(['tag:read', 'tag:write', 'full', 'import'])]
@@ -221,8 +230,34 @@ class Tag extends AbstractPartsContainingDBElement
     {
         $tag = new self($name);
         $tag->createdForAssignment = true;
+        $tag->autoDelete = true;
 
         return $tag;
+    }
+
+    /**
+     * Returns whether this tag is deleted automatically, when no part uses it anymore.
+     */
+    public function isAutoDelete(): bool
+    {
+        return $this->autoDelete;
+    }
+
+    public function setAutoDelete(bool $autoDelete): self
+    {
+        $this->autoDelete = $autoDelete;
+
+        return $this;
+    }
+
+    public function __clone()
+    {
+        //A copy is created on the admin pages, so it is kept like the tags created there
+        if ($this->id) {
+            $this->autoDelete = false;
+            $this->createdForAssignment = false;
+        }
+        parent::__clone();
     }
 
     public function isCreatedForAssignment(): bool

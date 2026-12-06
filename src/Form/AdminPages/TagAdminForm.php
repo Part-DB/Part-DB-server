@@ -26,6 +26,7 @@ use App\Entity\Parts\Tag;
 use App\Form\Type\BootstrapColorType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\FormBuilderInterface;
 
 class TagAdminForm extends AbstractType
@@ -52,6 +53,13 @@ class TagAdminForm extends AbstractType
             'required' => false,
             'label' => 'tag.color.label',
             'help' => 'tag.color.help',
+            'disabled' => !$this->security->isGranted($is_new ? 'create' : 'edit', $entity),
+        ]);
+
+        $builder->add('autoDelete', CheckboxType::class, [
+            'required' => false,
+            'label' => 'tag.auto_delete.label',
+            'help' => 'tag.auto_delete.help',
             'disabled' => !$this->security->isGranted($is_new ? 'create' : 'edit', $entity),
         ]);
     }

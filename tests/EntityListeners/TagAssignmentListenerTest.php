@@ -137,6 +137,9 @@ final class TagAssignmentListenerTest extends KernelTestCase
     {
         $part = $this->em->find(Part::class, 2);
         $this->assertSame('Part2,test', $part->getTags());
+        //Tags created by assigning them are deleted when unused, unless this is turned off (see TagCleanupListener)
+        $this->em->getRepository(Tag::class)->findOneBy(['name' => 'Part2'])->setAutoDelete(false);
+        $this->em->flush();
         $tagCount = $this->countTags();
 
         $part->setTags('test');

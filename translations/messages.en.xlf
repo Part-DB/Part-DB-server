@@ -16838,6 +16838,18 @@ Buerklin-API Authentication server:
         <target>The color the tag is shown with. Tags without a color keep their previous appearance.</target>
       </segment>
     </unit>
+    <unit id="aAFXgTB" name="tag.auto_delete.label">
+      <segment state="translated">
+        <source>tag.auto_delete.label</source>
+        <target>Delete automatically when unused</target>
+      </segment>
+    </unit>
+    <unit id="6A842Gm" name="tag.auto_delete.help">
+      <segment state="translated">
+        <source>tag.auto_delete.help</source>
+        <target>If enabled, the tag is deleted automatically when no [[part]] uses it anymore. Tags which are created by typing them in at a [[part]] are deleted automatically, other tags are kept.</target>
+      </segment>
+    </unit>
     <unit id="naKnnTX" name="tag.edit.quick.show_parts">
       <segment state="translated">
         <source>tag.edit.quick.show_parts</source>

@@ -26,6 +26,7 @@ final class Version20261123120000 extends AbstractMultiPlatformMigration
                 datetime_added DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 comment LONGTEXT NOT NULL,
                 not_selectable TINYINT NOT NULL,
+                auto_delete TINYINT NOT NULL,
                 color VARCHAR(20) DEFAULT NULL,
                 parent_id INT DEFAULT NULL,
                 id_preview_attachment INT DEFAULT NULL,
@@ -80,6 +81,7 @@ final class Version20261123120000 extends AbstractMultiPlatformMigration
                 datetime_added DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 comment CLOB NOT NULL,
                 not_selectable BOOLEAN NOT NULL,
+                auto_delete BOOLEAN NOT NULL,
                 color VARCHAR(20) DEFAULT NULL,
                 parent_id INTEGER DEFAULT NULL,
                 id_preview_attachment INTEGER DEFAULT NULL,
@@ -130,6 +132,7 @@ final class Version20261123120000 extends AbstractMultiPlatformMigration
                 datetime_added TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 comment TEXT NOT NULL,
                 not_selectable BOOLEAN NOT NULL,
+                auto_delete BOOLEAN NOT NULL,
                 color VARCHAR(20) DEFAULT NULL,
                 parent_id INT DEFAULT NULL,
                 id_preview_attachment INT DEFAULT NULL,
@@ -255,9 +258,10 @@ final class Version20261123120000 extends AbstractMultiPlatformMigration
         $id = $this->connection->fetchOne(sprintf('SELECT id FROM %s WHERE name_key = ?', $tagsTable), [$key]);
         if ($id === false) {
             $this->connection->executeStatement(
-                sprintf("INSERT INTO %s (name, name_key, comment, not_selectable) VALUES (?, ?, '', ?)", $tagsTable),
-                [$name, $key, false],
-                [ParameterType::STRING, ParameterType::STRING, ParameterType::BOOLEAN]
+                // The tags were created by typing them in at the parts, so they are deleted when no part uses them anymore
+                sprintf("INSERT INTO %s (name, name_key, comment, not_selectable, auto_delete) VALUES (?, ?, '', ?, ?)", $tagsTable),
+                [$name, $key, false, true],
+                [ParameterType::STRING, ParameterType::STRING, ParameterType::BOOLEAN, ParameterType::BOOLEAN]
             );
             $id = $this->connection->fetchOne(sprintf('SELECT id FROM %s WHERE name_key = ?', $tagsTable), [$key]);
         }

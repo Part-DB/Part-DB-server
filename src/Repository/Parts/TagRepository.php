@@ -167,4 +167,26 @@ class TagRepository extends AbstractPartsContainingRepository
             ->where('EXISTS (SELECT _tag FROM '.Tag::class.' _tag WHERE _tag MEMBER OF part.tagEntities AND _tag IN (:tags))')
             ->setParameter('tags', $tags);
     }
+
+    /**
+     * Returns the tags with the given IDs which are deleted automatically (see Tag::isAutoDelete()), and are not used
+     * by any part and not the parent of another tag anymore.
+     * @param int[] $ids
+     * @return Tag[]
+     */
+    public function findUnusedAutoDeleteTags(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('tag')
+            ->where('tag.id IN (:ids)')
+            ->andWhere('tag.autoDelete = true')
+            ->andWhere('NOT EXISTS (SELECT part.id FROM '.Part::class.' part WHERE tag MEMBER OF part.tagEntities)')
+            ->andWhere('NOT EXISTS (SELECT child.id FROM '.Tag::class.' child WHERE child.parent = tag)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+    }
 }
