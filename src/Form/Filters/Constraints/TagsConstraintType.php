@@ -23,19 +23,14 @@ declare(strict_types=1);
 namespace App\Form\Filters\Constraints;
 
 use App\DataTables\Filters\Constraints\Part\TagsConstraint;
+use App\Form\Type\TagsType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\SearchType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class TagsConstraintType extends AbstractType
 {
-    public function __construct(protected UrlGeneratorInterface $urlGenerator)
-    {
-    }
-
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -53,16 +48,7 @@ class TagsConstraintType extends AbstractType
             'filter.tags_constraint.operator.NONE' => 'NONE'
         ];
 
-        $builder->add('value', SearchType::class, [
-            'attr' => [
-                'class' => 'tagsinput',
-                'data-controller' => 'elements--tagsinput',
-                'data-autocomplete' => $this->urlGenerator->generate('typeahead_tags', ['query' => '__QUERY__']),
-                'data-preload' => $this->urlGenerator->generate('typeahead_tags_all'),
-            ],
-            'required' => false,
-            'empty_data' => '',
-        ]);
+        $builder->add('value', TagsType::class);
 
 
         $builder->add('operator', ChoiceType::class, [
