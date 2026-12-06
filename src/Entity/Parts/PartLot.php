@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts;
 
-use App\Exceptions\ActiveReservationsException;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
@@ -50,8 +49,6 @@ use App\Validator\Constraints\Selectable;
 use App\Validator\Constraints\ValidPartLot;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\ORM\Event\PreRemoveEventArgs;
-use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -432,33 +429,6 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     public function getWithdrawableAmount(): float
     {
         return max(0.0, $this->getAvailableAmount());
-    }
-
-    /**
-     * Safety net: a part lot must never be removed while it still has reservations for planned builds, as that
-     * would silently break the "Total = Available + Reserved" invariant. The normal deletion paths already guard
-     * against this with friendly error messages; this only catches paths we didn't anticipate (and reservations that
-     * were made by another request after this lot was loaded).
-     */
-    #[ORM\PreRemove]
-    public function checkNoReservationsBeforeRemove(PreRemoveEventArgs $args): void
-    {
-        if ($args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
-            throw new ActiveReservationsException('Cannot remove a part lot that still has active reservations for planned builds!');
-        }
-    }
-
-    /**
-     * Safety net for changes that are not validated (like reverting the lot via the history): the reserved stock
-     * must stay stock of the part its BOM entries use (see validate()).
-     */
-    #[ORM\PreUpdate]
-    public function checkNoReservationsBeforePartChange(PreUpdateEventArgs $args): void
-    {
-        if ($args->hasChangedField('part')
-            && $args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
-            throw new ActiveReservationsException('Cannot move a part lot that has active reservations for planned builds to another part!');
-        }
     }
 
     public function isNeedsRefill(): bool

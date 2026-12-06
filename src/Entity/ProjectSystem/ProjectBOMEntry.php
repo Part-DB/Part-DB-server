@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace App\Entity\ProjectSystem;
 
-use App\Exceptions\ActiveReservationsException;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
 use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
 use ApiPlatform\Metadata\ApiFilter;
@@ -48,8 +47,6 @@ use App\Validator\Constraints\Selectable;
 use Brick\Math\BigDecimal;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\ORM\Event\PreRemoveEventArgs;
-use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -371,34 +368,6 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         }
     }
 
-
-    /**
-     * Safety net: a BOM entry must never be removed while it still has reservations for planned builds, as
-     * that would silently break the "Total = Available + Reserved" invariant. The normal deletion path
-     * (ProjectController::deleteBOMEntry()) already guards against this with a friendly error message; this
-     * only catches paths we didn't anticipate (and reservations that were made by another request after this BOM
-     * entry was loaded).
-     */
-    #[ORM\PreRemove]
-    public function checkNoReservationsBeforeRemove(PreRemoveEventArgs $args): void
-    {
-        if ($args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
-            throw new ActiveReservationsException('Cannot remove a BOM entry that still has active reservations for planned builds!');
-        }
-    }
-
-    /**
-     * Safety net for changes that are not validated (like reverting the entry via the history): the reservations
-     * must stay with the part and project they were made for (see validate()).
-     */
-    #[ORM\PreUpdate]
-    public function checkNoReservationsBeforePartChange(PreUpdateEventArgs $args): void
-    {
-        if (($args->hasChangedField('part') || $args->hasChangedField('project'))
-            && $args->getObjectManager()->getRepository(PartLotReservation::class)->hasActiveReservations($this)) {
-            throw new ActiveReservationsException('Cannot change the part or project of a BOM entry that has active reservations for planned builds!');
-        }
-    }
 
     public function getComparableFields(): array
     {
