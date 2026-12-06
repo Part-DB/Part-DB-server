@@ -43,7 +43,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(path: '/tree')]
 class TreeController extends AbstractController
 {
-    public function __construct(protected TreeViewGenerator $treeGenerator)
+    public function __construct(
+        protected TreeViewGenerator $treeGenerator,
+        protected PlannedBuildTreeBuilder $plannedBuildTreeBuilder,
+    )
     {
     }
 
@@ -121,7 +124,7 @@ class TreeController extends AbstractController
 
     #[Route(path: '/device/{id}', name: 'tree_device')]
     #[Route(path: '/devices', name: 'tree_device_root')]
-    public function deviceTree(#[MapEntity(id: 'id')] ?Project $device = null, ?PlannedBuildTreeBuilder $plannedBuildTreeBuilder = null): JsonResponse
+    public function deviceTree(#[MapEntity(id: 'id')] ?Project $device = null): JsonResponse
     {
         if (!$this->isGranted('@projects.read')) {
             return new JsonResponse("Access denied", Response::HTTP_FORBIDDEN);
@@ -131,8 +134,8 @@ class TreeController extends AbstractController
 
         //Only append the "Planned Builds" branch on the root fetch of the tree, not on a lazy-loaded
         //sub-branch fetch for a specific project's children. It checks its own permissions.
-        if (null === $device && $plannedBuildTreeBuilder instanceof PlannedBuildTreeBuilder) {
-            $tree = array_merge($tree, $plannedBuildTreeBuilder->getTree());
+        if (null === $device) {
+            $tree = array_merge($tree, $this->plannedBuildTreeBuilder->getTree());
         }
 
         return new JsonResponse($tree);
