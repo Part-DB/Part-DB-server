@@ -217,6 +217,13 @@ the table horizontally. */
         gap: 0.25rem;
     }
 
+    /* The table header is hidden, so label the reserved / available amounts of planned builds */
+    .part-lots-table .part-lot-reserved::before,
+    .part-lots-table .part-lot-available::before {
+        content: attr(data-label) ": ";
+        color: var(--bs-secondary-color);
+    }
+
     .part-lots-table .part-lot-actions .btn {
         padding: 0.45rem 0.8rem;
     }

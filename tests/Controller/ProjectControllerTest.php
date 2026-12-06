@@ -7,9 +7,13 @@ namespace App\Tests\Controller;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Exceptions\StockConflictException;
+use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
+use App\Services\ProjectSystem\ProjectBuildHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -600,6 +604,88 @@ final class ProjectControllerTest extends WebTestCase
         $lots = $this->entityManager->find(Part::class, $buildPart->getID())->getPartLots();
         $this->assertCount(1, $lots);
         $this->assertSame(1.0, $lots->first()->getAmount());
+    }
+
+    public function testBuildIsRefusedIfTheBuildsCanNotBeAddedToTheChosenLot(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $storageLocation = new StorageLocation();
+        $storageLocation->setName('Full build storage location');
+        $storageLocation->setIsFull(true);
+        $this->entityManager->persist($storageLocation);
+        $fullLot = new PartLot();
+        $fullLot->setAmount(2);
+        $fullLot->setStorageLocation($storageLocation);
+        $buildPart->addPartLot($fullLot);
+        $this->entityManager->flush();
+        //Removed after the parts (and their lots)
+        array_unshift($this->entitiesToRemove, $storageLocation);
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/build?n=1', $project->getID()));
+        $form = $crawler->filter('form[name="project_build"]')->form();
+        $form['project_build[addBuildsToBuildsPart]']->tick();
+        $form['project_build[buildsPartLot]']->setValue((string) $fullLot->getID());
+        $this->client->submit($form);
+
+        //The user is told why (instead of an error page), and nothing was withdrawn or added
+        $this->assertTrue($this->client->getResponse()->isRedirect());
+        $this->client->followRedirect();
+        $this->assertStringContainsString(
+            self::getContainer()->get('translator')->trans('project.build.flash.builds_lot_not_addable'),
+            $this->client->getResponse()->getContent()
+        );
+        $this->entityManager->clear();
+        $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->assertSame(2.0, $this->entityManager->find(PartLot::class, $fullLot->getID())->getAmount());
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+    }
+
+    public function testDoBuildAndSaveSavesTheBuild(): void
+    {
+        [$project, $componentLot] = $this->createBuildableProject();
+
+        $request = new ProjectBuildRequest($project, 1);
+        $request->setAddBuildsToBuildsPart(false);
+
+        $error = self::getContainer()->get(ProjectBuildHelper::class)->doBuildAndSave($request);
+
+        $this->assertNull($error);
+        $this->entityManager->clear();
+        $this->assertSame(9.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+    }
+
+    public function testDoBuildAndSaveRefusesIfTheBuildsLotWasMovedToAnotherPart(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $buildsLot = new PartLot();
+        $buildsLot->setAmount(2);
+        $buildPart->addPartLot($buildsLot);
+        $this->entityManager->flush();
+
+        $request = new ProjectBuildRequest($project, 1);
+        $request->setAddBuildsToBuildsPart(true);
+        $request->setBuildsPartLot($buildsLot);
+
+        //Another request moves the lot to another part in the meantime. The loaded lot does not know about it.
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement('UPDATE part_lots SET id_part = ? WHERE id = ?', [$componentLot->getPart()->getID(), $buildsLot->getID()]);
+
+        try {
+            self::getContainer()->get(ProjectBuildHelper::class)->doBuildAndSave($request);
+            $this->fail('The build should have been refused');
+        } catch (StockConflictException) {
+            //Expected
+        }
+
+        //Nothing was withdrawn or added
+        $this->entityManager->clear();
+        $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->assertSame(2.0, $this->entityManager->find(PartLot::class, $buildsLot->getID())->getAmount());
+
+        //Back to the builds part, so that the test data can be removed again
+        $connection->executeStatement('UPDATE part_lots SET id_part = ? WHERE id = ?', [$buildPart->getID(), $buildsLot->getID()]);
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
     }
 
     private function createProject(string $name): Project

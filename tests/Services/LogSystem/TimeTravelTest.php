@@ -24,6 +24,10 @@ namespace App\Tests\Services\LogSystem;
 
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\Parts\Category;
+use App\Entity\Parts\PartLot;
+use App\Entity\ProjectSystem\PartLotReservation;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\LogSystem\TimeTravel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -78,5 +82,18 @@ final class TimeTravelTest extends KernelTestCase
 
         //The category with 1 should have the name 'Test' at this timestamp
         $this->assertEquals('Test', $category->getName());
+    }
+
+    public function testRevertEntityToTimestampSkipsReservations(): void
+    {
+        //Reservations of planned builds are not historized, so they must not break the history view of a part lot
+        $lot = $this->em->find(PartLot::class, 1);
+        $this->assertInstanceOf(PartLot::class, $lot);
+        $bomEntry = new ProjectBOMEntry();
+        $lot->addReservation(new PartLotReservation(new PlannedBuild(), $bomEntry, $lot, 1.0));
+
+        $this->service->revertEntityToTimestamp($lot, new \DateTime('2022-01-01 00:00:00'));
+
+        $this->assertCount(1, $lot->getReservations());
     }
 }

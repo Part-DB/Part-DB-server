@@ -62,7 +62,7 @@
                                 {{ form_widget(form["lot_"~lot.id]) }}
                             </div>
                             <div class="col-sm-2 mt-1  text-end">
-                                / <b>{{ lot.amount | format_amount(lot.part.partUnit) }}</b> {% trans %}project.builds.stocked{% endtrans %}
+                                / <b>{{ lot.withdrawableAmount | format_amount(lot.part.partUnit) }}</b> {% trans %}planned_build.plan.available{% endtrans %}
                             </div>
                         </div>
                     {% endfor %}

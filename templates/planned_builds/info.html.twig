@@ -1,0 +1,161 @@
+{% extends "main_card.html.twig" %}
+
+{% import "helper.twig" as helper %}
+{% import "components/datatables.macro.html.twig" as datatables %}
+
+{% block title %}{{ planned_build.name }}{% endblock %}
+
+{% block card_title %}
+    <i class="fa-solid fa-clipboard-list fa-fw me-1"></i>
+    {{ planned_build.name }}
+    <span class="badge rounded-pill {{ planned_build.status.badgeClass }}">{{ planned_build.status.toTranslationKey|trans }}</span>
+{% endblock %}
+
+{% block card_content %}
+    <p>
+        {% if planned_build.project %}
+            <b>{% trans %}planned_build.info.project{% endtrans %}:</b> <a href="{{ entity_url(planned_build.project) }}">{{ planned_build.project.name }}</a><br>
+        {% endif %}
+        <b>{% trans %}planned_build.table.number_of_builds{% endtrans %}:</b> {{ planned_build.numberOfBuilds }}<br>
+        {% if planned_build.comment is not empty %}
+            <b>{% trans %}planned_build.plan.comment{% endtrans %}:</b> {{ planned_build.comment }}<br>
+        {% endif %}
+        <b>{% trans %}planned_build.info.planned_at{% endtrans %}:</b> {{ helper.entity_created_at(planned_build) }}<br>
+        {% if planned_build.status.value == 'built' %}
+            <b>{% trans %}planned_build.info.built_at{% endtrans %}:</b> {% if planned_build.completedAt %}{{ planned_build.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_build) }}{% endif %}<br>
+        {% elseif planned_build.status.value == 'cancelled' %}
+            <b>{% trans %}planned_build.info.cancelled_at{% endtrans %}:</b> {% if planned_build.completedAt %}{{ planned_build.completedAt|format_datetime('short', 'short') }}{% else %}{{ helper.entity_last_modified(planned_build) }}{% endif %}<br>
+        {% endif %}
+    </p>
+
+    {# A lot showing up as over-committed only matters while this plan is still relying on its reservation -
+       once built, the reservation is a historical record of what was already consumed and is no longer
+       "at risk". #}
+    {% set has_shortage = false %}
+    {% if is_planned %}
+        {% for reservation in planned_build.reservations %}
+            {% if reservation.partLot.availableAmount < 0 %}
+                {% set has_shortage = true %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    {% if has_shortage %}
+        <div class="alert alert-warning" role="alert">
+            <i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.shortage_warning{% endtrans %}
+        </div>
+    {% endif %}
+
+    {% if is_planned %}
+        {% if planned_build.project is null %}
+            <div class="alert alert-warning" role="alert">
+                <i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.project_deleted{% endtrans %}
+            </div>
+        {% elseif missing_parts is not empty %}
+            <div class="alert alert-warning" role="alert">
+                <h5><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.not_fully_reserved{% endtrans %}</h5>
+                <ul>
+                    {% for missing in missing_parts %}
+                        {% set missing_part = missing.bomEntry.part %}
+                        <li>
+                            <b><a href="{{ entity_url(missing_part) }}">{{ missing_part.name }}</a></b>
+                            {% if missing.bomEntry.name %}&nbsp;({{ missing.bomEntry.name }}){% endif %}:
+                            <b>{{ missing.shortfall | format_amount(missing_part.partUnit) }}</b> {% trans %}planned_build.info.missing_amount{% endtrans %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% elseif may_build and not can_build %}
+            <div class="alert alert-warning" role="alert">
+                <i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.info.not_buildable_by_user{% endtrans %}
+            </div>
+        {% endif %}
+    {% endif %}
+
+    {% if is_planned %}
+        <div class="mb-3">
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#planned-project-build-modal" {% if not can_build or build_form is null %}disabled{% endif %}>
+                <i class="fa-solid fa-check fa-fw"></i> {% trans %}planned_build.build.btn_build{% endtrans %}
+            </button>
+            <button type="button" class="btn btn-outline-danger ms-1" data-bs-toggle="modal" data-bs-target="#planned-project-cancel-modal" {% if not may_cancel %}disabled{% endif %}>
+                <i class="fa-solid fa-xmark fa-fw"></i> {% trans %}planned_build.cancel.btn{% endtrans %}
+            </button>
+        </div>
+    {% endif %}
+
+    {{ datatables.datatable(datatable) }}
+
+    {% if has_unreserved_parts %}
+        <p class="text-muted small">
+            <i class="fa-solid fa-circle-info fa-fw"></i> {% trans %}planned_build.info.top_up_hint{% endtrans %}
+        </p>
+    {% endif %}
+
+    {% if is_planned %}
+        {% if build_form is not null %}
+        <div class="modal fade" id="planned-project-build-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    {{ form_start(build_form, {'action': path('planned_build_build', {'id': planned_build.id})}) }}
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5">{% trans %}planned_build.build.btn_build{% endtrans %}</h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{ form_row(build_form.comment) }}
+                        {% if build_form.addBuildsToBuildsPart is defined %}
+                            {{ form_row(build_form.addBuildsToBuildsPart) }}
+                        {% endif %}
+                        {% if build_form.buildsPartLot is defined %}
+                            {{ form_row(build_form.buildsPartLot) }}
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans %}modal.close{% endtrans %}</button>
+                        {{ form_widget(build_form.submit) }}
+                    </div>
+                    {{ form_end(build_form) }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if may_cancel %}
+        <div class="modal fade" id="planned-project-cancel-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form method="post" action="{{ path('planned_build_cancel', {'id': planned_build.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ planned_build.id) }}">
+                        <div class="modal-header">
+                            <h1 class="modal-title fs-5">{% trans %}planned_build.cancel.btn{% endtrans %}</h1>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-2">
+                                <label class="form-label">{% trans %}planned_build.cancel.comment{% endtrans %}</label>
+                                <textarea class="form-control" name="comment"></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans %}modal.close{% endtrans %}</button>
+                            <button type="submit" class="btn btn-danger">{% trans %}planned_build.cancel.btn{% endtrans %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% else %}
+        <form method="post" action="{{ path('planned_build_delete', {'id': planned_build.id}) }}"
+              {{ stimulus_controller('elements/delete_btn') }}
+              {{ stimulus_action('elements/delete_btn', "submit", "submit") }}
+              data-delete-title="{% trans with {'%name%': planned_build.name|escape} %}entity.delete.confirm_title{% endtrans %}"
+              data-delete-message="{% trans %}entity.delete.message{% endtrans %}">
+            <input type="hidden" name="_method" value="DELETE">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete_planned_build' ~ planned_build.id) }}">
+            <button type="submit" class="btn btn-outline-danger" {% if not is_granted('delete', planned_build) %}disabled{% endif %}>
+                <i class="fa-solid fa-trash fa-fw"></i> {% trans %}entity.delete{% endtrans %}
+            </button>
+        </form>
+    {% endif %}
+{% endblock %}

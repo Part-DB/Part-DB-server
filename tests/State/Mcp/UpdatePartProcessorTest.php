@@ -29,6 +29,10 @@ use App\Entity\Parts\InfoProviderReference;
 use App\Entity\Parts\ManufacturingStatus;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\ProjectSystem\PartLotReservation;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\UserSystem\User;
 use App\Mcp\DTO\UpdatePartInput;
@@ -150,6 +154,69 @@ class UpdatePartProcessorTest extends WebTestCase
         self::assertContains('Keep me (updated)', $descriptions);
         self::assertContains('New lot', $descriptions);
         self::assertNotContains('Remove me', $descriptions);
+    }
+
+    /**
+     * Reserves stock of the given lot for a planned build (of a new project using the lot's part). Returns the entities
+     * to remove again afterward.
+     * @return object[]
+     */
+    private function reserveStockOf(PartLot $lot): array
+    {
+        $project = new Project();
+        $project->setName('MCP reservation test project');
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($lot->getPart());
+        $entry->setQuantity(1.0);
+        $project->addBomEntry($entry);
+        $plan = new PlannedBuild();
+        $plan->setName('MCP reservation test plan');
+        $plan->setProject($project);
+        $reservation = new PartLotReservation($plan, $entry, $lot, 1.0);
+        $plan->addReservation($reservation);
+        $entry->addReservation($reservation);
+        $lot->addReservation($reservation);
+        $this->em->persist($project);
+        $this->em->persist($plan);
+        $this->em->flush();
+
+        return [$plan, $entry, $project];
+    }
+
+    /**
+     * @param  object[]  $entities
+     */
+    private function removeReservationTestData(array $entities): void
+    {
+        foreach ($entities as $entity) {
+            $this->em->remove($entity);
+        }
+        $this->em->flush();
+    }
+
+    public function testRefusesToRemoveALotWithReservedStock(): void
+    {
+        $lot = new PartLot();
+        $lot->setDescription('Reserved lot');
+        $lot->setAmount(5.0);
+        $this->part->addPartLot($lot);
+        $this->em->flush();
+        $reservation_data = $this->reserveStockOf($lot);
+
+        try {
+            $result = $this->processor->process($this->buildInput([
+                'id' => $this->part->getID(),
+                'name' => 'Renamed while removing a reserved lot',
+                'partLots' => [],
+            ]), $this->getOperation());
+            $this->assertErrorResult($result, 'reserved for planned builds');
+
+            //The lot was not removed
+            self::assertTrue($this->part->getPartLots()->contains($lot));
+        } finally {
+            $this->em->refresh($this->part);
+            $this->removeReservationTestData($reservation_data);
+        }
     }
 
     public function testRejectsSettingAmountOnExistingLot(): void

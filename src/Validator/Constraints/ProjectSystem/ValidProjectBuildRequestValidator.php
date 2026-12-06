@@ -64,7 +64,8 @@ class ValidProjectBuildRequestValidator extends ConstraintValidator
                         ->addViolation();
                 }
 
-                if ($withdraw_amount > $lot->getAmount()) {
+                //An over-reserved lot (e.g. after a stocktake) has nothing available, but must not allow negative amounts
+                if ($withdraw_amount > $lot->getWithdrawableAmount()) {
                     $this->buildViolationForLot($lot, 'validator.project_build.lot_must_not_bigger_than_stock')
                         ->addViolation();
                 }
