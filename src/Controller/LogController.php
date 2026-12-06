@@ -49,6 +49,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[Route(path: '/log')]
 class LogController extends AbstractController
@@ -129,6 +130,7 @@ class LogController extends AbstractController
 
 
     #[Route(path: '/undo', name: 'log_undo', methods: ['POST'])]
+    #[IsCsrfTokenValid('log_undo', '_token')]
     public function undoRevertLog(Request $request, EventUndoHelper $eventUndoHelper): RedirectResponse
     {
         $mode = EventUndoMode::UNDO;
