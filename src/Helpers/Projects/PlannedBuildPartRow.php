@@ -75,4 +75,19 @@ final readonly class PlannedBuildPartRow
 
         return '';
     }
+
+    /**
+     * The texts this row can be found by when searching the parts list: the part name, the BOM entry name and mountnames,
+     * and the storage locations and names of the lots.
+     */
+    public function getSearchableText(): string
+    {
+        $texts = [$this->partName, $this->bomEntryName ?? '', $this->mountnames];
+        foreach ($this->lots as $lot) {
+            $texts[] = $lot['storage_location_name'] ?? '';
+            $texts[] = $lot['name'];
+        }
+
+        return implode("\n", $texts);
+    }
 }

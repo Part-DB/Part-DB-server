@@ -103,6 +103,38 @@ final class PlannedBuildControllerTest extends WebTestCase
     }
 
     /**
+     * Fetches the parts list of the given planned build like the datatable on its info page does, and returns the rows
+     * (column name => rendered HTML). The column indices are the ones of a plan that is not cancelled.
+     * @return list<array<string, mixed>>
+     */
+    private function fetchPartsTable(int $planned_build_id, string $order_column = 'name', string $direction = 'asc', string $search = ''): array
+    {
+        $column_indices = ['row_class' => 0, 'name' => 1, 'storage' => 2, 'needed' => 3, 'reserved' => 4, 'amount' => 5];
+
+        $this->client->request('POST', sprintf('/en/planned_build/%d', $planned_build_id), [
+            '_dt' => 'dt',
+            'draw' => 1,
+            'start' => 0,
+            'length' => -1,
+            'order' => [['column' => $column_indices[$order_column], 'dir' => $direction]],
+            'search' => ['value' => $search, 'regex' => false],
+        ]);
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+
+        return json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+    }
+
+    /**
+     * Returns the part names of the given rows of the parts list (see fetchPartsTable()), without the given prefix.
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<string>
+     */
+    private static function partNames(array $rows, string $prefix = ''): array
+    {
+        return array_map(static fn (array $row): string => str_replace($prefix, '', trim(strip_tags(explode('<br>', (string) $row['name'])[0]))), $rows);
+    }
+
+    /**
      * Plans the given project through the plan form (exactly like a user would), and returns the planned build.
      */
     private function planProject(Project $project, string $name): PlannedBuild
@@ -145,16 +177,18 @@ final class PlannedBuildControllerTest extends WebTestCase
         //Only the part with stock got something reserved
         $this->assertCount(1, $planned_build->getReservations());
 
+        //The part without any lot must be listed too, and the user is told why nothing is reserved for it
+        $rows = array_combine(self::partNames($this->fetchPartsTable($planned_build->getID())), $this->fetchPartsTable($planned_build->getID()));
+        $this->assertEqualsCanonicalizing(['PBCT part with stock', 'PBCT part without lots'], array_keys($rows));
+        $this->assertStringContainsString('No stock lot yet', (string) $rows['PBCT part without lots']['storage']);
+        //It can not be provided by the stock, so it is highlighted
+        $this->assertSame('table-danger', $rows['PBCT part without lots']['$$rowClass']);
+        $this->assertSame('', $rows['PBCT part with stock']['$$rowClass']);
+
+        //It can not be built, as the part without lots has no stock
         $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build->getID()));
         $this->assertTrue($this->client->getResponse()->isSuccessful());
-        $content = (string) $this->client->getResponse()->getContent();
-
-        //The part without any lot must be listed too, and the user is told why nothing is reserved for it
-        $this->assertStringContainsString('PBCT part without lots', $content);
-        $this->assertStringContainsString('PBCT part with stock', $content);
-        $this->assertStringContainsString('No stock lot yet', $content);
-        //It can not be built, as the part without lots has no stock
-        $this->assertStringContainsString('The following parts are still missing', $content);
+        $this->assertStringContainsString('The following parts are still missing', (string) $this->client->getResponse()->getContent());
     }
 
     public function testPartsListOfThePlannedBuildCanBeSorted(): void
@@ -166,32 +200,48 @@ final class PlannedBuildControllerTest extends WebTestCase
         ]);
         $planned_build = $this->planProject($project, 'PBST plan');
 
-        //The order in which the parts show up in the parts table
-        $positions = function (string $query) use ($planned_build): array {
-            $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d%s', $planned_build->getID(), $query));
-            $this->assertTrue($this->client->getResponse()->isSuccessful());
+        $planned_build_id = $planned_build->getID();
+        $positions = fn (string $column, string $direction): array => self::partNames($this->fetchPartsTable($planned_build_id, $column, $direction), 'PBST ');
 
-            return $crawler->filter('table tbody tr td:first-child a')->each(
-                static fn ($link): string => str_replace('PBST ', '', trim($link->text()))
-            );
-        };
-
-        $this->assertSame(['alpha', 'bravo', 'charlie'], $positions(''));
-        $this->assertSame(['alpha', 'bravo', 'charlie'], $positions('?sort=name&dir=asc'));
-        $this->assertSame(['charlie', 'bravo', 'alpha'], $positions('?sort=name&dir=desc'));
+        $this->assertSame(['alpha', 'bravo', 'charlie'], $positions('name', 'asc'));
+        $this->assertSame(['charlie', 'bravo', 'alpha'], $positions('name', 'desc'));
         //Needed: alpha 1, charlie 3, bravo 5
-        $this->assertSame(['alpha', 'charlie', 'bravo'], $positions('?sort=needed&dir=asc'));
-        $this->assertSame(['bravo', 'charlie', 'alpha'], $positions('?sort=needed&dir=desc'));
+        $this->assertSame(['alpha', 'charlie', 'bravo'], $positions('needed', 'asc'));
+        $this->assertSame(['bravo', 'charlie', 'alpha'], $positions('needed', 'desc'));
         //Stock: charlie 0 (no lot), bravo 10, alpha 20
-        $this->assertSame(['charlie', 'bravo', 'alpha'], $positions('?sort=amount&dir=asc'));
-        //Invalid values must not break the page
-        $this->assertSame(['alpha', 'bravo', 'charlie'], $positions('?sort=%22%3E%3Cscript%3E&dir=sideways'));
+        $this->assertSame(['charlie', 'bravo', 'alpha'], $positions('amount', 'asc'));
+    }
 
-        //The column headers link to the sorting
-        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d?sort=name&dir=asc', $planned_build->getID()));
-        $this->assertGreaterThan(0, $crawler->filter('th a[href*="sort=needed"]')->count());
-        //The currently sorted column links to the reversed order
-        $this->assertGreaterThan(0, $crawler->filter('th a[href*="sort=name"][href*="dir=desc"]')->count());
+    public function testPartsListOfThePlannedBuildCanBeSearched(): void
+    {
+        $project = $this->createProject('Planned build search test', [
+            ['PBSE resistor', 1.0, 10.0],
+            ['PBSE capacitor', 1.0, 10.0],
+        ]);
+        $planned_build_id = $this->planProject($project, 'PBSE plan')->getID();
+
+        $this->assertSame(['PBSE capacitor'], self::partNames($this->fetchPartsTable($planned_build_id, search: 'capac')));
+        //Only the values are searched, not the rendered HTML (e.g. the link of the part)
+        $this->assertSame([], self::partNames($this->fetchPartsTable($planned_build_id, search: 'href')));
+    }
+
+    public function testCancelledPlannedBuildsDoNotShowTheReservedColumn(): void
+    {
+        $project = $this->createProject('Planned build cancelled columns test', [
+            ['PBCC part', 1.0, 10.0],
+        ]);
+        $planned_build_id = $this->planProject($project, 'PBCC plan')->getID();
+
+        $this->assertArrayHasKey('reserved', $this->fetchPartsTable($planned_build_id)[0]);
+
+        //Use the services of the current container (the client might have rebooted the kernel)
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->assertTrue(self::getContainer()->get(ProjectPlanningHelper::class)->cancelLocked($em->find(PlannedBuild::class, $planned_build_id)));
+
+        //A cancelled plan neither reserves nor consumed anything
+        $row = $this->fetchPartsTable($planned_build_id)[0];
+        $this->assertArrayNotHasKey('reserved', $row);
+        $this->assertArrayHasKey('amount', $row);
     }
 
     public function testBuildingAPlannedBuildKeepsItAsBuiltAndListsTheUsedParts(): void
@@ -216,9 +266,8 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertSame(PlannedBuildStatus::BUILT, $planned_build->getStatus());
         $this->assertCount(0, $planned_build->getReservations());
 
-        $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build_id));
-        $content = (string) $this->client->getResponse()->getContent();
-        $this->assertStringContainsString('PBBT part', $content);
+        //The used parts are still listed (now as consumed)
+        $this->assertSame(['PBBT part'], self::partNames($this->fetchPartsTable($planned_build_id)));
 
         //A built plan can not be built or cancelled again (e.g. by submitting a stale page)
         $this->client->request('POST', sprintf('/en/planned_build/%d/cancel', $planned_build_id));
@@ -1315,8 +1364,8 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertStringContainsString($translator->trans('planned_build.missing_parts.reason.lot_unusable'), $this->client->getResponse()->getContent());
 
         //The lot is marked on the page of the plan, too
-        $crawler = $this->client->request('GET', sprintf('/en/planned_build/%d', $planned_build->getID()));
-        $this->assertCount(1, $crawler->filter(sprintf('i[title="%s"]', $translator->trans('planned_build.info.lot_unusable_hint'))));
+        $storage_cells = implode('', array_column($this->fetchPartsTable($planned_build->getID()), 'storage'));
+        $this->assertSame(1, substr_count($storage_cells, sprintf('title="%s"', htmlspecialchars($translator->trans('planned_build.info.lot_unusable_hint')))));
     }
 
     public function testRemovingAReservedBOMEntryInTheProjectEditFormIsRefused(): void

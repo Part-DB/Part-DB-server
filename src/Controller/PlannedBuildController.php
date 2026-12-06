@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Controller;
 
+use App\DataTables\PlannedBuildPartsDataTable;
 use App\DataTables\PlannedBuildsDataTable;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -30,6 +31,7 @@ use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Form\ProjectSystem\BuildPlannedBuildType;
 use App\Helpers\Projects\BuildPlannedBuildRequest;
+use App\Helpers\Projects\PlannedBuildPartRow;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use App\Settings\BehaviorSettings\TableSettings;
@@ -43,11 +45,6 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(path: '/planned_build')]
 class PlannedBuildController extends AbstractController
 {
-    /**
-     * The columns of the parts list on the info page that can be sorted by.
-     */
-    private const SORTABLE_COLUMNS = ['name', 'storage', 'needed', 'reserved', 'amount'];
-
     public function __construct(
         private readonly DataTableFactory $dataTableFactory,
         private readonly EntityManagerInterface $entityManager,
@@ -168,17 +165,21 @@ class PlannedBuildController extends AbstractController
         return 'planned_build.missing_parts.reason.lot_overcommitted';
     }
 
-    #[Route(path: '/{id}', name: 'planned_build_info', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function info(PlannedBuild $plannedBuild, Request $request, ProjectPlanningHelper $planningHelper): Response
+    //The DataTable JS of the parts list posts back to the same URL, so it must not be restricted to GET
+    #[Route(path: '/{id}', name: 'planned_build_info', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function info(PlannedBuild $plannedBuild, Request $request, ProjectPlanningHelper $planningHelper, TableSettings $tableSettings): Response
     {
         $this->denyAccessUnlessGranted('read', $plannedBuild);
         $this->denyAccessUnlessGrantedToReadContents();
 
-        $sort = $request->query->getString('sort', 'name');
-        if (!in_array($sort, self::SORTABLE_COLUMNS, true)) {
-            $sort = 'name';
+        //Like the BOM of a project, all parts are shown by default
+        $table = $this->dataTableFactory->createFromType(PlannedBuildPartsDataTable::class, ['planned_build' => $plannedBuild],
+            ['pageLength' => $tableSettings->fullDefaultPageSize])
+            ->handleRequest($request);
+
+        if ($table->isCallback()) {
+            return $table->getResponse();
         }
-        $direction = 'desc' === $request->query->getString('dir', 'asc') ? 'desc' : 'asc';
 
         $isPlanned = PlannedBuildStatus::PLANNED === $plannedBuild->getStatus();
         $buildForm = null;
@@ -214,9 +215,10 @@ class PlannedBuildController extends AbstractController
             'may_build' => $mayBuild,
             'may_cancel' => $mayCancel,
             'missing_parts' => $missingParts,
-            'rows' => $planningHelper->getPartRows($plannedBuild, $sort, 'asc' === $direction),
-            'sort' => $sort,
-            'dir' => $direction,
+            'datatable' => $table,
+            //Shown as a hint, that building it will also take the stock that is not reserved yet
+            'has_unreserved_parts' => $canBuild && [] !== array_filter($planningHelper->getPartRows($plannedBuild),
+                static fn (PlannedBuildPartRow $row): bool => $row->reserved < $row->needed),
         ]);
     }
 
