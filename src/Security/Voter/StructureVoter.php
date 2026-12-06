@@ -25,6 +25,7 @@ namespace App\Security\Voter;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Parts\PartCustomState;
 use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\Parts\Tag;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
@@ -41,7 +42,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use function is_object;
 
 /**
- * @phpstan-extends Voter<non-empty-string, AttachmentType|Category|Project|Footprint|Manufacturer|StorageLocation|Supplier|Currency|MeasurementUnit|class-string>
+ * @phpstan-extends Voter<non-empty-string, AttachmentType|Category|Project|Footprint|Manufacturer|StorageLocation|Supplier|Currency|MeasurementUnit|Tag|class-string>
  */
 final class StructureVoter extends Voter
 {
@@ -57,6 +58,7 @@ final class StructureVoter extends Voter
         Currency::class => 'currencies',
         MeasurementUnit::class => 'measurement_units',
         PartCustomState::class => 'part_custom_states',
+        Tag::class => 'tags',
     ];
 
     public function __construct(private readonly VoterHelper $helper)

@@ -34,6 +34,7 @@ use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\Parts\Tag;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
@@ -273,6 +274,7 @@ class EntityURLGenerator
             Manufacturer::class => 'part_list_manufacturer',
             Supplier::class => 'part_list_supplier',
             StorageLocation::class => 'part_list_store_location',
+            Tag::class => 'part_list_tag',
         ];
 
         return $this->urlGenerator->generate($this->mapToController($map, $entity), ['id' => $entity->getID()]);

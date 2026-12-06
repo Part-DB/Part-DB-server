@@ -228,24 +228,23 @@ class TypeaheadController extends AbstractController
         return new JsonResponse($data);
     }
 
+    /**
+     * Returns all tags (with their name and if they are selectable), so that they can be offered before anything was typed.
+     */
+    #[Route(path: '/tags/all', name: 'typeahead_tags_all')]
+    public function allTags(TagFinder $finder): JsonResponse
+    {
+        $this->denyAccessUnlessGranted('@parts.read');
+
+        return new JsonResponse($finder->listTags());
+    }
+
     #[Route(path: '/tags/search/{query}', name: 'typeahead_tags', requirements: ['query' => '.+'])]
     public function tags(string $query, TagFinder $finder): JsonResponse
     {
         $this->denyAccessUnlessGranted('@parts.read');
 
-        $array = $finder->searchTags($query);
-
-        $normalizers = [
-            new ObjectNormalizer(),
-        ];
-        $encoders = [
-            new JsonEncoder(),
-        ];
-
-        $serializer = new Serializer($normalizers, $encoders);
-        $data = $serializer->serialize($array, 'json');
-
-        return new JsonResponse($data, Response::HTTP_OK, [], true);
+        return new JsonResponse($finder->searchTags($query));
     }
 
     #[Route(path: '/parts/ipn-suggestions', name: 'ipn_suggestions', methods: ['GET'])]

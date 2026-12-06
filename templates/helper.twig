@@ -30,9 +30,14 @@
     <span class="{{ class }}">{{ _self.bool_icon(value) }} {{ _self.boolean(value) }}</span>
 {% endmacro %}
 
-{% macro string_to_tags(string, class="badge bg-info") %}
-    {% for tag in string|split(',') %}
-        <a href="{{ path('part_list_tags', {'tag': tag | trim}) }}" class="{{ class }}" >{{ tag | trim }}</a>
+{# Renders the given tag entities as badges, in their color or in default_class if they have no color. If link is false, plain badges without a link to the tag's part list are rendered #}
+{% macro tags_to_badges(tags, default_class="bg-info", link=true) %}
+    {% for tag in tags %}
+        {% if link %}
+            <a href="{{ path('part_list_tag', {'id': tag.id}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
+        {% else %}
+            <span class="badge {{ tag.badgeClass(default_class) }}">{{ tag.name }}</span>
+        {% endif %}
     {% endfor %}
 {% endmacro %}
 
@@ -98,7 +103,7 @@
 {% macro entity_icon(entity_or_type, classes = "", style = "") %}
     {% set map = {
         "attachment_type": ["fa-solid fa-file-alt", "attachment_type.label"],
-        "category": ["fa-solid fa-tags", "category.label"],
+        "category": ["fa-solid fa-tag", "category.label"],
         "currency": ["fa-solid fa-coins", "currency.label"],
         "device": ["fa-solid fa-archive", "project.label"],
         "footprint": ["fa-solid fa-microchip", "footprint.label"],
@@ -108,6 +113,7 @@
         "measurement_unit": ["fa-solid fa-balance-scale", "measurement_unit.label"],
         "storelocation": ["fa-solid fa-cube", "storelocation.label"],
         "supplier": ["fa-solid fa-truck", "supplier.label"],
+        "tag": ["fa-solid fa-tags", "tag.label"],
         "user": ["fa-solid fa-user", "user.label"],
     } %}
 

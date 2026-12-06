@@ -40,6 +40,7 @@ final class TypeaheadControllerTest extends WebTestCase
     public static function endpointProvider(): \Generator
     {
         yield 'tags search'                => ['/en/typeahead/tags/search/test'];
+        yield 'all tags'                   => ['/en/typeahead/tags/all'];
         yield 'parameters part search'     => ['/en/typeahead/parameters/part/search/voltage'];
         yield 'parameters category search' => ['/en/typeahead/parameters/category/search/NPN'];
         yield 'builtin resources'          => ['/en/typeahead/builtInResources/search?query=DIP'];
@@ -50,6 +51,7 @@ final class TypeaheadControllerTest extends WebTestCase
     {
         // These require @parts.read — noread user must be denied
         yield 'tags search'            => ['/en/typeahead/tags/search/test'];
+        yield 'all tags'               => ['/en/typeahead/tags/all'];
         yield 'parameters part search' => ['/en/typeahead/parameters/part/search/voltage'];
         yield 'parts search'           => ['/en/typeahead/parts/search/res'];
     }
@@ -94,15 +96,32 @@ final class TypeaheadControllerTest extends WebTestCase
     // Tags search: result structure
     // -----------------------------------------------------------------------
 
-    public function testTagsSearchReturnsStrings(): void
+    public function testTagsSearchReturnsNamesAndSelectability(): void
     {
         $client = $this->loginClient('admin');
-        $client->request('GET', '/en/typeahead/tags/search/a');
+        $client->request('GET', '/en/typeahead/tags/search/pa');
 
         $tags = json_decode($client->getResponse()->getContent(), true);
         $this->assertIsArray($tags);
+        $this->assertContains(['name' => 'Part2', 'selectable' => true], $tags);
         foreach ($tags as $tag) {
-            $this->assertIsString($tag, 'Each tag entry should be a plain string');
+            $this->assertIsString($tag['name']);
+            $this->assertIsBool($tag['selectable']);
+        }
+    }
+
+    public function testAllTagsReturnsAllTagsWithTheirSelectability(): void
+    {
+        $client = $this->loginClient('admin');
+        $client->request('GET', '/en/typeahead/tags/all');
+
+        $tags = json_decode($client->getResponse()->getContent(), true);
+        self::assertIsArray($tags);
+        self::assertContains(['name' => 'Part2', 'selectable' => true], $tags);
+        self::assertContains(['name' => 'test', 'selectable' => true], $tags);
+        foreach ($tags as $tag) {
+            self::assertIsString($tag['name']);
+            self::assertIsBool($tag['selectable']);
         }
     }
 

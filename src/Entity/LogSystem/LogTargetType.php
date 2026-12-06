@@ -35,6 +35,7 @@ use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartAssociation;
 use App\Entity\Parts\PartCustomState;
+use App\Entity\Parts\Tag;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
@@ -77,6 +78,7 @@ enum LogTargetType: int
     case PART_CUSTOM_STATE = 23;
     case PLANNED_BUILD = 24;
     case PART_LOT_RESERVATION = 25;
+    case TAG = 26;
 
     /**
      * Returns the class name of the target type or null if the target type is NONE.
@@ -111,6 +113,7 @@ enum LogTargetType: int
             self::PART_CUSTOM_STATE => PartCustomState::class,
             self::PLANNED_BUILD => PlannedBuild::class,
             self::PART_LOT_RESERVATION => PartLotReservation::class,
+            self::TAG => Tag::class,
         };
     }
 

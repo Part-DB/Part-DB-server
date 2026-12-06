@@ -135,6 +135,7 @@ class LogFilterType extends AbstractType
                 LogTargetType::PART_CUSTOM_STATE => 'part_custom_state.label',
                 LogTargetType::PLANNED_BUILD => 'planned_build.label',
                 LogTargetType::PART_LOT_RESERVATION => 'part_lot_reservation.label',
+                LogTargetType::TAG => 'tag.label',
             },
         ]);
 

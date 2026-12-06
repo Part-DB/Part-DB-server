@@ -232,4 +232,28 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
         self::assertSame(PermissionData::INHERIT, $user->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
         self::assertSame(PermissionData::ALLOW, $user->getGroup()->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
     }
+
+    public function testUpgradeSchemaToVersion6(): void
+    {
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(5);
+        $perm_data->setPermissionValue('parts', 'read', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('parts', 'edit', PermissionData::DISALLOW);
+
+        $user = new TestPermissionHolder($perm_data);
+
+        //The tag permissions are derived from the part permissions, as tags used to be edited with the part
+        self::assertTrue($this->service->upgradeSchema($user, 6));
+        self::assertSame(PermissionData::ALLOW, $user->getPermissions()->getPermissionValue('tags', 'read'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('tags', 'edit'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('tags', 'create'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('tags', 'delete'));
+        self::assertNull($user->getPermissions()->getPermissionValue('tags', 'show_history'));
+
+        //Permissions which are already set are kept
+        $perm_data->setSchemaVersion(5);
+        $perm_data->setPermissionValue('tags', 'edit', PermissionData::ALLOW);
+        self::assertTrue($this->service->upgradeSchema($user, 6));
+        self::assertSame(PermissionData::ALLOW, $user->getPermissions()->getPermissionValue('tags', 'edit'));
+    }
 }

@@ -83,7 +83,7 @@ export default class extends Controller {
                         "<div class='col-10'>" +
                         '<h6 class="m-0">' + escape(data.name) + '</h6>' +
                         (data.description ? '<p class="m-0">' + marked.parseInline(data.description) + '</p>' : "") +
-                        (data.category ? '<p class="m-0"><span class="fa-solid fa-tags fa-fw"></span> ' + escape(data.category) : "");
+                        (data.category ? '<p class="m-0"><span class="fa-solid fa-tag fa-fw"></span> ' + escape(data.category) : "");
 
                     if (data.footprint) { //If footprint is defined for the part show it next to the category
                         tmp += ' <span class="fa-solid fa-microchip fa-fw"></span> ' + escape(data.footprint);

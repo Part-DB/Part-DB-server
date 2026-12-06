@@ -36,6 +36,7 @@ use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartAssociation;
 use App\Entity\Parts\PartCustomState;
+use App\Entity\Parts\Tag;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
@@ -79,6 +80,7 @@ enum ElementTypes: string implements TranslatableInterface
     case PART_CUSTOM_STATE = "part_custom_state";
     case PLANNED_BUILD = "planned_build";
     case PART_LOT_RESERVATION = "part_lot_reservation";
+    case TAG = "tag";
 
     //Child classes has to become before parent classes
     private const CLASS_MAPPING = [
@@ -107,6 +109,7 @@ enum ElementTypes: string implements TranslatableInterface
         PartCustomState::class => self::PART_CUSTOM_STATE,
         PlannedBuild::class => self::PLANNED_BUILD,
         PartLotReservation::class => self::PART_LOT_RESERVATION,
+        Tag::class => self::TAG,
     ];
 
     /**
@@ -140,6 +143,7 @@ enum ElementTypes: string implements TranslatableInterface
             self::PART_CUSTOM_STATE => 'part_custom_state.label',
             self::PLANNED_BUILD => 'planned_build.label',
             self::PART_LOT_RESERVATION => 'part_lot_reservation.label',
+            self::TAG => 'tag.label',
         };
     }
 
@@ -171,6 +175,7 @@ enum ElementTypes: string implements TranslatableInterface
             self::PART_CUSTOM_STATE => 'part_custom_state.labelp',
             self::PLANNED_BUILD => 'planned_build.labelp',
             self::PART_LOT_RESERVATION => 'part_lot_reservation.labelp',
+            self::TAG => 'tag.labelp',
         };
     }
 

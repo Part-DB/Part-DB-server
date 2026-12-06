@@ -62,6 +62,7 @@ final readonly class SidebarExtension
             SidebarItems::FOOTPRINTS => $this->canReadParts('@footprints.read'),
             SidebarItems::MANUFACTURERS => $this->canReadParts('@manufacturers.read'),
             SidebarItems::SUPPLIERS => $this->canReadParts('@suppliers.read'),
+            SidebarItems::TAGS => $this->canReadParts('@tags.read'),
             SidebarItems::PROJECTS => $this->security->isGranted('@projects.read'),
             //The tools tree only contains the entries the user is allowed to use
             SidebarItems::TOOLS => $this->toolsTreeBuilder->getTree() !== [],

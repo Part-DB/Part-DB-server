@@ -34,6 +34,7 @@ use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\Parts\Tag;
 use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\PartFilterType;
 use App\Services\Parts\PartsTableActionHandler;
@@ -301,14 +302,37 @@ class PartListsController extends AbstractController
     {
         $tag = trim($tag);
 
+        return $this->showTagList($tag, $this->entityManager->getRepository(Tag::class)->findOneByName($tag), $request);
+    }
+
+    #[Route(path: '/tag/{id}/parts', name: 'part_list_tag', requirements: ['id' => '\d+'])]
+    public function showTagById(Tag $tag, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('@tags.read');
+
+        return $this->showTagList($tag->getName(), $tag, $request);
+    }
+
+    /**
+     * Shows the parts with the tag of the given name. The tag entity is null, if no tag of that name exists.
+     */
+    private function showTagList(string $name, ?Tag $tagEntity, Request $request): Response
+    {
+        //Like for the other data structures, the parts of the tags below this tag are shown too, if configured
+        $names = [$name];
+        if ($tagEntity !== null && $this->sidebarSettings->dataStructureNodesTableIncludeChildren) {
+            $names = $this->entityManager->getRepository(Tag::class)->getSubtreeNames($tagEntity);
+        }
+
         return $this->showListWithFilter($request,
             'parts/lists/tags_list.html.twig',
-            function (PartFilter $filter) use ($tag) {
-                $filter->tags->setOperator('ANY')->setValue($tag);
+            function (PartFilter $filter) use ($names) {
+                $filter->tags->setOperator('ANY')->setValue(implode(Tag::SEPARATOR, $names));
             }, function (FormInterface $filterForm) {
                 $this->disableFormFieldAfterCreation($filterForm->get('tags')->get('value'));
             }, [
-                'tag' => $tag,
+                'tag' => $name,
+                'entity' => $tagEntity,
             ]
         );
     }
