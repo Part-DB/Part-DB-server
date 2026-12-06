@@ -29,6 +29,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
 /**
  * The sidebar must only show the panels the user is allowed to see, and must not be rendered at all,
@@ -118,6 +119,8 @@ final class SidebarVisibilityTest extends WebTestCase
     private function loginAs(string $username): KernelBrowser
     {
         $client = static::createClient();
+        //The tree caches are not rolled back with the DB, so other tests could leave stale per-user trees behind
+        static::getContainer()->get(TagAwareCacheInterface::class)->invalidateTags(['tree_tools', 'groups']);
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $user = $em->getRepository(User::class)->findOneBy(['name' => $username]);
         $this->assertNotNull($user, "Fixture user '$username' not found.");

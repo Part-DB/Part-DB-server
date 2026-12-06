@@ -627,12 +627,11 @@ final class ProjectControllerTest extends WebTestCase
         $form['project_build[buildsPartLot]']->setValue((string) $fullLot->getID());
         $this->client->submit($form);
 
-        //The user is told why (instead of an error page), and nothing was withdrawn or added
-        $this->assertTrue($this->client->getResponse()->isRedirect());
-        $this->client->followRedirect();
+        //The form validation refuses the build (instead of an error page) and tells the user why
+        $this->assertFalse($this->client->getResponse()->isRedirect());
         $this->assertStringContainsString(
-            self::getContainer()->get('translator')->trans('project.build.flash.builds_lot_not_addable'),
-            $this->client->getResponse()->getContent()
+            self::getContainer()->get('translator')->trans('validator.part_lot.location_full', [], 'validators'),
+            html_entity_decode($this->client->getResponse()->getContent())
         );
         $this->entityManager->clear();
         $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
