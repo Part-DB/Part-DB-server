@@ -36,13 +36,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * children, mirroring ToolsTreeBuilder's style rather than the generic TreeViewGenerator (which is built
  * around hierarchical AbstractStructuralDBElement classes).
  */
-class PlannedBuildTreeBuilder
+readonly class PlannedBuildTreeBuilder
 {
     public function __construct(
-        private readonly TranslatorInterface $translator,
-        private readonly UrlGeneratorInterface $urlGenerator,
-        private readonly Security $security,
-        private readonly EntityManagerInterface $entityManager,
+        private TranslatorInterface $translator,
+        private UrlGeneratorInterface $urlGenerator,
+        private Security $security,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
