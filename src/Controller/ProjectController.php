@@ -207,47 +207,37 @@ class ProjectController extends AbstractController
                     $lots[] = $projectBuildRequest->getBuildsPartLot();
                 }
 
-                $connection = $entityManager->getConnection();
-                $connection->beginTransaction();
                 try {
-                    $withdrawAddHelper->lockLots(...$lots);
-
-                    $buildsPartLot = $projectBuildRequest->getBuildsPartLot();
-                    if ($projectBuildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && $buildsPartLot->getID() !== null) {
-                        //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
-                        if ($buildsPartLot->getPart() !== $project->getBuildPart()) {
-                            throw new StockConflictException('The builds part lot was moved to another part in the meantime!');
+                    $error = $withdrawAddHelper->tryWithLockedLots($lots, function () use ($project, $projectBuildRequest, $buildHelper, $withdrawAddHelper, $entityManager): ?string {
+                        $buildsPartLot = $projectBuildRequest->getBuildsPartLot();
+                        if ($projectBuildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && $buildsPartLot->getID() !== null) {
+                            //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
+                            if ($buildsPartLot->getPart() !== $project->getBuildPart()) {
+                                throw new StockConflictException('The builds part lot was moved to another part in the meantime!');
+                            }
+                            //Adding the builds would fail (e.g. its storage location is full), so tell the user before withdrawing anything
+                            if (!$withdrawAddHelper->canAdd($buildsPartLot)) {
+                                return 'project.build.flash.builds_lot_not_addable';
+                            }
                         }
-                        //Adding the builds would fail (e.g. its storage location is full), so tell the user before withdrawing anything
-                        if (!$withdrawAddHelper->canAdd($buildsPartLot)) {
-                            $connection->rollBack();
-                            $entityManager->clear();
-                            $this->addFlash('error', 'project.build.flash.builds_lot_not_addable');
 
-                            return $this->redirectToRoute('project_build', ['id' => $project->getID(), 'n' => $number_of_builds]);
-                        }
-                    }
+                        //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
+                        $entityManager->flush();
+                        $buildHelper->doBuild($projectBuildRequest);
 
-                    //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
-                    $entityManager->flush();
-                    $buildHelper->doBuild($projectBuildRequest);
-                    $entityManager->flush();
-                    $connection->commit();
+                        return null;
+                    });
                 } catch (StockConflictException) {
-                    if ($connection->isTransactionActive()) {
-                        $connection->rollBack();
-                    }
+                    //Not enough stock available anymore
+                    $error = 'project.build.flash.stock_changed';
+                }
 
-                    //Not enough stock available anymore: nothing was saved, so discard the unsaved changes too
+                if ($error !== null) {
+                    //Nothing was saved, so discard the unsaved changes too
                     $entityManager->clear();
-                    $this->addFlash('error', 'project.build.flash.stock_changed');
+                    $this->addFlash('error', $error);
 
                     return $this->redirectToRoute('project_build', ['id' => $project->getID(), 'n' => $number_of_builds]);
-                } catch (\Throwable $e) {
-                    if ($connection->isTransactionActive()) {
-                        $connection->rollBack();
-                    }
-                    throw $e;
                 }
 
                 $this->addFlash('success', 'project.build.flash.success');
