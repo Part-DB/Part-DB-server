@@ -26,6 +26,11 @@ namespace App\Tests\State\Mcp;
 use ApiPlatform\Metadata\Delete;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
+use App\Entity\ProjectSystem\PartLotReservation;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Mcp\DTO\DeletePartInput;
 use App\Settings\AISettings\McpSettings;
@@ -101,6 +106,64 @@ class DeletePartProcessorTest extends WebTestCase
         self::assertStringContainsString((string) $id, $result->content[0]->text);
 
         self::assertNull($this->em->getRepository(Part::class)->find($id));
+    }
+
+    /**
+     * Reserves stock of the given lot for a planned build (of a new project using the lot's part). Returns the entities
+     * to remove again afterward.
+     * @return object[]
+     */
+    private function reserveStockOf(PartLot $lot): array
+    {
+        $project = new Project();
+        $project->setName('MCP reservation test project');
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($lot->getPart());
+        $entry->setQuantity(1.0);
+        $project->addBomEntry($entry);
+        $plan = new PlannedBuild();
+        $plan->setName('MCP reservation test plan');
+        $plan->setProject($project);
+        $reservation = new PartLotReservation($plan, $entry, $lot, 1.0);
+        $plan->addReservation($reservation);
+        $entry->addReservation($reservation);
+        $lot->addReservation($reservation);
+        $this->em->persist($project);
+        $this->em->persist($plan);
+        $this->em->flush();
+
+        return [$plan, $entry, $project];
+    }
+
+    /**
+     * @param  object[]  $entities
+     */
+    private function removeReservationTestData(array $entities): void
+    {
+        foreach ($entities as $entity) {
+            $this->em->remove($entity);
+        }
+        $this->em->flush();
+    }
+
+    public function testRefusesToDeleteAPartWithReservedStock(): void
+    {
+        $lot = new PartLot();
+        $lot->setAmount(5.0);
+        $this->part->addPartLot($lot);
+        $this->em->flush();
+        $reservation_data = $this->reserveStockOf($lot);
+
+        try {
+            $result = $this->processor->process(new DeletePartInput(id: $this->part->getID()), $this->getOperation());
+            $this->assertErrorResult($result, 'reserved for planned builds');
+
+            //Nothing was removed (or scheduled for removal)
+            self::assertTrue($this->em->contains($this->part));
+            self::assertFalse($this->em->getUnitOfWork()->isScheduledForDelete($lot));
+        } finally {
+            $this->removeReservationTestData($reservation_data);
+        }
     }
 
     public function testThrowsNotFoundForUnknownId(): void

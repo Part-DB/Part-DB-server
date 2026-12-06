@@ -26,6 +26,7 @@ namespace App\Tests\State\Mcp;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use App\Entity\Attachments\AttachmentType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
@@ -322,5 +323,6 @@ class StructuralElementProcessorsTest extends WebTestCase
         yield 'measurement_units' => [MeasurementUnit::class, 'list_measurement_units'];
         yield 'part_custom_states' => [PartCustomState::class, 'list_part_custom_states'];
         yield 'projects' => [Project::class, 'list_projects'];
+        yield 'attachment_types' => [AttachmentType::class, 'list_attachment_types'];
     }
 }

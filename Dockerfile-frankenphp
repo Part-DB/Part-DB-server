@@ -75,7 +75,6 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       ca-certificates \
       mariadb-client \
       file \
-      acl \
       git \
       gettext \
       gnupg \

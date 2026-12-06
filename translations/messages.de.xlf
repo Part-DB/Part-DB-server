@@ -3313,7 +3313,7 @@ Wenn Sie dies fehlerhafterweise gemacht haben oder ein Computer nicht mehr vertr
     <unit id="udG3rSL" name="label_options.barcode_size.help">
       <segment state="translated">
         <source>label_options.barcode_size.help</source>
-        <target>Kantenlänge von 2D-Barcodes (z.B. QR-Codes) oder Breite von 1D-Barcodes. Leer lassen, um die Standardgröße und das Standard-Layout beizubehalten.</target>
+        <target>Kantenlänge von 2D-Barcodes (z.B. QR-Codes) oder Breite von 1D-Barcodes. Leer lassen, um die Standardgröße und das Standard-Layout beizubehalten. Verwende die Schaltfläche "Barcode" des Editors, um den Barcode frei im Etiketteninhalt zu platzieren.</target>
       </segment>
     </unit>
     <unit id="OnaZspp" name="label_profile.lines.label">
@@ -7668,6 +7668,12 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>project.build.flash.invalid_input</source>
         <target>Projekt kann nicht gebaut werden. Bitte Eingaben überprüfen!</target>
+      </segment>
+    </unit>
+    <unit id="Rg5OdS0" name="project.build.flash.success">
+      <segment state="translated">
+        <source>project.build.flash.success</source>
+        <target>Projekt erfolgreich gebaut!</target>
       </segment>
     </unit>
     <unit id="eZP4nWT" name="project.build.required_qty">

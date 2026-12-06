@@ -43,7 +43,9 @@ namespace App\Repository;
 
 use App\Doctrine\Helpers\FieldHelper;
 use App\Entity\Base\AbstractDBElement;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\Query;
 use ReflectionClass;
 
 /**
@@ -94,6 +96,51 @@ class DBElementRepository extends EntityRepository
             ->getQuery();
 
         return $q->getResult();
+    }
+
+    /**
+     * Loads the elements with the given IDs and locks their rows in the database (pessimistic write lock), so that
+     * they can not be changed by concurrent requests until the running transaction ends. Must be called inside a
+     * transaction. The rows are locked in the order of their IDs, so that concurrent requests can not deadlock each other.
+     *
+     * A query is used instead of EntityManager::refresh()/lock(): refreshing also joins eagerly fetched (nullable)
+     * associations, and PostgreSQL does not allow "FOR UPDATE" on the nullable side of an outer join. Also, refresh()
+     * silently keeps the old state of an element whose row was deleted in the meantime, while this method does not
+     * return it.
+     *
+     * @param  int[]  $ids
+     * @param  bool  $refresh Whether already loaded elements are overwritten with the current (locked) database state.
+     *                        Unsaved changes of these elements are discarded then.
+     * @return array<int, AbstractDBElement> The locked elements that (still) exist, by ID
+     * @phpstan-return array<int, TEntityClass>
+     */
+    public function findAndLockByIDs(array $ids, bool $refresh = true): array
+    {
+        if (!$this->getEntityManager()->getConnection()->isTransactionActive()) {
+            throw new \LogicException('Elements can only be locked inside a transaction!');
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $query = $this->createQueryBuilder('element')
+            ->where('element.id IN (:ids)')
+            ->orderBy('element.id', 'ASC')
+            ->setParameter('ids', array_values(array_unique($ids)))
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE);
+        //Doctrine only checks whether the hint is set, not its value, so it must not be set at all to keep the elements
+        if ($refresh) {
+            $query->setHint(Query::HINT_REFRESH, true);
+        }
+
+        $by_id = [];
+        foreach ($query->getResult() as $element) {
+            $by_id[$element->getID()] = $element;
+        }
+
+        return $by_id;
     }
 
     /**

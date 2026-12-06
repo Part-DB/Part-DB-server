@@ -22,7 +22,9 @@ declare(strict_types=1);
  */
 namespace App\Tests\Services\UserSystem;
 
+use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\PermissionData;
+use App\Entity\UserSystem\User;
 use App\Security\Interfaces\HasPermissionsInterface;
 use App\Services\UserSystem\PermissionSchemaUpdater;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -128,13 +130,120 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
     {
         $perm_data = new PermissionData();
         $perm_data->setSchemaVersion(4);
+        $perm_data->setPermissionValue('parts_stock', 'withdraw', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('projects', 'read', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('projects', 'edit', PermissionData::DISALLOW);
+        $user = new TestPermissionHolder($perm_data);
+
+        self::assertTrue($this->service->upgradeSchema($user, 5));
+        $permissions = $user->getPermissions();
+
+        //Whoever may withdraw stock may also reserve and release it
+        self::assertSame(PermissionData::ALLOW, $permissions->getPermissionValue('parts_stock', 'reserve'));
+        self::assertSame(PermissionData::ALLOW, $permissions->getPermissionValue('parts_stock', 'release'));
+
+        //Both allow and deny of the projects permission are copied, undefined values stay inherited
+        self::assertSame(PermissionData::ALLOW, $permissions->getPermissionValue('planned_builds', 'read'));
+        self::assertSame(PermissionData::DISALLOW, $permissions->getPermissionValue('planned_builds', 'edit'));
+        self::assertSame(PermissionData::INHERIT, $permissions->getPermissionValue('planned_builds', 'delete'));
+    }
+
+    public function testUpgradeSchemaToVersion5KeepsExistingValues(): void
+    {
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(4);
+        $perm_data->setPermissionValue('parts_stock', 'withdraw', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('parts_stock', 'reserve', PermissionData::DISALLOW);
+        $perm_data->setPermissionValue('projects', 'read', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('planned_builds', 'read', PermissionData::DISALLOW);
+        $user = new TestPermissionHolder($perm_data);
+
+        self::assertTrue($this->service->upgradeSchema($user, 5));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('planned_builds', 'read'));
+    }
+
+    /**
+     * Creates a user (with schema version 4) in a group (with schema version 4) with the given stock permissions.
+     * @param  array<string, bool|null>  $group_values
+     * @param  array<string, bool|null>  $user_values
+     */
+    private function createUserInGroup(array $group_values, array $user_values): User
+    {
+        $group = new Group();
+        $group->getPermissions()->setSchemaVersion(4);
+        foreach ($group_values as $operation => $value) {
+            $group->getPermissions()->setPermissionValue('parts_stock', $operation, $value);
+        }
+
+        $user = new User();
+        $user->getPermissions()->setSchemaVersion(4);
+        foreach ($user_values as $operation => $value) {
+            $user->getPermissions()->setPermissionValue('parts_stock', $operation, $value);
+        }
+        $user->setGroup($group);
+
+        return $user;
+    }
+
+    public function testUpgradeSchemaToVersion5DoesNotLetDeniedMembersInheritReservations(): void
+    {
+        //The group may withdraw, but not add. The user may not withdraw, and inherits the denied add.
+        $user = $this->createUserInGroup(
+            ['withdraw' => PermissionData::ALLOW, 'add' => PermissionData::DISALLOW],
+            ['withdraw' => PermissionData::DISALLOW]
+        );
+
+        self::assertTrue($this->service->userUpgradeSchemaRecursively($user, 5));
+
+        //The group may reserve, as it may withdraw
+        self::assertSame(PermissionData::ALLOW, $user->getGroup()->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+        //The user may not withdraw, so it must not inherit that from the group
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('parts_stock', 'release'));
+    }
+
+    public function testUpgradeSchemaToVersion5DoesNotLetUsersWhoMayOnlyAddReserve(): void
+    {
+        //Reserving stock takes it away from everyone else (like withdrawing it), so adding stock is not enough
+        $user = $this->createUserInGroup(
+            ['withdraw' => PermissionData::ALLOW],
+            ['withdraw' => PermissionData::DISALLOW, 'add' => PermissionData::ALLOW]
+        );
+        $parent = new Group();
+        $parent->getPermissions()->setSchemaVersion(4);
+        $parent->getPermissions()->setPermissionValue('parts_stock', 'add', PermissionData::ALLOW);
+        $user->getGroup()->setParent($parent);
+
+        self::assertTrue($this->service->userUpgradeSchemaRecursively($user, 5));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('parts_stock', 'release'));
+        //The parent group neither allows nor denies withdrawing, so it does not set reserving either
+        self::assertSame(PermissionData::INHERIT, $parent->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+    }
+
+    public function testUpgradeSchemaToVersion5KeepsInheritingIfNothingIsSetOnTheUser(): void
+    {
+        $user = $this->createUserInGroup(['withdraw' => PermissionData::ALLOW], []);
+
+        $this->service->userUpgradeSchemaRecursively($user, 5);
+
+        //The user can still be changed together with its group
+        self::assertSame(PermissionData::INHERIT, $user->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+        self::assertSame(PermissionData::ALLOW, $user->getGroup()->getPermissions()->getPermissionValue('parts_stock', 'reserve'));
+    }
+
+    public function testUpgradeSchemaToVersion6(): void
+    {
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(5);
         $perm_data->setPermissionValue('parts', 'read', PermissionData::ALLOW);
         $perm_data->setPermissionValue('parts', 'edit', PermissionData::DISALLOW);
 
         $user = new TestPermissionHolder($perm_data);
 
         //The tag permissions are derived from the part permissions, as tags used to be edited with the part
-        self::assertTrue($this->service->upgradeSchema($user, 5));
+        self::assertTrue($this->service->upgradeSchema($user, 6));
         self::assertSame(PermissionData::ALLOW, $user->getPermissions()->getPermissionValue('tags', 'read'));
         self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('tags', 'edit'));
         self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('tags', 'create'));
@@ -142,9 +251,9 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
         self::assertNull($user->getPermissions()->getPermissionValue('tags', 'show_history'));
 
         //Permissions which are already set are kept
-        $perm_data->setSchemaVersion(4);
+        $perm_data->setSchemaVersion(5);
         $perm_data->setPermissionValue('tags', 'edit', PermissionData::ALLOW);
-        self::assertTrue($this->service->upgradeSchema($user, 5));
+        self::assertTrue($this->service->upgradeSchema($user, 6));
         self::assertSame(PermissionData::ALLOW, $user->getPermissions()->getPermissionValue('tags', 'edit'));
     }
 }

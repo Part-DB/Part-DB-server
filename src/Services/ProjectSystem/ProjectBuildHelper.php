@@ -23,14 +23,17 @@ declare(strict_types=1);
 namespace App\Services\ProjectSystem;
 
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\PriceInformations\Currency;
+use App\Exceptions\StockConflictException;
 use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\Parts\PricedetailHelper;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * @see \App\Tests\Services\ProjectSystem\ProjectBuildHelperTest
@@ -40,6 +43,7 @@ final readonly class ProjectBuildHelper
     public function __construct(
         private PartLotWithdrawAddHelper $withdraw_add_helper,
         private PricedetailHelper $pricedetailHelper,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -59,7 +63,7 @@ final readonly class ProjectBuildHelper
             throw new \RuntimeException('The quantity of the BOM entry must be greater than 0!');
         }
 
-        $amount_sum = $part->getAmountSum();
+        $amount_sum = $part->getAvailableAmountSum();
 
         return (int) floor($amount_sum / $projectBOMEntry->getQuantity());
     }
@@ -141,7 +145,7 @@ final readonly class ProjectBuildHelper
                 continue;
             }
 
-            $amount_sum = $part->getAmountSum();
+            $amount_sum = $part->getAvailableAmountSum();
 
             if ($amount_sum < $bomEntry->getQuantity() * $number_of_builds) {
                 $non_buildable_entries[] = $bomEntry;
@@ -173,6 +177,53 @@ final readonly class ProjectBuildHelper
         if ($buildRequest->getAddBuildsToBuildsPart()) {
             $this->withdraw_add_helper->add($buildRequest->getBuildsPartLot(), $buildRequest->getNumberOfBuilds(), $message);
         }
+    }
+
+    /**
+     * Builds the project like doBuild() and saves the result to the database, safe against concurrent requests: the
+     * used lots (and the lot the builds are added to) are locked and reloaded inside a transaction, so that stock that
+     * was reserved for a planned build in the meantime can not be taken, and concurrent builds can not both add to
+     * the same old amount. The availability is checked again while withdrawing. If the build is refused, nothing is
+     * saved. The ProjectBuildRequest has to be validated before, and the caller is responsible for checking the
+     * permissions of the user for each stock operation.
+     *
+     * @return string|null Null if the build was saved, otherwise the translation key of the reason it was refused
+     * @throws StockConflictException If the stock was changed in the meantime, so that it is not enough anymore
+     */
+    public function doBuildAndSave(ProjectBuildRequest $buildRequest): ?string
+    {
+        $lots = [];
+        foreach ($buildRequest->getPartBomEntries() as $bomEntry) {
+            foreach ($buildRequest->getPartLotsForBOMEntry($bomEntry) as $lot) {
+                if ($buildRequest->getLotWithdrawAmount($lot) > 0) {
+                    $lots[] = $lot;
+                }
+            }
+        }
+        //A newly created lot (without ID) is skipped by lockLots()
+        $buildsPartLot = $buildRequest->getBuildsPartLot();
+        if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot) {
+            $lots[] = $buildsPartLot;
+        }
+
+        return $this->withdraw_add_helper->tryWithLockedLots($lots, function () use ($buildRequest, $buildsPartLot): ?string {
+            if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && $buildsPartLot->getID() !== null) {
+                //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
+                if ($buildsPartLot->getPart() !== $buildRequest->getProject()->getBuildPart()) {
+                    throw new StockConflictException('The builds part lot was moved to another part in the meantime!');
+                }
+                //Adding the builds would fail (e.g. its storage location is full), so refuse before withdrawing anything
+                if (!$this->withdraw_add_helper->canAdd($buildsPartLot)) {
+                    return 'project.build.flash.builds_lot_not_addable';
+                }
+            }
+
+            //Flush already here, so that a newly created builds part lot gets an ID and can be logged
+            $this->entityManager->flush();
+            $this->doBuild($buildRequest);
+
+            return null;
+        });
     }
 
     /**

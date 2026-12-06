@@ -246,9 +246,10 @@ just need to provide:
 ## Available tools
 
 The following MCP tools are currently available. Unless noted otherwise, a tool only reads data; the part-creation,
-part-editing, part-deletion and stock-adjustment tools below are the exception and require both an **Edit**-scoped
-API token/OAuth2 grant (see [Permissions](#permissions) above) and the corresponding permission (`parts.create`,
-`parts.edit`, `parts.delete`, or `parts_stock.withdraw`/`add`/`stocktake`) on the underlying user account.
+part-editing, part-deletion, attachment and stock-adjustment tools marked *(write)* below are the exception and
+require both an **Edit**-scoped API token/OAuth2 grant (see [Permissions](#permissions) above) and the corresponding
+permission (`parts.create`, `parts.edit`, `parts.delete`, or `parts_stock.withdraw`/`add`/`stocktake`) on the
+underlying user account.
 
 ### Parts
 
@@ -277,8 +278,8 @@ API token/OAuth2 grant (see [Permissions](#permissions) above) and the correspon
   image if no preview picture is available.
 * **create_part** *(write)* – Create a new part. Only the name is required; every other field (category, footprint,
   manufacturer, stock lots, parameters, orderdetails with price breaks, associated parts, EDA info, the external
-  info provider it was sourced from, ...) is optional. Attachment file uploads are not supported here - use the
-  web UI or REST API to attach files to a part after creating it.
+  info provider it was sourced from, ...) is optional. Attachments can not be set here - use
+  **add_part_attachment** after creating the part.
 * **update_part** *(write)* – Update an existing part by its database ID. Only the fields you actually provide are
   changed; anything you omit - including nested collections like stock lots or parameters - is left untouched.
   Stock amounts can only be set here when adding a brand-new lot; to change an *existing* lot's amount, use one of
@@ -331,6 +332,15 @@ Measurement units and part custom states don't have write tools yet.
   Pictures are returned as an image, other files as a text or binary resource depending on their mime type. Only
   works for attachments whose file is stored internally (not for attachments that only reference an external URL),
   and files larger than 10 MB are rejected.
+* **add_part_attachment** *(write)* – Add an attachment (e.g. a picture or datasheet) to a part by its database ID,
+  either from a `url` or from base64-encoded `data` plus a `filename`. A URL attachment only links to the file,
+  unless `download` is true, in which case Part-DB downloads and stores a local copy (only if downloading external
+  files is allowed in the attachment settings). The file is handled exactly like an upload in the web UI or REST API,
+  so the configured maximum file size, local network protection and SVG sanitizing apply. `attachmentTypeId` is
+  required. A picture becomes the part's main picture if the part has none yet; `setAsMainPicture` replaces an
+  existing one, e.g. a low-resolution thumbnail from an info provider. Requires the `parts.edit` permission.
+* **list_attachment_types** – List the attachment types (e.g. "Image", "Datasheet"), with the same `keyword`
+  filtering and ordering as the master data `list_*` tools above.
 
 ### Info Provider System
 

@@ -1315,11 +1315,9 @@ class OEMSecretsProvider implements InfoProviderInterface
             // Final sorting: by completeness or manufacturer, if necessary
             if ($this->settings->sortMode === OEMSecretsSortMode::COMPLETENESS) {
                 return $this->compareByCompleteness($a, $b);
-            } elseif ($this->settings->sortMode === OEMSecretsSortMode::MANUFACTURER) {
+            } else {
                 return strcasecmp($a->manufacturer, $b->manufacturer);
             }
-
-            throw new \RuntimeException("Invalid sort mode: {$this->settings->sortMode->name}");
         });
     }
 

@@ -113,6 +113,7 @@ final class McpToolPermissionEnforcementTest extends WebTestCase
         yield 'list_categories' => ['list_categories', new \stdClass()];
         yield 'list_storage_locations' => ['list_storage_locations', new \stdClass()];
         yield 'list_projects' => ['list_projects', new \stdClass()];
+        yield 'list_attachment_types' => ['list_attachment_types', new \stdClass()];
     }
 
     #[DataProvider('readToolProvider')]

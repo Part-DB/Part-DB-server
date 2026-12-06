@@ -289,5 +289,11 @@
         <target>To nie utworzy prawidłowego URL HTTPS po wypełnieniu pól zastępczych.</target>
       </segment>
     </unit>
+    <unit id="_R2ZObw" name="validator.import.edit_permissions_required">
+      <segment state="translated">
+        <source>validator.import.edit_permissions_required</source>
+        <target>"%name%": Nie masz uprawnień do ustawienia pola "%field%", ponieważ zmieniłoby to uprawnienia. Wymaga to uprawnienia do edycji uprawnień.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

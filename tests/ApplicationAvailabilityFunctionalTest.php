@@ -143,7 +143,12 @@ final class ApplicationAvailabilityFunctionalTest extends WebTestCase
         yield ['/project/1/add_parts'];
         yield ['/project/1/add_parts?parts=1,2'];
         yield ['/project/1/build?n=1'];
+        yield ['/project/1/plan?n=1'];
         yield ['/project/1/import_bom'];
+
+        //Planned builds
+        yield ['/planned_build'];
+        yield ['/planned_build/missing_parts'];
 
         //Test info provider system
         yield ['/tools/info_providers/providers']; //List all providers
