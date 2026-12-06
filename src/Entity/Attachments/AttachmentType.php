@@ -32,6 +32,7 @@ use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
+use ApiPlatform\Metadata\McpToolCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model\Operation;
@@ -46,7 +47,10 @@ use App\Entity\Attribute\EntityConfig;
 use App\Entity\Attachments\AttachmentTypeAttachment;
 use App\Entity\Parameters\AttachmentTypeParameter;
 use App\Form\AdminPages\AttachmentTypeAdminForm;
+use App\Mcp\DTO\StructuralElementOverview;
+use App\Mcp\DTO\StructuralElementSearchInput;
 use App\Services\AdminPages\Extension\AttachmentTypeAdminExtension;
+use App\State\Mcp\ListStructuralElementsProcessor;
 use App\Validator\Constraints\ValidFileFilter;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -82,6 +86,18 @@ use Symfony\Component\Validator\Constraints as Assert;
     ],
     normalizationContext: ['groups' => ['attachment_type:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
     denormalizationContext: ['groups' => ['attachment_type:write', 'api:basic:write', 'attachment:write', 'parameter:write'], 'openapi_definition_name' => 'Write'],
+    mcp: [
+        'list_attachment_types' => new McpToolCollection(
+            title: 'List/search attachment types',
+            description: 'List all attachment types (e.g. "Image", "Datasheet"), optionally filtered by a keyword matched against the name and comment. Every attachment must have a type; use the ID returned here as attachmentTypeId for add_part_attachment. Each entry includes its full hierarchical path, and results are sorted by that path so parents are immediately followed by their own children.',
+            annotations: ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
+            normalizationContext: ['groups' => ['mcp_structural_overview:read']],
+            security: 'is_granted("@attachment_types.read")',
+            input: StructuralElementSearchInput::class,
+            output: StructuralElementOverview::class,
+            processor: ListStructuralElementsProcessor::class,
+        ),
+    ],
 )]
 #[ApiFilter(PropertyFilter::class)]
 #[ApiFilter(LikeFilter::class, properties: ["name", "comment"])]
