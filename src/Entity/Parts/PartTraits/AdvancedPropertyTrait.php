@@ -25,6 +25,7 @@ namespace App\Entity\Parts\PartTraits;
 use App\Entity\Parts\InfoProviderReference;
 use App\Entity\Parts\PartCustomState;
 use App\Entity\Parts\Tag;
+use App\Validator\Constraints\TagsSelectable;
 use App\Validator\Constraints\ValidGTIN;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -128,6 +129,7 @@ trait AdvancedPropertyTrait
      * Gets a comma separated list of the names of the tags, that are assigned to this part.
      */
     #[Groups(['extended', 'full', 'import', 'part:read', 'part:write'])]
+    #[TagsSelectable]
     public function getTags(): string
     {
         return implode(Tag::SEPARATOR, $this->getTagNames());

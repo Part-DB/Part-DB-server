@@ -96,29 +96,32 @@ final class TypeaheadControllerTest extends WebTestCase
     // Tags search: result structure
     // -----------------------------------------------------------------------
 
-    public function testTagsSearchReturnsStrings(): void
+    public function testTagsSearchReturnsNamesAndSelectability(): void
     {
         $client = $this->loginClient('admin');
-        $client->request('GET', '/en/typeahead/tags/search/a');
+        $client->request('GET', '/en/typeahead/tags/search/pa');
 
         $tags = json_decode($client->getResponse()->getContent(), true);
         $this->assertIsArray($tags);
+        $this->assertContains(['name' => 'Part2', 'selectable' => true], $tags);
         foreach ($tags as $tag) {
-            $this->assertIsString($tag, 'Each tag entry should be a plain string');
+            $this->assertIsString($tag['name']);
+            $this->assertIsBool($tag['selectable']);
         }
     }
 
-    public function testAllTagsReturnsTheNamesOfAllTags(): void
+    public function testAllTagsReturnsAllTagsWithTheirSelectability(): void
     {
         $client = $this->loginClient('admin');
         $client->request('GET', '/en/typeahead/tags/all');
 
         $tags = json_decode($client->getResponse()->getContent(), true);
         self::assertIsArray($tags);
-        self::assertContains('Part2', $tags);
-        self::assertContains('test', $tags);
+        self::assertContains(['name' => 'Part2', 'selectable' => true], $tags);
+        self::assertContains(['name' => 'test', 'selectable' => true], $tags);
         foreach ($tags as $tag) {
-            self::assertIsString($tag, 'Each tag entry should be a plain string');
+            self::assertIsString($tag['name']);
+            self::assertIsBool($tag['selectable']);
         }
     }
 

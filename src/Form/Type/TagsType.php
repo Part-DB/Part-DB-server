@@ -45,7 +45,10 @@ class TagsType extends AbstractType
             'required' => false,
             'empty_data' => '',
             'attr' => [],
+            //Show the tags which are not selectable as disabled in the suggestions
+            'disable_unselectable' => false,
         ]);
+        $resolver->setAllowedTypes('disable_unselectable', 'bool');
 
         //Merge the attributes given by the user with the ones needed for the tag input
         $resolver->setNormalizer('attr', fn (Options $options, array $attr): array => $attr + [
@@ -53,7 +56,7 @@ class TagsType extends AbstractType
             'data-controller' => 'elements--tagsinput',
             'data-autocomplete' => $this->urlGenerator->generate('typeahead_tags', ['query' => '__QUERY__']),
             'data-preload' => $this->urlGenerator->generate('typeahead_tags_all'),
-        ]);
+        ] + ($options['disable_unselectable'] ? ['data-disable-unselectable' => 'true'] : []));
     }
 
     public function getParent(): string

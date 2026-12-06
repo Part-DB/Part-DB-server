@@ -58,6 +58,18 @@ final class TagRepositoryTest extends KernelTestCase
         $this->assertSame(['Über'], $this->repo->findNamesStartingWith('üB', 10));
     }
 
+    public function testFindTagsStartingWithReportsIfTheTagIsSelectable(): void
+    {
+        $this->em->persist((new Tag('Zz group'))->setNotSelectable(true));
+        $this->em->persist(new Tag('Zz normal'));
+        $this->em->flush();
+
+        $this->assertSame([
+            ['name' => 'Zz group', 'selectable' => false],
+            ['name' => 'Zz normal', 'selectable' => true],
+        ], $this->repo->findTagsStartingWith('zz', 10));
+    }
+
     public function testPartsOfATag(): void
     {
         $tag = $this->repo->findOneByName('test');

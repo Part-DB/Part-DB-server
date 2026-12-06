@@ -120,8 +120,18 @@ class TagRepository extends AbstractPartsContainingRepository
      */
     public function findNamesStartingWith(string $keyword, int $limit): array
     {
+        return array_column($this->findTagsStartingWith($keyword, $limit), 'name');
+    }
+
+    /**
+     * Returns the names of the tags beginning with the given keyword, ordered by name, together with the information
+     * if the tag can be assigned to parts (is not marked as not selectable).
+     * @return list<array{name: string, selectable: bool}>
+     */
+    public function findTagsStartingWith(string $keyword, int $limit): array
+    {
         $rows = $this->createQueryBuilder('tag')
-            ->select('tag.name')
+            ->select('tag.name AS name', 'tag.not_selectable AS notSelectable')
             ->where('ILIKE(tag.nameKey, :keyword) = TRUE')
             ->setParameter('keyword', addcslashes(Tag::nameKey($keyword), '%_\\').'%')
             ->orderBy('tag.name', 'ASC')
@@ -129,7 +139,10 @@ class TagRepository extends AbstractPartsContainingRepository
             ->getQuery()
             ->getArrayResult();
 
-        return array_column($rows, 'name');
+        return array_map(
+            static fn (array $row): array => ['name' => $row['name'], 'selectable' => !$row['notSelectable']],
+            $rows
+        );
     }
 
     /**

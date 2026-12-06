@@ -156,6 +156,7 @@ class PartBaseType extends AbstractType
                 'disable_not_selectable' => true,
             ])
             ->add('tags', TagsType::class, [
+                'disable_unselectable' => true,
                 'label' => 'part.edit.tags',
             ]);
 

@@ -40,6 +40,9 @@ A part entity has many fields, which can be used to describe it better. Most of 
   created otherwise (e.g. under *Tools → Edit → Tags*) are kept, even if no part uses them. This can be changed for every
   tag with the option *Delete automatically when unused* in its edit page, e.g. to keep a tag with a color or a
   description, or to clean up a tag created by hand. A tag which has sub-tags is never deleted automatically.
+  Tags which are marked as *not selectable* (e.g. a tag only used to group other tags) can not be newly assigned to
+  parts: they are shown as disabled in the suggestions of the tag input, and entering their name (or assigning it via the
+  API or the import) is rejected. Parts which already have such a tag keep it.
 * **Min Instock**: *Not fully implemented yet*. Parts where the total instock is below this value will show up for
   ordering.
 * **Footprint**: See there. Useful especially for electronic parts, which have one of the common electronic footprints (

@@ -44,7 +44,8 @@ class TagFinder
      * @param string $keyword The keyword the tag must begin with
      * @param array  $options Some options specifying the search behavior. See configureOptions for possible options.
      *
-     * @return string[] an array containing the tags that match the given keyword
+     * @return list<array{name: string, selectable: bool}> the tags that match the given keyword, with the information
+     *         if they can be assigned to parts
      */
     public function searchTags(string $keyword, array $options = []): array
     {
@@ -61,22 +62,22 @@ class TagFinder
         /** @var TagRepository $repo */
         $repo = $this->em->getRepository(Tag::class);
 
-        return $repo->findNamesStartingWith($keyword, $options['return_limit']);
+        return $repo->findTagsStartingWith($keyword, $options['return_limit']);
     }
 
     /**
-     * Returns the names of all tags, ordered by name.
+     * Returns all tags, ordered by name.
      *
      * @param int $limit The maximum number of returned tags
      *
-     * @return string[]
+     * @return list<array{name: string, selectable: bool}>
      */
     public function listTags(int $limit = 500): array
     {
         /** @var TagRepository $repo */
         $repo = $this->em->getRepository(Tag::class);
 
-        return $repo->findNamesStartingWith('', $limit);
+        return $repo->findTagsStartingWith('', $limit);
     }
 
     protected function configureOptions(OptionsResolver $resolver): void
