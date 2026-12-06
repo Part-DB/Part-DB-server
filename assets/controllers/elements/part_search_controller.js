@@ -39,7 +39,7 @@ const SORT_OPTIONS = [
     {key: 'added', icon: 'fa-calendar-plus'},
     {key: 'modified', icon: 'fa-pen'},
     {key: 'top_category', icon: 'fa-sitemap'},
-    {key: 'category', icon: 'fa-tags'},
+    {key: 'category', icon: 'fa-tag'},
 ];
 
 /**
@@ -398,7 +398,7 @@ export default class extends Controller {
                                                 </div>
                                                 <div class="aa-ItemContentDescription">
                                                     ${components.Highlight({hit: item, attribute: 'description'})}
-                                                    ${item.category ? html`<p class="m-0"><span class="fa-solid fa-tags fa-fw"></span>${components.Highlight({hit: item, attribute: 'category'})}</p>` : ""}
+                                                    ${item.category ? html`<p class="m-0"><span class="fa-solid fa-tag fa-fw"></span>${components.Highlight({hit: item, attribute: 'category'})}</p>` : ""}
                                                     ${item.footprint ? html`<p class="m-0"><span class="fa-solid fa-microchip fa-fw"></span>${components.Highlight({hit: item, attribute: 'footprint'})}</p>` : ""}
                                                     ${item.sort_value ? html`<p class="m-0 aa-ItemSortValue"><span class="fa-solid ${that._getSortIcon()} fa-fw"></span>${item.sort_value}</p>` : ""}
                                                 </div>

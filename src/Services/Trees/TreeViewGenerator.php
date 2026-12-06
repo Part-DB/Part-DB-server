@@ -224,12 +224,12 @@ class TreeViewGenerator
     {
         $icon = "fa-fw fa-treeview fa-solid ";
         return match ($class) {
-            Category::class => $icon.'fa-tags',
+            Category::class => $icon.'fa-tag',
             StorageLocation::class => $icon.'fa-cube',
             Footprint::class => $icon.'fa-microchip',
             Manufacturer::class => $icon.'fa-industry',
             Supplier::class => $icon.'fa-truck',
-            Tag::class => $icon.'fa-tag',
+            Tag::class => $icon.'fa-tags',
             Project::class => $icon.'fa-archive',
             default => null,
         };

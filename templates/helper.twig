@@ -103,7 +103,7 @@
 {% macro entity_icon(entity_or_type, classes = "", style = "") %}
     {% set map = {
         "attachment_type": ["fa-solid fa-file-alt", "attachment_type.label"],
-        "category": ["fa-solid fa-tags", "category.label"],
+        "category": ["fa-solid fa-tag", "category.label"],
         "currency": ["fa-solid fa-coins", "currency.label"],
         "device": ["fa-solid fa-archive", "project.label"],
         "footprint": ["fa-solid fa-microchip", "footprint.label"],
@@ -113,6 +113,7 @@
         "measurement_unit": ["fa-solid fa-balance-scale", "measurement_unit.label"],
         "storelocation": ["fa-solid fa-cube", "storelocation.label"],
         "supplier": ["fa-solid fa-truck", "supplier.label"],
+        "tag": ["fa-solid fa-tags", "tag.label"],
         "user": ["fa-solid fa-user", "user.label"],
     } %}
 

@@ -203,7 +203,7 @@ class ToolsTreeBuilder
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Category::class),
                 $this->urlGenerator->generate('category_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-tags');
+            ))->setIcon('fa-fw fa-treeview fa-solid fa-tag');
         }
         if ($this->security->isGranted('read', new Project())) {
             $nodes[] = (new TreeViewNode(
