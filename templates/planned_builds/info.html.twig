@@ -17,14 +17,12 @@
     </a>
 {% endmacro %}
 
-{% set badge_classes = {'planned': 'text-bg-primary', 'built': 'text-bg-success', 'cancelled': 'text-bg-secondary'} %}
-
 {% block title %}{{ planned_build.name }}{% endblock %}
 
 {% block card_title %}
     <i class="fa-solid fa-clipboard-list fa-fw me-1"></i>
     {{ planned_build.name }}
-    <span class="badge rounded-pill {{ badge_classes[planned_build.status.value] }}">{{ planned_build.status.toTranslationKey|trans }}</span>
+    <span class="badge rounded-pill {{ planned_build.status.badgeClass }}">{{ planned_build.status.toTranslationKey|trans }}</span>
 {% endblock %}
 
 {% block card_content %}

@@ -74,15 +74,9 @@ final readonly class PlannedBuildsDataTable implements DataTableTypeInterface
                 'class' => PlannedBuildStatus::class,
                 'globalSearchable' => false,
                 'render' => function (PlannedBuildStatus $status): string {
-                    $badge_class = match ($status) {
-                        PlannedBuildStatus::PLANNED => 'text-bg-primary',
-                        PlannedBuildStatus::BUILT => 'text-bg-success',
-                        PlannedBuildStatus::CANCELLED => 'text-bg-secondary',
-                    };
-
                     return sprintf(
                         '<span class="badge rounded-pill %s">%s</span>',
-                        $badge_class,
+                        $status->getBadgeClass(),
                         htmlspecialchars($this->translator->trans($status->toTranslationKey()))
                     );
                 },

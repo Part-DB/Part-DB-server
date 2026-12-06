@@ -32,4 +32,16 @@ enum PlannedBuildStatus: string
     {
         return 'planned_build.status.' . $this->value;
     }
+
+    /**
+     * Returns the Bootstrap classes for the badge that shows this status.
+     */
+    public function getBadgeClass(): string
+    {
+        return match ($this) {
+            self::PLANNED => 'text-bg-primary',
+            self::BUILT => 'text-bg-success',
+            self::CANCELLED => 'text-bg-secondary',
+        };
+    }
 }
