@@ -31,8 +31,10 @@ composer phpstan
 Run PHPUnit tests for anything you change:
 
 ```bash
-php bin/phpunit <test file>
+php -d xdebug.mode=off bin/phpunit <test file>
 ```
+
+Xdebug is installed in this environment and adds significant overhead. Always pass `-d xdebug.mode=off` unless you specifically need step-debugging or coverage — it typically cuts test time by 50–70%.
 
 With Docker:
 
