@@ -169,6 +169,48 @@
         <target>You have selected less quantity to withdraw than needed for the build! Add additional quantity.</target>
       </segment>
     </unit>
+    <unit id="B7XDAYh" name="validator.project_build.builds_lot_instock_unknown">
+      <segment state="translated">
+        <source>validator.project_build.builds_lot_instock_unknown</source>
+        <target>The stock of this lot is unknown, so the builds can not be added to it. Select another lot or create a new one.</target>
+      </segment>
+    </unit>
+    <unit id="U1jcxQe" name="validator.project_plan.lot_must_not_smaller_0">
+      <segment state="translated">
+        <source>validator.project_plan.lot_must_not_smaller_0</source>
+        <target>The reserved quantity must not be negative!</target>
+      </segment>
+    </unit>
+    <unit id="MIf3RgY" name="validator.project_plan.lot_must_not_bigger_than_available">
+      <segment state="translated">
+        <source>validator.project_plan.lot_must_not_bigger_than_available</source>
+        <target>You have selected more quantity to reserve than is currently available (not already reserved) in this lot!</target>
+      </segment>
+    </unit>
+    <unit id="A1pMPtv" name="validator.project_plan.lot_bigger_than_needed">
+      <segment state="translated">
+        <source>validator.project_plan.lot_bigger_than_needed</source>
+        <target>You have selected more quantity to reserve than needed! Remove unnecessary quantity.</target>
+      </segment>
+    </unit>
+    <unit id="VwJddnI" name="validator.part_lot.part_has_reservations">
+      <segment state="translated">
+        <source>validator.part_lot.part_has_reservations</source>
+        <target>The part of this lot can not be changed, because stock of this lot is reserved for planned builds. Build or cancel them first.</target>
+      </segment>
+    </unit>
+    <unit id="PNk5WHS" name="project.bom_entry.part_has_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.part_has_reservations</source>
+        <target>The part of this BOM entry can not be changed, because stock of it is reserved for planned builds of this project. Build or cancel them first.</target>
+      </segment>
+    </unit>
+    <unit id="U.rp3VK" name="project.bom_entry.project_has_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.project_has_reservations</source>
+        <target>This BOM entry can not be moved to another project, because stock is reserved for it by planned builds. Build or cancel them first.</target>
+      </segment>
+    </unit>
     <unit id="yZGS8uZ" name="part.name.must_match_category_regex">
       <segment state="translated">
         <source>part.name.must_match_category_regex</source>

@@ -62,4 +62,40 @@ final class APIDocsAvailabilityTest extends WebTestCase
         yield ['/api/docs.json'];
         yield ['/api/docs.jsonld'];
     }
+
+    /**
+     * The schemas of resources embedded in other resources (e.g. parameters in parts) must not overwrite the schemas
+     * of the resources' own endpoints, which contain additional fields like the owning element.
+     */
+    #[DataProvider('standaloneSchemaProvider')]
+    public function testStandaloneSchemasAreNotOverwritten(string $path, string $method, string $property): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        $user = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        $client->loginUser($user);
+
+        $client->request('GET', '/api/docs.json');
+        self::assertResponseIsSuccessful();
+        $docs = json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        $operation = $docs['paths'][$path][$method];
+        $content = $method === 'post' ? $operation['requestBody']['content'] : $operation['responses']['200']['content'];
+        $ref = $content['application/json']['schema']['$ref'];
+        $schemaName = substr($ref, strlen('#/components/schemas/'));
+
+        self::assertArrayHasKey($property, $docs['components']['schemas'][$schemaName]['properties'],
+            sprintf('Schema "%s" of %s %s misses the property "%s"', $schemaName, strtoupper($method), $path, $property));
+    }
+
+    public static function standaloneSchemaProvider(): \Iterator
+    {
+        yield ['/api/parameters', 'post', 'element'];
+        yield ['/api/parameters/{id}', 'get', 'element'];
+        yield ['/api/parameters/{id}', 'get', 'value_typical'];
+        yield ['/api/part_lots/{id}', 'get', 'part'];
+        yield ['/api/orderdetails/{id}', 'get', 'part'];
+        yield ['/api/part_associations/{id}', 'get', 'owner'];
+    }
 }

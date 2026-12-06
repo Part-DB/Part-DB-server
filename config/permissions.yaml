@@ -28,7 +28,7 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_READ_ONLY
       edit:
         label: "perm.edit"
-        alsoSet: ['read', 'parts_stock.withdraw', 'parts_stock.add', 'parts_stock.move']
+        alsoSet: ['read', 'parts_stock.withdraw', 'parts_stock.add', 'parts_stock.move', 'parts_stock.reserve', 'parts_stock.release']
         apiTokenRole: ROLE_API_EDIT
       create:
         label: "perm.create"
@@ -70,6 +70,12 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_EDIT
       stocktake:
         label: "perm.parts_stock.stocktake"
+        apiTokenRole: ROLE_API_EDIT
+      reserve:
+        label: "perm.parts_stock.reserve"
+        apiTokenRole: ROLE_API_EDIT
+      release:
+        label: "perm.parts_stock.release"
         apiTokenRole: ROLE_API_EDIT
 
 
@@ -123,6 +129,32 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
   projects:
     <<: *PART_CONTAINING
     label: "[[Project]]"
+
+  planned_builds:
+    label: "perm.planned_builds"
+    group: "data"
+    # No revert_element (and therefore no generic undo / time travel): reverting a built plan would not give back the
+    # consumed stock or restore its reservations, so the plan could be built (and consume stock) a second time.
+    # No import either, as planned builds can not be imported.
+    operations:
+      read:
+        label: "perm.read"
+        apiTokenRole: ROLE_API_READ_ONLY
+      edit:
+        label: "perm.edit"
+        alsoSet: 'read'
+        apiTokenRole: ROLE_API_EDIT
+      create:
+        label: "perm.create"
+        alsoSet: ['read', 'edit']
+        apiTokenRole: ROLE_API_EDIT
+      delete:
+        label: "perm.delete"
+        alsoSet: ['read', 'edit']
+        apiTokenRole: ROLE_API_EDIT
+      show_history:
+        label: "perm.show_history"
+        apiTokenRole: ROLE_API_READ_ONLY
 
   attachment_types:
     <<: *PART_CONTAINING

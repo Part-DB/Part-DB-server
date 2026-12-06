@@ -31,6 +31,7 @@ use App\Settings\AISettings\McpSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -79,6 +80,11 @@ final class DeletePartProcessor implements ProcessorInterface
 
         $name = $part->getName();
         $id = $part->getID();
+
+        //Checked before anything is changed (like in the web UI), as removing the part would also remove its lots
+        if ($part->hasReservations()) {
+            throw new ConflictHttpException(sprintf('Part "%s" (id %d) can not be deleted, because stock of it is reserved for planned builds. Build or cancel those first.', $name, $id));
+        }
 
         if ($data->logComment !== null && $data->logComment !== '' && !$this->eventCommentHelper->isMessageSet()) {
             $this->eventCommentHelper->setMessage($data->logComment);
