@@ -106,23 +106,25 @@ final class DeleteStructuralElementProcessor implements ProcessorInterface
             }
         }
 
-        //A project with active planned builds must not be deleted, as their reservations would be orphaned
-        if ($element instanceof Project && $this->entityManager->getRepository(PlannedBuild::class)->count([
-            'project' => $element,
-            'status' => PlannedBuildStatus::PLANNED,
-        ]) > 0) {
-            throw new BadRequestHttpException(sprintf(
-                '"%s" still has active planned builds and cannot be deleted. Build or cancel those first.',
-                $element->getName()
-            ));
-        }
+        if ($element instanceof Project) {
+            //A project with active planned builds must not be deleted, as their reservations would be orphaned
+            if ($this->entityManager->getRepository(PlannedBuild::class)->count([
+                    'project' => $element,
+                    'status' => PlannedBuildStatus::PLANNED,
+                ]) > 0) {
+                throw new BadRequestHttpException(sprintf(
+                    '"%s" still has active planned builds and cannot be deleted. Build or cancel those first.',
+                    $element->getName()
+                ));
+            }
 
-        //Deleting a project also deletes its builds part, whose stock could be reserved by planned builds of other projects
-        if ($element instanceof Project && $element->getBuildPart() instanceof Part && $element->getBuildPart()->hasReservations()) {
-            throw new BadRequestHttpException(sprintf(
-                'Stock of the builds part of "%s" is reserved by planned builds of other projects, so it cannot be deleted. Build or cancel those first.',
-                $element->getName()
-            ));
+            //Deleting a project also deletes its builds part, whose stock could be reserved by planned builds of other projects
+            if ($element->getBuildPart() instanceof Part && $element->getBuildPart()->hasReservations()) {
+                throw new BadRequestHttpException(sprintf(
+                    'Stock of the builds part of "%s" is reserved by planned builds of other projects, so it cannot be deleted. Build or cancel those first.',
+                    $element->getName()
+                ));
+            }
         }
 
         $shortName = (new \ReflectionClass($class))->getShortName();
