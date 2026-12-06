@@ -95,7 +95,7 @@
                 <td class="part-lot-actions">
                     <div class="btn-group" role="group">
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#withdraw-modal"
-                                data-action="withdraw" data-lot-id="{{ lot.id }}" data-lot-amount="{{ max(0, lot.availableAmount) }}"
+                                data-action="withdraw" data-lot-id="{{ lot.id }}" data-lot-amount="{{ lot.withdrawableAmount }}"
                                 title="{% trans %}part.info.withdraw_modal.title.withdraw{% endtrans %}"
                                 {% if not is_granted('withdraw', lot) or not withdraw_add_helper.canWithdraw(lot) %}disabled{% endif %}
                         >
@@ -109,7 +109,7 @@
                             <i class="fa-solid fa-plus fa-fw"></i>
                         </button>
                         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#withdraw-modal"
-                                data-action="move" data-lot-id="{{ lot.id }}" data-lot-amount="{{ max(0, lot.availableAmount) }}"
+                                data-action="move" data-lot-id="{{ lot.id }}" data-lot-amount="{{ lot.withdrawableAmount }}"
                                 title="{% trans %}part.info.withdraw_modal.title.move{% endtrans %}"
                                 {% if not is_granted('move', lot) or not withdraw_add_helper.canWithdraw(lot) %}disabled{% endif %}
                         >
