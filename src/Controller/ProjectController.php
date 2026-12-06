@@ -37,7 +37,6 @@ use App\Form\ProjectSystem\ProjectBuildType;
 use App\Helpers\Projects\PlanProjectRequest;
 use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
-use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\ProjectSystem\ProjectBuildHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use App\Settings\BehaviorSettings\TableSettings;
@@ -170,7 +169,7 @@ class ProjectController extends AbstractController
     }
 
     #[Route(path: '/{id}/build', name: 'project_build', requirements: ['id' => '\d+'])]
-    public function build(Project $project, Request $request, ProjectBuildHelper $buildHelper, EntityManagerInterface $entityManager, PartLotWithdrawAddHelper $withdrawAddHelper): Response
+    public function build(Project $project, Request $request, ProjectBuildHelper $buildHelper, EntityManagerInterface $entityManager): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
 
@@ -191,42 +190,9 @@ class ProjectController extends AbstractController
                 //Ensure that the user is allowed to perform every single stock operation of this build
                 $this->denyAccessUnlessBuildAllowed($projectBuildRequest);
 
-                //Withdraw in a transaction with the used lots locked (and reloaded), so that stock that was reserved for a
-                //planned build in the meantime can not be taken. The availability is checked again while withdrawing.
-                $lots = [];
-                foreach ($projectBuildRequest->getPartBomEntries() as $bomEntry) {
-                    foreach ($projectBuildRequest->getPartLotsForBOMEntry($bomEntry) as $lot) {
-                        if ($projectBuildRequest->getLotWithdrawAmount($lot) > 0) {
-                            $lots[] = $lot;
-                        }
-                    }
-                }
-                //The lot the finished builds are added to is locked (and reloaded) too, so that concurrent builds can
-                //not both add to the same old amount. A newly created lot (without ID) is skipped by lockLots().
-                if ($projectBuildRequest->getAddBuildsToBuildsPart() && $projectBuildRequest->getBuildsPartLot() instanceof PartLot) {
-                    $lots[] = $projectBuildRequest->getBuildsPartLot();
-                }
-
+                //Locked against concurrent requests, nothing is saved if the build is refused
                 try {
-                    $error = $withdrawAddHelper->tryWithLockedLots($lots, function () use ($project, $projectBuildRequest, $buildHelper, $withdrawAddHelper, $entityManager): ?string {
-                        $buildsPartLot = $projectBuildRequest->getBuildsPartLot();
-                        if ($projectBuildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && $buildsPartLot->getID() !== null) {
-                            //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
-                            if ($buildsPartLot->getPart() !== $project->getBuildPart()) {
-                                throw new StockConflictException('The builds part lot was moved to another part in the meantime!');
-                            }
-                            //Adding the builds would fail (e.g. its storage location is full), so tell the user before withdrawing anything
-                            if (!$withdrawAddHelper->canAdd($buildsPartLot)) {
-                                return 'project.build.flash.builds_lot_not_addable';
-                            }
-                        }
-
-                        //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
-                        $entityManager->flush();
-                        $buildHelper->doBuild($projectBuildRequest);
-
-                        return null;
-                    });
+                    $error = $buildHelper->doBuildAndSave($projectBuildRequest);
                 } catch (StockConflictException) {
                     //Not enough stock available anymore
                     $error = 'project.build.flash.stock_changed';

@@ -656,6 +656,102 @@ final class PlannedBuildControllerTest extends WebTestCase
     }
 
     /**
+     * Discards the unsaved (refused) changes of the given entity manager, and reloads the test data that has to be
+     * removed again from the entity manager of the test.
+     */
+    private function discardRefusedChanges(EntityManagerInterface $em): void
+    {
+        $em->clear();
+        $this->entitiesToRemove = array_values(array_filter(array_map(
+            fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()),
+            $this->entitiesToRemove
+        )));
+    }
+
+    public function testBuildAndSaveRefusesAPlanThatWasBuiltInTheMeantime(): void
+    {
+        $project = $this->createProject('Planned build buildAndSave built test', [
+            ['PBBS part', 2.0, 10.0],
+        ]);
+        $planned_build_id = $this->planProject($project, 'PBBS plan')->getID();
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        $plan = $em->find(PlannedBuild::class, $planned_build_id);
+        $lot_id = $plan->getReservations()->first()->getPartLot()->getID();
+
+        //Another request builds the plan in the meantime. The already loaded plan does not know about it (stale state).
+        $em->getConnection()->executeStatement(
+            'UPDATE planned_builds SET status = ? WHERE id = ?', [PlannedBuildStatus::BUILT->value, $planned_build_id]
+        );
+
+        $error = $helper->buildAndSave(new BuildPlannedBuildRequest($plan), static fn (PartLot $lot): bool => true,
+            static function (): void {});
+
+        //It is not built a second time
+        $this->assertSame('planned_build.flash.not_planned', $error);
+        $this->discardRefusedChanges($em);
+        $this->assertEqualsWithDelta(10.0, $this->entityManager->find(PartLot::class, $lot_id)->getAmount(), PHP_FLOAT_EPSILON);
+
+        //Back to planned, so that the test data can be removed again
+        $em->getConnection()->executeStatement(
+            'UPDATE planned_builds SET status = ? WHERE id = ?', [PlannedBuildStatus::PLANNED->value, $planned_build_id]
+        );
+    }
+
+    public function testBuildAndSaveRefusesIfTheStockIsNotEnoughAnymore(): void
+    {
+        $project = $this->createProject('Planned build buildAndSave stock test', [
+            ['PBBN part', 2.0, 10.0],
+        ]);
+        $planned_build_id = $this->planProject($project, 'PBBN plan')->getID();
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        $plan = $em->find(PlannedBuild::class, $planned_build_id);
+        $lot_id = $plan->getReservations()->first()->getPartLot()->getID();
+
+        //A stocktake reduces the stock below what the plan needs in the meantime
+        $em->getConnection()->executeStatement('UPDATE part_lots SET amount = ? WHERE id = ?', [1.0, $lot_id]);
+
+        $error = $helper->buildAndSave(new BuildPlannedBuildRequest($plan), static fn (PartLot $lot): bool => true,
+            static function (): void {});
+
+        //Refused, and nothing was saved
+        $this->assertSame('planned_build.build.flash.not_fully_reserved', $error);
+        $this->discardRefusedChanges($em);
+        $this->assertSame(PlannedBuildStatus::PLANNED, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+        $this->assertEqualsWithDelta(1.0, $this->entityManager->find(PartLot::class, $lot_id)->getAmount(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testBuildAndSaveRollsBackIfTheUserMayNotBuild(): void
+    {
+        $project = $this->createProject('Planned build buildAndSave authorize test', [
+            ['PBBA part', 2.0, 10.0],
+        ]);
+        $planned_build_id = $this->planProject($project, 'PBBA plan')->getID();
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $helper = self::getContainer()->get(ProjectPlanningHelper::class);
+        $plan = $em->find(PlannedBuild::class, $planned_build_id);
+        $lot_id = $plan->getReservations()->first()->getPartLot()->getID();
+
+        try {
+            $helper->buildAndSave(new BuildPlannedBuildRequest($plan), static fn (PartLot $lot): bool => true,
+                static function (): void {
+                    throw new AccessDeniedException();
+                });
+            $this->fail('The access denied exception should have been rethrown');
+        } catch (AccessDeniedException) {
+            //Expected
+        }
+
+        $this->discardRefusedChanges($em);
+        $this->assertSame(PlannedBuildStatus::PLANNED, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
+        $this->assertEqualsWithDelta(10.0, $this->entityManager->find(PartLot::class, $lot_id)->getAmount(), PHP_FLOAT_EPSILON);
+    }
+
+    /**
      * Gives the given project a builds part, with a single lot of the given amount (or no lot at all, if null).
      */
     private function addBuildPart(Project $project, string $name, ?float $lot_amount): Part

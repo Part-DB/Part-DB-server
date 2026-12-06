@@ -28,11 +28,9 @@ use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
-use App\Exceptions\StockConflictException;
 use App\Form\ProjectSystem\BuildPlannedBuildType;
 use App\Helpers\Projects\BuildPlannedBuildRequest;
 use App\Services\LogSystem\EventCommentHelper;
-use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -223,7 +221,7 @@ class PlannedBuildController extends AbstractController
     }
 
     #[Route(path: '/{id}/build', name: 'planned_build_build', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function build(PlannedBuild $plannedBuild, Request $request, ProjectPlanningHelper $planningHelper, EventCommentHelper $commentHelper, PartLotWithdrawAddHelper $withdrawAddHelper): Response
+    public function build(PlannedBuild $plannedBuild, Request $request, ProjectPlanningHelper $planningHelper, EventCommentHelper $commentHelper): Response
     {
         $this->denyAccessUnlessGranted('edit', $plannedBuild);
         $this->denyAccessUnlessGranted('@parts_stock.withdraw');
@@ -248,93 +246,30 @@ class PlannedBuildController extends AbstractController
         //Stock is only taken from lots the user may withdraw from (lots can be owned by other users)
         $canUseLot = fn (PartLot $lot): bool => $this->isGranted('withdraw', $lot);
 
-        //Everything happens in one transaction, with the stock and the plan locked: otherwise two concurrent requests
-        //could build the same plan twice, or the stock could be withdrawn by someone else in the meantime. If the
-        //build is refused, everything (including a newly created lot for the builds) is rolled back.
-        //The lots to lock are determined before the transaction starts (see getLotsToLockForBuild()).
-        $lots = $planningHelper->getLotsToLockForBuild($buildRequest);
-        $connection = $this->entityManager->getConnection();
-        $connection->beginTransaction();
-        try {
-            //Deleted by another request while we were waiting for the lock
-            if (!$planningHelper->lockForBuild($buildRequest, $lots)) {
-                $connection->rollBack();
-                $this->addFlash('error', 'planned_build.flash.not_planned');
+        if ('' !== $buildRequest->getComment()) {
+            $commentHelper->setMessage($buildRequest->getComment());
+        }
 
+        //Locked against concurrent requests (e.g. building the same plan twice), nothing is saved if the build is refused.
+        //The global stock permissions are not enough, as the lots can be owned by other users.
+        $plannedBuildId = $plannedBuild->getID();
+        $error = $planningHelper->buildAndSave($buildRequest, $canUseLot,
+            fn () => $this->denyAccessUnlessBuildAllowed($plannedBuild, $buildRequest, $planningHelper, $canUseLot));
+
+        if (null !== $error) {
+            //Nothing was saved, so discard the unsaved changes too
+            $this->entityManager->clear();
+            $this->addFlash('error', $error);
+
+            //The plan might have been deleted by another request in the meantime
+            if (null === $this->entityManager->find(PlannedBuild::class, $plannedBuildId)) {
                 return $this->redirectToRoute('planned_build_index');
             }
 
-            //The plan might have been built or cancelled by another request while we were waiting for the lock (locking
-            //reloaded the plan of the request, which is the same object as $plannedBuild)
-            if (PlannedBuildStatus::PLANNED !== $buildRequest->getPlannedBuild()->getStatus()) {
-                $connection->rollBack();
-                $this->addFlash('error', 'planned_build.flash.not_planned');
-
-                return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
-            }
-
-            $buildsPartLot = $buildRequest->getBuildsPartLot();
-            //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
-            if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot
-                && $buildsPartLot->getPart() !== $plannedBuild->getProject()?->getBuildPart()) {
-                $connection->rollBack();
-                $this->entityManager->clear();
-                $this->addFlash('error', 'part.withdraw.stock_changed');
-
-                return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
-            }
-
-            //The builds can not be added to a lot with unknown stock, or in a full storage location
-            if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && !$withdrawAddHelper->canAdd($buildsPartLot)) {
-                $connection->rollBack();
-                $this->addFlash('error', 'planned_build.build.flash.builds_lot_not_addable');
-
-                return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
-            }
-
-            //The global stock permissions are not enough, as the lots can be owned by other users
-            $this->denyAccessUnlessBuildAllowed($plannedBuild, $buildRequest, $planningHelper, $canUseLot);
-
-            //When the user asked to add the builds to the builds part, but did not select an existing lot,
-            //create a new one for them - mirroring ProjectBuildType's "create new lot" behavior.
-            $project = $plannedBuild->getProject();
-            if ($buildRequest->getAddBuildsToBuildsPart() && !$buildRequest->getBuildsPartLot() instanceof PartLot
-                && $project?->getBuildPart() instanceof Part) {
-                $lot = new PartLot();
-                $description = 'Build ' . date('Y-m-d H:i:s');
-                if ('' !== $buildRequest->getComment()) {
-                    $description .= ' (' . $buildRequest->getComment() . ')';
-                }
-                $lot->setDescription($description);
-                $project->getBuildPart()->addPartLot($lot);
-                $buildRequest->setBuildsPartLot($lot);
-            }
-
-            if ('' !== $buildRequest->getComment()) {
-                $commentHelper->setMessage($buildRequest->getComment());
-            }
-
-            //Flush first, so that a newly created part lot gets a DB id before it is logged.
-            $this->entityManager->flush();
-            $planningHelper->doBuild($buildRequest, $canUseLot);
-            $this->entityManager->flush();
-            $connection->commit();
-
-            $this->addFlash('success', 'planned_build.build.flash.success');
-        } catch (StockConflictException) {
-            //Not enough usable stock (or it was changed in the meantime): nothing was saved, so discard the unsaved
-            //changes too
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            $this->entityManager->clear();
-            $this->addFlash('error', 'planned_build.build.flash.not_fully_reserved');
-        } catch (\Throwable $e) {
-            if ($connection->isTransactionActive()) {
-                $connection->rollBack();
-            }
-            throw $e;
+            return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuildId]);
         }
+
+        $this->addFlash('success', 'planned_build.build.flash.success');
 
         return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
     }

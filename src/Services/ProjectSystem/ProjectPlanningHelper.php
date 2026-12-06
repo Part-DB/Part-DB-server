@@ -897,6 +897,91 @@ final readonly class ProjectPlanningHelper
     }
 
     /**
+     * Builds the given planned build like doBuild() and saves the result to the database, safe against concurrent
+     * requests: everything happens in one transaction, with the stock and the plan locked (see lockForBuild()), so
+     * that two concurrent requests can not build the same plan twice, and the stock can not be withdrawn by someone
+     * else in the meantime. If the build is refused, nothing is saved (including a newly created lot for the builds).
+     *
+     * If the builds should be added to the builds part, but no existing lot was selected, a new lot is created for them.
+     *
+     * @param  \Closure(PartLot): bool  $canUseLot Whether stock may be taken from the given lot, see getPlannedWithdrawals()
+     * @param  \Closure(): void  $authorize Checks that the user is allowed to perform every stock operation of the build
+     *                                    (and throws if not). It is called after locking, so it sees the current state.
+     * @return string|null Null if the plan was built, otherwise the translation key of the reason it was refused.
+     *                     If the plan was deleted in the meantime, 'planned_build.flash.not_planned' is returned.
+     */
+    public function buildAndSave(BuildPlannedBuildRequest $buildRequest, \Closure $canUseLot, \Closure $authorize): ?string
+    {
+        $plannedBuild = $buildRequest->getPlannedBuild();
+
+        //Determined before the transaction starts, see getLotsToLockForBuild()
+        $lots = $this->getLotsToLockForBuild($buildRequest);
+
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            //The plan might have been deleted, built or cancelled by another request while we were waiting for the lock
+            //(locking reloads the plan)
+            if (!$this->lockForBuild($buildRequest, $lots) || PlannedBuildStatus::PLANNED !== $plannedBuild->getStatus()) {
+                $connection->rollBack();
+
+                return 'planned_build.flash.not_planned';
+            }
+
+            $project = $plannedBuild->getProject();
+            $buildsPartLot = $buildRequest->getBuildsPartLot();
+            if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot) {
+                //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
+                if ($buildsPartLot->getPart() !== $project?->getBuildPart()) {
+                    $connection->rollBack();
+
+                    return 'part.withdraw.stock_changed';
+                }
+
+                //The builds can not be added to a lot with unknown stock, or in a full storage location
+                if (!$this->withdrawAddHelper->canAdd($buildsPartLot)) {
+                    $connection->rollBack();
+
+                    return 'planned_build.build.flash.builds_lot_not_addable';
+                }
+            }
+
+            $authorize();
+
+            //Mirrors ProjectBuildType's "create new lot" behavior
+            if ($buildRequest->getAddBuildsToBuildsPart() && !$buildsPartLot instanceof PartLot
+                && $project?->getBuildPart() instanceof Part) {
+                $lot = new PartLot();
+                $description = 'Build ' . date('Y-m-d H:i:s');
+                if ('' !== $buildRequest->getComment()) {
+                    $description .= ' (' . $buildRequest->getComment() . ')';
+                }
+                $lot->setDescription($description);
+                $project->getBuildPart()->addPartLot($lot);
+                $buildRequest->setBuildsPartLot($lot);
+            }
+
+            //Flush first, so that a newly created part lot gets a DB id before it is logged.
+            $this->entityManager->flush();
+            $this->doBuild($buildRequest, $canUseLot);
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (StockConflictException) {
+            //Not enough usable stock (or it was changed in the meantime)
+            $connection->rollBack();
+
+            return 'planned_build.build.flash.not_fully_reserved';
+        } catch (\Throwable $e) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+            throw $e;
+        }
+
+        return null;
+    }
+
+    /**
      * Returns the stock lots that building the given request can change and that lockForBuild() has to lock: all lots
      * of the parts the plan's source project uses, the lots the plan has reserved stock on, and the existing lot the
      * finished builds are added to (if any). Call this BEFORE starting the transaction of the build, as it might
