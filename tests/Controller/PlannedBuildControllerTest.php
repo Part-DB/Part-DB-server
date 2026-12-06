@@ -991,9 +991,7 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->entitiesToRemove[] = $plan_b;
 
         //The 5 unreserved pieces can only be used by one of them: the plan that was created first
-        $crawler = $this->client->request('GET', '/en/planned_build/missing_parts', ['plan' => [$plan_a->getID(), $plan_b->getID()]]);
-        $this->assertTrue($this->client->getResponse()->isSuccessful());
-        $this->assertSame(['PBMP plan B'], $crawler->filter('h5 a')->each(static fn ($node): string => trim($node->text())));
+        $this->assertSame(['PBMP plan B'], $this->getPlansWithMissingParts([$plan_a, $plan_b]));
     }
 
     public function testDeletingIsRefusedIfStockWasReservedInTheMeantime(): void
@@ -1262,7 +1260,8 @@ final class PlannedBuildControllerTest extends WebTestCase
             ['plan' => array_map(static fn (PlannedBuild $plan): ?int => $plan->getID(), $plans)]);
         $this->assertTrue($this->client->getResponse()->isSuccessful());
 
-        return $crawler->filter('h5 a')->each(static fn ($node): string => trim($node->text()));
+        //Each planned build with missing parts has a header row in the table, linking to it
+        return $crawler->filter('tbody th a')->each(static fn ($node): string => trim($node->text()));
     }
 
     public function testMissingPartsCountAReducedLotOnlyOnce(): void

@@ -1,56 +1,68 @@
-{% extends "base.html.twig" %}
+{% extends "main_card.html.twig" %}
 
 {% block title %}{% trans %}planned_build.missing_parts.label{% endtrans %}{% endblock %}
 
-{% block content %}
-    <h1><i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.missing_parts.label{% endtrans %}</h1>
+{% block card_title %}
+    <i class="fa-solid fa-triangle-exclamation fa-fw"></i> {% trans %}planned_build.missing_parts.label{% endtrans %}
+{% endblock %}
 
+{% block card_content %}
     <p class="text-muted">{% trans %}planned_build.missing_parts.help{% endtrans %}</p>
 
-    <form method="get" class="mb-3">
-        <div class="mb-2">
-            {% for plannedBuild in all_planned_builds %}
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="plan[]" value="{{ plannedBuild.id }}"
-                           id="plan_check_{{ plannedBuild.id }}"
-                           {% if plannedBuild.id in selected_ids %}checked{% endif %}>
-                    <label class="form-check-label" for="plan_check_{{ plannedBuild.id }}">
-                        {{ plannedBuild.name }}
-                    </label>
-                </div>
-            {% endfor %}
+    <form method="get">
+        <div class="row mb-3">
+            <label for="missing_parts_plans" class="{{ col_label }} col-form-label">{% trans %}planned_build.labelp{% endtrans %}</label>
+            <div class="{{ col_input }}">
+                <select multiple class="form-select" id="missing_parts_plans" name="plan[]" data-controller="elements--select-multiple">
+                    {% for plannedBuild in all_planned_builds %}
+                        <option value="{{ plannedBuild.id }}" {% if plannedBuild.id in selected_ids %}selected{% endif %}>{{ plannedBuild.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
-        <button type="submit" class="btn btn-outline-secondary">{% trans %}filter.submit{% endtrans %}</button>
-        <a href="{{ path('planned_build_missing_parts') }}" class="btn btn-outline-secondary">{% trans %}filter.clear_filters{% endtrans %}</a>
+        <div class="row mb-3">
+            <div class="{{ col_input }} {{ offset_label }}">
+                <button type="submit" class="btn btn-primary">{% trans %}filter.submit{% endtrans %}</button>
+                {% if selected_ids is not empty %}
+                    <a href="{{ path('planned_build_missing_parts') }}" class="btn btn-danger">{% trans %}filter.clear_filters{% endtrans %}</a>
+                {% endif %}
+            </div>
+        </div>
     </form>
 
     {% if shortages is empty %}
-        <div class="alert alert-success" role="alert">
+        <div class="alert alert-success mb-0" role="alert">
             <i class="fa-solid fa-circle-check fa-fw"></i> {% trans %}planned_build.missing_parts.none{% endtrans %}
         </div>
     {% else %}
-        {% for shortage in shortages %}
-            <h5>
-                <a href="{{ path('planned_build_info', {'id': shortage.plannedBuild.id}) }}">{{ shortage.plannedBuild.name }}</a>
-            </h5>
-            <table class="table table-sm table-hover mb-4">
-                <thead>
+        <table class="table table-striped table-hover table-sm mb-0">
+            <thead>
+            <tr>
+                <th>{% trans %}part.table.name{% endtrans %}</th>
+                <th>{% trans %}planned_build.missing_parts.reason{% endtrans %}</th>
+                <th class="text-end">{% trans %}planned_build.missing_parts.shortfall{% endtrans %}</th>
+            </tr>
+            </thead>
+            {% for shortage in shortages %}
+                <tbody class="table-group-divider">
                 <tr>
-                    <th>{% trans %}part.table.name{% endtrans %}</th>
-                    <th>{% trans %}planned_build.missing_parts.reason{% endtrans %}</th>
-                    <th class="text-end">{% trans %}planned_build.missing_parts.shortfall{% endtrans %}</th>
+                    <th colspan="3" class="table-active">
+                        <i class="fa-solid fa-clipboard-list fa-fw"></i>
+                        <a href="{{ path('planned_build_info', {'id': shortage.plannedBuild.id}) }}">{{ shortage.plannedBuild.name }}</a>
+                        {% if shortage.plannedBuild.project %}
+                            <span class="text-muted fw-normal ms-1">({{ shortage.plannedBuild.project.name }})</span>
+                        {% endif %}
+                    </th>
                 </tr>
-                </thead>
-                <tbody>
                 {% for row in shortage.rows %}
-                    <tr class="table-danger">
+                    <tr>
                         <td><a href="{{ entity_url(row.part) }}">{{ row.part.name }}</a></td>
                         <td>{{ row.reason|trans }}</td>
-                        <td class="text-end">{{ row.shortfall | format_amount(row.part.partUnit) }}</td>
+                        <td class="text-end text-danger fw-bold text-nowrap">{{ row.shortfall | format_amount(row.part.partUnit) }}</td>
                     </tr>
                 {% endfor %}
                 </tbody>
-            </table>
-        {% endfor %}
+            {% endfor %}
+        </table>
     {% endif %}
 {% endblock %}

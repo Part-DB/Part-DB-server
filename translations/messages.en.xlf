@@ -8136,7 +8136,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="lcaGAPb" name="planned_build.missing_parts.help">
       <segment state="translated">
         <source>planned_build.missing_parts.help</source>
-        <target>Lists the planned builds that can currently not be built, because there is not enough stock for some of their parts. Use the checkboxes to only show certain planned builds.</target>
+        <target>Lists the planned builds that can currently not be built, because there is not enough stock for some of their parts. Select planned builds to only show those.</target>
       </segment>
     </unit>
     <unit id="elKkF82" name="planned_build.missing_parts.none">
