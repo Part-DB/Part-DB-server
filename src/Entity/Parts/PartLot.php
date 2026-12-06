@@ -413,7 +413,8 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     /**
      * Returns the amount of this lot that is not reserved for any planned build, i.e. the amount that can
      * actually be withdrawn or moved. This can become negative if a stocktake reduced the amount below what is
-     * currently reserved - callers that need a purely non-negative "available" figure should clamp this.
+     * currently reserved, which marks the lot as over-committed. Use getWithdrawableAmount() for the amount that can
+     * actually be withdrawn or reserved.
      */
     #[Groups(['simple', 'extended', 'full', 'part_lot:read'])]
     #[SerializedName('available_amount')]
@@ -422,6 +423,15 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
         //Rounded, so that floating point noise (e.g. 0.3 - 0.1 = 0.19999999999999998) does not make the amount that is
         //shown (and prefilled in forms) unavailable, or a fully reserved lot look over-committed
         return round($this->getAmount() - $this->getReservedAmount(), self::AMOUNT_PRECISION);
+    }
+
+    /**
+     * Returns the amount of this lot that can actually be withdrawn or reserved right now. Unlike getAvailableAmount(),
+     * this is never negative: an over-committed lot (reserved more than it contains) simply has nothing to offer.
+     */
+    public function getWithdrawableAmount(): float
+    {
+        return max(0.0, $this->getAvailableAmount());
     }
 
     /**

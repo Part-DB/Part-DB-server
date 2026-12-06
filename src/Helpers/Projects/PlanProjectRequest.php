@@ -101,7 +101,7 @@ final class PlanProjectRequest
                 }
 
                 //An over-reserved lot (e.g. after a stocktake) has a negative available amount, so clamp it to zero
-                $this->reservation_amounts[$id] = max(0.0, min($remaining_amount, $lot->getAvailableAmount()));
+                $this->reservation_amounts[$id] = min($remaining_amount, $lot->getWithdrawableAmount());
                 $remaining_amount = round($remaining_amount - $this->reservation_amounts[$id], self::AMOUNT_PRECISION);
             }
         }

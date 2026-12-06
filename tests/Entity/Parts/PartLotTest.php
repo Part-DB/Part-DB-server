@@ -88,6 +88,19 @@ final class PartLotTest extends TestCase
         $lot->addReservation($this->makeReservation($lot, 5.0));
 
         $this->assertEqualsWithDelta(-3.0, $lot->getAvailableAmount(), PHP_FLOAT_EPSILON);
+        //An over-committed lot has nothing left to withdraw or reserve
+        $this->assertEqualsWithDelta(0.0, $lot->getWithdrawableAmount(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testGetWithdrawableAmount(): void
+    {
+        $lot = new PartLot();
+        $lot->setPart(new Part());
+        $lot->setAmount(10);
+
+        $lot->addReservation($this->makeReservation($lot, 4.0));
+
+        $this->assertEqualsWithDelta(6.0, $lot->getWithdrawableAmount(), PHP_FLOAT_EPSILON);
     }
 
     public function testCloneDoesNotCopyReservations(): void

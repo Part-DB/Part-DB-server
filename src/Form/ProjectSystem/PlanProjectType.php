@@ -90,7 +90,7 @@ class PlanProjectType extends AbstractType implements DataMapperInterface
                     $form->add('lot_' . $lot->getID(), SIUnitType::class, [
                         'label' => false,
                         'measurement_unit' => $part->getPartUnit(),
-                        'max' => max(0.0, min($plan_request->getNeededAmountForPart($part), $lot->getAvailableAmount())),
+                        'max' => min($plan_request->getNeededAmountForPart($part), $lot->getWithdrawableAmount()),
                         'disabled' => !$this->security->isGranted('reserve', $lot),
                     ]);
                 }

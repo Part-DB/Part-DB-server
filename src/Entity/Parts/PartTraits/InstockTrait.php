@@ -257,7 +257,7 @@ trait InstockTrait
                 continue;
             }
 
-            $sum += max(0.0, $lot->getAvailableAmount());
+            $sum += $lot->getWithdrawableAmount();
         }
 
         if ($this->useFloatAmount()) {

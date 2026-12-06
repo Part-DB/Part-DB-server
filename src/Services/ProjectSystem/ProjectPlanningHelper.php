@@ -76,7 +76,7 @@ final readonly class ProjectPlanningHelper
         }
 
         //Rounded first, so that floating point noise (e.g. 0.3 / 0.1 = 2.9999999999999996) does not cost a build
-        return (int) floor(round(max(0.0, $part->getAvailableAmountSum()) / $projectBOMEntry->getQuantity(), self::AMOUNT_PRECISION));
+        return (int) floor(round($part->getAvailableAmountSum() / $projectBOMEntry->getQuantity(), self::AMOUNT_PRECISION));
     }
 
     /**
@@ -120,7 +120,7 @@ final readonly class ProjectPlanningHelper
                 throw new \RuntimeException('The quantity of the BOM entry must be greater than 0!');
             }
             $maximum_plannable_count = min($maximum_plannable_count,
-                (int) floor(round(max(0.0, $part->getAvailableAmountSum()) / $quantity, self::AMOUNT_PRECISION)));
+                (int) floor(round($part->getAvailableAmountSum() / $quantity, self::AMOUNT_PRECISION)));
         }
 
         return $maximum_plannable_count;
