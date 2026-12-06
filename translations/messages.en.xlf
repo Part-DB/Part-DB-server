@@ -16850,11 +16850,5 @@ Buerklin-API Authentication server:
         <target>If enabled, the tag is deleted automatically when no [[part]] uses it anymore. Tags which are created by typing them in at a [[part]] are deleted automatically, other tags are kept.</target>
       </segment>
     </unit>
-    <unit id="naKnnTX" name="tag.edit.quick.show_parts">
-      <segment state="translated">
-        <source>tag.edit.quick.show_parts</source>
-        <target>Show the [[part]] with this tag</target>
-      </segment>
-    </unit>
   </file>
 </xliff>

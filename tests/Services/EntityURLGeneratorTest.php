@@ -30,6 +30,7 @@ use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\Parts\Tag;
 use App\Entity\UserSystem\User;
 use App\Exceptions\EntityNotSupportedException;
 use App\Services\EntityURLGenerator;
@@ -109,5 +110,11 @@ final class EntityURLGeneratorTest extends WebTestCase
         $loc = $this->entityWithId(StorageLocation::class, 4);
         $url = self::$service->listPartsURL($loc);
         $this->assertStringContainsString('store', $url);
+    }
+
+    public function testListPartsUrlForTagUsesTheIdRoute(): void
+    {
+        $tag = $this->entityWithId(Tag::class, 7);
+        $this->assertStringEndsWith('/tags/7/parts', self::$service->listPartsURL($tag));
     }
 }

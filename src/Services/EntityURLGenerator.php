@@ -266,11 +266,6 @@ class EntityURLGenerator
      */
     public function listPartsURL(AbstractDBElement $entity): string
     {
-        //Tags are shown by their name, like when clicking on a tag of a part
-        if ($entity instanceof Tag) {
-            return $this->urlGenerator->generate('part_list_tags', ['tag' => $entity->getName()]);
-        }
-
         $map = [
             Project::class => 'project_info',
 
@@ -279,6 +274,7 @@ class EntityURLGenerator
             Manufacturer::class => 'part_list_manufacturer',
             Supplier::class => 'part_list_supplier',
             StorageLocation::class => 'part_list_store_location',
+            Tag::class => 'part_list_tag',
         ];
 
         return $this->urlGenerator->generate($this->mapToController($map, $entity), ['id' => $entity->getID()]);

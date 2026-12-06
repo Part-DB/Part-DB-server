@@ -302,9 +302,24 @@ class PartListsController extends AbstractController
     {
         $tag = trim($tag);
 
+        return $this->showTagList($tag, $this->entityManager->getRepository(Tag::class)->findOneByName($tag), $request);
+    }
+
+    #[Route(path: '/tags/{id}/parts', name: 'part_list_tag', requirements: ['id' => '\d+'])]
+    public function showTagById(Tag $tag, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('@tags.read');
+
+        return $this->showTagList($tag->getName(), $tag, $request);
+    }
+
+    /**
+     * Shows the parts with the tag of the given name. The tag entity is null, if no tag of that name exists.
+     */
+    private function showTagList(string $name, ?Tag $tagEntity, Request $request): Response
+    {
         //Like for the other data structures, the parts of the tags below this tag are shown too, if configured
-        $names = [$tag];
-        $tagEntity = $this->entityManager->getRepository(Tag::class)->findOneByName($tag);
+        $names = [$name];
         if ($tagEntity !== null && $this->sidebarSettings->dataStructureNodesTableIncludeChildren) {
             $names = $this->entityManager->getRepository(Tag::class)->getSubtreeNames($tagEntity);
         }
@@ -316,7 +331,7 @@ class PartListsController extends AbstractController
             }, function (FormInterface $filterForm) {
                 $this->disableFormFieldAfterCreation($filterForm->get('tags')->get('value'));
             }, [
-                'tag' => $tag,
+                'tag' => $name,
                 'entity' => $tagEntity,
             ]
         );
