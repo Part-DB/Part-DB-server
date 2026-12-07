@@ -63,6 +63,10 @@ printer at the printer's native resolution. Part-DB does not ship an agent; one 
 [pdb-print](https://github.com/francisrath/pdb-print) (Brother QL and P-touch, Zebra, ESC/POS and
 Bluetooth label printers).
 
+{: .note }
+The print-agent feature is **disabled by default**. An administrator must enable it first under
+**System → Settings → Misc → Print agent → Enable print agent** before it becomes available to users.
+
 To connect a browser, open the connection link from your agent's settings and click "Connect" (or open
 "Tools -> Print agent"). The connection is stored in this browser only (local storage), not on the server.
 Afterwards a "Print" button appears next to "Download" in the label generator for saved label profiles, and a "Print"
