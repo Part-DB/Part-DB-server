@@ -26,6 +26,7 @@ use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
 use App\Repository\AbstractPartsContainingRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\QueryBuilder;
 use InvalidArgumentException;
 
@@ -179,6 +180,29 @@ class TagRepository extends AbstractPartsContainingRepository
             ->from(Part::class, 'part')
             ->where('EXISTS (SELECT _tag FROM '.Tag::class.' _tag WHERE _tag MEMBER OF part.tagEntities AND _tag IN (:tags))')
             ->setParameter('tags', $tags);
+    }
+
+    /**
+     * Locks the rows of the tags with the given IDs which are deleted automatically (see Tag::isAutoDelete()) for
+     * writing, until the current transaction ends. As adding a part to a tag checks the foreign key on the tag row,
+     * this waits for pending assignments of these tags, and blocks new ones. Must be called inside a transaction.
+     * @param int[] $ids
+     */
+    public function lockAutoDeleteTags(array $ids): void
+    {
+        if ($ids === []) {
+            return;
+        }
+
+        $this->createQueryBuilder('tag')
+            ->where('tag.id IN (:ids)')
+            ->andWhere('tag.autoDelete = true')
+            //A fixed order prevents deadlocks between concurrent cleanups
+            ->orderBy('tag.id', 'ASC')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getResult();
     }
 
     /**

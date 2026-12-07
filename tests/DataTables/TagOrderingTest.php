@@ -76,6 +76,42 @@ final class TagOrderingTest extends WebTestCase
         }
     }
 
+    public function testSortingUsesTheNaturallyFirstTag(): void
+    {
+        //The natural order is only emulated on SQLite if enabled (the env var is read when the kernel boots)
+        $previous = [$_ENV['DATABASE_EMULATE_NATURAL_SORT'] ?? null, $_SERVER['DATABASE_EMULATE_NATURAL_SORT'] ?? null];
+        $_ENV['DATABASE_EMULATE_NATURAL_SORT'] = $_SERVER['DATABASE_EMULATE_NATURAL_SORT'] = '1';
+        try {
+            $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'test']);
+            $client->catchExceptions(false);
+
+            //Part 1 shows "a2" as its first badge, which is naturally before "a3" of part 3 (but "a10" is binary before "a3")
+            $em = self::getContainer()->get(EntityManagerInterface::class);
+            $em->find(Part::class, 1)->setTags('a10, a2');
+            $em->find(Part::class, 2)->setTags('');
+            $em->find(Part::class, 3)->setTags('a3');
+            $em->flush();
+
+            $table = self::getContainer()->get(DataTableFactory::class)->createFromType(PartsDataTable::class);
+            $tagsColumn = $table->getColumnByName('tags')->getIndex();
+
+            $client->request('POST', '/en/parts', ['_dt' => 'dt', 'order' => [['column' => $tagsColumn, 'dir' => 'asc']]]);
+            $this->assertResponseIsSuccessful();
+            $rows = json_decode((string) $client->getResponse()->getContent(), true)['data'];
+
+            $this->assertStringContainsString('a2', (string) $rows[0]['tags']);
+            $this->assertStringContainsString('a3', (string) $rows[1]['tags']);
+        } finally {
+            foreach ([&$_ENV, &$_SERVER] as $i => &$vars) {
+                if ($previous[$i] === null) {
+                    unset($vars['DATABASE_EMULATE_NATURAL_SORT']);
+                } else {
+                    $vars['DATABASE_EMULATE_NATURAL_SORT'] = $previous[$i];
+                }
+            }
+        }
+    }
+
     /**
      * @return array{recordsFiltered: int, data: list<array<string, mixed>>}
      */

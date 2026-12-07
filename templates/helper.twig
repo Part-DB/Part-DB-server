@@ -30,11 +30,12 @@
     <span class="{{ class }}">{{ _self.bool_icon(value) }} {{ _self.boolean(value) }}</span>
 {% endmacro %}
 
-{# Renders the given tag entities as badges, in their color or in default_class if they have no color. If link is false, plain badges without a link to the tag's part list are rendered #}
+{# Renders the given tag entities as badges, in their color or in default_class if they have no color. If link is false, plain badges without a link to the tag's part list are rendered.
+   Unsaved tags (e.g. restored by time travel in the part history) have no ID yet, so they are linked by their name instead #}
 {% macro tags_to_badges(tags, default_class="bg-info", link=true) %}
     {% for tag in tags %}
         {% if link %}
-            <a href="{{ path('part_list_tag', {'id': tag.id}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
+            <a href="{{ tag.id is not null ? path('part_list_tag', {'id': tag.id}) : path('part_list_tags', {'tag': tag.name}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
         {% else %}
             <span class="badge {{ tag.badgeClass(default_class) }}">{{ tag.name }}</span>
         {% endif %}

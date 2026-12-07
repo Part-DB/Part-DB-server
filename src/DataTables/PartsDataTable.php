@@ -281,9 +281,13 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'label' => $this->translator->trans('part.table.tags'),
                 'data' => static fn(Part $context) => $context->getSortedTagEntities(),
                 //Sorted by the first tag name in a subquery: joining the tags would repeat the rows counted by other
-                //filters (like the number of lots), and change their results
+                //filters (like the number of lots), and change their results.
+                //The first tag is the one without a naturally smaller tag, like the first badge shown (MIN() would
+                //compare the names binary instead, e.g. "a10" before "a2"). MIN() only picks one of naturally equal names.
                 'orderField' => 'CASE WHEN EXISTS (SELECT _tagSort1 FROM '.Tag::class.' _tagSort1 WHERE _tagSort1 MEMBER OF part.tagEntities) THEN 0 ELSE 1 END, '
-                    .'NATSORT((SELECT MIN(_tagSort2.name) FROM '.Tag::class.' _tagSort2 WHERE _tagSort2 MEMBER OF part.tagEntities))',
+                    .'NATSORT((SELECT MIN(_tagSort2.name) FROM '.Tag::class.' _tagSort2 WHERE _tagSort2 MEMBER OF part.tagEntities '
+                    .'AND NOT EXISTS (SELECT _tagSort3 FROM '.Tag::class.' _tagSort3 WHERE _tagSort3 MEMBER OF part.tagEntities '
+                    .'AND NATSORT(_tagSort3.name) < NATSORT(_tagSort2.name))))',
             ])
             ->add('attachments', PartAttachmentsColumn::class, [
                 'label' => $this->translator->trans('part.table.attachments'),

@@ -79,17 +79,26 @@ final class TagCleanupListener
         $em = $event->getObjectManager();
         /** @var TagRepository $repo */
         $repo = $em->getRepository(Tag::class);
-        $unused = $repo->findUnusedAutoDeleteTags(array_values($ids));
-        if ($unused === []) {
-            return;
-        }
+        $ids = array_values($ids);
 
         $this->cleaning = true;
         try {
-            foreach ($unused as $tag) {
-                $em->remove($tag);
-            }
-            $em->flush();
+            //Another request can assign a candidate tag to a part concurrently, and deleting the tag would then remove
+            //that assignment through the cascade. So the tags are locked first, which waits for pending assignments,
+            //and the usage is checked afterwards in a separate statement, which sees the committed assignments.
+            $em->wrapInTransaction(static function () use ($em, $repo, $ids): void {
+                $repo->lockAutoDeleteTags($ids);
+
+                $unused = $repo->findUnusedAutoDeleteTags($ids);
+                if ($unused === []) {
+                    return;
+                }
+
+                foreach ($unused as $tag) {
+                    $em->remove($tag);
+                }
+                $em->flush();
+            });
         } finally {
             $this->cleaning = false;
         }
