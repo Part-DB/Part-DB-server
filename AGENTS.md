@@ -1,6 +1,7 @@
 # AGENTS.md
 
 Guidance for coding agents working in this repository. See also `CONTRIBUTING.md` and `DEVELOPMENT.md` for more detail.
+When adding a new entity type, follow the checklist in the "Adding a new entity type" section of `DEVELOPMENT.md`.
 
 ## Project structure
 
