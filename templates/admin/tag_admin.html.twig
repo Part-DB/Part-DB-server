@@ -1,9 +1,5 @@
 {% extends "admin/base_admin.html.twig" %}
 
-{% block card_title %}
-    <i class="fas fa-tags fa-fw"></i> {{ type_label_p(entity) }}
-{% endblock %}
-
 {% block edit_title %}
     {% trans %}tag.edit{% endtrans %}: <a href="{{ path('part_list_tag', {'id': entity.id}) }}">{{ entity.name }}</a>
 {% endblock %}

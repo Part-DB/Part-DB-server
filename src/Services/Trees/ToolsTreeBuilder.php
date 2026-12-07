@@ -40,6 +40,7 @@ use App\Entity\UserSystem\User;
 use App\Helpers\Trees\TreeViewNode;
 use App\Services\Cache\UserCacheKeyGenerator;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Settings\InfoProviderSystem\AIFileExtractorSettings;
 use App\Settings\InfoProviderSystem\GenericWebProviderSettings;
 use App\Settings\LabelSystem\PrintAgentSettings;
@@ -66,6 +67,7 @@ class ToolsTreeBuilder
         private readonly GenericWebProviderSettings $genericWebProviderSettings,
         private readonly AIFileExtractorSettings $fileExtractorSettings,
         private readonly PrintAgentSettings $printAgentSettings,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
         #[Autowire('%partdb.oauth_server.enabled%')]
         private readonly bool $oauthServerEnabled,
     ) {
@@ -193,6 +195,15 @@ class ToolsTreeBuilder
     }
 
     /**
+     * Returns the tree node icon for the given entity class, based on the icon defined in its #[EntityConfig].
+     * @param class-string $entityClass
+     */
+    private function entityIcon(string $entityClass): string
+    {
+        return 'fa-fw fa-treeview fa-solid '.($this->entityConfigRegistry->getConfig($entityClass)->getIcon() ?? 'fa-question');
+    }
+
+    /**
      * This functions creates a tree entries for the "edit" node of the tool's tree.
      *
      * @return TreeViewNode[]
@@ -205,73 +216,73 @@ class ToolsTreeBuilder
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(AttachmentType::class),
                 $this->urlGenerator->generate('attachment_type_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-file-alt');
+            ))->setIcon($this->entityIcon(AttachmentType::class));
         }
         if ($this->security->isGranted('read', new Category())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Category::class),
                 $this->urlGenerator->generate('category_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-tag');
+            ))->setIcon($this->entityIcon(Category::class));
         }
         if ($this->security->isGranted('read', new Project())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Project::class),
                 $this->urlGenerator->generate('project_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-archive');
+            ))->setIcon($this->entityIcon(Project::class));
         }
         if ($this->security->isGranted('read', new Supplier())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Supplier::class),
                 $this->urlGenerator->generate('supplier_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-truck');
+            ))->setIcon($this->entityIcon(Supplier::class));
         }
         if ($this->security->isGranted('read', new Manufacturer())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Manufacturer::class),
                 $this->urlGenerator->generate('manufacturer_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-industry');
+            ))->setIcon($this->entityIcon(Manufacturer::class));
         }
         if ($this->security->isGranted('read', new StorageLocation())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(StorageLocation::class),
                 $this->urlGenerator->generate('store_location_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-cube');
+            ))->setIcon($this->entityIcon(StorageLocation::class));
         }
         if ($this->security->isGranted('read', new Footprint())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Footprint::class),
                 $this->urlGenerator->generate('footprint_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-microchip');
+            ))->setIcon($this->entityIcon(Footprint::class));
         }
         if ($this->security->isGranted('read', new Currency())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Currency::class),
                 $this->urlGenerator->generate('currency_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-coins');
+            ))->setIcon($this->entityIcon(Currency::class));
         }
         if ($this->security->isGranted('read', new MeasurementUnit())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(MeasurementUnit::class),
                 $this->urlGenerator->generate('measurement_unit_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-balance-scale');
+            ))->setIcon($this->entityIcon(MeasurementUnit::class));
         }
         if ($this->security->isGranted('read', new LabelProfile())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(LabelProfile::class),
                 $this->urlGenerator->generate('label_profile_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-qrcode');
+            ))->setIcon($this->entityIcon(LabelProfile::class));
         }
         if ($this->security->isGranted('read', new PartCustomState())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(PartCustomState::class),
                 $this->urlGenerator->generate('part_custom_state_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-tools');
+            ))->setIcon($this->entityIcon(PartCustomState::class));
         }
         if ($this->security->isGranted('read', new Tag())) {
             $nodes[] = (new TreeViewNode(
                 $this->elementTypeNameGenerator->typeLabelPlural(Tag::class),
                 $this->urlGenerator->generate('tag_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-tags');
+            ))->setIcon($this->entityIcon(Tag::class));
         }
         if ($this->security->isGranted('create', new Part())) {
             $nodes[] = (new TreeViewNode(
@@ -327,13 +338,13 @@ class ToolsTreeBuilder
             $nodes[] = (new TreeViewNode(
                 $this->translator->trans('tree.tools.system.users'),
                 $this->urlGenerator->generate('user_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-user');
+            ))->setIcon($this->entityIcon(User::class));
         }
         if ($this->security->isGranted('read', new Group())) {
             $nodes[] = (new TreeViewNode(
                 $this->translator->trans('tree.tools.system.groups'),
                 $this->urlGenerator->generate('group_new')
-            ))->setIcon('fa-fw fa-treeview fa-solid fa-users');
+            ))->setIcon($this->entityIcon(Group::class));
         }
 
         if ($this->security->isGranted('@system.show_logs')) {

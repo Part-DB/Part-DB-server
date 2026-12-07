@@ -68,7 +68,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractPartsContainingDBElement<PartCustomStateAttachment, PartCustomStateParameter, PartCustomStateAlternativeName>
  */
-#[EntityConfig(routeBase: 'part_custom_state')]
+#[EntityConfig(routeBase: 'part_custom_state', icon: 'fa-tools')]
 #[AdminCrud(formClass: PartCustomStateAdminForm::class, showParametersTab: false)]
 #[ORM\Entity(repositoryClass: PartCustomStateRepository::class)]
 #[ORM\Table('`part_custom_states`')]
