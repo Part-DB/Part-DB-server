@@ -110,7 +110,7 @@ final class SandboxedTwigFactory
 
         //Part-DB specific extensions:
         //EntityExtension:
-        'entity_type', 'entity_url', 'type_label', 'type_label_plural',
+        'entity_type', 'entity_url', 'type_label', 'type_label_p',
         //BarcodeExtension:
         'barcode_svg',
         //SandboxedLabelExtension
