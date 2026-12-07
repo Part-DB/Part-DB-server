@@ -130,7 +130,8 @@ final class CustomViewControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/view/'.$view->getID().'/parts');
         self::assertSame('user', $view->getOwner()?->getUsername());
         self::assertFalse($view->isShared());
-        self::assertSame(['version' => PartFilter::NORMALIZED_VERSION, 'constraints' => [
+        //MySQL does not keep the order of the keys in JSON columns
+        self::assertEquals(['version' => PartFilter::NORMALIZED_VERSION, 'constraints' => [
             'name' => ['operator' => '=', 'value' => 'Part 1'],
         ]], $view->getFilter());
         self::assertNull($view->getTableOrder());
@@ -335,7 +336,7 @@ final class CustomViewControllerTest extends WebTestCase
         $view = $this->findView('To update');
         self::assertInstanceOf(CustomView::class, $view);
         //The submitted filter form replaces all constraints of the view
-        self::assertSame(['name' => ['operator' => '=', 'value' => 'Part 1']], $view->getFilter()['constraints']);
+        self::assertEquals(['name' => ['operator' => '=', 'value' => 'Part 1']], $view->getFilter()['constraints']);
     }
 
     public function testOwnerEditsAndDeletesTheirView(): void
