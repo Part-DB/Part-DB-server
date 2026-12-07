@@ -39,6 +39,7 @@
     </div>
 
     {% include "parts/lists/_action_bar.html.twig" with {'url_options': {}} %}
-    {% include "parts/lists/_parts_list.html.twig" %}
+    {# The sort order of the view takes precedence over the one the user last chose for the part tables #}
+    {% include "parts/lists/_parts_list.html.twig" with {'fixed_order': view.tableOrder is not null} %}
 
 {% endblock %}

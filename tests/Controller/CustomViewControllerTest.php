@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\DataTables\Filters\PartFilter;
+use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
@@ -173,7 +174,13 @@ final class CustomViewControllerTest extends WebTestCase
         $values = $this->getSaveFormValues($client, '/en/parts?'.self::FILTER_QUERY);
 
         $client->request('POST', '/en/views/save', ['name' => 'Sorted', 'sort_column' => 'ipn', 'sort_direction' => 'desc'] + $values);
-        self::assertSame(['ipn', 'desc'], $this->findView('Sorted')?->getTableOrder());
+        $view = $this->findView('Sorted');
+        self::assertSame(['ipn', 'desc'], $view?->getTableOrder());
+        //The sort order of the view takes precedence over the one saved in the browser for the part tables
+        $crawler = $client->request('GET', '/en/view/'.$view?->getID().'/parts');
+        self::assertCount(1, $crawler->filter('form[data-dt-fixed-order="true"]'));
+        $crawler = $client->request('GET', '/en/parts');
+        self::assertCount(0, $crawler->filter('form[data-dt-fixed-order]'));
 
         $client->request('POST', '/en/views/save', ['name' => 'Invalid column', 'sort_column' => 'part.secret'] + $values);
         self::assertResponseRedirects();
@@ -339,6 +346,24 @@ final class CustomViewControllerTest extends WebTestCase
         self::assertEquals(['name' => ['operator' => '=', 'value' => 'Part 1']], $view->getFilter()['constraints']);
     }
 
+    public function testAnElementOfTheViewCanBeRemovedFromTheFilter(): void
+    {
+        $client = $this->createClientAs('user');
+        $view = $this->createView('user', false, 'With category', function (PartFilter $filter): void {
+            $filter->category->setOperator('=')->setValue($this->getEntityManager()->find(Category::class, 1));
+        });
+
+        //The category is removed in the filter form of the view
+        $crawler = $client->request('GET', '/en/view/'.$view->getID().'/parts?'.self::FILTER_QUERY);
+        self::assertResponseIsSuccessful();
+
+        $client->submit($crawler->filter(self::SAVE_FORM.' button[name="update"]')->form());
+        self::assertResponseRedirects('/en/view/'.$view->getID().'/parts');
+        $view = $this->findView('With category');
+        self::assertInstanceOf(CustomView::class, $view);
+        self::assertEquals(['name' => ['operator' => '=', 'value' => 'Part 1']], $view->getFilter()['constraints']);
+    }
+
     public function testOwnerEditsAndDeletesTheirView(): void
     {
         $client = $this->createClientAs('user');
@@ -395,5 +420,23 @@ final class CustomViewControllerTest extends WebTestCase
         $client->loginUser($this->getUser('noread'));
         $crawler = $client->request('GET', '/en/');
         self::assertCount(0, $crawler->filter('button[data-mode="custom_views"]'));
+    }
+
+    public function testOwnViewsStayInTheSidebarWithoutThePermissionToSaveViews(): void
+    {
+        $client = static::createClient();
+        $this->createView('user', false, 'Saved before');
+        $user = $this->getUser('user');
+        $user->getPermissions()->setPermissionValue('custom_views', 'create', false);
+        $this->getEntityManager()->flush();
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/en/parts');
+        //The data source is still shown, as the user can still open their view
+        self::assertCount(1, $crawler->filter('button[data-mode="custom_views"]')->first());
+        //But it can not be saved as view anymore
+        self::assertCount(0, $crawler->filter(self::SAVE_FORM));
+        $client->request('GET', '/en/tree/custom_views');
+        self::assertStringContainsString('Saved before', (string) $client->getResponse()->getContent());
     }
 }

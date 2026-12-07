@@ -47,7 +47,7 @@ readonly class CustomViewTreeBuilder
 
     /**
      * Returns true, if the tree of the custom views has any content for the current user: either they can save own
-     * views, or there are shared views.
+     * views, or there are views they can open (shared views, or own views saved before the permission was removed).
      */
     public function isAvailable(): bool
     {
@@ -55,8 +55,10 @@ readonly class CustomViewTreeBuilder
             return false;
         }
 
+        $user = $this->security->getUser();
+
         return $this->security->isGranted('create', CustomView::class)
-            || $this->entityManager->getRepository(CustomView::class)->count(['shared' => true]) > 0;
+            || $this->entityManager->getRepository(CustomView::class)->hasVisibleFor($user instanceof User ? $user : null);
     }
 
     /**

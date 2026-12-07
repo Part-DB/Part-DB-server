@@ -25,6 +25,7 @@ namespace App\Repository\UserSystem;
 use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
 use App\Repository\NamedDBElementRepository;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * @extends NamedDBElementRepository<CustomView>
@@ -38,11 +39,30 @@ class CustomViewRepository extends NamedDBElementRepository
      */
     public function findVisibleFor(?User $user): array
     {
-        $qb = $this->createQueryBuilder('view')
+        return $this->createVisibleQueryBuilder($user)
             ->leftJoin('view.owner', 'owner')
             ->addSelect('owner')
             ->orderBy('view.name', 'ASC')
-            ->addOrderBy('view.id', 'ASC');
+            ->addOrderBy('view.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Returns true, if the given user can see any view (see findVisibleFor()).
+     */
+    public function hasVisibleFor(?User $user): bool
+    {
+        return $this->createVisibleQueryBuilder($user)
+            ->select('view.id')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult() !== null;
+    }
+
+    private function createVisibleQueryBuilder(?User $user): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('view');
 
         if ($user instanceof User && $user->getID() !== null) {
             $qb->where('view.shared = true OR view.owner = :user')
@@ -51,6 +71,6 @@ class CustomViewRepository extends NamedDBElementRepository
             $qb->where('view.shared = true');
         }
 
-        return $qb->getQuery()->getResult();
+        return $qb;
     }
 }

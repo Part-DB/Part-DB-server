@@ -117,7 +117,8 @@ class EntityConstraint extends AbstractConstraint implements SerializableConstra
      */
     public function setValue(AbstractDBElement|null $value): void
     {
-        if (!$value instanceof $this->class) {
+        //Null means, that the element has no entity assigned (e.g. no footprint)
+        if ($value !== null && !$value instanceof $this->class) {
             throw new \InvalidArgumentException('The value must be an instance of ' . $this->class);
         }
 
