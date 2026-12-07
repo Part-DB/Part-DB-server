@@ -1,4 +1,4 @@
-# Generated on Mon Nov 30 11:21:38 UTC 2026
+# Generated on Mon Dec  7 11:15:21 UTC 2026
 # This file contains all footprints available in the offical KiCAD library
 Audio_Module:Reverb_BTDR-1H
 Audio_Module:Reverb_BTDR-1V
@@ -10202,6 +10202,7 @@ LED_SMD:LED_WS2812B-Mini_PLCC4_3.5x3.5mm
 LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm
 LED_SMD:LED_WS2812_PLCC6_5.0x5.0mm_P1.6mm
 LED_SMD:LED_Wurth_150044M155260
+LED_SMD:LED_Xinglight_XL-4020RGBC-2812B_4x2mm_P0.85mm
 LED_SMD:LED_Yuji_5730
 LED_SMD:LED_miniPLCC_2315
 LED_SMD:LED_miniPLCC_2315_Handsoldering
