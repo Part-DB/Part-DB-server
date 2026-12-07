@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="validators.en">
+  <file id="validators.de">
     <unit id="cRbk.cm" name="part.master_attachment.must_be_picture">
       <segment state="translated">
         <source>part.master_attachment.must_be_picture</source>
@@ -293,6 +293,60 @@
       <segment state="translated">
         <source>settings.external_part_links.rules.invalid_template</source>
         <target>Dies ergibt keine gültige https-URL, wenn die Platzhalter ausgefüllt werden.</target>
+      </segment>
+    </unit>
+    <unit id="U1jcxQe" name="validator.project_plan.lot_must_not_smaller_0">
+      <segment state="translated">
+        <source>validator.project_plan.lot_must_not_smaller_0</source>
+        <target>Die reservierte Menge darf nicht negativ sein!</target>
+      </segment>
+    </unit>
+    <unit id="MIf3RgY" name="validator.project_plan.lot_must_not_bigger_than_available">
+      <segment state="translated">
+        <source>validator.project_plan.lot_must_not_bigger_than_available</source>
+        <target>Sie haben eine größere Menge zum Reservieren ausgewählt, als in diesem Bestand aktuell verfügbar (nicht bereits reserviert) ist!</target>
+      </segment>
+    </unit>
+    <unit id="A1pMPtv" name="validator.project_plan.lot_bigger_than_needed">
+      <segment state="translated">
+        <source>validator.project_plan.lot_bigger_than_needed</source>
+        <target>Sie haben eine größere Menge zum Reservieren ausgewählt als benötigt! Entfernen Sie die überflüssige Menge.</target>
+      </segment>
+    </unit>
+    <unit id="VwJddnI" name="validator.part_lot.part_has_reservations">
+      <segment state="translated">
+        <source>validator.part_lot.part_has_reservations</source>
+        <target>Das Bauteil dieses Bestands kann nicht geändert werden, da Bestand davon für geplante Bauten reserviert ist. Bauen Sie diese zuerst oder brechen Sie sie ab.</target>
+      </segment>
+    </unit>
+    <unit id="PNk5WHS" name="project.bom_entry.part_has_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.part_has_reservations</source>
+        <target>Das Bauteil dieses BOM-Eintrags kann nicht geändert werden, da Bestand davon für geplante Bauten dieses Projekts reserviert ist. Bauen Sie diese zuerst oder brechen Sie sie ab.</target>
+      </segment>
+    </unit>
+    <unit id="U.rp3VK" name="project.bom_entry.project_has_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.project_has_reservations</source>
+        <target>Dieser BOM-Eintrag kann nicht in ein anderes Projekt verschoben werden, da durch geplante Bauten Bestand dafür reserviert ist. Bauen Sie diese zuerst oder brechen Sie sie ab.</target>
+      </segment>
+    </unit>
+    <unit id="_R2ZObw" name="validator.import.edit_permissions_required">
+      <segment state="translated">
+        <source>validator.import.edit_permissions_required</source>
+        <target>"%name%": Sie dürfen das Feld "%field%" nicht setzen, da dies Berechtigungen ändern würde. Dafür ist die Berechtigung zum Bearbeiten von Berechtigungen erforderlich.</target>
+      </segment>
+    </unit>
+    <unit id="BAWSnxu" name="tag.name.not_unique">
+      <segment state="translated">
+        <source>tag.name.not_unique</source>
+        <target>Ein Tag mit diesem Namen existiert bereits. Bei Tags wird nicht zwischen Groß- und Kleinschreibung unterschieden.</target>
+      </segment>
+    </unit>
+    <unit id="tZMfYYk" name="tag.name.no_comma">
+      <segment state="translated">
+        <source>tag.name.no_comma</source>
+        <target>Ein Tag-Name darf kein Komma enthalten, da Tags durch Kommas getrennt werden.</target>
       </segment>
     </unit>
   </file>
