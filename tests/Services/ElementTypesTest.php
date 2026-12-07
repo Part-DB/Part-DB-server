@@ -69,12 +69,14 @@ final class ElementTypesTest extends TestCase
     {
         $this->assertSame('category.label', ElementTypes::CATEGORY->getDefaultLabelKey());
         $this->assertSame('attachment.label', ElementTypes::ATTACHMENT->getDefaultLabelKey());
+        $this->assertSame('storelocation.label', ElementTypes::STORAGE_LOCATION->getDefaultLabelKey());
     }
 
     public function testGetDefaultPluralLabelKey(): void
     {
         $this->assertSame('category.labelp', ElementTypes::CATEGORY->getDefaultPluralLabelKey());
         $this->assertSame('attachment.labelp', ElementTypes::ATTACHMENT->getDefaultPluralLabelKey());
+        $this->assertSame('storelocation.labelp', ElementTypes::STORAGE_LOCATION->getDefaultPluralLabelKey());
     }
 
 

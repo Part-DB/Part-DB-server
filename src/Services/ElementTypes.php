@@ -117,65 +117,23 @@ enum ElementTypes: string implements TranslatableInterface
      */
     public function getDefaultLabelKey(): string
     {
-        return match ($this) {
-            self::ATTACHMENT => 'attachment.label',
-            self::CATEGORY => 'category.label',
-            self::ATTACHMENT_TYPE => 'attachment_type.label',
-            self::PROJECT => 'project.label',
-            self::PROJECT_BOM_ENTRY => 'project_bom_entry.label',
-            self::FOOTPRINT => 'footprint.label',
-            self::MANUFACTURER => 'manufacturer.label',
-            self::MEASUREMENT_UNIT => 'measurement_unit.label',
-            self::PART => 'part.label',
-            self::PART_LOT => 'part_lot.label',
-            self::STORAGE_LOCATION => 'storelocation.label',
-            self::SUPPLIER => 'supplier.label',
-            self::CURRENCY => 'currency.label',
-            self::ORDERDETAIL => 'orderdetail.label',
-            self::PRICEDETAIL => 'pricedetail.label',
-            self::GROUP => 'group.label',
-            self::USER => 'user.label',
-            self::PARAMETER => 'parameter.label',
-            self::LABEL_PROFILE => 'label_profile.label',
-            self::PART_ASSOCIATION => 'part_association.label',
-            self::BULK_INFO_PROVIDER_IMPORT_JOB => 'bulk_info_provider_import_job.label',
-            self::BULK_INFO_PROVIDER_IMPORT_JOB_PART => 'bulk_info_provider_import_job_part.label',
-            self::PART_CUSTOM_STATE => 'part_custom_state.label',
-            self::PLANNED_BUILD => 'planned_build.label',
-            self::PART_LOT_RESERVATION => 'part_lot_reservation.label',
-            self::TAG => 'tag.label',
-        };
+        return $this->getLabelKeyPrefix().'.label';
     }
 
     public function getDefaultPluralLabelKey(): string
     {
+        return $this->getLabelKeyPrefix().'.labelp';
+    }
+
+    /**
+     * Returns the prefix of the translation keys for the labels of this element type.
+     * This is the enum value, except for some types, whose translation keys use a legacy name.
+     */
+    private function getLabelKeyPrefix(): string
+    {
         return match ($this) {
-            self::ATTACHMENT => 'attachment.labelp',
-            self::CATEGORY => 'category.labelp',
-            self::ATTACHMENT_TYPE => 'attachment_type.labelp',
-            self::PROJECT => 'project.labelp',
-            self::PROJECT_BOM_ENTRY => 'project_bom_entry.labelp',
-            self::FOOTPRINT => 'footprint.labelp',
-            self::MANUFACTURER => 'manufacturer.labelp',
-            self::MEASUREMENT_UNIT => 'measurement_unit.labelp',
-            self::PART => 'part.labelp',
-            self::PART_LOT => 'part_lot.labelp',
-            self::STORAGE_LOCATION => 'storelocation.labelp',
-            self::SUPPLIER => 'supplier.labelp',
-            self::CURRENCY => 'currency.labelp',
-            self::ORDERDETAIL => 'orderdetail.labelp',
-            self::PRICEDETAIL => 'pricedetail.labelp',
-            self::GROUP => 'group.labelp',
-            self::USER => 'user.labelp',
-            self::PARAMETER => 'parameter.labelp',
-            self::LABEL_PROFILE => 'label_profile.labelp',
-            self::PART_ASSOCIATION => 'part_association.labelp',
-            self::BULK_INFO_PROVIDER_IMPORT_JOB => 'bulk_info_provider_import_job.labelp',
-            self::BULK_INFO_PROVIDER_IMPORT_JOB_PART => 'bulk_info_provider_import_job_part.labelp',
-            self::PART_CUSTOM_STATE => 'part_custom_state.labelp',
-            self::PLANNED_BUILD => 'planned_build.labelp',
-            self::PART_LOT_RESERVATION => 'part_lot_reservation.labelp',
-            self::TAG => 'tag.labelp',
+            self::STORAGE_LOCATION => 'storelocation',
+            default => $this->value,
         };
     }
 
