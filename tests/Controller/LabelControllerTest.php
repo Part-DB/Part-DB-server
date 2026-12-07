@@ -42,7 +42,7 @@ final class LabelControllerTest extends WebTestCase
         $settingsManager = static::getContainer()->get(SettingsManagerInterface::class);
         /** @var PrintAgentSettings $settings */
         $settings = $settingsManager->get(PrintAgentSettings::class);
-        $settings->enabled = true;
+        $settings->localPrintAgentEnabled = true;
         $settingsManager->save($settings);
         static::ensureKernelShutdown();
     }
@@ -54,7 +54,7 @@ final class LabelControllerTest extends WebTestCase
         $settingsManager = static::getContainer()->get(SettingsManagerInterface::class);
         /** @var PrintAgentSettings $settings */
         $settings = $settingsManager->get(PrintAgentSettings::class);
-        $settings->enabled = false;
+        $settings->localPrintAgentEnabled = false;
         $settingsManager->save($settings);
         static::ensureKernelShutdown();
         parent::tearDown();

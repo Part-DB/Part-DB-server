@@ -65,7 +65,7 @@ Bluetooth label printers).
 
 {: .note }
 The print-agent feature is **disabled by default**. An administrator must enable it first under
-**System → Settings → Misc → Print agent → Enable print agent** before it becomes available to users.
+**System → Settings → Misc → Local print agent → Enable local print agent** before it becomes available to users.
 
 To connect a browser, open the connection link from your agent's settings and click "Connect" (or open
 "Tools -> Print agent"). The connection is stored in this browser only (local storage), not on the server.

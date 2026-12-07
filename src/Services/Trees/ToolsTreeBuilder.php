@@ -116,7 +116,7 @@ class ToolsTreeBuilder
                 $this->translator->trans('tree.tools.tools.label_dialog'),
                 $this->urlGenerator->generate('label_dialog')
             ))->setIcon("fa-treeview fa-fw fa-solid fa-qrcode");
-            if ($this->printAgentSettings->enabled) {
+            if ($this->printAgentSettings->localPrintAgentEnabled) {
                 $nodes[] = (new TreeViewNode(
                     $this->translator->trans('tree.tools.tools.print_agent'),
                     $this->urlGenerator->generate('label_agent')

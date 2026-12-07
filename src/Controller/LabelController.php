@@ -219,7 +219,7 @@ class LabelController extends AbstractController
     #[Route(path: '/agent', name: 'label_agent')]
     public function agent(): Response
     {
-        if (!$this->printAgentSettings->enabled) {
+        if (!$this->printAgentSettings->localPrintAgentEnabled) {
             throw $this->createNotFoundException('The print agent feature is not enabled on this instance.');
         }
 
