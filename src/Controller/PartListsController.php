@@ -35,6 +35,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\Parts\Tag;
+use App\Entity\UserSystem\CustomView;
 use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\PartFilterType;
 use App\Services\Parts\PartsTableActionHandler;
@@ -154,8 +155,11 @@ class PartListsController extends AbstractController
      * @param  callable|null  $form_changer  A function that is called with the form object as parameter. This function can be used to customize the form
      * @param  array  $additonal_template_vars  Any additional template variables that should be passed to the template
      * @param  array  $additional_table_vars Any additional variables that should be passed to the table creation
+     * @param  bool  $saveable_as_view Whether the filter of the list can be saved as a custom view
+     * @param  CustomView|null  $current_view The custom view, which is shown, if any. Its filter can be updated from the list.
      */
-    protected function showListWithFilter(Request $request, string $template, ?callable $filter_changer = null, ?callable $form_changer = null, array $additonal_template_vars = [], array $additional_table_vars = []): Response
+    protected function showListWithFilter(Request $request, string $template, ?callable $filter_changer = null, ?callable $form_changer = null, array $additonal_template_vars = [], array $additional_table_vars = [],
+        bool $saveable_as_view = true, ?CustomView $current_view = null): Response
     {
         $this->denyAccessUnlessGranted('@parts.read');
 
@@ -204,7 +208,54 @@ class PartListsController extends AbstractController
         return $this->render($template, array_merge([
             'datatable' => $table,
             'filterForm' => $filterForm?->createView(),
+            'custom_view_save' => $saveable_as_view ? $this->getCustomViewSaveData($filter, $table, $current_view) : null,
         ], $additonal_template_vars));
+    }
+
+    /**
+     * Returns the data for the form to save the filter of the list as a custom view, or null if the user can not save it.
+     * @return array{filter: string, columns: array<string, string>, view: CustomView|null}|null
+     */
+    private function getCustomViewSaveData(PartFilter $filter, DataTable $table, ?CustomView $current_view): ?array
+    {
+        $canUpdate = $current_view instanceof CustomView && $this->isGranted('edit', $current_view);
+        if (!$canUpdate && !$this->isGranted('create', CustomView::class)) {
+            return null;
+        }
+
+        return [
+            'filter' => json_encode($filter->toNormalized(), JSON_THROW_ON_ERROR),
+            'columns' => PartsDataTable::getSortableColumns($table),
+            'view' => $canUpdate ? $current_view : null,
+        ];
+    }
+
+    #[Route(path: '/view/{id}/parts', name: 'part_list_custom_view')]
+    public function showCustomView(CustomView $view, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('read', $view);
+
+        //Only report the problems on the page itself, not on the requests of the table
+        $report = $request->getMethod() !== 'POST';
+
+        return $this->showListWithFilter($request,
+            'parts/lists/custom_view_list.html.twig',
+            function (PartFilter $filter) use ($view, $report) {
+                try {
+                    $failed = $view->applyFilterTo($filter, $this->entityManager);
+                } catch (\InvalidArgumentException) {
+                    $failed = ['*'];
+                }
+
+                if ($report && $failed !== []) {
+                    $this->addFlash('warning', 'custom_view.open.incomplete');
+                }
+            },
+            null,
+            ['view' => $view],
+            ['order' => $view->getTableOrder()],
+            current_view: $view
+        );
     }
 
     #[Route(path: '/category/{id}/parts', name: 'part_list_category')]
@@ -360,7 +411,9 @@ class PartListsController extends AbstractController
             [
                 'search' => $searchFilter,
                 'order' => $order,
-            ]
+            ],
+            //The custom views do not contain the keyword of the search
+            saveable_as_view: false
         );
     }
 

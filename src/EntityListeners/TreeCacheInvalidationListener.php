@@ -26,6 +26,7 @@ use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
 use App\Services\Cache\ElementCacheTagGenerator;
 use App\Services\Cache\UserCacheKeyGenerator;
@@ -61,7 +62,8 @@ class TreeCacheInvalidationListener
         //For changes on structural elements, we also invalidate the sidebar tree
         //PlannedBuild is not structural, but it is shown as its own section in the sidebar's Projects tree,
         //so its changes must invalidate that tree too.
-        if ($element instanceof AbstractStructuralDBElement || $element instanceof PlannedBuild) {
+        //The same applies to the custom views, which have their own tree in the sidebar.
+        if ($element instanceof AbstractStructuralDBElement || $element instanceof PlannedBuild || $element instanceof CustomView) {
             $tags[] = 'sidebar_tree_update';
             //The paths are also kept in memory, so drop them too, to not render outdated paths in this request
             $this->pathCache->reset();
@@ -70,6 +72,12 @@ class TreeCacheInvalidationListener
         //For user changes, we invalidate the cache for this user
         if ($element instanceof User) {
             $tags[] = $this->keyGenerator->generateKey($element);
+
+            //The database deletes the custom views of a deleted user, which may be shared and shown in the trees of
+            //all users. No listener of the views is called for that, so renew the trees here.
+            if ($event instanceof PostRemoveEventArgs) {
+                $tags[] = 'sidebar_tree_update';
+            }
         }
 
         /* If any group change, then invalidate all cached trees. Users Permissions can be inherited from groups,

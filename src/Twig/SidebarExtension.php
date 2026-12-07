@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Twig;
 
+use App\Services\Trees\CustomViewTreeBuilder;
 use App\Services\Trees\ToolsTreeBuilder;
 use App\Settings\BehaviorSettings\SidebarItems;
 use App\Settings\BehaviorSettings\SidebarSettings;
@@ -31,7 +32,7 @@ use Twig\Attribute\AsTwigFunction;
 final readonly class SidebarExtension
 {
     public function __construct(private SidebarSettings $sidebarSettings, private Security $security,
-        private ToolsTreeBuilder $toolsTreeBuilder)
+        private ToolsTreeBuilder $toolsTreeBuilder, private CustomViewTreeBuilder $customViewTreeBuilder)
     {
     }
 
@@ -66,6 +67,7 @@ final readonly class SidebarExtension
             SidebarItems::PROJECTS => $this->security->isGranted('@projects.read'),
             //The tools tree only contains the entries the user is allowed to use
             SidebarItems::TOOLS => $this->toolsTreeBuilder->getTree() !== [],
+            SidebarItems::CUSTOM_VIEWS => $this->customViewTreeBuilder->isAvailable(),
         };
     }
 

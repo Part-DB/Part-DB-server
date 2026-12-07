@@ -81,6 +81,10 @@ final class ApplicationAvailabilityFunctionalTest extends WebTestCase
         yield ['/tree/tags'];
         //yield ['/tree/device/1'];
         yield ['/tree/devices'];
+        yield ['/tree/custom_views'];
+
+        //Custom views
+        yield ['/views'];
 
         //Part tests
         yield ['/part/1'];

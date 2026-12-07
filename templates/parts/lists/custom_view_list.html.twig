@@ -1,0 +1,44 @@
+{% extends "base.html.twig" %}
+
+{% import "helper.twig" as helper %}
+
+{% block  title %}
+    {% trans %}custom_view.label{% endtrans %}: {{ view.name }}
+{% endblock %}
+
+{% block content %}
+
+    <div class="accordion mb-3" id="listAccordion">
+        <div class="accordion-item">
+            <div class="accordion-header">
+                <button class="accordion-button collapsed py-2" data-bs-toggle="collapse" data-bs-target="#viewInfo">
+                    <i class="fa-solid {{ view.shared ? 'fa-users' : 'fa-eye' }} fa-fw"></i>
+                    {% trans %}custom_view.label{% endtrans %}:&nbsp;<b>{{ view.name }}</b>
+                </button>
+            </div>
+            <div id="viewInfo" class="accordion-collapse collapse" data-bs-parent="#listAccordion">
+                <div class="accordion-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">{% trans %}custom_view.owner{% endtrans %}</dt>
+                        <dd class="col-sm-9">{{ view.owner ? view.owner.fullName(true) : '' }}</dd>
+                        <dt class="col-sm-3">{% trans %}custom_view.shared{% endtrans %}</dt>
+                        <dd class="col-sm-9">{{ helper.boolean_badge(view.shared) }}</dd>
+                        <dt class="col-sm-3">{% trans %}lastModified{% endtrans %}</dt>
+                        <dd class="col-sm-9">{{ helper.format_date_nullable(view.lastModified) }}</dd>
+                    </dl>
+                    {% if is_granted('edit', view) %}
+                        <a href="{{ path('custom_view_edit', {'id': view.id}) }}" class="btn btn-sm btn-secondary mt-2">
+                            <i class="fa-solid fa-pen-to-square fa-fw"></i> {% trans %}custom_view.edit{% endtrans %}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% include "parts/lists/_filter.html.twig" %}
+    </div>
+
+    {% include "parts/lists/_action_bar.html.twig" with {'url_options': {}} %}
+    {% include "parts/lists/_parts_list.html.twig" %}
+
+{% endblock %}

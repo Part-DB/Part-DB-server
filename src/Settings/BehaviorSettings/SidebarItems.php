@@ -36,6 +36,7 @@ enum SidebarItems: string implements TranslatableInterface
     case SUPPLIERS = "suppliers";
     case TAGS = "tags";
     case PROJECTS = "projects";
+    case CUSTOM_VIEWS = "custom_views";
 
     public function trans(TranslatorInterface $translator, ?string $locale = null): string
     {
@@ -48,6 +49,7 @@ enum SidebarItems: string implements TranslatableInterface
             self::SUPPLIERS => 'supplier.labelp',
             self::TAGS => 'tag.labelp',
             self::PROJECTS => 'project.labelp',
+            self::CUSTOM_VIEWS => 'custom_view.labelp',
         };
 
         return $translator->trans($key, locale: $locale);

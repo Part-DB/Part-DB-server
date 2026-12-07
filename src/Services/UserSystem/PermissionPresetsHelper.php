@@ -114,6 +114,9 @@ class PermissionPresetsHelper
         //Allow to change system settings
         $this->permissionResolver->setPermission($perm_holder, 'config', 'change_system_settings', PermissionData::ALLOW);
 
+        //Allow to share custom views with all users
+        $this->permissionResolver->setPermission($perm_holder, 'custom_views', 'share', PermissionData::ALLOW);
+
         //Allow to manage Oauth tokens
         $this->permissionResolver->setPermission($perm_holder, 'system', 'manage_oauth_tokens', PermissionData::ALLOW);
         //And oauth clients
@@ -182,6 +185,9 @@ class PermissionPresetsHelper
 
         //Set attachments permissions
         $this->permissionResolver->setPermission($perm_holder, 'attachments', 'list_attachments', PermissionData::ALLOW);
+
+        //Allow to save own custom views of the part lists
+        $this->permissionResolver->setPermission($perm_holder, 'custom_views', 'create', PermissionData::ALLOW);
 
         //Set user (self) permissions
         $this->permissionResolver->setPermission($perm_holder, 'self', 'show_permissions', PermissionData::ALLOW);

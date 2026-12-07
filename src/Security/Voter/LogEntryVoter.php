@@ -27,6 +27,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
 use App\Entity\LogSystem\AbstractLogEntry;
+use App\Entity\UserSystem\CustomView;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -44,6 +45,7 @@ final class LogEntryVoter extends Voter
     private const TARGETS_WITHOUT_HISTORY_PERMISSION = [
         BulkInfoProviderImportJob::class,
         BulkInfoProviderImportJobPart::class,
+        CustomView::class,
     ];
 
     public function __construct(private readonly Security $security, private readonly VoterHelper $helper)

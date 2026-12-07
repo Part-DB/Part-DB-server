@@ -47,6 +47,7 @@ use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
 
 enum LogTargetType: int
@@ -79,6 +80,7 @@ enum LogTargetType: int
     case PLANNED_BUILD = 24;
     case PART_LOT_RESERVATION = 25;
     case TAG = 26;
+    case CUSTOM_VIEW = 27;
 
     /**
      * Returns the class name of the target type or null if the target type is NONE.
@@ -114,6 +116,7 @@ enum LogTargetType: int
             self::PLANNED_BUILD => PlannedBuild::class,
             self::PART_LOT_RESERVATION => PartLotReservation::class,
             self::TAG => Tag::class,
+            self::CUSTOM_VIEW => CustomView::class,
         };
     }
 

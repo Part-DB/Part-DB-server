@@ -22,14 +22,17 @@ declare(strict_types=1);
  */
 namespace App\DataTables\Filters\Constraints;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use RuntimeException;
 
 /**
  * Similar to NumberConstraint but for DateTime values
  */
-class DateTimeConstraint extends AbstractConstraint
+class DateTimeConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
+    use NormalizationHelperTrait;
+
     protected const ALLOWED_OPERATOR_VALUES = ['=', '!=', '<', '>', '<=', '>=', 'BETWEEN'];
 
     public function __construct(
@@ -43,7 +46,12 @@ class DateTimeConstraint extends AbstractConstraint
         /**
          * The second value used when operator is RANGE; this is the upper bound of the range
          */
-        protected \DateTimeInterface|null $value2 = null)
+        protected \DateTimeInterface|null $value2 = null,
+        /**
+         * True, if the values are dates without a time (e.g. edited with a DateType). They denote a calendar day
+         * instead of a point in time, which matters when the constraint is stored and restored in another timezone.
+         */
+        protected bool $dateOnly = false)
     {
         parent::__construct($property, $identifier);
     }
@@ -85,6 +93,72 @@ class DateTimeConstraint extends AbstractConstraint
     {
         return $this->value1 !== null
             && ($this->operator !== null && $this->operator !== '');
+    }
+
+    public function isDateOnly(): bool
+    {
+        return $this->dateOnly;
+    }
+
+    /**
+     * The date-times are normalized with their UTC offset, so that they denote the same point in time when they are
+     * restored in another timezone (e.g. a stored filter opened by a user of another timezone). Dates without a time
+     * are normalized without one, as they denote a calendar day in all timezones.
+     */
+    public function toNormalized(): array
+    {
+        $format = $this->dateOnly ? 'Y-m-d' : \DateTimeInterface::ATOM;
+
+        return [
+            'operator' => $this->operator,
+            'value1' => $this->value1?->format($format),
+            'value2' => $this->value2?->format($format),
+        ];
+    }
+
+    /**
+     * The date-times are restored in the current default timezone (which is the timezone of the current user), as the
+     * forms show them in that timezone.
+     */
+    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    {
+        $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
+        $value1 = $this->readNormalizedDateTime($data, 'value1');
+        $value2 = $this->readNormalizedDateTime($data, 'value2');
+        if ($operator === 'BETWEEN' && $value2 === null) {
+            throw new \InvalidArgumentException('The operator BETWEEN needs two values!');
+        }
+
+        $this->operator = $operator;
+        $this->value1 = $value1;
+        $this->value2 = $value2;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function readNormalizedDateTime(array $data, string $key): ?\DateTime
+    {
+        $value = self::readNormalizedString($data, $key);
+        if ($value === null) {
+            return null;
+        }
+
+        $timezone = new \DateTimeZone(date_default_timezone_get());
+        if ($this->dateOnly) {
+            $dateTime = \DateTime::createFromFormat('!Y-m-d', $value, $timezone);
+        } else {
+            $dateTime = \DateTime::createFromFormat(\DateTimeInterface::ATOM, $value);
+            $dateTime = $dateTime !== false ? $dateTime->setTimezone($timezone) : false;
+        }
+
+        //createFromFormat() accepts overflowing values (e.g. the 31st of February), which are reported as warnings
+        $errors = \DateTime::getLastErrors();
+        if ($dateTime === false || ($errors !== false && $errors['warning_count'] > 0)) {
+            throw new \InvalidArgumentException(sprintf('"%s" is no valid date in the normalized constraint!', $value));
+        }
+
+        return $dateTime;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

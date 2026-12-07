@@ -349,6 +349,10 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             "TABLE_PARTS_DEFAULT_COLUMNS");
 
         [$order_column, $order_direction] = $options['order'] ?? ['name', DataTable::SORT_ASCENDING];
+        //The order may come from a stored custom view, whose column was removed or can not be sorted by anymore
+        if (!isset(self::getSortableColumns($dataTable)[$order_column])) {
+            [$order_column, $order_direction] = ['name', DataTable::SORT_ASCENDING];
+        }
 
         $dataTable->addOrderBy($order_column, $order_direction)
             ->createAdapter(TwoStepORMAdapter::class, [
@@ -370,6 +374,23 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ]);
     }
 
+
+    /**
+     * Returns the columns of the given parts table, by which it can be sorted, as an array of their names to their labels.
+     * @return array<string, string>
+     */
+    public static function getSortableColumns(DataTable $dataTable): array
+    {
+        $columns = [];
+        foreach ($dataTable->getColumns() as $column) {
+            if ($column->isOrderable()) {
+                $label = trim(strip_tags($column->getLabel()));
+                $columns[$column->getName()] = $label !== '' ? $label : $column->getName();
+            }
+        }
+
+        return $columns;
+    }
 
     private function getFilterQuery(QueryBuilder $builder): void
     {

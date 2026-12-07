@@ -29,6 +29,7 @@ use App\DataTables\Filters\Constraints\DateTimeConstraint;
 use App\DataTables\Filters\Constraints\EntityConstraint;
 use App\DataTables\Filters\Constraints\IntConstraint;
 use App\DataTables\Filters\Constraints\NumberConstraint;
+use App\DataTables\Filters\Constraints\SerializableConstraintInterface;
 use App\DataTables\Filters\Constraints\Part\BulkImportJobExistsConstraint;
 use App\DataTables\Filters\Constraints\Part\BulkImportJobStatusConstraint;
 use App\DataTables\Filters\Constraints\Part\BulkImportPartStatusConstraint;
@@ -52,10 +53,16 @@ use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Services\Trees\NodesListBuilder;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 class PartFilter implements FilterInterface
 {
+    /**
+     * The version of the normalized form of this filter (see toNormalized()). Increase it, when a constraint is renamed
+     * or its normalized form is changed, and convert the data of the older versions in fromNormalized().
+     */
+    public const NORMALIZED_VERSION = 1;
 
     use CompoundFilterTrait;
 
@@ -157,7 +164,7 @@ class PartFilter implements FilterInterface
             ->setCollectionRelation(PartLot::class, 'part', 'storage_location');
         $this->lotNeedsRefill = new BooleanConstraint('_partLots.needs_refill');
         $this->lotUnknownAmount = new BooleanConstraint('_partLots.instock_unknown');
-        $this->lotExpirationDate = new DateTimeConstraint('_partLots.expiration_date');
+        $this->lotExpirationDate = new DateTimeConstraint('_partLots.expiration_date', dateOnly: true);
         $this->lotDescription = new TextConstraint('_partLots.description');
         $this->lotOwner = (new EntityConstraint($nodesListBuilder, User::class, '_partLots.owner'))
             ->setCollectionRelation(PartLot::class, 'part', 'owner');
@@ -191,6 +198,111 @@ class PartFilter implements FilterInterface
         $this->bulkImportJobStatus = new BulkImportJobStatusConstraint();
         $this->bulkImportPartStatus = new BulkImportPartStatusConstraint();
 
+    }
+
+    /**
+     * Returns the enabled constraints of this filter in a form, which can be encoded as JSON and stored, e.g. as a
+     * custom view. Only the settings the user chose are contained, so it does not depend on the filter form.
+     * @return array{version: int, constraints: array<string, mixed>}
+     */
+    public function toNormalized(): array
+    {
+        $constraints = [];
+        foreach ($this->getSerializableConstraints() as $name => $constraint) {
+            if ($constraint->isEnabled()) {
+                $constraints[$name] = $constraint->toNormalized();
+            }
+        }
+
+        if (!$this->parameters->isEmpty()) {
+            $constraints['parameters'] = array_values(array_map(
+                static fn(ParameterConstraint $parameter): array => $parameter->toNormalized(),
+                $this->parameters->toArray()));
+        }
+
+        return ['version' => self::NORMALIZED_VERSION, 'constraints' => $constraints];
+    }
+
+    /**
+     * Applies the constraints of the given normalized filter (see toNormalized()) to this filter.
+     * A constraint, which can not be restored (e.g. as the entity it refers to was deleted), is left unchanged, and its
+     * name is returned, so that the caller can decide what to do with it.
+     * @param  array<string, mixed>  $data
+     * @return string[] The names of the constraints, which could not be restored
+     * @throws \InvalidArgumentException If the data is no normalized filter of a supported version
+     */
+    public function fromNormalized(array $data, EntityManagerInterface $entityManager): array
+    {
+        $version = $data['version'] ?? null;
+        if (!is_int($version) || $version < 1 || $version > self::NORMALIZED_VERSION) {
+            throw new \InvalidArgumentException('The normalized filter has an unsupported version!');
+        }
+
+        $constraints = $data['constraints'] ?? null;
+        if (!is_array($constraints)) {
+            throw new \InvalidArgumentException('The normalized filter has no constraints!');
+        }
+
+        $serializable = $this->getSerializableConstraints();
+        $failed = [];
+        foreach ($constraints as $name => $constraintData) {
+            $name = (string) $name;
+            try {
+                if (!is_array($constraintData)) {
+                    throw new \InvalidArgumentException('The normalized constraint must be an array!');
+                }
+
+                if ($name === 'parameters') {
+                    $this->restoreParameters($constraintData, $entityManager);
+                } elseif (isset($serializable[$name])) {
+                    $serializable[$name]->fromNormalized($constraintData, $entityManager);
+                } else {
+                    throw new \InvalidArgumentException('Unknown constraint!');
+                }
+            } catch (\InvalidArgumentException) {
+                $failed[] = $name;
+            }
+        }
+
+        return $failed;
+    }
+
+    /**
+     * @param  array<mixed>  $data
+     */
+    private function restoreParameters(array $data, EntityManagerInterface $entityManager): void
+    {
+        $parameters = [];
+        foreach ($data as $parameterData) {
+            if (!is_array($parameterData)) {
+                throw new \InvalidArgumentException('A normalized parameter constraint must be an array!');
+            }
+            $parameter = new ParameterConstraint();
+            $parameter->fromNormalized($parameterData, $entityManager);
+            $parameters[] = $parameter;
+        }
+
+        $this->parameters->clear();
+        foreach ($parameters as $parameter) {
+            $this->parameters->add($parameter);
+        }
+    }
+
+    /**
+     * Returns the constraints of this filter, which are stored in its normalized form, by their property name.
+     * @return array<string, AbstractConstraint&SerializableConstraintInterface>
+     */
+    private function getSerializableConstraints(): array
+    {
+        $constraints = [];
+        foreach ((new \ReflectionClass($this))->getProperties() as $property) {
+            $value = $property->getValue($this);
+            if ($value instanceof AbstractConstraint && $value instanceof SerializableConstraintInterface) {
+                $constraints[$property->getName()] = $value;
+            }
+        }
+
+        return $constraints;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

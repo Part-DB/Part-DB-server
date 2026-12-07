@@ -1,0 +1,56 @@
+<?php
+/*
+ * This file is part of Part-DB (https://github.com/Part-DB/Part-DB-symfony).
+ *
+ *  Copyright (C) 2019 - 2026 Jan Böhmer (https://github.com/jbtronics)
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as published
+ *  by the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ *  You should have received a copy of the GNU Affero General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+declare(strict_types=1);
+
+namespace App\Repository\UserSystem;
+
+use App\Entity\UserSystem\CustomView;
+use App\Entity\UserSystem\User;
+use App\Repository\NamedDBElementRepository;
+
+/**
+ * @extends NamedDBElementRepository<CustomView>
+ */
+class CustomViewRepository extends NamedDBElementRepository
+{
+    /**
+     * Returns the views, which the given user can see: their own views and the shared views of all users.
+     * Without a user (e.g. for the anonymous user) only the shared views are returned.
+     * @return CustomView[]
+     */
+    public function findVisibleFor(?User $user): array
+    {
+        $qb = $this->createQueryBuilder('view')
+            ->leftJoin('view.owner', 'owner')
+            ->addSelect('owner')
+            ->orderBy('view.name', 'ASC')
+            ->addOrderBy('view.id', 'ASC');
+
+        if ($user instanceof User && $user->getID() !== null) {
+            $qb->where('view.shared = true OR view.owner = :user')
+                ->setParameter('user', $user);
+        } else {
+            $qb->where('view.shared = true');
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+}

@@ -25,12 +25,13 @@ namespace App\DataTables\Filters\Constraints;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Services\Trees\NodesListBuilder;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 /**
  * @template T of AbstractDBElement
  */
-class EntityConstraint extends AbstractConstraint
+class EntityConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
     private const ALLOWED_OPERATOR_VALUES_BASE = ['=', '!='];
     private const ALLOWED_OPERATOR_VALUES_STRUCTURAL = ['INCLUDING_CHILDREN', 'EXCLUDING_CHILDREN'];
@@ -151,6 +152,36 @@ class EntityConstraint extends AbstractConstraint
     public function isEnabled(): bool
     {
         return $this->operator !== null && $this->operator !== '';
+    }
+
+    public function toNormalized(): array
+    {
+        return ['operator' => $this->operator, 'value' => $this->value?->getID()];
+    }
+
+    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    {
+        $operator = $data['operator'] ?? null;
+        if (!is_string($operator) || !in_array($operator, $this->getAllowedOperatorValues(), true)) {
+            throw new \InvalidArgumentException('Invalid operator in the normalized constraint!');
+        }
+
+        //A null value is valid and means, that the element has no entity assigned (e.g. no footprint)
+        $id = $data['value'] ?? null;
+        if ($id !== null && !is_int($id)) {
+            throw new \InvalidArgumentException('The value of a normalized entity constraint must be an ID!');
+        }
+
+        $value = null;
+        if ($id !== null) {
+            $value = $entityManager->find($this->class, $id);
+            if (!$value instanceof AbstractDBElement) {
+                throw new \InvalidArgumentException(sprintf('The %s with the ID %d does not exist anymore!', $this->class, $id));
+            }
+        }
+
+        $this->operator = $operator;
+        $this->value = $value;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

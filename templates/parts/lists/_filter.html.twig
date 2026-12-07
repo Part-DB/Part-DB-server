@@ -165,3 +165,7 @@
         </div>
     </div>
 </div>
+
+{% if custom_view_save is defined and custom_view_save is not null %}
+    {% include "parts/custom_views/_save_form.html.twig" %}
+{% endif %}

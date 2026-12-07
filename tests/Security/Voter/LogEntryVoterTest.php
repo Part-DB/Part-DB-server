@@ -135,6 +135,7 @@ final class LogEntryVoterTest extends AbstractVoterTestCase
     {
         yield [LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB];
         yield [LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB_PART];
+        yield [LogTargetType::CUSTOM_VIEW];
     }
 
     #[DataProvider('targetWithoutHistoryPermissionProvider')]
