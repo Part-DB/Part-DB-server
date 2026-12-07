@@ -320,7 +320,7 @@ certain data:
 | Function name                            | Description                                                                                                                                                 |
 |------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `placeholder(placeholder, element)`      | Get the value of a placeholder of an element                                                                                                                |
-| `entity_type(element)`                   | Get the type of an entity as string                                                                                                                         |
+| `entity_type(element)`                   | Get the type of an entity as string (e.g. `part`, `part_lot`, `category`). For historical reasons, storage locations return `storelocation` and projects return `device` |
 | `entity_url(element, type)`              | Get the URL to a specific entity type page (e.g. `info`, `edit`, etc.)                                                                                      |
 | `barcode_svg(content, type)`             | Generate a barcode SVG from the content and type (e.g. `QRCODE`, `CODE128` etc.). A svg string is returned, which you need to data uri encode to inline it. |
 | `associated_parts(element)`              | Get the associated parts of an element like a storagelocation, footprint, etc. Only the directly associated parts are returned                              |

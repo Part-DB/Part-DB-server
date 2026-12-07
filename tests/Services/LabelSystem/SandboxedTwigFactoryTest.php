@@ -129,6 +129,18 @@ final class SandboxedTwigFactoryTest extends WebTestCase
         $this->assertIsString($str);
     }
 
+    public function testTypeLabelFunctions(): void
+    {
+        $options = new LabelOptions();
+        $options->setSupportedElement(LabelSupportedElement::PART);
+        $options->setLines('{{ type_label(part) }}|{{ type_label_p(part) }}');
+        $options->setProcessMode(LabelProcessMode::TWIG);
+
+        $twig = $this->service->createSandbox($options);
+
+        $this->assertSame('Part|Parts', $twig->render('lines', ['part' => new Part()]));
+    }
+
     public function testDebugVarsFunction(): void
     {
         $options = new LabelOptions();

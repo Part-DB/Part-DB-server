@@ -22,25 +22,11 @@ declare(strict_types=1);
  */
 namespace App\Twig;
 
-use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
-use App\Entity\Parts\PartCustomState;
-use App\Entity\Parts\Tag;
-use App\Entity\ProjectSystem\Project;
-use App\Entity\LabelSystem\LabelProfile;
-use App\Entity\Parts\Category;
-use App\Entity\Parts\Footprint;
-use App\Entity\Parts\Manufacturer;
-use App\Entity\Parts\MeasurementUnit;
-use App\Entity\Parts\Part;
-use App\Entity\Parts\StorageLocation;
-use App\Entity\Parts\Supplier;
-use App\Entity\PriceInformations\Currency;
-use App\Entity\UserSystem\Group;
-use App\Entity\UserSystem\User;
 use App\Exceptions\EntityNotSupportedException;
 use App\Services\AdminPages\AdminCrudRegistry;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\ElementTypes;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Services\Trees\TreeViewGenerator;
@@ -74,36 +60,24 @@ final readonly class EntityExtension
 
 
     /**
-     * Returns a string representation of the given entity
+     * Returns a string representation of the type of the given entity (the value of its ElementTypes case),
+     * or null if the entity has no element type.
      */
     #[AsTwigFunction("entity_type")]
     public function entityType(object $entity): ?string
     {
-        $map = [
-            Part::class => 'part',
-            Footprint::class => 'footprint',
-            StorageLocation::class => 'storelocation',
-            Manufacturer::class => 'manufacturer',
-            Category::class => 'category',
-            Project::class => 'device',
-            Attachment::class => 'attachment',
-            Supplier::class => 'supplier',
-            User::class => 'user',
-            Group::class => 'group',
-            Currency::class => 'currency',
-            MeasurementUnit::class => 'measurement_unit',
-            LabelProfile::class => 'label_profile',
-            PartCustomState::class => 'part_custom_state',
-            Tag::class => 'tag',
-        ];
-
-        foreach ($map as $class => $type) {
-            if ($entity instanceof $class) {
-                return $type;
-            }
+        try {
+            $type = ElementTypes::fromClass($entity);
+        } catch (EntityNotSupportedException) {
+            return null;
         }
 
-        return null;
+        //Legacy names, kept so that existing (user-defined) label templates keep working
+        return match ($type) {
+            ElementTypes::STORAGE_LOCATION => 'storelocation',
+            ElementTypes::PROJECT => 'device',
+            default => $type->value,
+        };
     }
 
     /**
