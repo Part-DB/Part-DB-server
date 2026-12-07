@@ -89,6 +89,16 @@ final class TagEndpointTest extends CrudEndpointTestCase
         $this->_testDeleteItem(3);
     }
 
+    public function testDeletingATagWithChildrenIsRejected(): void
+    {
+        //"Node 1.1" is the parent of "Node 1.1.1"
+        self::createAuthenticatedClient()->request('DELETE', $this->getItemPath(2));
+        self::assertResponseStatusCodeSame(409);
+
+        self::createAuthenticatedClient()->request('GET', $this->getItemPath(3));
+        self::assertJsonContains(['name' => 'Node 1.1.1', 'parent' => $this->getItemPath(2)]);
+    }
+
     public function testDeletingAnAssignedTagIsRejected(): void
     {
         //Like on the admin pages, as the assignments could not be restored by undoing the deletion

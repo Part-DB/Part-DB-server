@@ -27,11 +27,11 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Parts\Tag;
 use App\Repository\Parts\TagRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Deletes a tag through the API, but only if it is not assigned to any part, like on the admin pages.
+ * Deletes a tag through the API, but only if it is not assigned to any part, like on the admin pages, and has no
+ * children (see StructuralElementRemoveProcessor).
  *
  * Unlike the other data structures, the parts refer to their tags through a join table, whose rows the database would
  * delete with the tag. These assignments would not be recorded in the history, so they could not be restored by undoing
@@ -41,12 +41,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 final readonly class DeleteTagProcessor implements ProcessorInterface
 {
-    /**
-     * @param  ProcessorInterface<Tag, null>  $removeProcessor
-     */
     public function __construct(
-        #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
-        private ProcessorInterface $removeProcessor,
+        private StructuralElementRemoveProcessor $removeProcessor,
         private EntityManagerInterface $entityManager,
     ) {
     }
