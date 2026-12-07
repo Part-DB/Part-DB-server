@@ -34,7 +34,9 @@ use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\Tag;
 use App\Repository\LogEntryRepository;
+use App\Repository\Parts\TagRepository;
 use Brick\Math\BigDecimal;
 use DateTime;
 use Doctrine\Common\Collections\Collection;
@@ -83,7 +85,7 @@ class TimeTravel
     /**
      * Revert the given element to the state it has on the given timestamp.
      *
-     * @param AbstractLogEntry[] $reverted_elements
+     * @param AbstractDBElement[] $reverted_elements The elements which were already reverted
      *
      * @throws Exception
      */
@@ -131,6 +133,12 @@ class TimeTravel
             }
         }
 
+        //The tags are the owning side of their association, so they are not reverted below. As renaming a tag does not
+        //change the parts, their history does not contain the old names, which are taken from the tags' history instead
+        if ($element instanceof Part) {
+            $this->revertTagsToTimestamp($element, $timestamp, $reverted_elements);
+        }
+
         // Revert any of the associated elements
         $metadata = $this->em->getClassMetadata($element::class);
         $associations = $metadata->getAssociationMappings();
@@ -175,6 +183,38 @@ class TimeTravel
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Reverts the names (and the other properties) of the tags of the given part to the given timestamp.
+     *
+     * The tags restored from the part's history by their names (see applyEntry()) are new objects, if the part does not
+     * have them anymore. They are replaced with the existing tag of that name, so that its history is applied, too.
+     *
+     * @param AbstractDBElement[] $reverted_elements
+     * @throws Exception
+     */
+    private function revertTagsToTimestamp(Part $part, \DateTimeInterface $timestamp, array $reverted_elements): void
+    {
+        /** @var TagRepository $tagRepo */
+        $tagRepo = $this->em->getRepository(Tag::class);
+        $tags = $part->getTagEntities();
+
+        foreach ($tags->toArray() as $tag) {
+            if ($tag->getID() === null) {
+                $existing = $tagRepo->findOneByName($tag->getName());
+                if ($existing === null) {
+                    continue;
+                }
+                $tags->removeElement($tag);
+                if (!$tags->contains($existing)) {
+                    $tags->add($existing);
+                }
+                $tag = $existing;
+            }
+
+            $this->revertEntityToTimestamp($tag, $timestamp, $reverted_elements);
         }
     }
 
