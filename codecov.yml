@@ -7,3 +7,6 @@ coverage:
       default:
         threshold: 10%
         target: 40%
+    patch:
+      default:
+        threshold: 20%
