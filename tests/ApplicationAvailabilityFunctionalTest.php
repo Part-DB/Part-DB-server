@@ -125,6 +125,7 @@ final class ApplicationAvailabilityFunctionalTest extends WebTestCase
         yield ['/label/dialog?target_id=1&target_type=part'];
         yield ['/label/1/dialog'];
         yield ['/label/1/dialog?target_id=1&target_type=part&generate=1'];
+        // /label/agent is gated by PrintAgentSettings::$enabled (off by default); tested in LabelControllerTest
 
         //Scan test
         yield ['/scan'];  //Interactive scan dialog

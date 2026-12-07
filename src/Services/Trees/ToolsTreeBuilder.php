@@ -42,6 +42,7 @@ use App\Services\Cache\UserCacheKeyGenerator;
 use App\Services\ElementTypeNameGenerator;
 use App\Settings\InfoProviderSystem\AIFileExtractorSettings;
 use App\Settings\InfoProviderSystem\GenericWebProviderSettings;
+use App\Settings\LabelSystem\PrintAgentSettings;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -64,6 +65,7 @@ class ToolsTreeBuilder
         private readonly ElementTypeNameGenerator $elementTypeNameGenerator,
         private readonly GenericWebProviderSettings $genericWebProviderSettings,
         private readonly AIFileExtractorSettings $fileExtractorSettings,
+        private readonly PrintAgentSettings $printAgentSettings,
         #[Autowire('%partdb.oauth_server.enabled%')]
         private readonly bool $oauthServerEnabled,
     ) {
@@ -115,6 +117,12 @@ class ToolsTreeBuilder
                 $this->translator->trans('tree.tools.tools.label_dialog'),
                 $this->urlGenerator->generate('label_dialog')
             ))->setIcon("fa-treeview fa-fw fa-solid fa-qrcode");
+            if ($this->printAgentSettings->localPrintAgentEnabled) {
+                $nodes[] = (new TreeViewNode(
+                    $this->translator->trans('tree.tools.tools.print_agent'),
+                    $this->urlGenerator->generate('label_agent')
+                ))->setIcon("fa-treeview fa-fw fa-solid fa-print");
+            }
         }
 
         if ($this->security->isGranted('@tools.label_scanner')) {
