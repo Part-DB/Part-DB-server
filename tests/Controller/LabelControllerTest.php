@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\UserSystem\User;
+use App\Settings\LabelSystem\PrintAgentSettings;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -31,6 +33,32 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class LabelControllerTest extends WebTestCase
 {
     private const PRINT_BUTTON = '[data-controller="pages--print-agent-print"]';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        static::bootKernel();
+        /** @var SettingsManagerInterface $settingsManager */
+        $settingsManager = static::getContainer()->get(SettingsManagerInterface::class);
+        /** @var PrintAgentSettings $settings */
+        $settings = $settingsManager->get(PrintAgentSettings::class);
+        $settings->enabled = true;
+        $settingsManager->save($settings);
+        static::ensureKernelShutdown();
+    }
+
+    protected function tearDown(): void
+    {
+        static::bootKernel();
+        /** @var SettingsManagerInterface $settingsManager */
+        $settingsManager = static::getContainer()->get(SettingsManagerInterface::class);
+        /** @var PrintAgentSettings $settings */
+        $settings = $settingsManager->get(PrintAgentSettings::class);
+        $settings->enabled = false;
+        $settingsManager->save($settings);
+        static::ensureKernelShutdown();
+        parent::tearDown();
+    }
 
     private function loginAsAdmin($client): void
     {

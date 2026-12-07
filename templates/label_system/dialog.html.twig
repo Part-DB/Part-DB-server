@@ -139,7 +139,7 @@
                 <a data-turbo="false" class="btn btn-secondary" href="#" {{ stimulus_controller('pages/label_download_btn')}} {{ stimulus_action('pages/label_download_btn', 'download')}} download="{{ filename ?? '' }}">
                     {% trans %}label_generator.download{% endtrans %}
                 </a>
-                {% if profile %}
+                {% if profile and settings_instance('print_agent').enabled %}
                     <button type="button" class="btn btn-primary d-none" title="{% trans %}label_generator.print.title{% endtrans %}"
                             {{ stimulus_controller('pages/print_agent_print', {
                                 'profile': profile.id,

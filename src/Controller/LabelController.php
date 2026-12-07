@@ -57,6 +57,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Settings\LabelSystem\PrintAgentSettings;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -65,7 +66,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class LabelController extends AbstractController
 {
     public function __construct(protected LabelGenerator $labelGenerator, protected EntityManagerInterface $em, protected ElementTypeNameGenerator $elementTypeNameGenerator, protected RangeParser $rangeParser, protected TranslatorInterface $translator,
-        private readonly ValidatorInterface $validator
+        private readonly ValidatorInterface $validator,
+        private readonly PrintAgentSettings $printAgentSettings,
     )
     {
     }
@@ -217,6 +219,10 @@ class LabelController extends AbstractController
     #[Route(path: '/agent', name: 'label_agent')]
     public function agent(): Response
     {
+        if (!$this->printAgentSettings->enabled) {
+            throw $this->createNotFoundException('The print agent feature is not enabled on this instance.');
+        }
+
         $this->denyAccessUnlessGranted('@labels.create_labels');
 
         return $this->render('label_system/agent.html.twig');
