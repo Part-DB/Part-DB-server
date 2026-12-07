@@ -70,7 +70,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractPartsContainingDBElement<MeasurementUnitAttachment, MeasurementUnitParameter, MeasurementUnitAlternativeName>
  */
-#[EntityConfig(routeBase: 'measurement_unit')]
+#[EntityConfig(routeBase: 'measurement_unit', icon: 'fa-balance-scale')]
 #[AdminCrud(formClass: MeasurementUnitAdminForm::class)]
 #[UniqueEntity('unit')]
 #[ORM\Entity(repositoryClass: MeasurementUnitRepository::class)]

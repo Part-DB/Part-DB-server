@@ -34,6 +34,7 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Exceptions\ActiveReservationsException;
 use App\Form\Filters\LogFilterType;
 use App\Repository\DBElementRepository;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\EventUndoHelper;
 use App\Services\LogSystem\EventUndoMode;
 use App\Services\LogSystem\LogEntryExtraFormatter;
@@ -58,8 +59,11 @@ class LogController extends AbstractController
 
     protected DBElementRepository $dbRepository;
 
-    public function __construct(protected EntityManagerInterface $entityManager, protected TimeTravel $timeTravel)
-    {
+    public function __construct(
+        protected EntityManagerInterface $entityManager,
+        protected TimeTravel $timeTravel,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
+    ) {
         $this->dbRepository = $entityManager->getRepository(AbstractDBElement::class);
     }
 
@@ -203,7 +207,7 @@ class LogController extends AbstractController
                 $element_class = $log_element->getTargetClass();
                 $element_id = $log_element->getTargetID();
             } else {
-                $element_class = $log_element->getDeletedElementClass();
+                $element_class = $log_element->getDeletedElementClass($this->entityConfigRegistry);
                 $element_id = $log_element->getDeletedElementID();
             }
 

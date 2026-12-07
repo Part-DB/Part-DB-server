@@ -41,8 +41,10 @@ use App\Entity\UserSystem\User;
 use App\Exceptions\EntityNotSupportedException;
 use App\Services\AdminPages\AdminCrudRegistry;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Services\Trees\TreeViewGenerator;
+use Doctrine\Common\Util\ClassUtils;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Attribute\AsTwigTest;
 use Twig\DeprecatedCallableInfo;
@@ -57,6 +59,7 @@ final readonly class EntityExtension
         private TreeViewGenerator $treeBuilder,
         private ElementTypeNameGenerator $nameGenerator,
         private AdminCrudRegistry $adminCrudRegistry,
+        private EntityConfigRegistry $entityConfigRegistry,
     ) {
     }
 
@@ -101,6 +104,21 @@ final readonly class EntityExtension
         }
 
         return null;
+    }
+
+    /**
+     * Returns the Font Awesome icon class (e.g. "fa-tag") defined in #[EntityConfig] for the given entity (or entity class),
+     * or null if none is defined.
+     */
+    #[AsTwigFunction("entity_icon_class")]
+    public function entityIconClass(object|string $entity): ?string
+    {
+        $class = is_string($entity) ? $entity : ClassUtils::getClass($entity);
+        if (!$this->entityConfigRegistry->hasConfig($class)) {
+            return null;
+        }
+
+        return $this->entityConfigRegistry->getConfig($class)->getIcon();
     }
 
     /**

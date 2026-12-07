@@ -76,7 +76,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractPartsContainingDBElement<FootprintAttachment, FootprintParameter, FootprintAlternativeName>
  */
-#[EntityConfig(routeBase: 'footprint')]
+#[EntityConfig(routeBase: 'footprint', icon: 'fa-microchip')]
 #[AdminCrud(formClass: FootprintAdminForm::class)]
 #[ORM\Entity(repositoryClass: FootprintRepository::class)]
 #[ORM\Table('`footprints`')]

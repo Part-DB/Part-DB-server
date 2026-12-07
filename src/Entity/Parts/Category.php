@@ -77,7 +77,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractPartsContainingDBElement<CategoryAttachment, CategoryParameter, CategoryAlternativeName>
  */
-#[EntityConfig(routeBase: 'category')]
+#[EntityConfig(routeBase: 'category', icon: 'fa-tag')]
 #[AdminCrud(formClass: CategoryAdminForm::class)]
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ORM\Table(name: '`categories`')]

@@ -68,7 +68,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @extends AttachmentContainingDBElement<LabelAttachment>
  */
-#[EntityConfig(routeBase: 'label_profile')]
+#[EntityConfig(routeBase: 'label_profile', icon: 'fa-qrcode')]
 #[AdminCrud(formClass: LabelProfileAdminForm::class, treeAlphaGroupingThreshold: 0, extensionClass: LabelProfileAdminExtension::class)]
 #[ApiResource(
     operations: [

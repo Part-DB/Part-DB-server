@@ -26,19 +26,6 @@ use App\DataTables\Filters\PartSearchFilter;
 use App\DataTables\Filters\PartSearchSort;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Parameters\AbstractParameter;
-use App\Entity\Parameters\AttachmentTypeParameter;
-use App\Entity\Parameters\CategoryParameter;
-use App\Entity\Parameters\CurrencyParameter;
-use App\Entity\Parameters\FootprintParameter;
-use App\Entity\Parameters\GroupParameter;
-use App\Entity\Parameters\ManufacturerParameter;
-use App\Entity\Parameters\MeasurementUnitParameter;
-use App\Entity\Parameters\PartCustomStateParameter;
-use App\Entity\Parameters\PartParameter;
-use App\Entity\Parameters\ProjectParameter;
-use App\Entity\Parameters\StorageLocationParameter;
-use App\Entity\Parameters\SupplierParameter;
-use App\Entity\Parameters\TagParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Exceptions\InvalidRegexException;
@@ -49,6 +36,7 @@ use App\Services\AI\AIPlatforms;
 use App\Services\Attachments\AttachmentURLGenerator;
 use App\Services\Attachments\BuiltinAttachmentsFinder;
 use App\Services\Attachments\PartPreviewGenerator;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\Tools\TagFinder;
 use App\Services\Trees\StructuralElementPathCache;
 use App\Settings\MiscSettings\IpnSuggestSettings;
@@ -79,6 +67,7 @@ class TypeaheadController extends AbstractController
         protected Packages $assets,
         protected IpnSuggestSettings $ipnSuggestSettings,
         protected StructuralElementPathCache $pathCache,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
     ) {
     }
 
@@ -113,27 +102,13 @@ class TypeaheadController extends AbstractController
     }
 
     /**
-     * This function map the parameter type to the class, so we can access its repository
+     * Maps the parameter type (the route base of the owning entity) to the parameter class, so we can access its repository
      * @return class-string<AbstractParameter>
      */
     private function typeToParameterClass(string $type): string
     {
-        return match ($type) {
-            'category' => CategoryParameter::class,
-            'part' => PartParameter::class,
-            'device' => ProjectParameter::class,
-            'footprint' => FootprintParameter::class,
-            'manufacturer' => ManufacturerParameter::class,
-            'storelocation' => StorageLocationParameter::class,
-            'supplier' => SupplierParameter::class,
-            'attachment_type' => AttachmentTypeParameter::class,
-            'group' => GroupParameter::class,
-            'measurement_unit' => MeasurementUnitParameter::class,
-            'part_custom_state' => PartCustomStateParameter::class,
-            'tag' => TagParameter::class,
-            'currency' => CurrencyParameter::class,
-            default => throw new \InvalidArgumentException('Invalid parameter type: '.$type),
-        };
+        return $this->entityConfigRegistry->findConfigByRouteBase($type)?->getParameterClass()
+            ?? throw new \InvalidArgumentException('Invalid parameter type: '.$type);
     }
 
     #[Route(path: '/parts/search/{query}', name: 'typeahead_parts')]

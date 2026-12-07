@@ -80,7 +80,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractCompany<SupplierAttachment, SupplierParameter, SupplierAlternativeName>
  */
-#[EntityConfig(routeBase: 'supplier')]
+#[EntityConfig(routeBase: 'supplier', icon: 'fa-truck')]
 #[AdminCrud(formClass: SupplierForm::class)]
 #[ORM\Entity(repositoryClass: SupplierRepository::class)]
 #[ORM\Table('`suppliers`')]

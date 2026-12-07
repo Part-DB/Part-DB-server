@@ -65,7 +65,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @see \App\Tests\Entity\Attachments\AttachmentTypeTest
  * @extends AbstractStructuralDBElement<AttachmentTypeAttachment, AttachmentTypeParameter, AttachmentTypeAlternativeName>
  */
-#[EntityConfig(routeBase: 'attachment_type')]
+#[EntityConfig(routeBase: 'attachment_type', icon: 'fa-file-alt')]
 #[AdminCrud(formClass: AttachmentTypeAdminForm::class, extensionClass: AttachmentTypeAdminExtension::class)]
 #[ORM\Entity(repositoryClass: StructuralDBElementRepository::class)]
 #[ORM\Table(name: '`attachment_types`')]

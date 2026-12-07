@@ -25,23 +25,9 @@ namespace App\Services\Attachments;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\AttachmentType;
-use App\Entity\Attachments\AttachmentTypeAttachment;
 use App\Entity\Attachments\AttachmentUpload;
-use App\Entity\Attachments\CategoryAttachment;
-use App\Entity\Attachments\CurrencyAttachment;
-use App\Entity\Attachments\LabelAttachment;
-use App\Entity\Attachments\PartCustomStateAttachment;
-use App\Entity\Attachments\TagAttachment;
-use App\Entity\Attachments\ProjectAttachment;
-use App\Entity\Attachments\FootprintAttachment;
-use App\Entity\Attachments\GroupAttachment;
-use App\Entity\Attachments\ManufacturerAttachment;
-use App\Entity\Attachments\MeasurementUnitAttachment;
-use App\Entity\Attachments\PartAttachment;
-use App\Entity\Attachments\StorageLocationAttachment;
-use App\Entity\Attachments\SupplierAttachment;
-use App\Entity\Attachments\UserAttachment;
 use App\Exceptions\AttachmentDownloadException;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\InfoProviderSystem\UploadedDocumentStorage;
 use App\Settings\SystemSettings\AttachmentsSettings;
 use Hshn\Base64EncodedFile\HttpFoundation\File\Base64EncodedFile;
@@ -62,11 +48,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class AttachmentSubmitHandler
 {
-    /**
-     * @var array<string, string> The mapping used to determine which folder will be used for an attachment type
-     */
-    protected array $folder_mapping;
-
     private ?int $max_upload_size_bytes = null;
 
     protected const BLACKLISTED_EXTENSIONS = ['php', 'phtml', 'php2', 'php3', 'ph3', 'php4', 'ph4', 'php5', 'ph5', 'php6', 'php7', 'php8', 'phtm', 'pht', 'phpt', 'pgif', 'inc', 'sh',
@@ -83,29 +64,11 @@ class AttachmentSubmitHandler
         protected AttachmentsSettings $settings,
         protected readonly SVGSanitizer $SVGSanitizer,
         private readonly UploadedDocumentStorage $uploadedDocumentStorage,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
         #[Autowire(env: "bool:ALLOW_ATTACHMENT_DOWNLOADS_FROM_LOCALNETWORK")]
         private readonly bool $allow_local_network_downloads = false,
     )
     {
-        //The mapping used to determine which folder will be used for an attachment type
-        $this->folder_mapping = [
-            PartAttachment::class => 'part',
-            PartCustomStateAttachment::class => 'part_custom_state',
-            TagAttachment::class => 'tag',
-            AttachmentTypeAttachment::class => 'attachment_type',
-            CategoryAttachment::class => 'category',
-            CurrencyAttachment::class => 'currency',
-            ProjectAttachment::class => 'project',
-            FootprintAttachment::class => 'footprint',
-            GroupAttachment::class => 'group',
-            ManufacturerAttachment::class => 'manufacturer',
-            MeasurementUnitAttachment::class => 'measurement_unit',
-            StorageLocationAttachment::class => 'storelocation',
-            SupplierAttachment::class => 'supplier',
-            UserAttachment::class => 'user',
-            LabelAttachment::class => 'label_profile',
-        ];
-
         if (!$this->allow_local_network_downloads) {
             $this->httpClient = new NoPrivateNetworkHttpClient($this->httpClient);
         }
@@ -193,26 +156,8 @@ class AttachmentSubmitHandler
             throw new InvalidArgumentException('The given attachment is not assigned to an element! An element is needed to generate a path!');
         }
 
-        //Determine the folder prefix for the given attachment class:
-        $prefix = null;
-        //Check if we can use the class name dire
-        if (isset($this->folder_mapping[$attachment::class])) {
-            $prefix = $this->folder_mapping[$attachment::class];
-        } else {
-            //If not, check for instance of:
-            foreach ($this->folder_mapping as $class => $folder) {
-                /** @var string $class */
-                if ($attachment instanceof $class) {
-                    $prefix = $folder;
-                    break;
-                }
-            }
-        }
-
-        //Ensure the given attachment class is known to mapping
-        if (!$prefix) {
-            throw new InvalidArgumentException('The given attachment class is not known! The passed class was: '.$attachment::class);
-        }
+        $prefix = $this->entityConfigRegistry->findConfigByAttachmentClass($attachment::class)?->getAttachmentFolder()
+            ?? throw new InvalidArgumentException('The given attachment class is not known! The passed class was: '.$attachment::class);
 
         //Build path
         return

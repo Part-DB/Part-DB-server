@@ -78,7 +78,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @see \App\Tests\Entity\Parts\TagTest
  * @extends AbstractPartsContainingDBElement<TagAttachment, TagParameter, TagAlternativeName>
  */
-#[EntityConfig(routeBase: 'tag')]
+#[EntityConfig(routeBase: 'tag', icon: 'fa-tags')]
 #[AdminCrud(formClass: TagAdminForm::class)]
 #[ORM\Entity(repositoryClass: TagRepository::class)]
 #[ORM\Table('`tags`')]

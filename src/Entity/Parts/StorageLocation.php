@@ -76,7 +76,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * This entity represents a storage location, where parts can be stored.
  * @extends AbstractPartsContainingDBElement<StorageLocationAttachment, StorageLocationParameter, StorageLocationAlternativeName>
  */
-#[EntityConfig(routeBase: 'store_location')]
+#[EntityConfig(routeBase: 'store_location', icon: 'fa-cube', attachmentFolder: 'storelocation')]
 #[AdminCrud(formClass: StorelocationAdminForm::class, templatePath: 'admin/storelocation_admin.html.twig')]
 #[ORM\Entity(repositoryClass: StorelocationRepository::class)]
 #[ORM\Table('`storelocations`')]

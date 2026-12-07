@@ -40,6 +40,7 @@ use App\EntityListeners\TagAssignmentListener;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
 use App\Services\LogSystem\EventUndoHelper;
@@ -88,8 +89,9 @@ class EventLoggerListener
         protected EventCommentHelper $eventCommentHelper,
         private readonly HistorySettings $settings,
         protected PropertyAccessorInterface $propertyAccessor,
-        protected EventUndoHelper $eventUndoHelper)
-    {
+        protected EventUndoHelper $eventUndoHelper,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
+    ) {
     }
 
     public function onFlush(OnFlushEventArgs $eventArgs): void
@@ -237,7 +239,7 @@ class EventLoggerListener
                 if ($undoEvent instanceof ElementDeletedLogEntry && $undoEvent->getTargetClass() === $log->getTargetClass()) {
                     $log->setTargetElementID($undoEvent->getTargetID());
                 }
-                if ($undoEvent instanceof CollectionElementDeleted && $undoEvent->getDeletedElementClass() === $log->getTargetClass()) {
+                if ($undoEvent instanceof CollectionElementDeleted && $undoEvent->getDeletedElementClass($this->entityConfigRegistry) ===$log->getTargetClass()) {
                     $log->setTargetElementID($undoEvent->getDeletedElementID());
                 }
             }

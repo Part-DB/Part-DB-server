@@ -101,38 +101,15 @@
     {% endif %}
 {% endmacro %}
 
-{% macro entity_icon(entity_or_type, classes = "", style = "") %}
-    {% set map = {
-        "attachment_type": ["fa-solid fa-file-alt", "attachment_type.label"],
-        "category": ["fa-solid fa-tag", "category.label"],
-        "currency": ["fa-solid fa-coins", "currency.label"],
-        "device": ["fa-solid fa-archive", "project.label"],
-        "footprint": ["fa-solid fa-microchip", "footprint.label"],
-        "group": ["fa-solid fa-users", "group.label"],
-        "label_profile": ["fa-solid fa-qrcode", "label_profile.label"],
-        "manufacturer": ["fa-solid fa-industry", "manufacturer.label"],
-        "measurement_unit": ["fa-solid fa-balance-scale", "measurement_unit.label"],
-        "storelocation": ["fa-solid fa-cube", "storelocation.label"],
-        "supplier": ["fa-solid fa-truck", "supplier.label"],
-        "tag": ["fa-solid fa-tags", "tag.label"],
-        "user": ["fa-solid fa-user", "user.label"],
-    } %}
+{# entity_or_class can be an entity or an entity class name #}
+{% macro entity_icon(entity_or_class, classes = "", style = "") %}
+    {% set icon = entity_icon_class(entity_or_class) %}
 
-    {% if entity_or_type is entity %}
-        {% set type = entity_type(entity_or_type) %}
+    {% if icon is not null %}
+        <i class="fa-fw fa-solid {{ icon }} {{ classes }}" style="{{ style }}" title="{{ type_label(entity_or_class) }}"></i>
     {% else %}
-        {% set type = entity_or_type %}
+        <i class="fa-fw fa-solid fa-question {{ classes }}" style="{{ style }}"></i>
     {% endif %}
-
-    {% if type is not null and map[type] is defined %}
-        {% set icon = map[type][0] %}
-        {% set label = map[type][1] %}
-    {% else %}
-        {% set icon = "fa-solid fa-question" %}
-        {% set label = "Unknown type " ~ type %}
-    {% endif %}
-
-    <i class="fa-fw {{ icon }} {{ classes }}" style="{{ style }}" title="{{ label | trans }}"></i>
 {% endmacro %}
 
 {% macro breadcrumb_entity_link(entity, link_type = "list_parts", icon = "") %}

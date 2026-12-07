@@ -75,7 +75,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractCompany<ManufacturerAttachment, ManufacturerParameter, ManufacturerAlternativeName>
  */
-#[EntityConfig(routeBase: 'manufacturer')]
+#[EntityConfig(routeBase: 'manufacturer', icon: 'fa-industry')]
 #[AdminCrud(formClass: CompanyForm::class)]
 #[ORM\Entity(repositoryClass: ManufacturerRepository::class)]
 #[ORM\Table('`manufacturers`')]

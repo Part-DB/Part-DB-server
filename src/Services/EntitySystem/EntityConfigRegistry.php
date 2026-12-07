@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Services\EntitySystem;
 
 use App\Entity\Attribute\EntityConfig;
+use App\Services\ElementTypes;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -76,6 +77,101 @@ class EntityConfigRegistry
     }
 
     /**
+     * Returns the config of the entity whose attachments are of the given class (or a subclass of it), or null if none matches.
+     */
+    public function findConfigByAttachmentClass(string $attachmentClass): ?EntityConfigData
+    {
+        foreach ($this->getAllConfigs() as $config) {
+            if ($config->getAttachmentClass() !== null && is_a($attachmentClass, $config->getAttachmentClass(), true)) {
+                return $config;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the config of the entity whose parameters are of the given class (or a subclass of it), or null if none matches.
+     */
+    public function findConfigByParameterClass(string $parameterClass): ?EntityConfigData
+    {
+        foreach ($this->getAllConfigs() as $config) {
+            if ($config->getParameterClass() !== null && is_a($parameterClass, $config->getParameterClass(), true)) {
+                return $config;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the config of the entity with the given element type, or null if that element type has no #[EntityConfig].
+     */
+    public function findConfigByElementType(ElementTypes $elementType): ?EntityConfigData
+    {
+        foreach ($this->getAllConfigs() as $config) {
+            if ($config->getElementType() === $elementType) {
+                return $config;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @throws \InvalidArgumentException if the element type has no #[EntityConfig]
+     */
+    public function getConfigByElementType(ElementTypes $elementType): EntityConfigData
+    {
+        return $this->findConfigByElementType($elementType)
+            ?? throw new \InvalidArgumentException(sprintf(
+                'Element type "%s" has no #[EntityConfig] attribute.',
+                $elementType->value
+            ));
+    }
+
+    public function findConfigByRouteBase(string $routeBase): ?EntityConfigData
+    {
+        foreach ($this->getAllConfigs() as $config) {
+            if ($config->getRouteBase() === $routeBase) {
+                return $config;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves an abstract attachment or parameter class to the concrete class used by the given owner entity.
+     * E.g. (Part::class, Attachment::class) → PartAttachment::class. Non-abstract classes are returned unchanged.
+     *
+     * @param class-string $ownerClass
+     * @param class-string $class
+     * @return class-string
+     * @throws \InvalidArgumentException if the class can not be resolved for the given owner
+     */
+    public function resolveConcreteClass(string $ownerClass, string $class): string
+    {
+        if (!(new \ReflectionClass($class))->isAbstract()) {
+            return $class;
+        }
+
+        $config = $this->hasConfig($ownerClass) ? $this->getConfig($ownerClass) : null;
+        $candidates = [$config?->getAttachmentClass(), $config?->getParameterClass()];
+        foreach ($candidates as $candidate) {
+            if ($candidate !== null && is_a($candidate, $class, true)) {
+                return $candidate;
+            }
+        }
+
+        throw new \InvalidArgumentException(sprintf(
+            'Can not resolve abstract class "%s" to a concrete class for owner "%s".',
+            $class,
+            $ownerClass
+        ));
+    }
+
+    /**
      * @return array<class-string, EntityConfigData>
      */
     public function getAllConfigs(): array
@@ -107,10 +203,12 @@ class EntityConfigRegistry
         /** @var EntityConfig $attr */
         $attr = $attrs[0]->newInstance();
 
+        /** @var class-string<\App\Entity\Attachments\Attachment>|null $attachmentClass */
         $attachmentClass = $metadata->hasAssociation('attachments')
             ? $metadata->getAssociationTargetClass('attachments')
             : null;
 
+        /** @var class-string<\App\Entity\Parameters\AbstractParameter>|null $parameterClass */
         $parameterClass = $metadata->hasAssociation('parameters')
             ? $metadata->getAssociationTargetClass('parameters')
             : null;

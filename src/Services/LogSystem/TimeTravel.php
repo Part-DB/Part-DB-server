@@ -37,6 +37,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
 use App\Repository\LogEntryRepository;
 use App\Repository\Parts\TagRepository;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use Brick\Math\BigDecimal;
 use DateTime;
 use Doctrine\Common\Collections\Collection;
@@ -52,8 +53,10 @@ class TimeTravel
 {
     protected LogEntryRepository $repo;
 
-    public function __construct(protected EntityManagerInterface $em)
-    {
+    public function __construct(
+        protected EntityManagerInterface $em,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
+    ) {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
     }
 
@@ -120,7 +123,7 @@ class TimeTravel
             if ($logEntry instanceof CollectionElementDeleted) {
                 //Undelete element and add it to collection again
                 $undeleted = $this->undeleteEntity(
-                    $logEntry->getDeletedElementClass(),
+                    $logEntry->getDeletedElementClass($this->entityConfigRegistry),
                     $logEntry->getDeletedElementID()
                 );
                 if ($this->repo->getElementExistedAtTimestamp($undeleted, $timestamp)) {
