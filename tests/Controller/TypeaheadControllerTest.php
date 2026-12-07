@@ -23,12 +23,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\Parameters\AbstractParameter;
+use App\Entity\Parameters\PartParameter;
 use App\Entity\UserSystem\User;
+use App\Form\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Form\FormFactoryInterface;
 
 /**
  * Tests the TypeaheadController JSON endpoints that back autocomplete widgets in the UI.
@@ -181,6 +185,27 @@ final class TypeaheadControllerTest extends WebTestCase
             $response->getStatusCode() === 403 || $response->isRedirect(),
             "Expected 403 or redirect for noread user on $url, got " . $response->getStatusCode()
         );
+    }
+
+    public function testParameterSuggestionsExistForEveryParameterClass(): void
+    {
+        $client = $this->loginClient('admin');
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $formFactory = static::getContainer()->get(FormFactoryInterface::class);
+
+        $classes = $em->getClassMetadata(AbstractParameter::class)->discriminatorMap;
+        $this->assertNotEmpty($classes);
+        foreach ($classes as $class) {
+            //The form falls back to the part parameters for classes it does not know
+            $type = $formFactory->create(ParameterType::class, null, ['data_class' => $class])->createView()->vars['type'];
+            if ($class !== PartParameter::class) {
+                $this->assertNotSame('part', $type, $class);
+            }
+
+            //The typeahead endpoint must search the parameters of the same class
+            $client->request('GET', '/en/typeahead/parameters/'.$type.'/search/test');
+            $this->assertResponseIsSuccessful($class);
+        }
     }
 
     #[DataProvider('tagsEndpointProvider')]

@@ -28,17 +28,19 @@ use App\Entity\Attachments\Attachment;
 use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parameters\AttachmentTypeParameter;
 use App\Entity\Parameters\CategoryParameter;
+use App\Entity\Parameters\CurrencyParameter;
 use App\Entity\Parameters\FootprintParameter;
 use App\Entity\Parameters\GroupParameter;
 use App\Entity\Parameters\ManufacturerParameter;
 use App\Entity\Parameters\MeasurementUnitParameter;
+use App\Entity\Parameters\PartCustomStateParameter;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parameters\ProjectParameter;
 use App\Entity\Parameters\StorageLocationParameter;
 use App\Entity\Parameters\SupplierParameter;
+use App\Entity\Parameters\TagParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
-use App\Entity\PriceInformations\Currency;
 use App\Exceptions\InvalidRegexException;
 use App\Repository\ParameterRepository;
 use App\Repository\PartRepository;
@@ -127,7 +129,9 @@ class TypeaheadController extends AbstractController
             'attachment_type' => AttachmentTypeParameter::class,
             'group' => GroupParameter::class,
             'measurement_unit' => MeasurementUnitParameter::class,
-            'currency' => Currency::class,
+            'part_custom_state' => PartCustomStateParameter::class,
+            'tag' => TagParameter::class,
+            'currency' => CurrencyParameter::class,
             default => throw new \InvalidArgumentException('Invalid parameter type: '.$type),
         };
     }

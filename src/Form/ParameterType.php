@@ -49,10 +49,12 @@ use App\Entity\Parameters\ProjectParameter;
 use App\Entity\Parameters\FootprintParameter;
 use App\Entity\Parameters\GroupParameter;
 use App\Entity\Parameters\ManufacturerParameter;
+use App\Entity\Parameters\MeasurementUnitParameter;
+use App\Entity\Parameters\PartCustomStateParameter;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parameters\StorageLocationParameter;
 use App\Entity\Parameters\SupplierParameter;
-use App\Entity\Parts\MeasurementUnit;
+use App\Entity\Parameters\TagParameter;
 use App\Form\Type\ExponentialNumberType;
 use App\Form\Type\TriStateCheckboxType;
 use Symfony\Component\Form\AbstractType;
@@ -176,9 +178,11 @@ class ParameterType extends AbstractType
             FootprintParameter::class => 'footprint',
             GroupParameter::class => 'group',
             ManufacturerParameter::class => 'manufacturer',
-            MeasurementUnit::class => 'measurement_unit',
+            MeasurementUnitParameter::class => 'measurement_unit',
+            PartCustomStateParameter::class => 'part_custom_state',
             StorageLocationParameter::class => 'storelocation',
             SupplierParameter::class => 'supplier',
+            TagParameter::class => 'tag',
         ];
 
         if (isset($map[$options['data_class']])) {
