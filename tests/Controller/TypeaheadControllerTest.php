@@ -183,6 +183,29 @@ final class TypeaheadControllerTest extends WebTestCase
         );
     }
 
+    #[DataProvider('tagsEndpointProvider')]
+    public function testTagsAreDeniedWithoutTagsReadPermission(string $url): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $this->assertInstanceOf(User::class, $user);
+        //The user can read parts through its group, but is denied to read tags directly
+        $user->getPermissions()->setPermissionValue('tags', 'read', false);
+        $em->flush();
+
+        $client->loginUser($user);
+        $client->request('GET', $url);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public static function tagsEndpointProvider(): \Generator
+    {
+        yield 'tags search' => ['/en/typeahead/tags/search/test'];
+        yield 'all tags'    => ['/en/typeahead/tags/all'];
+    }
+
     #[DataProvider('endpointProvider')]
     public function testEditorUserCanAccess(string $url): void
     {

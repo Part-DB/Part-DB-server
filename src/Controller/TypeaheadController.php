@@ -235,6 +235,8 @@ class TypeaheadController extends AbstractController
     public function allTags(TagFinder $finder): JsonResponse
     {
         $this->denyAccessUnlessGranted('@parts.read');
+        //Reading parts normally allows reading tags, but tags.read can still be denied explicitly
+        $this->denyAccessUnlessGranted('@tags.read');
 
         return new JsonResponse($finder->listTags());
     }
@@ -243,6 +245,8 @@ class TypeaheadController extends AbstractController
     public function tags(string $query, TagFinder $finder): JsonResponse
     {
         $this->denyAccessUnlessGranted('@parts.read');
+        //Reading parts normally allows reading tags, but tags.read can still be denied explicitly
+        $this->denyAccessUnlessGranted('@tags.read');
 
         return new JsonResponse($finder->searchTags($query));
     }
