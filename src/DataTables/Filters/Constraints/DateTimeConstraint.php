@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\DataTables\Filters\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use RuntimeException;
 
@@ -120,7 +119,7 @@ class DateTimeConstraint extends AbstractConstraint implements SerializableConst
      * The date-times are restored in the current default timezone (which is the timezone of the current user), as the
      * forms show them in that timezone.
      */
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
         $value1 = $this->readNormalizedDateTime($data, 'value1');

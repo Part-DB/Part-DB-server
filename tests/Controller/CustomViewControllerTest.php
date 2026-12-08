@@ -27,7 +27,6 @@ use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
-use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -78,7 +77,7 @@ final class CustomViewControllerTest extends WebTestCase
 
     private function createView(string $owner, bool $shared, string $name = 'Test view', ?callable $filterChanger = null): CustomView
     {
-        $filter = new PartFilter(static::getContainer()->get(NodesListBuilder::class));
+        $filter = static::getContainer()->get(PartFilter::class);
         $filter->favorite->setValue(true);
         if ($filterChanger !== null) {
             $filterChanger($filter);

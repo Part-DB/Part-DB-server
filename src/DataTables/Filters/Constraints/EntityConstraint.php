@@ -43,13 +43,16 @@ class EntityConstraint extends AbstractConstraint implements SerializableConstra
      * @param  string|null  $identifier
      * @param  T|null  $value
      * @param  string|null  $operator
+     * @param  EntityManagerInterface|null  $entityManager Used by fromNormalized() to load the entity by its ID. Only
+     *  needed, if the constraint is restored from its normalized form.
      */
     public function __construct(protected ?NodesListBuilder $nodesListBuilder,
         protected string $class,
         string $property,
         ?string $identifier = null,
         protected ?AbstractDBElement $value = null,
-        protected ?string $operator = null)
+        protected ?string $operator = null,
+        protected ?EntityManagerInterface $entityManager = null)
     {
         if (!$nodesListBuilder instanceof NodesListBuilder && $this->isStructural()) {
             throw new \InvalidArgumentException('NodesListBuilder must be provided for structural entities');
@@ -160,8 +163,12 @@ class EntityConstraint extends AbstractConstraint implements SerializableConstra
         return ['operator' => $this->operator, 'value' => $this->value?->getID()];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
+        if (!$this->entityManager instanceof EntityManagerInterface) {
+            throw new \LogicException('An EntityManager must be passed to the constructor to restore an entity constraint!');
+        }
+
         $operator = $data['operator'] ?? null;
         if (!is_string($operator) || !in_array($operator, $this->getAllowedOperatorValues(), true)) {
             throw new \InvalidArgumentException('Invalid operator in the normalized constraint!');
@@ -175,7 +182,7 @@ class EntityConstraint extends AbstractConstraint implements SerializableConstra
 
         $value = null;
         if ($id !== null) {
-            $value = $entityManager->find($this->class, $id);
+            $value = $this->entityManager->find($this->class, $id);
             if (!$value instanceof AbstractDBElement) {
                 throw new \InvalidArgumentException(sprintf('The %s with the ID %d does not exist anymore!', $this->class, $id));
             }

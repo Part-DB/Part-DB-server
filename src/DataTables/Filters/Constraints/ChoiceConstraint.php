@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\DataTables\Filters\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 class ChoiceConstraint extends AbstractConstraint implements SerializableConstraintInterface
@@ -89,7 +88,7 @@ class ChoiceConstraint extends AbstractConstraint implements SerializableConstra
         ];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
         $values = $data['value'] ?? [];

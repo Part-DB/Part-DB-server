@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\DataTables\Filters\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 class BooleanConstraint extends AbstractConstraint implements SerializableConstraintInterface
@@ -64,7 +63,7 @@ class BooleanConstraint extends AbstractConstraint implements SerializableConstr
         return ['value' => $this->value];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         $value = $data['value'] ?? null;
         if ($value !== null && !is_bool($value)) {

@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace App\DataTables\Filters\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * A constraint, whose settings can be stored (e.g. as JSON in the database) and restored later.
@@ -43,8 +42,7 @@ interface SerializableConstraintInterface
      * The data is validated completely before anything is changed, so the constraint is left unchanged if the data
      * is invalid.
      * @param  array<string, mixed>  $data
-     * @param  EntityManagerInterface  $entityManager Used to load the entities, which the data refers to by their ID
      * @throws \InvalidArgumentException If the data is invalid, or an entity it refers to does not exist (anymore)
      */
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void;
+    public function fromNormalized(array $data): void;
 }

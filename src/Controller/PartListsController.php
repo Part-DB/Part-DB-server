@@ -39,7 +39,6 @@ use App\Entity\UserSystem\CustomView;
 use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\PartFilterType;
 use App\Services\Parts\PartsTableActionHandler;
-use App\Services\Trees\NodesListBuilder;
 use App\Settings\BehaviorSettings\SidebarSettings;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\DBAL\Exception\DriverException;
@@ -47,6 +46,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,8 +59,12 @@ class PartListsController extends AbstractController
 {
     use SafeRedirectTrait;
 
+    /**
+     * @param  \Closure(): PartFilter  $partFilterFactory Creates a new PartFilter
+     */
     public function __construct(private readonly EntityManagerInterface $entityManager,
-        private readonly NodesListBuilder $nodesListBuilder,
+        #[AutowireServiceClosure(PartFilter::class)]
+        private readonly \Closure $partFilterFactory,
         private readonly DataTableFactory $dataTableFactory,
         private readonly TranslatorInterface $translator,
         private readonly TableSettings $tableSettings,
@@ -165,7 +169,7 @@ class PartListsController extends AbstractController
 
         $formRequest = clone $request;
         $formRequest->setMethod('GET');
-        $filter = new PartFilter($this->nodesListBuilder);
+        $filter = ($this->partFilterFactory)();
         if($filter_changer !== null){
             $filter_changer($filter);
         }
@@ -242,7 +246,7 @@ class PartListsController extends AbstractController
             'parts/lists/custom_view_list.html.twig',
             function (PartFilter $filter) use ($view, $report) {
                 try {
-                    $failed = $view->applyFilterTo($filter, $this->entityManager);
+                    $failed = $filter->fromNormalized($view->getFilter());
                 } catch (\InvalidArgumentException) {
                     $failed = ['*'];
                 }

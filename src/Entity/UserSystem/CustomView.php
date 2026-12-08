@@ -28,7 +28,6 @@ use App\Entity\Attribute\EntityConfig;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Repository\UserSystem\CustomViewRepository;
 use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping as ORM;
 use Omines\DataTablesBundle\DataTable;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -115,16 +114,6 @@ class CustomView extends AbstractNamedDBElement
     {
         $this->filter = $filter->toNormalized();
         return $this;
-    }
-
-    /**
-     * Applies the filter of this view to the given filter.
-     * @return string[] The names of the constraints, which could not be restored (e.g. as an entity was deleted)
-     * @throws \InvalidArgumentException If the stored filter is invalid as a whole
-     */
-    public function applyFilterTo(PartFilter $filter, EntityManagerInterface $entityManager): array
-    {
-        return $filter->fromNormalized($this->filter, $entityManager);
     }
 
     public function getSortColumn(): ?string

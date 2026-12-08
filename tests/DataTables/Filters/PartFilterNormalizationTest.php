@@ -29,7 +29,6 @@ use App\DataTables\Filters\PartFilter;
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
-use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -55,7 +54,13 @@ final class PartFilterNormalizationTest extends KernelTestCase
 
     private function createFilter(): PartFilter
     {
-        return new PartFilter(self::getContainer()->get(NodesListBuilder::class));
+        return self::getContainer()->get(PartFilter::class);
+    }
+
+    public function testPartFilterServiceIsNotShared(): void
+    {
+        //A filter holds the state of one filtering, so every retrieval must return a new instance
+        self::assertNotSame($this->createFilter(), $this->createFilter());
     }
 
     public function testAllConstraintsOfThePartFilterAreSerializable(): void
@@ -112,7 +117,7 @@ final class PartFilterNormalizationTest extends KernelTestCase
         self::assertSame(['operator' => 'NONE', 'value' => ['completed']], $normalized['constraints']['bulkImportJobStatus']);
 
         $restored = $this->createFilter();
-        self::assertSame([], $restored->fromNormalized($normalized, $this->em));
+        self::assertSame([], $restored->fromNormalized($normalized));
 
         self::assertSame('R', $restored->name->getValue());
         self::assertSame(1.5, $restored->mass->getValue1());
@@ -147,7 +152,7 @@ final class PartFilterNormalizationTest extends KernelTestCase
         //Noon in Berlin is 6:00 in New York, but a date is the same day everywhere
         date_default_timezone_set('America/New_York');
         $restored = $this->createFilter();
-        self::assertSame([], $restored->fromNormalized($normalized, $this->em));
+        self::assertSame([], $restored->fromNormalized($normalized));
         self::assertSame('2026-01-15 06:00', $restored->lastModified->getValue1()->format('Y-m-d H:i'));
         self::assertSame('America/New_York', $restored->lastModified->getValue1()->getTimezone()->getName());
         self::assertSame('2026-01-15 00:00', $restored->lotExpirationDate->getValue1()->format('Y-m-d H:i'));
@@ -172,7 +177,7 @@ final class PartFilterNormalizationTest extends KernelTestCase
         $normalized['constraints']['favorite'] = ['value' => true];
 
         $restored = $this->createFilter();
-        self::assertSame(['footprint', 'name', 'mass', 'lastModified', 'removedConstraint'], $restored->fromNormalized($normalized, $this->em));
+        self::assertSame(['footprint', 'name', 'mass', 'lastModified', 'removedConstraint'], $restored->fromNormalized($normalized));
         self::assertFalse($restored->footprint->isEnabled());
         self::assertFalse($restored->name->isEnabled());
         self::assertFalse($restored->mass->isEnabled());
@@ -184,6 +189,6 @@ final class PartFilterNormalizationTest extends KernelTestCase
     public function testUnsupportedVersionsAreRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->createFilter()->fromNormalized(['version' => PartFilter::NORMALIZED_VERSION + 1, 'constraints' => []], $this->em);
+        $this->createFilter()->fromNormalized(['version' => PartFilter::NORMALIZED_VERSION + 1, 'constraints' => []]);
     }
 }

@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\DataTables\Filters\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use RuntimeException;
 
@@ -93,7 +92,7 @@ class NumberConstraint extends AbstractConstraint implements SerializableConstra
         return ['operator' => $this->operator, 'value1' => $this->value1, 'value2' => $this->value2];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         //static, so that subclasses can allow further operators
         $operator = self::readNormalizedOperator($data, static::ALLOWED_OPERATOR_VALUES);

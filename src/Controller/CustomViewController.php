@@ -27,11 +27,11 @@ use App\DataTables\Filters\PartFilter;
 use App\DataTables\PartsDataTable;
 use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
-use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -51,10 +51,14 @@ class CustomViewController extends AbstractController
 {
     use SafeRedirectTrait;
 
+    /**
+     * @param  \Closure(): PartFilter  $partFilterFactory Creates a new PartFilter
+     */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly DataTableFactory $dataTableFactory,
-        private readonly NodesListBuilder $nodesListBuilder,
+        #[AutowireServiceClosure(PartFilter::class)]
+        private readonly \Closure $partFilterFactory,
     ) {
     }
 
@@ -107,10 +111,10 @@ class CustomViewController extends AbstractController
         }
 
         //Restore the filter, so that only valid constraints are stored
-        $filter = new PartFilter($this->nodesListBuilder);
+        $filter = ($this->partFilterFactory)();
         $data = json_decode((string) $request->request->get('filter', ''), true);
         try {
-            $failed = is_array($data) ? $filter->fromNormalized($data, $this->entityManager) : ['*'];
+            $failed = is_array($data) ? $filter->fromNormalized($data) : ['*'];
         } catch (\InvalidArgumentException) {
             $failed = ['*'];
         }

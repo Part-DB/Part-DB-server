@@ -27,7 +27,6 @@ use App\DataTables\Filters\Constraints\NormalizationHelperTrait;
 use App\DataTables\Filters\Constraints\SerializableConstraintInterface;
 use App\DataTables\Filters\Constraints\TextConstraint;
 use App\Entity\Parameters\PartParameter;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 class ParameterConstraint extends AbstractConstraint implements SerializableConstraintInterface
@@ -73,7 +72,7 @@ class ParameterConstraint extends AbstractConstraint implements SerializableCons
         ];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         $name = self::readNormalizedString($data, 'name') ?? '';
         $symbol = self::readNormalizedString($data, 'symbol') ?? '';
@@ -88,7 +87,7 @@ class ParameterConstraint extends AbstractConstraint implements SerializableCons
                 throw new \InvalidArgumentException(sprintf('The value "%s" of the normalized constraint must be an array!', $key));
             }
             if ($constraintData !== null) {
-                $constraint->fromNormalized($constraintData, $entityManager);
+                $constraint->fromNormalized($constraintData);
             }
         }
 

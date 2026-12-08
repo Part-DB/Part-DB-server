@@ -26,7 +26,6 @@ use App\DataTables\Filters\Constraints\AbstractConstraint;
 use App\DataTables\Filters\Constraints\NormalizationHelperTrait;
 use App\DataTables\Filters\Constraints\SerializableConstraintInterface;
 use App\Entity\Parts\Tag;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 class TagsConstraint extends AbstractConstraint implements SerializableConstraintInterface
@@ -104,7 +103,7 @@ class TagsConstraint extends AbstractConstraint implements SerializableConstrain
         return ['operator' => $this->operator, 'value' => $this->value];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
         $value = self::readNormalizedString($data, 'value');

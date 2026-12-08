@@ -55,7 +55,14 @@ use App\Services\Trees\NodesListBuilder;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
+/**
+ * The filter of the part lists. It holds the state of one filtering, so it is a non-shared service: every time it is
+ * retrieved from the container, a new instance is created. Do not inject it into the constructor of a long-living
+ * service; inject a closure instead (#[AutowireServiceClosure(PartFilter::class)]) and call it for each filter you need.
+ */
+#[Autoconfigure(shared: false)]
 class PartFilter implements FilterInterface
 {
     /**
@@ -126,7 +133,7 @@ class PartFilter implements FilterInterface
     public readonly BulkImportJobStatusConstraint $bulkImportJobStatus;
     public readonly BulkImportPartStatusConstraint $bulkImportPartStatus;
 
-    public function __construct(NodesListBuilder $nodesListBuilder)
+    public function __construct(NodesListBuilder $nodesListBuilder, EntityManagerInterface $entityManager)
     {
         //Must be done for every new set of attachment filters, to ensure deterministic parameter names.
         AbstractConstraint::resetParameterCounter();
@@ -134,14 +141,14 @@ class PartFilter implements FilterInterface
         $this->name = new TextConstraint('part.name');
         $this->description = new TextConstraint('part.description');
         $this->comment = new TextConstraint('part.comment');
-        $this->category = new EntityConstraint($nodesListBuilder, Category::class, 'part.category');
-        $this->footprint = new EntityConstraint($nodesListBuilder, Footprint::class, 'part.footprint');
+        $this->category = new EntityConstraint($nodesListBuilder, Category::class, 'part.category', entityManager: $entityManager);
+        $this->footprint = new EntityConstraint($nodesListBuilder, Footprint::class, 'part.footprint', entityManager: $entityManager);
         $this->tags = new TagsConstraint('part.tagEntities');
 
         $this->favorite = new BooleanConstraint('part.favorite');
         $this->needsReview = new BooleanConstraint('part.needs_review');
-        $this->measurementUnit = new EntityConstraint($nodesListBuilder, MeasurementUnit::class, 'part.partUnit');
-        $this->partCustomState = new EntityConstraint($nodesListBuilder, PartCustomState::class, 'part.partCustomState');
+        $this->measurementUnit = new EntityConstraint($nodesListBuilder, MeasurementUnit::class, 'part.partUnit', entityManager: $entityManager);
+        $this->partCustomState = new EntityConstraint($nodesListBuilder, PartCustomState::class, 'part.partCustomState', entityManager: $entityManager);
         $this->mass = new NumberConstraint('part.mass');
         $this->gtin = new TextConstraint('part.gtin');
         $this->dbId = new IntConstraint('part.id');
@@ -160,26 +167,26 @@ class PartFilter implements FilterInterface
         $this->lotCount = new IntConstraint('COUNT(_partLots)');
         $this->lessThanDesired = new LessThanDesiredConstraint();
 
-        $this->storelocation = (new EntityConstraint($nodesListBuilder, StorageLocation::class, '_partLots.storage_location'))
+        $this->storelocation = (new EntityConstraint($nodesListBuilder, StorageLocation::class, '_partLots.storage_location', entityManager: $entityManager))
             ->setCollectionRelation(PartLot::class, 'part', 'storage_location');
         $this->lotNeedsRefill = new BooleanConstraint('_partLots.needs_refill');
         $this->lotUnknownAmount = new BooleanConstraint('_partLots.instock_unknown');
         $this->lotExpirationDate = new DateTimeConstraint('_partLots.expiration_date', dateOnly: true);
         $this->lotDescription = new TextConstraint('_partLots.description');
-        $this->lotOwner = (new EntityConstraint($nodesListBuilder, User::class, '_partLots.owner'))
+        $this->lotOwner = (new EntityConstraint($nodesListBuilder, User::class, '_partLots.owner', entityManager: $entityManager))
             ->setCollectionRelation(PartLot::class, 'part', 'owner');
 
-        $this->manufacturer = new EntityConstraint($nodesListBuilder, Manufacturer::class, 'part.manufacturer');
+        $this->manufacturer = new EntityConstraint($nodesListBuilder, Manufacturer::class, 'part.manufacturer', entityManager: $entityManager);
         $this->manufacturer_product_number = new TextConstraint('part.manufacturer_product_number');
         $this->manufacturer_product_url = new TextConstraint('part.manufacturer_product_url');
         $this->manufacturing_status = new ChoiceConstraint('part.manufacturing_status');
 
         $this->attachmentsCount = new IntConstraint('COUNT(_attachments)');
-        $this->attachmentType = (new EntityConstraint($nodesListBuilder, AttachmentType::class, '_attachments.attachment_type'))
+        $this->attachmentType = (new EntityConstraint($nodesListBuilder, AttachmentType::class, '_attachments.attachment_type', entityManager: $entityManager))
             ->setCollectionRelation(PartAttachment::class, 'element', 'attachment_type');
         $this->attachmentName = new TextConstraint('_attachments.name');
 
-        $this->supplier = (new EntityConstraint($nodesListBuilder, Supplier::class, '_orderdetails.supplier'))
+        $this->supplier = (new EntityConstraint($nodesListBuilder, Supplier::class, '_orderdetails.supplier', entityManager: $entityManager))
             ->setCollectionRelation(Orderdetail::class, 'part', 'supplier');
         $this->orderdetailsCount = new IntConstraint('COUNT(_orderdetails)');
         $this->obsolete = new BooleanConstraint('_orderdetails.obsolete');
@@ -187,7 +194,7 @@ class PartFilter implements FilterInterface
         $this->parameters = new ArrayCollection();
         $this->parametersCount = new IntConstraint('COUNT(_parameters)');
 
-        $this->project = (new EntityConstraint($nodesListBuilder, Project::class, '_projectBomEntries.project'))
+        $this->project = (new EntityConstraint($nodesListBuilder, Project::class, '_projectBomEntries.project', entityManager: $entityManager))
             ->setCollectionRelation(ProjectBOMEntry::class, 'part', 'project');
         $this->bomQuantity = new NumberConstraint('_projectBomEntries.quantity');
         $this->bomName = new TextConstraint('_projectBomEntries.name');
@@ -231,7 +238,7 @@ class PartFilter implements FilterInterface
      * @return string[] The names of the constraints, which could not be restored
      * @throws \InvalidArgumentException If the data is no normalized filter of a supported version
      */
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): array
+    public function fromNormalized(array $data): array
     {
         $version = $data['version'] ?? null;
         if (!is_int($version) || $version < 1 || $version > self::NORMALIZED_VERSION) {
@@ -253,9 +260,9 @@ class PartFilter implements FilterInterface
                 }
 
                 if ($name === 'parameters') {
-                    $this->restoreParameters($constraintData, $entityManager);
+                    $this->restoreParameters($constraintData);
                 } elseif (isset($serializable[$name])) {
-                    $serializable[$name]->fromNormalized($constraintData, $entityManager);
+                    $serializable[$name]->fromNormalized($constraintData);
                 } else {
                     throw new \InvalidArgumentException('Unknown constraint!');
                 }
@@ -270,7 +277,7 @@ class PartFilter implements FilterInterface
     /**
      * @param  array<mixed>  $data
      */
-    private function restoreParameters(array $data, EntityManagerInterface $entityManager): void
+    private function restoreParameters(array $data): void
     {
         $parameters = [];
         foreach ($data as $parameterData) {
@@ -278,7 +285,7 @@ class PartFilter implements FilterInterface
                 throw new \InvalidArgumentException('A normalized parameter constraint must be an array!');
             }
             $parameter = new ParameterConstraint();
-            $parameter->fromNormalized($parameterData, $entityManager);
+            $parameter->fromNormalized($parameterData);
             $parameters[] = $parameter;
         }
 

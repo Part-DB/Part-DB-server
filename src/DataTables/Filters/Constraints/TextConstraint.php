@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\DataTables\Filters\Constraints;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 class TextConstraint extends AbstractConstraint implements SerializableConstraintInterface
@@ -84,7 +83,7 @@ class TextConstraint extends AbstractConstraint implements SerializableConstrain
         return ['operator' => $this->operator, 'value' => $this->value];
     }
 
-    public function fromNormalized(array $data, EntityManagerInterface $entityManager): void
+    public function fromNormalized(array $data): void
     {
         $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
         $value = self::readNormalizedString($data, 'value');
