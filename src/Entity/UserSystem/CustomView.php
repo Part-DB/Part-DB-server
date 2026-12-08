@@ -24,6 +24,7 @@ namespace App\Entity\UserSystem;
 
 use App\DataTables\Filters\PartFilter;
 use App\EntityListeners\TreeCacheInvalidationListener;
+use App\Entity\Attribute\EntityConfig;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Repository\UserSystem\CustomViewRepository;
 use Doctrine\DBAL\Types\Types;
@@ -42,6 +43,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\EntityListeners([TreeCacheInvalidationListener::class])]
 #[ORM\Table(name: 'custom_views')]
 #[ORM\Index(columns: ['id_owner'], name: 'custom_views_idx_owner')]
+//The page of a view is the list of its parts (see EntityURLGenerator::infoURL()), the other routes use the route base
+#[EntityConfig(routeBase: 'custom_view', icon: 'fa-eye')]
 class CustomView extends AbstractNamedDBElement
 {
     public const SORT_DIRECTIONS = [DataTable::SORT_ASCENDING, DataTable::SORT_DESCENDING];

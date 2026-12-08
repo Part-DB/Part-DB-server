@@ -205,10 +205,6 @@ class EntityURLGenerator
      */
     public function editURL(AbstractDBElement $entity): string
     {
-        if ($entity instanceof CustomView) {
-            return $this->urlGenerator->generate('custom_view_edit', ['id' => $entity->getID()]);
-        }
-
         $class = ClassUtils::getClass($entity);
         if (!$this->entityConfigRegistry->hasConfig($class)) {
             throw new EntityNotSupportedException(sprintf('The given entity is not supported yet! Passed class type: %s', $class));
