@@ -1,7 +1,9 @@
 {% macro sidebar_dropdown() %}
     {% set currentLocale = app.request.locale %}
 
-    {# Format is [mode, route, label] #}
+    {# Format is [mode, route, label]
+       A label of the form "@type@@" is the plural label of the element type "type" (see ElementTypes), resolved via
+       type_label_p(), so that the synonyms configured by the user are used. Any other label is a translation key. #}
     {% set data_sources = [
         ['categories', path('tree_category_root'), '@category@@'],
         ['locations', path('tree_location_root'), '@storage_location@@'],
@@ -10,7 +12,7 @@
         ['suppliers', path('tree_supplier_root'), '@supplier@@'],
         ['tags', path('tree_tag_root'), '@tag@@'],
         ['projects', path('tree_device_root'), '@project@@'],
-        ['custom_views', path('tree_custom_views'), 'custom_view.labelp'],
+        ['custom_views', path('tree_custom_views'), '@custom_view@@'],
         ['tools', path('tree_tools'), 'tools.label'],
     ] %}
 
