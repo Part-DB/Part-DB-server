@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Validator\Constraints\ProjectSystem;
 
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Helpers\Projects\ProjectBuildRequest;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -52,6 +53,8 @@ class ValidProjectBuildRequestValidator extends ConstraintValidator
             throw new UnexpectedTypeException($value, ProjectBuildRequest::class);
         }
 
+        $this->validateBuildsPartLot($value);
+
         foreach ($value->getPartBomEntries() as $bom_entry) {
             $withdraw_sum = $value->getWithdrawAmountSum($bom_entry);
             $needed_amount = $value->getNeededAmountForBOMEntry($bom_entry);
@@ -64,7 +67,8 @@ class ValidProjectBuildRequestValidator extends ConstraintValidator
                         ->addViolation();
                 }
 
-                if ($withdraw_amount > $lot->getAmount()) {
+                //An over-reserved lot (e.g. after a stocktake) has nothing available, but must not allow negative amounts
+                if ($withdraw_amount > $lot->getWithdrawableAmount()) {
                     $this->buildViolationForLot($lot, 'validator.project_build.lot_must_not_bigger_than_stock')
                         ->addViolation();
                 }
@@ -79,6 +83,35 @@ class ValidProjectBuildRequestValidator extends ConstraintValidator
                         ->addViolation();
                 }
             }
+        }
+    }
+
+    /**
+     * Checks that the builds can actually be added to the selected lot of the builds part. Otherwise, the stock
+     * operation would fail when the build is performed (resulting in an error 500 instead of a form error).
+     */
+    private function validateBuildsPartLot(ProjectBuildRequest $request): void
+    {
+        if (!$request->getAddBuildsToBuildsPart()) {
+            return;
+        }
+
+        $lot = $request->getBuildsPartLot();
+        if (!$lot instanceof PartLot) {
+            return;
+        }
+
+        if ($lot->isInstockUnknown()) {
+            $this->context->buildViolation('validator.project_build.builds_lot_instock_unknown')
+                ->atPath('buildsPartLot')
+                ->addViolation();
+            return;
+        }
+
+        if ($lot->getStorageLocation() instanceof StorageLocation && $lot->getStorageLocation()->isFull()) {
+            $this->context->buildViolation('validator.part_lot.location_full')
+                ->atPath('buildsPartLot')
+                ->addViolation();
         }
     }
 }

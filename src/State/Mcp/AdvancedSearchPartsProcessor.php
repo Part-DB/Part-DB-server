@@ -47,10 +47,10 @@ use App\Mcp\DTO\Filters\DateTimeFilterInput;
 use App\Mcp\DTO\Filters\EntityFilterInput;
 use App\Mcp\DTO\Filters\NumberFilterInput;
 use App\Mcp\DTO\Filters\TextFilterInput;
-use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Mcp\Schema\Result\CallToolResult;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -75,9 +75,13 @@ final class AdvancedSearchPartsProcessor implements ProcessorInterface
         'mass' => 'part.mass',
     ];
 
+    /**
+     * @param  \Closure(): PartFilter  $partFilterFactory Creates a new PartFilter
+     */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly NodesListBuilder $nodesListBuilder,
+        #[AutowireServiceClosure(PartFilter::class)]
+        private readonly \Closure $partFilterFactory,
     ) {
     }
 
@@ -88,7 +92,7 @@ final class AdvancedSearchPartsProcessor implements ProcessorInterface
                 throw new \InvalidArgumentException('Expected AdvancedPartSearchInput');
             }
 
-            $filter = new PartFilter($this->nodesListBuilder);
+            $filter = ($this->partFilterFactory)();
             $this->applyFilters($filter, $data);
 
             $qb = $this->entityManager->getRepository(Part::class)->createQueryBuilder('part');

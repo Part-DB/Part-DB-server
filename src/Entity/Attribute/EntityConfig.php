@@ -40,6 +40,10 @@ final class EntityConfig
     public function __construct(
         /** Route base used to build URLs: 'category' → 'category_edit', 'category_new', etc. */
         public readonly string $routeBase,
+        /** Font Awesome icon (solid style) representing this entity type, e.g. 'fa-tag'. */
+        public readonly ?string $icon = null,
+        /** Folder (below the media/secure path) for uploaded attachments. Defaults to the route base. */
+        public readonly ?string $attachmentFolder = null,
     ) {
     }
 }

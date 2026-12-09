@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\AdminPages;
 
+use App\Services\EntitySystem\EntityConfigRegistry;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -69,6 +70,23 @@ abstract class AbstractAdminController extends WebTestCase
         $this->assertFalse($client->getResponse()->isRedirect());
         $this->assertSame($read, $client->getResponse()->isSuccessful(), 'Controller was not successful!');
         $this->assertSame($read, !$client->getResponse()->isForbidden(), 'Permission Checking not working!');
+    }
+
+    /**
+     * The card header of the admin page must show the icon configured in the #[EntityConfig] of the entity.
+     */
+    public function testCardTitleShowsEntityIcon(): void
+    {
+        $client = static::createClient([], [
+            'PHP_AUTH_USER' => 'admin',
+            'PHP_AUTH_PW' => 'test',
+        ]);
+
+        $icon = static::getContainer()->get(EntityConfigRegistry::class)->getConfig(static::$entity_class)->getIcon();
+        $this->assertNotNull($icon);
+
+        $client->request('GET', static::$base_path.'/new');
+        $this->assertSelectorExists('.card-header i.'.$icon);
     }
 
     /**

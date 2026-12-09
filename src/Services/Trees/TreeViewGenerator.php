@@ -25,18 +25,15 @@ namespace App\Services\Trees;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
-use App\Entity\Parts\Category;
-use App\Entity\Parts\Footprint;
-use App\Entity\Parts\Manufacturer;
-use App\Entity\Parts\StorageLocation;
-use App\Entity\Parts\Supplier;
 use App\Entity\ProjectSystem\Project;
+use App\Exceptions\EntityNotSupportedException;
 use App\Helpers\Trees\TreeViewNode;
 use App\Helpers\Trees\TreeViewNodeIterator;
 use App\Repository\NamedDBElementRepository;
 use App\Services\Cache\ElementCacheTagGenerator;
 use App\Services\Cache\UserCacheKeyGenerator;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Settings\BehaviorSettings\SidebarSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -67,7 +64,8 @@ class TreeViewGenerator
         protected TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $router,
         private readonly SidebarSettings $sidebarSettings,
-        private readonly ElementTypeNameGenerator $elementTypeNameGenerator
+        private readonly ElementTypeNameGenerator $elementTypeNameGenerator,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
     ) {
         $this->rootNodeEnabled = $this->sidebarSettings->rootNodeEnabled;
         $this->rootNodeExpandedByDefault = $this->sidebarSettings->rootNodeExpanded;
@@ -195,22 +193,15 @@ class TreeViewGenerator
     protected function entityClassToRootNodeHref(string $class): ?string
     {
         //If the root node should redirect to the new entity page, we return the URL for the new entity.
-        if ($this->sidebarSettings->rootNodeRedirectsToNewEntity) {
-            return match ($class) {
-                Category::class => $this->router->generate('category_new'),
-                StorageLocation::class => $this->router->generate('store_location_new'),
-                Footprint::class => $this->router->generate('footprint_new'),
-                Manufacturer::class => $this->router->generate('manufacturer_new'),
-                Supplier::class => $this->router->generate('supplier_new'),
-                Project::class => $this->router->generate('project_new'),
-                default => null,
-            };
+        if ($this->sidebarSettings->rootNodeRedirectsToNewEntity || $class === Project::class) {
+            try {
+                return $this->urlGenerator->createURL($class);
+            } catch (EntityNotSupportedException) {
+                return null;
+            }
         }
 
-        return match ($class) {
-            Project::class => $this->router->generate('project_new'),
-            default => $this->router->generate('parts_show_all')
-        };
+        return $this->router->generate('parts_show_all');
     }
 
     protected function entityClassToRootNodeString(string $class): string
@@ -220,16 +211,9 @@ class TreeViewGenerator
 
     protected function entityClassToRootNodeIcon(string $class): ?string
     {
-        $icon = "fa-fw fa-treeview fa-solid ";
-        return match ($class) {
-            Category::class => $icon.'fa-tags',
-            StorageLocation::class => $icon.'fa-cube',
-            Footprint::class => $icon.'fa-microchip',
-            Manufacturer::class => $icon.'fa-industry',
-            Supplier::class => $icon.'fa-truck',
-            Project::class => $icon.'fa-archive',
-            default => null,
-        };
+        $icon = $this->entityConfigRegistry->hasConfig($class) ? $this->entityConfigRegistry->getConfig($class)->getIcon() : null;
+
+        return $icon !== null ? 'fa-fw fa-treeview fa-solid '.$icon : null;
     }
 
     /**

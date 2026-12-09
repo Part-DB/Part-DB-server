@@ -67,12 +67,22 @@ final class PermissionExtractor implements ExtractorInterface
                         $perm['label'] => '__'.$perm['label'],
                     ]);
                 }
+                if (isset($perm['description'])) {
+                    $catalogue->add([
+                        $perm['description'] => '__'.$perm['description'],
+                    ]);
+                }
 
                 //... and all of their operations
                 foreach ($perm['operations'] as $op) {
                     if (isset($op['label'])) {
                         $catalogue->add([
                             $op['label'] => '__'.$op['label'],
+                        ]);
+                    }
+                    if (isset($op['description'])) {
+                        $catalogue->add([
+                            $op['description'] => '__'.$op['description'],
                         ]);
                     }
                 }

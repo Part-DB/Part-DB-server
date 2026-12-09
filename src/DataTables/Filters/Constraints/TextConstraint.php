@@ -24,8 +24,9 @@ namespace App\DataTables\Filters\Constraints;
 
 use Doctrine\ORM\QueryBuilder;
 
-class TextConstraint extends AbstractConstraint
+class TextConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
+    use NormalizationHelperTrait;
 
     final public const ALLOWED_OPERATOR_VALUES = ['=', '!=', 'STARTS', 'ENDS', 'CONTAINS', 'LIKE', 'REGEX'];
 
@@ -75,6 +76,20 @@ class TextConstraint extends AbstractConstraint
     {
         return $this->value !== null
             && ($this->operator !== null && $this->operator !== '');
+    }
+
+    public function toNormalized(): array
+    {
+        return ['operator' => $this->operator, 'value' => $this->value];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
+        $value = self::readNormalizedString($data, 'value');
+
+        $this->operator = $operator;
+        $this->value = $value;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

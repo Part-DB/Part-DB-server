@@ -77,8 +77,14 @@ final class ApplicationAvailabilityFunctionalTest extends WebTestCase
         yield ['/tree/manufacturers'];
         yield ['/tree/supplier/1'];
         yield ['/tree/suppliers'];
+        yield ['/tree/tag/1'];
+        yield ['/tree/tags'];
         //yield ['/tree/device/1'];
         yield ['/tree/devices'];
+        yield ['/tree/custom_views'];
+
+        //Custom views
+        yield ['/views'];
 
         //Part tests
         yield ['/part/1'];
@@ -123,6 +129,7 @@ final class ApplicationAvailabilityFunctionalTest extends WebTestCase
         yield ['/label/dialog?target_id=1&target_type=part'];
         yield ['/label/1/dialog'];
         yield ['/label/1/dialog?target_id=1&target_type=part&generate=1'];
+        // /label/agent is gated by PrintAgentSettings::$enabled (off by default); tested in LabelControllerTest
 
         //Scan test
         yield ['/scan'];  //Interactive scan dialog
@@ -141,7 +148,12 @@ final class ApplicationAvailabilityFunctionalTest extends WebTestCase
         yield ['/project/1/add_parts'];
         yield ['/project/1/add_parts?parts=1,2'];
         yield ['/project/1/build?n=1'];
+        yield ['/project/1/plan?n=1'];
         yield ['/project/1/import_bom'];
+
+        //Planned builds
+        yield ['/planned_build'];
+        yield ['/planned_build/missing_parts'];
 
         //Test info provider system
         yield ['/tools/info_providers/providers']; //List all providers

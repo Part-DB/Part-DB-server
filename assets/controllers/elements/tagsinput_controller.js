@@ -67,19 +67,38 @@ export default class extends Controller {
             delimiter: this._separator,
         };
 
+        //Without a search term, the options of the preload URL are offered (e.g. all existing tags), as soon as the
+        //input gets the focus
+        const preload_url = this.element.dataset.preload;
+        if (preload_url) {
+            settings.preload = 'focus';
+            settings.maxOptions = 500;
+        }
+
+        const disable_unselectable = this.element.dataset.disableUnselectable === 'true';
+
         if(this.element.dataset.autocomplete) {
             const base_url = this.element.dataset.autocomplete;
             settings.load = (query, callback) => {
+                let url;
                 if(query.length < 2){
-                    callback();
-                    return;
+                    if (!preload_url) {
+                        callback();
+                        return;
+                    }
+                    url = preload_url;
+                } else {
+                    url = base_url.replace('__QUERY__', encodeURIComponent(query));
                 }
-                const url = base_url.replace('__QUERY__', encodeURIComponent(query));
 
                 fetch(url)
                     .then(response => response.json())
                     .then(json => {
-                        const data = json.map(x => {return {"value": x, "text": x}});
+                        //The tags which are not selectable can not be chosen, but are shown to explain why they are missing
+                        const data = json.map(x => {
+                            const selectable = x.selectable !== false || !disable_unselectable;
+                            return {"value": x.name, "text": x.name, "disabled": !selectable};
+                        });
                         callback(data);
                     }).catch(()=>{
                     callback();

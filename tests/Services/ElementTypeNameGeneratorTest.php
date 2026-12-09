@@ -34,6 +34,8 @@ use App\Services\ElementTypes;
 use App\Services\Formatters\AmountFormatter;
 use App\Settings\SynonymSettings;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Translation\TranslatorBagInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ElementTypeNameGeneratorTest extends WebTestCase
 {
@@ -51,6 +53,18 @@ final class ElementTypeNameGeneratorTest extends WebTestCase
     {
         //Clean up synonym settings
         $this->synonymSettings->typeSynonyms = [];
+    }
+
+    public function testEveryElementTypeHasLabelTranslations(): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $this->assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $catalogue = $translator->getCatalogue('en');
+
+        foreach (ElementTypes::cases() as $type) {
+            $this->assertTrue($catalogue->has($type->getDefaultLabelKey()), $type->getDefaultLabelKey());
+            $this->assertTrue($catalogue->has($type->getDefaultPluralLabelKey()), $type->getDefaultPluralLabelKey());
+        }
     }
 
     public function testGetLocalizedTypeNameCombination(): void

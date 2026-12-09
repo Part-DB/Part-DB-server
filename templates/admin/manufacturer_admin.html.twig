@@ -1,9 +1,5 @@
 {% extends "admin/base_company_admin.html.twig" %}
 
-{% block card_title %}
-    <i class="fas fa-industry fa-fw"></i> {{ type_label_p(entity) }}
-{% endblock %}
-
 {% block edit_title %}
     {% trans %}manufacturer.edit{% endtrans %}: <a href="{{ path('part_list_manufacturer', {'id': entity.id}) }}">{{ entity.name }}</a>
 {% endblock %}

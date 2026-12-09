@@ -13,6 +13,10 @@ groups:
 
 
 perms: # Here comes a list with all Permission names (they have a perm_[name] coloumn in DB)
+# Operations marked with "dangerous: true" allow a user to gain full control over Part-DB (e.g. by changing the
+# permissions or password of an administrator). Operations depending on them (via alsoSet) are treated as dangerous too.
+# The permission editor shows a warning sign next to them.
+# Permissions and operations can have an optional "description" (translation key), which is shown as a tooltip in the editor.
 
   # Part related permissions
 
@@ -24,11 +28,12 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         label: "perm.read"
         # If a part can be read by a user, he can also see all the datastructures (except devices)
         alsoSet: ['storelocations.read', 'footprints.read', 'categories.read', 'suppliers.read', 'manufacturers.read',
-                  'currencies.read', 'attachment_types.read', 'measurement_units.read', 'part_custom_states.read']
+                  'currencies.read', 'attachment_types.read', 'measurement_units.read', 'part_custom_states.read',
+                  'tags.read']
         apiTokenRole: ROLE_API_READ_ONLY
       edit:
         label: "perm.edit"
-        alsoSet: ['read', 'parts_stock.withdraw', 'parts_stock.add', 'parts_stock.move']
+        alsoSet: ['read', 'parts_stock.withdraw', 'parts_stock.add', 'parts_stock.move', 'parts_stock.reserve', 'parts_stock.release']
         apiTokenRole: ROLE_API_EDIT
       create:
         label: "perm.create"
@@ -70,6 +75,12 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_EDIT
       stocktake:
         label: "perm.parts_stock.stocktake"
+        apiTokenRole: ROLE_API_EDIT
+      reserve:
+        label: "perm.parts_stock.reserve"
+        apiTokenRole: ROLE_API_EDIT
+      release:
+        label: "perm.parts_stock.release"
         apiTokenRole: ROLE_API_EDIT
 
 
@@ -124,6 +135,32 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
     <<: *PART_CONTAINING
     label: "[[Project]]"
 
+  planned_builds:
+    label: "perm.planned_builds"
+    group: "data"
+    # No revert_element (and therefore no generic undo / time travel): reverting a built plan would not give back the
+    # consumed stock or restore its reservations, so the plan could be built (and consume stock) a second time.
+    # No import either, as planned builds can not be imported.
+    operations:
+      read:
+        label: "perm.read"
+        apiTokenRole: ROLE_API_READ_ONLY
+      edit:
+        label: "perm.edit"
+        alsoSet: 'read'
+        apiTokenRole: ROLE_API_EDIT
+      create:
+        label: "perm.create"
+        alsoSet: ['read', 'edit']
+        apiTokenRole: ROLE_API_EDIT
+      delete:
+        label: "perm.delete"
+        alsoSet: ['read', 'edit']
+        apiTokenRole: ROLE_API_EDIT
+      show_history:
+        label: "perm.show_history"
+        apiTokenRole: ROLE_API_READ_ONLY
+
   attachment_types:
     <<: *PART_CONTAINING
     label: "[[Attachment_type]]"
@@ -139,6 +176,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
   part_custom_states:
     <<: *PART_CONTAINING
     label: "[[Part_custom_state]]"
+
+  tags:
+    <<: *PART_CONTAINING
+    label: "[[Tag]]"
 
   tools:
     label: "perm.part.tools"
@@ -165,6 +206,15 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         label: "perm.tools.ic_logos"
       component_image_generator:
         label: "perm.tools.component_image_generator"
+
+  custom_views:
+    label: "perm.custom_views"
+    operations:
+      create:
+        label: "perm.custom_views.create"
+      share:
+        label: "perm.custom_views.share"
+        alsoSet: ['create']
 
   info_providers:
     label: "perm.part.info_providers"
@@ -195,8 +245,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       edit_permissions:
         label: "perm.edit_permissions"
+        description: "perm.groups.edit_permissions.desc"
         alsoSet: ['read', 'edit']
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       show_history:
         label: "perm.show_history"
         apiTokenRole: ROLE_API_ADMIN
@@ -234,16 +286,22 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       edit_permissions:
         label: "perm.users.edit_permissions"
+        description: "perm.users.edit_permissions.desc"
         alsoSet: 'read'
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       set_password:
         label: "perm.users.set_password"
+        description: "perm.users.set_password.desc"
         alsoSet: 'read'
         apiTokenRole: ROLE_API_FULL
+        dangerous: true
       impersonate:
         label: "perm.users.impersonate"
+        description: "perm.users.impersonate.desc"
         alsoSet: ['set_password']
         apiTokenRole: ROLE_API_FULL
+        dangerous: true
       change_user_settings:
         label: "perm.users.change_user_settings"
         apiTokenRole: ROLE_API_ADMIN
@@ -291,8 +349,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       delete_logs:
         label: "perm.delete_logs"
+        description: "perm.delete_logs.desc"
         alsoSet: 'show_logs'
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       server_infos:
         label: "perm.server_infos"
         apiTokenRole: ROLE_API_ADMIN
@@ -307,8 +367,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_ADMIN
       manage_updates:
         label: "perm.system.manage_updates"
+        description: "perm.system.manage_updates.desc"
         alsoSet: ['show_updates', 'server_infos']
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
 
 
   attachments:
@@ -365,8 +427,10 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
         apiTokenRole: ROLE_API_EDIT
       use_twig:
         label: "perm.labels.use_twig"
+        description: "perm.labels.use_twig.desc"
         alsoSet: ['create_labels', 'edit_options']
         apiTokenRole: ROLE_API_ADMIN
+        dangerous: true
       show_history:
         label: "perm.show_history"
         alsoSet: ['read_profiles']

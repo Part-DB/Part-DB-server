@@ -2,10 +2,6 @@
 
 {% import "vars.macro.twig" as vars %}
 
-{% block card_title %}
-    <i class="fa-solid fa-coins"></i> {{ type_label_p(entity) }}
-{% endblock %}
-
 {% block additional_controls %}
     {{ form_row(form.iso_code) }}
     {% if entity.isoCode %}

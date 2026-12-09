@@ -62,6 +62,18 @@ In the "parameters" tab of the filter panel on parts list page, you can define c
 have to fulfill. This allows you to search for parts with specific parameters (or parameter ranges), for example, you
 can search for all parts with a voltage rating of greater than 5 V.
 
+## Views
+
+A filter, which you applied on a parts list page, can be saved together with the sort order of the table as a view, using
+"Save as view" in the filter panel. The views are listed in the "Views" data source of the sidebar, where your own views
+and the views shared with all users are shown under separate nodes. A view shows the parts matching its filter, so its
+results are always up to date. The filter panel of a view is prefilled with its filter, so you can refine it and update
+the view with the changed filter. Clicking on the "My views" or "Shared views" node opens the list of all views, where
+you can rename, share and delete them.
+
+Views are only visible to the user, who saved them. Users with the "Share views with all users" permission
+(administrators by default) can share views with all users, for example a view of all parts with a long lead time.
+
 ## View own user's permissions
 
 If you want to see which permissions your user has, you can find a list of the permissions in the "Permissions" panel

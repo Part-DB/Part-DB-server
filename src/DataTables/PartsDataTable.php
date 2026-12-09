@@ -44,6 +44,7 @@ use App\Doctrine\Helpers\FieldHelper;
 use App\Entity\Parts\ManufacturingStatus;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\Tag;
 use App\Entity\ProjectSystem\Project;
 use App\Services\EntityURLGenerator;
 use App\Services\Formatters\AmountFormatter;
@@ -178,6 +179,17 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderAmount($context),
                 'orderField' => 'amountSum'
             ])
+            ->add('reserved_amount', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.reserved_amount'),
+                //Reserved amount is spread over the part lots' reservations, so it can not be sorted by in the database
+                'orderable' => false,
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderReservedAmount($context),
+            ])
+            ->add('available_amount', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.available_amount'),
+                'orderable' => false,
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderAvailableAmount($context),
+            ])
             ->add('supplier_available_amount', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.table.supplier_available_amount'),
                 //The stock is not stored in a way we could sort by (it is spread over the orderdetails), so this
@@ -267,9 +279,19 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('tags', TagsColumn::class, [
                 'label' => $this->translator->trans('part.table.tags'),
+                'data' => static fn(Part $context) => $context->getSortedTagEntities(),
+                //Sorted by the first tag name in a subquery: joining the tags would repeat the rows counted by other
+                //filters (like the number of lots), and change their results.
+                //The first tag is the one without a naturally smaller tag, like the first badge shown (MIN() would
+                //compare the names binary instead, e.g. "a10" before "a2"). MIN() only picks one of naturally equal names.
+                'orderField' => 'CASE WHEN EXISTS (SELECT _tagSort1 FROM '.Tag::class.' _tagSort1 WHERE _tagSort1 MEMBER OF part.tagEntities) THEN 0 ELSE 1 END, '
+                    .'NATSORT((SELECT MIN(_tagSort2.name) FROM '.Tag::class.' _tagSort2 WHERE _tagSort2 MEMBER OF part.tagEntities '
+                    .'AND NOT EXISTS (SELECT _tagSort3 FROM '.Tag::class.' _tagSort3 WHERE _tagSort3 MEMBER OF part.tagEntities '
+                    .'AND NATSORT(_tagSort3.name) < NATSORT(_tagSort2.name))))',
             ])
             ->add('attachments', PartAttachmentsColumn::class, [
                 'label' => $this->translator->trans('part.table.attachments'),
+                'orderable' => false,
             ])
             ->add('eda_reference', TextColumn::class, [
                 'label' => $this->translator->trans('part.table.eda_reference'),
@@ -285,12 +307,14 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'label' => $this->translator->trans('part.table.eda_status'),
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderEdaStatus($context),
                 'className' => 'text-center',
+                'orderable' => false,
             ]);
 
         //Add a column to list the projects where the part is used, when the user has the permission to see the projects
         if ($this->security->isGranted('read', Project::class)) {
             $this->csh->add('projects', HTMLColumn::class, [
                 'label' => $this->translator->trans('project.labelp'),
+                'orderable' => false,
                 'data' => function (Part $context): string {
                     //Only show the first 5 projects names
                     $projects = $context->getProjects();
@@ -318,6 +342,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         $this->csh
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
+                'orderable' => false,
                 'href' => fn($value, Part $context) => $this->urlGenerator->editURL($context),
                 'disabled' => fn($value, Part $context) => !$this->security->isGranted('edit', $context),
                 'title' => $this->translator->trans('part.table.edit.title'),
@@ -328,6 +353,10 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             "TABLE_PARTS_DEFAULT_COLUMNS");
 
         [$order_column, $order_direction] = $options['order'] ?? ['name', DataTable::SORT_ASCENDING];
+        //The order may come from a stored custom view, whose column was removed or can not be sorted by anymore
+        if (!isset(self::getSortableColumns($dataTable)[$order_column])) {
+            [$order_column, $order_direction] = ['name', DataTable::SORT_ASCENDING];
+        }
 
         $dataTable->addOrderBy($order_column, $order_direction)
             ->createAdapter(TwoStepORMAdapter::class, [
@@ -347,6 +376,23 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 ],
                 'query_modifier' => $this->addJoins(...),
             ]);
+    }
+
+    /**
+     * Returns the columns of the given parts table, by which it can be sorted, as an array of their names to their labels.
+     * @return array<string, string>
+     */
+    public static function getSortableColumns(DataTable $dataTable): array
+    {
+        $columns = [];
+        foreach ($dataTable->getColumns() as $column) {
+            if ($column->isOrderable()) {
+                $label = trim(strip_tags($column->getLabel()));
+                $columns[$column->getName()] = $label !== '' ? $label : $column->getName();
+            }
+        }
+
+        return $columns;
     }
 
 
@@ -437,6 +483,8 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         $collections = [
             'orderdetails' => ['orderdetails.supplier'],
             'attachments' => [],
+            //The parent is needed for the color, which a tag inherits
+            'tagEntities' => ['tagEntities.parent'],
             //The build_part of a project is the inverse side of a one-to-one, which doctrine would otherwise load with
             //an extra query for every project
             'project_bom_entries' => ['project_bom_entries.project', '_sub0.build_part'],

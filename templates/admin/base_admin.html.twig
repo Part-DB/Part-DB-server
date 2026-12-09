@@ -13,6 +13,10 @@
         {% endif %}
     {% endblock %}
 
+    {% block card_title %}
+        {{ helper.entity_icon(entity) }} {% block card_title_label %}{{ type_label_p(entity) }}{% endblock %}
+    {% endblock %}
+
     {% block card_type %}
         {% if timeTravel is defined and timeTravel is not null %}
             bg-primary-striped text-white

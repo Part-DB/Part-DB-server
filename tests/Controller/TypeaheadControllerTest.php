@@ -23,12 +23,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\Parameters\AbstractParameter;
+use App\Entity\Parameters\PartParameter;
 use App\Entity\UserSystem\User;
+use App\Form\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Form\FormFactoryInterface;
 
 /**
  * Tests the TypeaheadController JSON endpoints that back autocomplete widgets in the UI.
@@ -40,6 +44,7 @@ final class TypeaheadControllerTest extends WebTestCase
     public static function endpointProvider(): \Generator
     {
         yield 'tags search'                => ['/en/typeahead/tags/search/test'];
+        yield 'all tags'                   => ['/en/typeahead/tags/all'];
         yield 'parameters part search'     => ['/en/typeahead/parameters/part/search/voltage'];
         yield 'parameters category search' => ['/en/typeahead/parameters/category/search/NPN'];
         yield 'builtin resources'          => ['/en/typeahead/builtInResources/search?query=DIP'];
@@ -50,6 +55,7 @@ final class TypeaheadControllerTest extends WebTestCase
     {
         // These require @parts.read — noread user must be denied
         yield 'tags search'            => ['/en/typeahead/tags/search/test'];
+        yield 'all tags'               => ['/en/typeahead/tags/all'];
         yield 'parameters part search' => ['/en/typeahead/parameters/part/search/voltage'];
         yield 'parts search'           => ['/en/typeahead/parts/search/res'];
     }
@@ -94,15 +100,32 @@ final class TypeaheadControllerTest extends WebTestCase
     // Tags search: result structure
     // -----------------------------------------------------------------------
 
-    public function testTagsSearchReturnsStrings(): void
+    public function testTagsSearchReturnsNamesAndSelectability(): void
     {
         $client = $this->loginClient('admin');
-        $client->request('GET', '/en/typeahead/tags/search/a');
+        $client->request('GET', '/en/typeahead/tags/search/pa');
 
         $tags = json_decode($client->getResponse()->getContent(), true);
         $this->assertIsArray($tags);
+        $this->assertContains(['name' => 'Part2', 'selectable' => true], $tags);
         foreach ($tags as $tag) {
-            $this->assertIsString($tag, 'Each tag entry should be a plain string');
+            $this->assertIsString($tag['name']);
+            $this->assertIsBool($tag['selectable']);
+        }
+    }
+
+    public function testAllTagsReturnsAllTagsWithTheirSelectability(): void
+    {
+        $client = $this->loginClient('admin');
+        $client->request('GET', '/en/typeahead/tags/all');
+
+        $tags = json_decode($client->getResponse()->getContent(), true);
+        self::assertIsArray($tags);
+        self::assertContains(['name' => 'Part2', 'selectable' => true], $tags);
+        self::assertContains(['name' => 'test', 'selectable' => true], $tags);
+        foreach ($tags as $tag) {
+            self::assertIsString($tag['name']);
+            self::assertIsBool($tag['selectable']);
         }
     }
 
@@ -162,6 +185,50 @@ final class TypeaheadControllerTest extends WebTestCase
             $response->getStatusCode() === 403 || $response->isRedirect(),
             "Expected 403 or redirect for noread user on $url, got " . $response->getStatusCode()
         );
+    }
+
+    public function testParameterSuggestionsExistForEveryParameterClass(): void
+    {
+        $client = $this->loginClient('admin');
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $formFactory = static::getContainer()->get(FormFactoryInterface::class);
+
+        $classes = $em->getClassMetadata(AbstractParameter::class)->discriminatorMap;
+        $this->assertNotEmpty($classes);
+        foreach ($classes as $class) {
+            //The form falls back to the part parameters for classes it does not know
+            $type = $formFactory->create(ParameterType::class, null, ['data_class' => $class])->createView()->vars['type'];
+            if ($class !== PartParameter::class) {
+                $this->assertNotSame('part', $type, $class);
+            }
+
+            //The typeahead endpoint must search the parameters of the same class
+            $client->request('GET', '/en/typeahead/parameters/'.$type.'/search/test');
+            $this->assertResponseIsSuccessful($class);
+        }
+    }
+
+    #[DataProvider('tagsEndpointProvider')]
+    public function testTagsAreDeniedWithoutTagsReadPermission(string $url): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $this->assertInstanceOf(User::class, $user);
+        //The user can read parts through its group, but is denied to read tags directly
+        $user->getPermissions()->setPermissionValue('tags', 'read', false);
+        $em->flush();
+
+        $client->loginUser($user);
+        $client->request('GET', $url);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public static function tagsEndpointProvider(): \Generator
+    {
+        yield 'tags search' => ['/en/typeahead/tags/search/test'];
+        yield 'all tags'    => ['/en/typeahead/tags/all'];
     }
 
     #[DataProvider('endpointProvider')]

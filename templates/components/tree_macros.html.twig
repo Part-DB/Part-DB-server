@@ -1,15 +1,19 @@
 {% macro sidebar_dropdown() %}
     {% set currentLocale = app.request.locale %}
 
-    {# Format is [mode, route, label, show_condition] #}
+    {# Format is [mode, route, label]
+       A label of the form "@type@@" is the plural label of the element type "type" (see ElementTypes), resolved via
+       type_label_p(), so that the synonyms configured by the user are used. Any other label is a translation key. #}
     {% set data_sources = [
-        ['categories', path('tree_category_root'), '@category@@', is_granted('@categories.read') and is_granted('@parts.read')],
-        ['locations', path('tree_location_root'), '@storage_location@@', is_granted('@storelocations.read') and is_granted('@parts.read'), ],
-        ['footprints', path('tree_footprint_root'), '@footprint@@', is_granted('@footprints.read') and is_granted('@parts.read')],
-        ['manufacturers', path('tree_manufacturer_root'), '@manufacturer@@', is_granted('@manufacturers.read') and is_granted('@parts.read'), 'manufacturer'],
-        ['suppliers', path('tree_supplier_root'), '@supplier@@', is_granted('@suppliers.read') and is_granted('@parts.read'), 'supplier'],
-        ['projects', path('tree_device_root'), '@project@@', is_granted('@projects.read'), 'project'],
-        ['tools', path('tree_tools'), 'tools.label', true, 'tool'],
+        ['categories', path('tree_category_root'), '@category@@'],
+        ['locations', path('tree_location_root'), '@storage_location@@'],
+        ['footprints', path('tree_footprint_root'), '@footprint@@'],
+        ['manufacturers', path('tree_manufacturer_root'), '@manufacturer@@'],
+        ['suppliers', path('tree_supplier_root'), '@supplier@@'],
+        ['tags', path('tree_tag_root'), '@tag@@'],
+        ['projects', path('tree_device_root'), '@project@@'],
+        ['custom_views', path('tree_custom_views'), '@custom_view@@'],
+        ['tools', path('tree_tools'), 'tools.label'],
     ] %}
 
     <li class="dropdown-header">{% trans %}actions{% endtrans %}</li>
@@ -19,7 +23,7 @@
     <li class="dropdown-header">{% trans %}datasource{% endtrans %}</li>
 
     {% for source in data_sources %}
-        {% if source[3] %} {# show_condition #}
+        {% if sidebar_item_visible(source[0]) %}
             <li>
                 {% if source[2] starts with '@' %}
                     {% set label = type_label_p(source[2]|replace({'@': ''})) %}

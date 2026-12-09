@@ -133,12 +133,21 @@ final class UserVoterTest extends AbstractVoterTestCase
 
     public function testImpersonateNeedsImpersonatePermission(): void
     {
-        $other = $this->createUser(200, name: 'other');
+        //The target needs at least one permission, otherwise impersonation is always blocked
+        $other = $this->createUser(200, ['parts' => ['read']], name: 'other');
 
         $this->loginAs($this->createUser(100, ['users' => ['set_password', 'edit_permissions', 'read']]));
         $this->assertDenied('CAN_SWITCH_USER', $other);
 
         $this->loginAs($this->createUser(100, ['users' => ['impersonate']]));
         $this->assertGranted('CAN_SWITCH_USER', $other);
+    }
+
+    public function testCannotImpersonateUserWithoutPermissions(): void
+    {
+        $other = $this->createUser(200, name: 'other');
+
+        $this->loginAs($this->createUser(100, ['users' => ['impersonate']]));
+        $this->assertDenied('CAN_SWITCH_USER', $other);
     }
 }

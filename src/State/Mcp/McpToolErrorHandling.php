@@ -26,6 +26,7 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -56,7 +57,7 @@ trait McpToolErrorHandling
     {
         try {
             return $fn();
-        } catch (AccessDeniedException|NotFoundHttpException|BadRequestHttpException|ValidationException|\LogicException $e) {
+        } catch (AccessDeniedException|NotFoundHttpException|BadRequestHttpException|ConflictHttpException|ValidationException|\LogicException $e) {
             return new CallToolResult([new TextContent($e->getMessage())], isError: true);
         }
     }
