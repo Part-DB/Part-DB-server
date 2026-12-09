@@ -30,7 +30,6 @@ use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
-use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -48,7 +47,7 @@ final class PartFilterCollectionExclusionTest extends KernelTestCase
     {
         self::bootKernel();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
-        $this->filter = new PartFilter(self::getContainer()->get(NodesListBuilder::class));
+        $this->filter = self::getContainer()->get(PartFilter::class);
 
         $this->category = new Category();
         $this->category->setName('Filter test category');

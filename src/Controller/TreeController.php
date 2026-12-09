@@ -30,6 +30,7 @@ use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Services\Trees\CustomViewTreeBuilder;
 use App\Services\Trees\PlannedBuildTreeBuilder;
 use App\Entity\Parts\Tag;
 use App\Services\Trees\ToolsTreeBuilder;
@@ -57,6 +58,16 @@ class TreeController extends AbstractController
         $tree = $builder->getTree();
 
         return new JsonResponse($tree);
+    }
+
+    #[Route(path: '/custom_views', name: 'tree_custom_views')]
+    public function customViewTree(CustomViewTreeBuilder $builder): JsonResponse
+    {
+        if (!$this->isGranted('@parts.read')) {
+            return new JsonResponse("Access denied", Response::HTTP_FORBIDDEN);
+        }
+
+        return new JsonResponse($builder->getTree());
     }
 
     #[Route(path: '/category/{id}', name: 'tree_category')]

@@ -48,6 +48,7 @@ use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
 use App\Exceptions\EntityNotSupportedException;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -81,6 +82,7 @@ enum ElementTypes: string implements TranslatableInterface
     case PLANNED_BUILD = "planned_build";
     case PART_LOT_RESERVATION = "part_lot_reservation";
     case TAG = "tag";
+    case CUSTOM_VIEW = "custom_view";
 
     //Child classes has to become before parent classes
     private const CLASS_MAPPING = [
@@ -110,6 +112,7 @@ enum ElementTypes: string implements TranslatableInterface
         PlannedBuild::class => self::PLANNED_BUILD,
         PartLotReservation::class => self::PART_LOT_RESERVATION,
         Tag::class => self::TAG,
+        CustomView::class => self::CUSTOM_VIEW,
     ];
 
     /**

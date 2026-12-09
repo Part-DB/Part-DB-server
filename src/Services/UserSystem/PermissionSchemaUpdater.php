@@ -215,4 +215,16 @@ class PermissionSchemaUpdater
             $permissions->setPermissionValue('tags', 'import', $permissions->getPermissionValue('parts', 'import'));
         }
     }
+
+    private function upgradeSchemaToVersion7(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Everybody who can see parts can save their own custom views of the part lists. Sharing views with all users
+        //is left to the ones who can change the system settings, which are shown to all users too (e.g. the banner).
+        if (!$permissions->isAnyOperationOfPermissionSet('custom_views')) {
+            $permissions->setPermissionValue('custom_views', 'create', $permissions->getPermissionValue('parts', 'read'));
+            $permissions->setPermissionValue('custom_views', 'share', $permissions->getPermissionValue('config', 'change_system_settings'));
+        }
+    }
 }

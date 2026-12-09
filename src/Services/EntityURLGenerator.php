@@ -35,6 +35,7 @@ use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\Parts\Tag;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
@@ -175,6 +176,11 @@ class EntityURLGenerator
             return $this->urlGenerator->generate('planned_build_info', ['id' => $entity->getID()]);
         }
 
+        //The page of a custom view is the list of its parts
+        if ($entity instanceof CustomView) {
+            return $this->listPartsURL($entity);
+        }
+
         $class = ClassUtils::getClass($entity);
         if (!$this->entityConfigRegistry->hasConfig($class)) {
             throw new EntityNotSupportedException(sprintf('The given entity is not supported yet! Passed class type: %s', $class));
@@ -275,6 +281,7 @@ class EntityURLGenerator
             Supplier::class => 'part_list_supplier',
             StorageLocation::class => 'part_list_store_location',
             Tag::class => 'part_list_tag',
+            CustomView::class => 'part_list_custom_view',
         ];
 
         return $this->urlGenerator->generate($this->mapToController($map, $entity), ['id' => $entity->getID()]);

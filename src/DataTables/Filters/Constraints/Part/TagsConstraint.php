@@ -23,11 +23,15 @@ declare(strict_types=1);
 namespace App\DataTables\Filters\Constraints\Part;
 
 use App\DataTables\Filters\Constraints\AbstractConstraint;
+use App\DataTables\Filters\Constraints\NormalizationHelperTrait;
+use App\DataTables\Filters\Constraints\SerializableConstraintInterface;
 use App\Entity\Parts\Tag;
 use Doctrine\ORM\QueryBuilder;
 
-class TagsConstraint extends AbstractConstraint
+class TagsConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
+    use NormalizationHelperTrait;
+
     final public const ALLOWED_OPERATOR_VALUES = ['ANY', 'ALL', 'NONE'];
 
     public function __construct(string $property, ?string $identifier = null,
@@ -92,6 +96,20 @@ class TagsConstraint extends AbstractConstraint
 
         return sprintf('EXISTS (SELECT %1$s FROM %2$s %1$s WHERE %1$s MEMBER OF %3$s AND %1$s.nameKey = :%1$s)',
             $identifier, Tag::class, $this->property);
+    }
+
+    public function toNormalized(): array
+    {
+        return ['operator' => $this->operator, 'value' => $this->value];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
+        $value = self::readNormalizedString($data, 'value');
+
+        $this->operator = $operator;
+        $this->value = $value;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

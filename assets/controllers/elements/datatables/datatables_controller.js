@@ -70,11 +70,16 @@ export default class extends Controller {
     }
 
     /**
-     * Returns true, if the URL of the table requests a certain ordering (e.g. the one chosen in the quick search).
+     * Returns true, if the table requests a certain ordering: either by its URL (e.g. the one chosen in the quick search)
+     * or by a fixed order of the page (e.g. the sort order of a custom view).
      * This ordering takes precedence over the saved one and must not replace it.
      * @returns {boolean}
      */
     hasRequestedOrder() {
+        if (this.element.dataset.dtFixedOrder === 'true') {
+            return true;
+        }
+
         const url = this.element.dataset.dtUrl ?? '';
         const query = url.includes('?') ? url.substring(url.indexOf('?') + 1) : '';
 

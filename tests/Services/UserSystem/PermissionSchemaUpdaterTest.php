@@ -256,4 +256,28 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
         self::assertTrue($this->service->upgradeSchema($user, 6));
         self::assertSame(PermissionData::ALLOW, $user->getPermissions()->getPermissionValue('tags', 'edit'));
     }
+
+    public function testUpgradeSchemaToVersion7(): void
+    {
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(6);
+        $perm_data->setPermissionValue('parts', 'read', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('config', 'change_system_settings', PermissionData::DISALLOW);
+        $user = new TestPermissionHolder($perm_data);
+
+        //Who can see parts can save own views, who can change the system settings can share them
+        self::assertTrue($this->service->upgradeSchema($user, 7));
+        self::assertSame(PermissionData::ALLOW, $user->getPermissions()->getPermissionValue('custom_views', 'create'));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('custom_views', 'share'));
+
+        //Permissions which are already set are kept
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(6);
+        $perm_data->setPermissionValue('parts', 'read', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('custom_views', 'create', PermissionData::DISALLOW);
+        $user = new TestPermissionHolder($perm_data);
+
+        self::assertTrue($this->service->upgradeSchema($user, 7));
+        self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('custom_views', 'create'));
+    }
 }

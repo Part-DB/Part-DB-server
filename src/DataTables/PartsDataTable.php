@@ -291,6 +291,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('attachments', PartAttachmentsColumn::class, [
                 'label' => $this->translator->trans('part.table.attachments'),
+                'orderable' => false,
             ])
             ->add('eda_reference', TextColumn::class, [
                 'label' => $this->translator->trans('part.table.eda_reference'),
@@ -306,12 +307,14 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'label' => $this->translator->trans('part.table.eda_status'),
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderEdaStatus($context),
                 'className' => 'text-center',
+                'orderable' => false,
             ]);
 
         //Add a column to list the projects where the part is used, when the user has the permission to see the projects
         if ($this->security->isGranted('read', Project::class)) {
             $this->csh->add('projects', HTMLColumn::class, [
                 'label' => $this->translator->trans('project.labelp'),
+                'orderable' => false,
                 'data' => function (Part $context): string {
                     //Only show the first 5 projects names
                     $projects = $context->getProjects();
@@ -339,6 +342,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         $this->csh
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
+                'orderable' => false,
                 'href' => fn($value, Part $context) => $this->urlGenerator->editURL($context),
                 'disabled' => fn($value, Part $context) => !$this->security->isGranted('edit', $context),
                 'title' => $this->translator->trans('part.table.edit.title'),
@@ -349,6 +353,10 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             "TABLE_PARTS_DEFAULT_COLUMNS");
 
         [$order_column, $order_direction] = $options['order'] ?? ['name', DataTable::SORT_ASCENDING];
+        //The order may come from a stored custom view, whose column was removed or can not be sorted by anymore
+        if (!isset(self::getSortableColumns($dataTable)[$order_column])) {
+            [$order_column, $order_direction] = ['name', DataTable::SORT_ASCENDING];
+        }
 
         $dataTable->addOrderBy($order_column, $order_direction)
             ->createAdapter(TwoStepORMAdapter::class, [
@@ -368,6 +376,23 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 ],
                 'query_modifier' => $this->addJoins(...),
             ]);
+    }
+
+    /**
+     * Returns the columns of the given parts table, by which it can be sorted, as an array of their names to their labels.
+     * @return array<string, string>
+     */
+    public static function getSortableColumns(DataTable $dataTable): array
+    {
+        $columns = [];
+        foreach ($dataTable->getColumns() as $column) {
+            if ($column->isOrderable()) {
+                $label = trim(strip_tags($column->getLabel()));
+                $columns[$column->getName()] = $label !== '' ? $label : $column->getName();
+            }
+        }
+
+        return $columns;
     }
 
 

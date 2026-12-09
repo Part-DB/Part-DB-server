@@ -207,6 +207,15 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
       component_image_generator:
         label: "perm.tools.component_image_generator"
 
+  custom_views:
+    label: "perm.custom_views"
+    operations:
+      create:
+        label: "perm.custom_views.create"
+      share:
+        label: "perm.custom_views.share"
+        alsoSet: ['create']
+
   info_providers:
     label: "perm.part.info_providers"
     operations:

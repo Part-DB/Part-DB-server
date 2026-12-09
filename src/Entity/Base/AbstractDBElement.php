@@ -55,6 +55,7 @@ use App\Entity\PriceInformations\Currency;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Supplier;
 use App\Entity\Parts\Tag;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
 use App\Repository\DBElementRepository;
 use Doctrine\DBAL\Types\Types;
@@ -105,6 +106,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
     'parameter' => AbstractParameter::class,
     'supplier' => Supplier::class,
     'tag' => Tag::class,
+    'custom_view' => CustomView::class,
     'user' => User::class]
 )]
 #[ORM\MappedSuperclass(repositoryClass: DBElementRepository::class)]
