@@ -10889,6 +10889,24 @@ Bitte beachten Sie, dass Sie sich nicht als deaktivierter Benutzer ausgeben kön
         <target>Automatisch generierte Datei wird nur zur Referenz angezeigt. Änderungen müssen in der benutzerdefinierten Liste vorgenommen werden.</target>
       </segment>
     </unit>
+    <unit id="0ptNFHn" name="settings.label_system.print_agent">
+      <segment state="translated">
+        <source>settings.label_system.print_agent</source>
+        <target>Lokaler Druckagent</target>
+      </segment>
+    </unit>
+    <unit id="1kCXdWa" name="settings.label_system.print_agent.enabled">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled</source>
+        <target>Lokalen Druckagenten aktivieren</target>
+      </segment>
+    </unit>
+    <unit id="ApoDZvi" name="settings.label_system.print_agent.enabled.help">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled.help</source>
+        <target>Aktiviert die Funktion für lokale Druckagenten. Wenn aktiviert, erscheint unter Werkzeuge die Seite "Druckagent", und im Label-Generator wird für gespeicherte Profile neben Download ein Drucken-Button angezeigt. Siehe Dokumentation für die Schnittstelle des Agenten und die Einrichtung.</target>
+      </segment>
+    </unit>
     <unit id="VwvmcWE" name="settings.behavior.sidebar">
       <segment state="translated">
         <source>settings.behavior.sidebar</source>
@@ -16626,6 +16644,84 @@ Buerklin-API-Authentication-Server:
         <target>Der Informationsanbieter (%host%) ist vorübergehend nicht verfügbar (HTTP %status%). Bitte versuchen Sie es später erneut.</target>
       </segment>
     </unit>
+    <unit id="CiwPLVh" name="label_generator.agent.title">
+      <segment state="translated">
+        <source>label_generator.agent.title</source>
+        <target>Druckagent</target>
+      </segment>
+    </unit>
+    <unit id="sAlvfDN" name="label_generator.agent.explanation">
+      <segment state="translated">
+        <source>label_generator.agent.explanation</source>
+        <target>Ein Druckagent ist ein kleines Programm auf diesem Computer, das Labels direkt auf einem Labeldrucker ausgibt, ohne den Druckdialog des Browsers. Sobald dieser Browser verbunden ist, erscheint neben dem Label-Download und in den Label-Menüs ein Drucken-Button.</target>
+      </segment>
+    </unit>
+    <unit id="VBpGK6i" name="label_generator.agent.docs">
+      <segment state="translated">
+        <source>label_generator.agent.docs</source>
+        <target>So funktioniert es</target>
+      </segment>
+    </unit>
+    <unit id="Gr1w470" name="label_generator.agent.confirm">
+      <segment state="translated">
+        <source>label_generator.agent.confirm</source>
+        <target>Diesen Browser mit dem Druckagenten verbinden unter</target>
+      </segment>
+    </unit>
+    <unit id="6ymGXyi" name="label_generator.agent.connect">
+      <segment state="translated">
+        <source>label_generator.agent.connect</source>
+        <target>Verbinden</target>
+      </segment>
+    </unit>
+    <unit id="JasPg12" name="label_generator.agent.connected">
+      <segment state="translated">
+        <source>label_generator.agent.connected</source>
+        <target>Dieser Browser druckt Labels mit dem Druckagenten unter</target>
+      </segment>
+    </unit>
+    <unit id="XlALtmA" name="label_generator.agent.disconnect">
+      <segment state="translated">
+        <source>label_generator.agent.disconnect</source>
+        <target>Trennen</target>
+      </segment>
+    </unit>
+    <unit id="QgxW8il" name="label_generator.agent.invalid">
+      <segment state="translated">
+        <source>label_generator.agent.invalid</source>
+        <target>Dieser Verbindungslink ist ungültig. Öffnen Sie ihn erneut aus Ihrem Druckagenten.</target>
+      </segment>
+    </unit>
+    <unit id="09OhcR6" name="label_generator.agent.none">
+      <segment state="translated">
+        <source>label_generator.agent.none</source>
+        <target>Dieser Browser ist nicht mit einem Druckagenten verbunden. Öffnen Sie den Verbindungslink aus den Einstellungen Ihres Druckagenten.</target>
+      </segment>
+    </unit>
+    <unit id="sJP4YX8" name="tree.tools.tools.print_agent">
+      <segment state="translated">
+        <source>tree.tools.tools.print_agent</source>
+        <target>Druckagent</target>
+      </segment>
+    </unit>
+    <unit id="hYkmneM" name="label_generator.print">
+      <segment state="translated">
+        <source>label_generator.print</source>
+        <target>Drucken</target>
+      </segment>
+    </unit>
+    <unit id="hNczJhj" name="label_generator.print.title">
+      <segment state="translated">
+        <source>label_generator.print.title</source>
+        <target>Mit dem Druckagenten drucken (verwendet das gespeicherte Label-Profil)</target>
+      </segment>
+    </unit>
+    <unit id="AX8JTBJ" name="label_generator.print.profile">
+      <segment state="translated">
+        <source>label_generator.print.profile</source>
+        <target>Mit Label-Profil %name% drucken (Druckagent)</target>
+      </segment>
+    </unit>
     <unit id="G9i5NMy" name="settings.external_part_links">
       <segment state="translated">
         <source>settings.external_part_links</source>
@@ -16900,6 +16996,246 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>perm.system.manage_updates.desc</source>
         <target>Erlaubt das Aktualisieren von Part-DB und die Verwaltung von Backups (sofern nicht durch die Serverkonfiguration deaktiviert). Backups enthalten sensible Daten wie Passwort-Hashes und Geheimnisse, und das Wiederherstellen eines Backups ersetzt die gesamte Datenbank, einschließlich aller Benutzer und ihrer Berechtigungen.</target>
+      </segment>
+    </unit>
+    <unit id="DT9q2n7" name="custom_view.label">
+      <segment state="translated">
+        <source>custom_view.label</source>
+        <target>Ansicht</target>
+      </segment>
+    </unit>
+    <unit id="VGR191V" name="custom_view.labelp">
+      <segment state="translated">
+        <source>custom_view.labelp</source>
+        <target>Ansichten</target>
+      </segment>
+    </unit>
+    <unit id="x4bhZJa" name="custom_view.tree.own">
+      <segment state="translated">
+        <source>custom_view.tree.own</source>
+        <target>Meine Ansichten</target>
+      </segment>
+    </unit>
+    <unit id="ycRQu2a" name="custom_view.tree.shared">
+      <segment state="translated">
+        <source>custom_view.tree.shared</source>
+        <target>Geteilte Ansichten</target>
+      </segment>
+    </unit>
+    <unit id="MSQ4Jtb" name="custom_view.open.incomplete">
+      <segment state="translated">
+        <source>custom_view.open.incomplete</source>
+        <target>Einige Bedingungen des Filters dieser Ansicht konnten nicht angewendet werden, z.B. weil ein referenziertes Element gelöscht wurde. Prüfen Sie den Filter und aktualisieren Sie die Ansicht.</target>
+      </segment>
+    </unit>
+    <unit id="iKXoCy2" name="custom_view.save.title">
+      <segment state="translated">
+        <source>custom_view.save.title</source>
+        <target>Als Ansicht speichern</target>
+      </segment>
+    </unit>
+    <unit id="0jmyNfH" name="custom_view.save.description">
+      <segment state="translated">
+        <source>custom_view.save.description</source>
+        <target>Speichert den Filter dieser Liste und ihre Sortierung als Ansicht, die über die Seitenleiste (Datenquelle "Ansichten") wieder geöffnet werden kann.</target>
+      </segment>
+    </unit>
+    <unit id="pMCRF8z" name="custom_view.sort_column">
+      <segment state="translated">
+        <source>custom_view.sort_column</source>
+        <target>Sortieren nach</target>
+      </segment>
+    </unit>
+    <unit id="jk3.mQo" name="custom_view.sort_column.default">
+      <segment state="translated">
+        <source>custom_view.sort_column.default</source>
+        <target>Standardreihenfolge (Name)</target>
+      </segment>
+    </unit>
+    <unit id="C9sG7Sk" name="custom_view.sort_direction">
+      <segment state="translated">
+        <source>custom_view.sort_direction</source>
+        <target>Sortierrichtung</target>
+      </segment>
+    </unit>
+    <unit id="S1Zm2EQ" name="custom_view.sort_direction.asc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.asc</source>
+        <target>Aufsteigend</target>
+      </segment>
+    </unit>
+    <unit id="Dt5tgOc" name="custom_view.sort_direction.desc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.desc</source>
+        <target>Absteigend</target>
+      </segment>
+    </unit>
+    <unit id="XlhxRe9" name="custom_view.update">
+      <segment state="translated">
+        <source>custom_view.update</source>
+        <target>Ansicht "%name%" aktualisieren</target>
+      </segment>
+    </unit>
+    <unit id="vSvt2.J" name="custom_view.update.help">
+      <segment state="translated">
+        <source>custom_view.update.help</source>
+        <target>Ersetzt den Filter und die Sortierung der Ansicht durch die dieser Liste.</target>
+      </segment>
+    </unit>
+    <unit id="2mXhk4q" name="custom_view.name">
+      <segment state="translated">
+        <source>custom_view.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="ej8v0xW" name="custom_view.owner">
+      <segment state="translated">
+        <source>custom_view.owner</source>
+        <target>Besitzer</target>
+      </segment>
+    </unit>
+    <unit id="XpMi_KK" name="custom_view.shared">
+      <segment state="translated">
+        <source>custom_view.shared</source>
+        <target>Mit allen Benutzern geteilt</target>
+      </segment>
+    </unit>
+    <unit id="JRUITQB" name="custom_view.shared.help">
+      <segment state="translated">
+        <source>custom_view.shared.help</source>
+        <target>Eine geteilte Ansicht wird allen Benutzern angezeigt. Nur Benutzer, die Ansichten teilen dürfen, können sie ändern oder löschen.</target>
+      </segment>
+    </unit>
+    <unit id="K4F9JVA" name="custom_view.save">
+      <segment state="translated">
+        <source>custom_view.save</source>
+        <target>Als neue Ansicht speichern</target>
+      </segment>
+    </unit>
+    <unit id="31cuTj." name="custom_view.save.success">
+      <segment state="translated">
+        <source>custom_view.save.success</source>
+        <target>Die Ansicht wurde gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="4o4oRC3" name="custom_view.update.success">
+      <segment state="translated">
+        <source>custom_view.update.success</source>
+        <target>Die Ansicht wurde aktualisiert.</target>
+      </segment>
+    </unit>
+    <unit id="RqyrCbU" name="custom_view.save.invalid_filter">
+      <segment state="translated">
+        <source>custom_view.save.invalid_filter</source>
+        <target>Der Filter konnte nicht gespeichert werden. Bitte wenden Sie den Filter erneut an und versuchen Sie es noch einmal.</target>
+      </segment>
+    </unit>
+    <unit id="KZ6qlvT" name="custom_view.save.invalid_sort">
+      <segment state="translated">
+        <source>custom_view.save.invalid_sort</source>
+        <target>Die gewählte Sortierung ist ungültig.</target>
+      </segment>
+    </unit>
+    <unit id="eCCSeN_" name="custom_view.save.no_name">
+      <segment state="translated">
+        <source>custom_view.save.no_name</source>
+        <target>Bitte geben Sie einen Namen für die Ansicht ein.</target>
+      </segment>
+    </unit>
+    <unit id="ZXjrjK6" name="custom_view.list.description">
+      <segment state="translated">
+        <source>custom_view.list.description</source>
+        <target>Ihre eigenen Ansichten und die mit allen Benutzern geteilten Ansichten. Eine Ansicht zeigt die Bauteile, die ihrem Filter entsprechen, in ihrer Sortierung.</target>
+      </segment>
+    </unit>
+    <unit id="BQ4AfDr" name="custom_view.list.empty">
+      <segment state="translated">
+        <source>custom_view.list.empty</source>
+        <target>Es gibt noch keine Ansichten.</target>
+      </segment>
+    </unit>
+    <unit id="5Dr0Ib6" name="custom_view.list.how_to_save">
+      <segment state="translated">
+        <source>custom_view.list.how_to_save</source>
+        <target>Um eine Ansicht zu speichern, wenden Sie einen Filter auf eine Bauteileliste an und nutzen Sie "Als Ansicht speichern" oberhalb der Tabelle.</target>
+      </segment>
+    </unit>
+    <unit id="j5sSSiV" name="custom_view.edit">
+      <segment state="translated">
+        <source>custom_view.edit</source>
+        <target>Bearbeiten</target>
+      </segment>
+    </unit>
+    <unit id="FSz_2il" name="custom_view.edit.title">
+      <segment state="translated">
+        <source>custom_view.edit.title</source>
+        <target>Ansicht bearbeiten</target>
+      </segment>
+    </unit>
+    <unit id="IbA6KLO" name="custom_view.edit.filter_hint">
+      <segment state="translated">
+        <source>custom_view.edit.filter_hint</source>
+        <target>Um den Filter der Ansicht zu ändern, öffnen Sie sie, ändern Sie den Filter und nutzen Sie "Ansicht aktualisieren".</target>
+      </segment>
+    </unit>
+    <unit id="8kpZkp2" name="custom_view.edit.open">
+      <segment state="translated">
+        <source>custom_view.edit.open</source>
+        <target>Bauteile der Ansicht anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="EPjfsd6" name="custom_view.edit.back">
+      <segment state="translated">
+        <source>custom_view.edit.back</source>
+        <target>Zurück zu den Ansichten</target>
+      </segment>
+    </unit>
+    <unit id="T6i0g.b" name="custom_view.edit.success">
+      <segment state="translated">
+        <source>custom_view.edit.success</source>
+        <target>Die Ansicht wurde geändert.</target>
+      </segment>
+    </unit>
+    <unit id="vf4ozJY" name="custom_view.delete">
+      <segment state="translated">
+        <source>custom_view.delete</source>
+        <target>Löschen</target>
+      </segment>
+    </unit>
+    <unit id="mOPWdTp" name="custom_view.delete.title">
+      <segment state="translated">
+        <source>custom_view.delete.title</source>
+        <target>Ansicht %name% löschen?</target>
+      </segment>
+    </unit>
+    <unit id="1zpIg_8" name="custom_view.delete.message">
+      <segment state="translated">
+        <source>custom_view.delete.message</source>
+        <target>Die Ansicht wird für alle Benutzer gelöscht. Die darin angezeigten Bauteile werden nicht verändert.</target>
+      </segment>
+    </unit>
+    <unit id="ncDPP80" name="custom_view.delete.success">
+      <segment state="translated">
+        <source>custom_view.delete.success</source>
+        <target>Die Ansicht wurde gelöscht.</target>
+      </segment>
+    </unit>
+    <unit id="pKVPuS7" name="perm.custom_views">
+      <segment state="translated">
+        <source>perm.custom_views</source>
+        <target>Ansichten</target>
+      </segment>
+    </unit>
+    <unit id="m7FBMv8" name="perm.custom_views.create">
+      <segment state="translated">
+        <source>perm.custom_views.create</source>
+        <target>Eigene Ansichten speichern</target>
+      </segment>
+    </unit>
+    <unit id="1cYAhNF" name="perm.custom_views.share">
+      <segment state="translated">
+        <source>perm.custom_views.share</source>
+        <target>Ansichten mit allen Benutzern teilen</target>
       </segment>
     </unit>
   </file>
