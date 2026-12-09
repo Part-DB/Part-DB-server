@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\DataTables\ProjectBomEntriesDataTable;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -15,6 +16,8 @@ use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
 use App\Services\ProjectSystem\ProjectBuildHelper;
 use Doctrine\ORM\EntityManagerInterface;
+use Omines\DataTablesBundle\Column\AbstractColumn;
+use Omines\DataTablesBundle\DataTableFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -178,6 +181,63 @@ final class ProjectControllerTest extends WebTestCase
         $this->assertStringContainsString('R1, R2', $content);
         $this->assertStringContainsString('100nF capacitor', $content);
         $this->assertStringContainsString('Ceramic capacitor', $content);
+    }
+
+    public function testTheCommentOfPartEntriesIsShownAndExported(): void
+    {
+        $project = $this->createProject('BOM comment column test');
+
+        $part = new Part();
+        $part->setName('BOM comment test part');
+        $part->setCategory(
+            $this->entityManager->getRepository(Category::class)->findOneBy([])
+        );
+        $this->entityManager->persist($part);
+
+        $partEntry = $this->createBOMEntry($project, '', 'C1, C4', 2.0, 'Footprint variant: 0603');
+        $partEntry->setPart($part);
+
+        //For entries without a part, the comment is already the description
+        $this->createBOMEntry($project, 'Unlinked entry', 'R1', 1.0, 'Generic resistor');
+
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $part;
+
+        $this->client->request(
+            'POST',
+            sprintf('/en/project/%d/info', $project->getID()),
+            $this->getDataTableRequest([], [])
+        );
+        $this->assertResponseIsSuccessful();
+        $rows = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+        $comments = array_column($rows, 'comment');
+        $this->assertCount(2, $comments);
+        $this->assertCount(1, array_filter($comments, static fn (string $c): bool => str_contains($c, 'Footprint variant: 0603')));
+        $this->assertCount(0, array_filter($comments, static fn (string $c): bool => str_contains($c, 'Generic resistor')));
+
+        $this->client->request(
+            'POST',
+            sprintf('/en/project/%d/bom/export', $project->getID()),
+            $this->getDataTableRequest(['mountnames', 'comment'], ['Mount names', 'Notes'])
+        );
+        $this->assertResponseIsSuccessful();
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertStringStartsWith('"Mount names";Notes', $content);
+        $this->assertStringContainsString('Footprint variant: 0603', $content);
+        $this->assertStringNotContainsString('Generic resistor', $content);
+    }
+
+    public function testTheCommentColumnDoesNotShiftTheSavedOrderingOfOtherColumns(): void
+    {
+        $project = $this->createProject('BOM column order test');
+        $this->entityManager->flush();
+
+        $table = self::getContainer()->get(DataTableFactory::class)
+            ->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);
+        $names = array_map(static fn (AbstractColumn $column): string => $column->getName(), $table->getColumns());
+
+        //The browsers save the ordering of the table by the column index, so the column must come after the sortable ones
+        $this->assertSame(['lastModified', 'comment', 'edit'], array_slice($names, -3));
     }
 
     public function testExportBOMIgnoresPagination(): void

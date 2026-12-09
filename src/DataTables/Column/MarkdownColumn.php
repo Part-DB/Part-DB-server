@@ -24,9 +24,15 @@ namespace App\DataTables\Column;
 
 use App\Services\Formatters\MarkdownParser;
 use Omines\DataTablesBundle\Column\AbstractColumn;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class MarkdownColumn extends AbstractColumn
 {
+    /**
+     * Default maximum number of characters of the raw markdown that are parsed and rendered per cell.
+     */
+    public const DEFAULT_MAX_LENGTH = 512;
+
     public function __construct(protected MarkdownParser $markdown)
     {
     }
@@ -39,6 +45,27 @@ class MarkdownColumn extends AbstractColumn
      */
     public function normalize(mixed $value): string
     {
+        $value = (string) $value;
+
+        $maxLength = $this->options['maxLength'];
+        if ($maxLength !== null && mb_strlen($value) > $maxLength) {
+            $value = rtrim(mb_substr($value, 0, $maxLength)) . '…';
+        }
+
         return $this->markdown->markForRendering($value, true);
+    }
+
+    protected function configureOptions(OptionsResolver $resolver): static
+    {
+        parent::configureOptions($resolver);
+
+        //Longer texts are truncated, to avoid overwhelming the server and browser with huge table cells. Null disables the limit.
+        $resolver
+            ->setDefault('maxLength', self::DEFAULT_MAX_LENGTH)
+            ->setAllowedTypes('maxLength', ['int', 'null'])
+            ->setAllowedValues('maxLength', static fn (?int $value) => $value === null || $value > 0)
+        ;
+
+        return $this;
     }
 }
