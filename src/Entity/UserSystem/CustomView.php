@@ -157,7 +157,7 @@ class CustomView extends AbstractNamedDBElement
 
     /**
      * Returns the version of the filter data, or zero if no version is stored (which should not happen).
-     * @return int|null
+     * @return int
      */
     public function getDataVersion(): int
     {
