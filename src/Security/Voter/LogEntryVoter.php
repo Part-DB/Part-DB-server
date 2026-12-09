@@ -84,8 +84,7 @@ final class LogEntryVoter extends Voter
             //Users may always view details of log entries where they acted on themselves (e.g. login, logout),
             //if they are allowed to read their own log entries
             if (
-                null !== $user
-                && $targetClass !== null
+                $targetClass !== null
                 && is_a($targetClass, User::class, true)
                 && $subject->getUser() === $user
                 && $subject->getTargetID() === $user->getID()
