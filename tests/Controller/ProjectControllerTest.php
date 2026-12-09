@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\DataTables\ProjectBomEntriesDataTable;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -15,6 +16,8 @@ use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
 use App\Services\ProjectSystem\ProjectBuildHelper;
 use Doctrine\ORM\EntityManagerInterface;
+use Omines\DataTablesBundle\Column\AbstractColumn;
+use Omines\DataTablesBundle\DataTableFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -222,6 +225,19 @@ final class ProjectControllerTest extends WebTestCase
         $this->assertStringStartsWith('"Mount names";Notes', $content);
         $this->assertStringContainsString('Footprint variant: 0603', $content);
         $this->assertStringNotContainsString('Generic resistor', $content);
+    }
+
+    public function testTheCommentColumnDoesNotShiftTheSavedOrderingOfOtherColumns(): void
+    {
+        $project = $this->createProject('BOM column order test');
+        $this->entityManager->flush();
+
+        $table = self::getContainer()->get(DataTableFactory::class)
+            ->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);
+        $names = array_map(static fn (AbstractColumn $column): string => $column->getName(), $table->getColumns());
+
+        //The browsers save the ordering of the table by the column index, so the column must come after the sortable ones
+        $this->assertSame(['lastModified', 'comment', 'edit'], array_slice($names, -3));
     }
 
     public function testExportBOMIgnoresPagination(): void
