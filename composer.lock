@@ -2608,16 +2608,16 @@
         },
         {
             "name": "composer/ca-bundle",
-            "version": "1.6.1",
+            "version": "1.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/composer/ca-bundle.git",
-                "reference": "0c64479fae6952ba4cf021a72c0ac530394c91d4"
+                "reference": "5bb2520e8dd254a7c1fc89f5bc33cc549d01d9b1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/composer/ca-bundle/zipball/0c64479fae6952ba4cf021a72c0ac530394c91d4",
-                "reference": "0c64479fae6952ba4cf021a72c0ac530394c91d4",
+                "url": "https://api.github.com/repos/composer/ca-bundle/zipball/5bb2520e8dd254a7c1fc89f5bc33cc549d01d9b1",
+                "reference": "5bb2520e8dd254a7c1fc89f5bc33cc549d01d9b1",
                 "shasum": ""
             },
             "require": {
@@ -2664,7 +2664,7 @@
             "support": {
                 "irc": "irc://irc.freenode.org/composer",
                 "issues": "https://github.com/composer/ca-bundle/issues",
-                "source": "https://github.com/composer/ca-bundle/tree/1.6.1"
+                "source": "https://github.com/composer/ca-bundle/tree/1.6.2"
             },
             "funding": [
                 {
@@ -2676,7 +2676,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-29T14:10:42+00:00"
+            "time": "2026-12-09T15:07:32+00:00"
         },
         {
             "name": "composer/pcre",
@@ -4755,22 +4755,22 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.6.2",
+            "version": "8.6.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "d55f64afcb060d98a911f6c078e87059092f2aea"
+                "reference": "b891893897e2b9cf6af2354c5055311dc60150d8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/d55f64afcb060d98a911f6c078e87059092f2aea",
-                "reference": "d55f64afcb060d98a911f6c078e87059092f2aea",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/b891893897e2b9cf6af2354c5055311dc60150d8",
+                "reference": "b891893897e2b9cf6af2354c5055311dc60150d8",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
                 "guzzlehttp/promises": "^3.2",
-                "guzzlehttp/psr7": "^3.6",
+                "guzzlehttp/psr7": "^3.6.1",
                 "php": "^7.4 || ^8.0",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.0",
@@ -4862,7 +4862,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/8.6.2"
+                "source": "https://github.com/guzzle/guzzle/tree/8.6.5"
             },
             "funding": [
                 {
@@ -4878,7 +4878,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-01T23:28:28+00:00"
+            "time": "2026-12-09T17:49:50+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -7342,16 +7342,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.12.0",
+            "version": "2.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "15e16663bd6f512352209d0e3a789c0a691c0d9b"
+                "reference": "a0d4fa584963d60c6abef6606e1f11ad91df07fd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/15e16663bd6f512352209d0e3a789c0a691c0d9b",
-                "reference": "15e16663bd6f512352209d0e3a789c0a691c0d9b",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/a0d4fa584963d60c6abef6606e1f11ad91df07fd",
+                "reference": "a0d4fa584963d60c6abef6606e1f11ad91df07fd",
                 "shasum": ""
             },
             "require": {
@@ -7404,9 +7404,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.12.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.13.0"
             },
-            "time": "2026-10-25T08:57:58+00:00"
+            "time": "2026-12-08T21:56:46+00:00"
         },
         {
             "name": "mcp/sdk",
@@ -8036,16 +8036,16 @@
         },
         {
             "name": "nelmio/security-bundle",
-            "version": "v3.9.0",
+            "version": "v3.9.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nelmio/NelmioSecurityBundle.git",
-                "reference": "86dd4d12bc729498cd6f52b95ab6b36a66c72fd2"
+                "reference": "27369222b1d65554a49344ca814c053ef1aae9ac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nelmio/NelmioSecurityBundle/zipball/86dd4d12bc729498cd6f52b95ab6b36a66c72fd2",
-                "reference": "86dd4d12bc729498cd6f52b95ab6b36a66c72fd2",
+                "url": "https://api.github.com/repos/nelmio/NelmioSecurityBundle/zipball/27369222b1d65554a49344ca814c053ef1aae9ac",
+                "reference": "27369222b1d65554a49344ca814c053ef1aae9ac",
                 "shasum": ""
             },
             "require": {
@@ -8074,11 +8074,6 @@
                 "twig/twig": "^2.10 || ^3.0"
             },
             "type": "symfony-bundle",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "3.x-dev"
-                }
-            },
             "autoload": {
                 "psr-4": {
                     "Nelmio\\SecurityBundle\\": "src/"
@@ -8104,9 +8099,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nelmio/NelmioSecurityBundle/issues",
-                "source": "https://github.com/nelmio/NelmioSecurityBundle/tree/v3.9.0"
+                "source": "https://github.com/nelmio/NelmioSecurityBundle/tree/v3.9.1"
             },
-            "time": "2026-02-23T10:58:33+00:00"
+            "time": "2026-12-08T20:05:46+00:00"
         },
         {
             "name": "nette/schema",
@@ -11280,16 +11275,16 @@
         },
         {
             "name": "smalot/pdfparser",
-            "version": "v2.14.0",
+            "version": "v2.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/smalot/pdfparser.git",
-                "reference": "7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38"
+                "reference": "5554d3d8e075332e591b6f16923ebc8bc0823e07"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/smalot/pdfparser/zipball/7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38",
-                "reference": "7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38",
+                "url": "https://api.github.com/repos/smalot/pdfparser/zipball/5554d3d8e075332e591b6f16923ebc8bc0823e07",
+                "reference": "5554d3d8e075332e591b6f16923ebc8bc0823e07",
                 "shasum": ""
             },
             "require": {
@@ -11325,9 +11320,9 @@
             ],
             "support": {
                 "issues": "https://github.com/smalot/pdfparser/issues",
-                "source": "https://github.com/smalot/pdfparser/tree/v2.14.0"
+                "source": "https://github.com/smalot/pdfparser/tree/v2.15.0"
             },
-            "time": "2026-11-27T17:51:35+00:00"
+            "time": "2026-12-07T11:19:25+00:00"
         },
         {
             "name": "spatie/db-dumper",
@@ -20050,16 +20045,16 @@
         },
         {
             "name": "webmozart/assert",
-            "version": "2.5.1",
+            "version": "2.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webmozarts/assert.git",
-                "reference": "e578132c01bd0c64108386ab20d8217cd175ddec"
+                "reference": "b0d359fa709f74e89a1bd1e83c502aed6209f4eb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webmozarts/assert/zipball/e578132c01bd0c64108386ab20d8217cd175ddec",
-                "reference": "e578132c01bd0c64108386ab20d8217cd175ddec",
+                "url": "https://api.github.com/repos/webmozarts/assert/zipball/b0d359fa709f74e89a1bd1e83c502aed6209f4eb",
+                "reference": "b0d359fa709f74e89a1bd1e83c502aed6209f4eb",
                 "shasum": ""
             },
             "require": {
@@ -20110,9 +20105,9 @@
             ],
             "support": {
                 "issues": "https://github.com/webmozarts/assert/issues",
-                "source": "https://github.com/webmozarts/assert/tree/2.5.1"
+                "source": "https://github.com/webmozarts/assert/tree/2.6.0"
             },
-            "time": "2026-11-15T13:41:13+00:00"
+            "time": "2026-12-09T11:00:09+00:00"
         },
         {
             "name": "willdurand/negotiation",
@@ -20817,16 +20812,16 @@
         },
         {
             "name": "phpstan/phpstan-doctrine",
-            "version": "2.1.4",
+            "version": "2.1.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpstan-doctrine.git",
-                "reference": "c4c6c9eacb515af241ada0552fc564428bded5ea"
+                "reference": "10d8f1ac27613dbb01907037b8862e4b63535801"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan-doctrine/zipball/c4c6c9eacb515af241ada0552fc564428bded5ea",
-                "reference": "c4c6c9eacb515af241ada0552fc564428bded5ea",
+                "url": "https://api.github.com/repos/phpstan/phpstan-doctrine/zipball/10d8f1ac27613dbb01907037b8862e4b63535801",
+                "reference": "10d8f1ac27613dbb01907037b8862e4b63535801",
                 "shasum": ""
             },
             "require": {
@@ -20888,9 +20883,9 @@
             ],
             "support": {
                 "issues": "https://github.com/phpstan/phpstan-doctrine/issues",
-                "source": "https://github.com/phpstan/phpstan-doctrine/tree/2.1.4"
+                "source": "https://github.com/phpstan/phpstan-doctrine/tree/2.1.8"
             },
-            "time": "2026-12-03T17:06:01+00:00"
+            "time": "2026-12-09T08:56:35+00:00"
         },
         {
             "name": "phpstan/phpstan-strict-rules",
@@ -21461,16 +21456,16 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.9.3",
+            "version": "2.9.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "46b7a6fc58f6ee2a297fd30ef539f8c0c45aaa22"
+                "reference": "7c28bf98472657d5ab645fcaeea680917727fd28"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/46b7a6fc58f6ee2a297fd30ef539f8c0c45aaa22",
-                "reference": "46b7a6fc58f6ee2a297fd30ef539f8c0c45aaa22",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/7c28bf98472657d5ab645fcaeea680917727fd28",
+                "reference": "7c28bf98472657d5ab645fcaeea680917727fd28",
                 "shasum": ""
             },
             "require": {
@@ -21507,7 +21502,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.9.3"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.4"
             },
             "funding": [
                 {
@@ -21515,7 +21510,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T16:49:31+00:00"
+            "time": "2026-12-07T22:25:11+00:00"
         },
         {
             "name": "sebastian/cli-parser",
