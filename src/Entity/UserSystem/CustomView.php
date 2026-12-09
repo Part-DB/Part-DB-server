@@ -154,4 +154,13 @@ class CustomView extends AbstractNamedDBElement
 
         return [$this->sortColumn, $this->sortDirection ?? DataTable::SORT_ASCENDING];
     }
+
+    /**
+     * Returns the version of the filter data, or zero if no version is stored (which should not happen).
+     * @return int|null
+     */
+    public function getDataVersion(): int
+    {
+        return $this->filter['version'] ?? 0;
+    }
 }

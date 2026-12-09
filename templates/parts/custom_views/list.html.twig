@@ -32,7 +32,7 @@
                     <td><a href="{{ path('part_list_custom_view', {'id': view.id}) }}">{{ view.name }}</a></td>
                     <td>{{ view.owner ? view.owner.fullName(true) : '' }}</td>
                     <td>{{ helper.boolean_badge(view.shared) }}</td>
-                    <td>{{ helper.format_date_nullable(view.lastModified) }}</td>
+                    <td>{{ helper.format_date_nullable(view.lastModified) }} (Version {{ view.dataVersion }})</td>
                     <td class="text-nowrap">
                         {% if is_granted('edit', view) %}
                             <a href="{{ path('custom_view_edit', {'id': view.id}) }}" class="btn btn-sm btn-secondary">
