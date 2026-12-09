@@ -32,6 +32,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
 #[Group('DB')]
 final class CustomViewControllerTest extends WebTestCase
@@ -478,6 +479,24 @@ final class CustomViewControllerTest extends WebTestCase
         $client->loginUser($this->getUser('noread'));
         $crawler = $client->request('GET', '/en/');
         self::assertCount(0, $crawler->filter('button[data-mode="custom_views"]'));
+    }
+
+    public function testTheOverviewOfTheViewsIsLinkedInTheToolsTree(): void
+    {
+        //The tools tree is cached per user, and the cache is not rolled back with the DB
+        static::createClient();
+        static::getContainer()->get(TagAwareCacheInterface::class)->invalidateTags(['tree_tools']);
+
+        $client = static::getClient();
+        $client->loginUser($this->getUser('user'));
+        $client->request('GET', '/en/tree/tools');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"\/en\/views"', (string) $client->getResponse()->getContent());
+
+        //The overview is only offered to users who can read parts
+        $client->loginUser($this->getUser('noread'));
+        $client->request('GET', '/en/tree/tools');
+        self::assertStringNotContainsString('"\/en\/views"', (string) $client->getResponse()->getContent());
     }
 
     public function testOwnViewsStayInTheSidebarWithoutThePermissionToSaveViews(): void

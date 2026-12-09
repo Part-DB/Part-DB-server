@@ -35,6 +35,7 @@ use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\PriceInformations\Currency;
 use App\Entity\ProjectSystem\Project;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\User;
 use App\Helpers\Trees\TreeViewNode;
@@ -308,6 +309,12 @@ class ToolsTreeBuilder
                 $this->translator->trans('tree.tools.show.all_parts'),
                 $this->urlGenerator->generate('parts_show_all')
             ))->setIcon('fa-fw fa-treeview fa-solid fa-globe');
+
+            //The overview of all views the user can see (and manage)
+            $show_nodes[] = (new TreeViewNode(
+                $this->elementTypeNameGenerator->typeLabelPlural(CustomView::class),
+                $this->urlGenerator->generate('custom_view_list')
+            ))->setIcon($this->entityIcon(CustomView::class));
         }
 
         if ($this->security->isGranted('@attachments.list_attachments')) {
