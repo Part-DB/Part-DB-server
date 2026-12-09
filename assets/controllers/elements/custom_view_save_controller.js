@@ -20,14 +20,19 @@
 import {Controller} from "@hotwired/stimulus";
 import DataTable from 'datatables.net';
 
+const ORDER_EVENT = 'order.customViewSave';
+
 /**
- * Preselects the sort order of the form to save a custom view with the current order of the parts table on the page,
- * until the user chooses one in the form.
+ * Keeps the sort order of the form to save a custom view in sync with the current order of the parts table on the page:
+ * it is preselected, and follows every change of the order of the table, until the user chooses an order in the form.
  */
 export default class extends Controller {
     static targets = ['column', 'direction'];
 
     _userChose = false;
+
+    /** The tables, whose order is watched */
+    _watched = new Set();
 
     connect() {
         this._onTableLoaded = this._onTableLoaded.bind(this);
@@ -41,8 +46,17 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('dt:loaded', this._onTableLoaded);
+
+        for (const api of this._watched) {
+            api.off(ORDER_EVENT);
+        }
+        this._watched.clear();
     }
 
+    /**
+     * Called, when the user changes the order in the form: from then on the order of the table is not applied anymore.
+     * Changes of the form done by this controller do not trigger this, as they do not dispatch a change event.
+     */
     userChose() {
         this._userChose = true;
     }
@@ -56,8 +70,13 @@ export default class extends Controller {
 
     _watchTable(table) {
         const api = new DataTable.Api(table);
+
+        //A table can be reported more than once (it can be loaded before and after the controller connected)
+        api.off(ORDER_EVENT);
+        api.on(ORDER_EVENT, () => this._applyOrder(api));
+        this._watched.add(api);
+
         this._applyOrder(api);
-        api.on('order', () => this._applyOrder(api));
     }
 
     _applyOrder(api) {
@@ -67,6 +86,7 @@ export default class extends Controller {
 
         const order = api.order();
         if (!order.length || !order[0][1]) {
+            this._select('', 'asc');
             return;
         }
 
@@ -75,8 +95,23 @@ export default class extends Controller {
         const column = api.column(index).dataSrc();
         const option = Array.from(this.columnTarget.options).find((option) => option.value === column);
         if (option) {
-            this.columnTarget.value = column;
-            this.directionTarget.value = direction;
+            this._select(column, direction);
+        } else {
+            //The table is sorted by a column, which can not be saved: do not show an outdated order
+            this._select('', 'asc');
         }
+    }
+
+    _select(column, direction) {
+        //The column select is replaced by a TomSelect (elements--select controller), which does not notice a change
+        //of the value of the original select element
+        const tomSelect = this.columnTarget.tomselect;
+        if (tomSelect) {
+            tomSelect.setValue(column, true);
+        } else {
+            this.columnTarget.value = column;
+        }
+
+        this.directionTarget.value = direction;
     }
 }

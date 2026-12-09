@@ -21,7 +21,7 @@
                     <label class="{{ col_label }} col-form-label" for="custom_view_sort_column">{% trans %}custom_view.sort_column{% endtrans %}</label>
                     <div class="{{ col_input }}">
                         <div class="input-group">
-                            <select name="sort_column" id="custom_view_sort_column" class="form-select"
+                            <select name="sort_column" id="custom_view_sort_column" class="form-select" data-controller="elements--select"
                                     {{ stimulus_target('elements/custom_view_save', 'column') }} {{ stimulus_action('elements/custom_view_save', 'userChose', 'change') }}>
                                 <option value="">{% trans %}custom_view.sort_column.default{% endtrans %}</option>
                                 {% for name, label in custom_view_save.columns %}

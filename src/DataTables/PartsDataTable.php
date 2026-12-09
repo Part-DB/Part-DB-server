@@ -291,6 +291,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('attachments', PartAttachmentsColumn::class, [
                 'label' => $this->translator->trans('part.table.attachments'),
+                'orderable' => false,
             ])
             ->add('eda_reference', TextColumn::class, [
                 'label' => $this->translator->trans('part.table.eda_reference'),
@@ -306,12 +307,14 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'label' => $this->translator->trans('part.table.eda_status'),
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderEdaStatus($context),
                 'className' => 'text-center',
+                'orderable' => false,
             ]);
 
         //Add a column to list the projects where the part is used, when the user has the permission to see the projects
         if ($this->security->isGranted('read', Project::class)) {
             $this->csh->add('projects', HTMLColumn::class, [
                 'label' => $this->translator->trans('project.labelp'),
+                'orderable' => false,
                 'data' => function (Part $context): string {
                     //Only show the first 5 projects names
                     $projects = $context->getProjects();
@@ -339,6 +342,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         $this->csh
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
+                'orderable' => false,
                 'href' => fn($value, Part $context) => $this->urlGenerator->editURL($context),
                 'disabled' => fn($value, Part $context) => !$this->security->isGranted('edit', $context),
                 'title' => $this->translator->trans('part.table.edit.title'),
@@ -374,7 +378,6 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ]);
     }
 
-
     /**
      * Returns the columns of the given parts table, by which it can be sorted, as an array of their names to their labels.
      * @return array<string, string>
@@ -391,6 +394,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
 
         return $columns;
     }
+
 
     private function getFilterQuery(QueryBuilder $builder): void
     {
