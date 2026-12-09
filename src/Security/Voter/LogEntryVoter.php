@@ -28,6 +28,7 @@ use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\UserSystem\CustomView;
+use App\Entity\UserSystem\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -79,6 +80,20 @@ final class LogEntryVoter extends Voter
         if ('show_details' === $attribute) {
             //To view details of a element related log entry, the user needs to be able to view the history of this entity type
             $targetClass = $subject->getTargetClass();
+
+            //Users may always view details of log entries where they acted on themselves (e.g. login, logout),
+            //if they are allowed to read their own log entries
+            if (
+                null !== $user
+                && $targetClass !== null
+                && is_a($targetClass, User::class, true)
+                && $subject->getUser() === $user
+                && $subject->getTargetID() === $user->getID()
+                && $this->helper->isGranted($token, 'self', 'show_logs', $vote)
+            ) {
+                return true;
+            }
+
             if (null !== $targetClass && !in_array($targetClass, self::TARGETS_WITHOUT_HISTORY_PERMISSION, true)) {
                 return $this->security->isGranted('show_history', $targetClass);
             }
