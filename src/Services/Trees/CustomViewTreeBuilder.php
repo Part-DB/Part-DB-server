@@ -28,6 +28,7 @@ use App\Helpers\Trees\TreeViewNode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -35,13 +36,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * users under separate nodes. The views are a flat list, so the nodes are assembled by hand like in the
  * PlannedBuildTreeBuilder.
  */
-readonly class CustomViewTreeBuilder
+class CustomViewTreeBuilder implements ResetInterface
 {
+    /**
+     * @var array<int|string, bool> Whether there are views, which the user can see, by the ID of the user. The result is
+     * needed several times per request (for every place, where the sidebar items are checked), so the query is only done once.
+     */
+    private array $hasVisibleViews = [];
+
     public function __construct(
-        private TranslatorInterface $translator,
-        private UrlGeneratorInterface $urlGenerator,
-        private Security $security,
-        private EntityManagerInterface $entityManager,
+        private readonly TranslatorInterface $translator,
+        private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly Security $security,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -58,7 +65,21 @@ readonly class CustomViewTreeBuilder
         $user = $this->security->getUser();
 
         return $this->security->isGranted('create', CustomView::class)
-            || $this->entityManager->getRepository(CustomView::class)->hasVisibleFor($user instanceof User ? $user : null);
+            || $this->hasVisibleViews($user instanceof User ? $user : null);
+    }
+
+    /**
+     * Clears the result of the queries, so that it is not kept between requests, if the service lives longer than one.
+     */
+    public function reset(): void
+    {
+        $this->hasVisibleViews = [];
+    }
+
+    private function hasVisibleViews(?User $user): bool
+    {
+        return $this->hasVisibleViews[$user?->getID() ?? 'anonymous']
+            ??= $this->entityManager->getRepository(CustomView::class)->hasVisibleFor($user);
     }
 
     /**
