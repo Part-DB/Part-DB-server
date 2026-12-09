@@ -288,7 +288,8 @@ final class CustomViewControllerTest extends WebTestCase
         $values = $this->getSaveFormValues($client, '/en/parts?'.self::FILTER_QUERY);
 
         $client->request('POST', '/en/views/save', ['name' => 'Invalid token', '_token' => 'invalid'] + $values);
-        self::assertResponseRedirects();
+        //The #[IsCsrfTokenValid] attribute denies the request
+        self::assertTrue($client->getResponse()->isClientError());
         self::assertNull($this->findView('Invalid token'));
     }
 
@@ -296,8 +297,10 @@ final class CustomViewControllerTest extends WebTestCase
     {
         $client = $this->createClientAs('noread');
 
+        //The user can not see the form, so there is no valid CSRF token for them: the request is denied either way
         $client->request('POST', '/en/views/save', ['name' => 'No access', 'filter' => '{"version":1,"constraints":{}}']);
-        self::assertResponseStatusCodeSame(403);
+        self::assertTrue($client->getResponse()->isClientError());
+        self::assertNull($this->findView('No access'));
     }
 
     public function testOwnViewsAreHiddenFromOtherUsers(): void
@@ -336,8 +339,10 @@ final class CustomViewControllerTest extends WebTestCase
         $client->request('GET', '/en/views/'.$view->getID().'/edit');
         self::assertResponseStatusCodeSame(403);
 
+        //Without a CSRF token the request is denied before the permission is checked, but the view must stay in any case
         $client->request('POST', '/en/views/'.$view->getID().'/delete');
-        self::assertResponseStatusCodeSame(403);
+        self::assertTrue($client->getResponse()->isClientError());
+        self::assertNotNull($this->findView('Shared view of the admin'));
     }
 
     public function testOwnerUpdatesTheFilterOfTheView(): void

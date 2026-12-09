@@ -38,9 +38,11 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -83,6 +85,7 @@ class CustomViewController extends AbstractController
      * view (if the ID of the view is given in "update"). The part list sends its filter in its normalized form.
      */
     #[Route(path: '/save', name: 'custom_view_save', methods: ['POST'])]
+    #[IsCsrfTokenValid('custom_view_save', '_token')]
     public function save(Request $request, ValidatorInterface $validator): Response
     {
         $returnTo = $request->request->get('_redirect');
@@ -105,11 +108,6 @@ class CustomViewController extends AbstractController
                 ->setOwner($user)
                 ->setShared($request->request->getBoolean('shared') && $this->isGranted('share', CustomView::class));
             $view->setName(trim((string) $request->request->get('name', '')));
-        }
-
-        if (!$this->isCsrfTokenValid('custom_view_save', (string) $request->request->get('_token'))) {
-            $this->addFlash('error', 'csfr_invalid');
-            return $this->safeRedirect($returnTo, 'custom_view_list');
         }
 
         //Restore the filter, so that only valid constraints are stored
@@ -169,14 +167,10 @@ class CustomViewController extends AbstractController
     }
 
     #[Route(path: '/{id}/delete', name: 'custom_view_delete', requirements: ['id' => '\d+'], methods: ['DELETE', 'POST'])]
+    #[IsCsrfTokenValid(new Expression("'delete_custom_view' ~ args['view'].getID()"), '_token')]
     public function delete(CustomView $view, Request $request): Response
     {
         $this->denyAccessUnlessGranted('delete', $view);
-
-        if (!$this->isCsrfTokenValid('delete_custom_view'.$view->getID(), (string) $request->request->get('_token'))) {
-            $this->addFlash('error', 'csfr_invalid');
-            return $this->redirectToRoute('custom_view_list');
-        }
 
         $this->entityManager->remove($view);
         $this->entityManager->flush();
