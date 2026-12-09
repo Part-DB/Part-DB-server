@@ -161,6 +161,11 @@
 
             {% endif %}
 
+            {# The submitted filter replaces the one of the custom view, even if all filters were cleared (and the form is not submitted) #}
+            {% if replaces_view_filter|default(false) %}
+                <input type="hidden" name="replace_view_filter" data-no-clear="true" value="1">
+            {% endif %}
+
             {{ form_end(filterForm) }}
         </div>
     </div>

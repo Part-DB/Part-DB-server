@@ -38,6 +38,7 @@ use App\Entity\Parts\Tag;
 use App\Entity\UserSystem\CustomView;
 use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\PartFilterType;
+use App\Services\Parts\PartFilterRestorer;
 use App\Services\Parts\PartsTableActionHandler;
 use App\Settings\BehaviorSettings\SidebarSettings;
 use App\Settings\BehaviorSettings\TableSettings;
@@ -69,6 +70,7 @@ class PartListsController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly TableSettings $tableSettings,
         private readonly SidebarSettings $sidebarSettings,
+        private readonly PartFilterRestorer $partFilterRestorer,
     )
     {
     }
@@ -241,12 +243,19 @@ class PartListsController extends AbstractController
 
         //Only report the problems on the page itself, not on the requests of the table
         $report = $request->getMethod() !== 'POST';
+        //The filter form replaces the filter of the view. It is not submitted, if the user cleared all filters, so the
+        //filter of the view must not be applied then.
+        $replaced = $request->query->getBoolean('replace_view_filter');
 
         return $this->showListWithFilter($request,
             'parts/lists/custom_view_list.html.twig',
-            function (PartFilter $filter) use ($view, $report) {
+            function (PartFilter $filter) use ($view, $report, $replaced) {
+                if ($replaced) {
+                    return;
+                }
+
                 try {
-                    $failed = $filter->fromNormalized($view->getFilter());
+                    $failed = $this->partFilterRestorer->restore($filter, $view->getFilter());
                 } catch (\InvalidArgumentException) {
                     $failed = ['*'];
                 }

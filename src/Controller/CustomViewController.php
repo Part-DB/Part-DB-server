@@ -24,6 +24,7 @@ namespace App\Controller;
 
 use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\Filters\PartFilter;
+use App\Services\Parts\PartFilterRestorer;
 use App\DataTables\PartsDataTable;
 use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
@@ -59,6 +60,7 @@ class CustomViewController extends AbstractController
         private readonly DataTableFactory $dataTableFactory,
         #[AutowireServiceClosure(PartFilter::class)]
         private readonly \Closure $partFilterFactory,
+        private readonly PartFilterRestorer $partFilterRestorer,
     ) {
     }
 
@@ -114,7 +116,7 @@ class CustomViewController extends AbstractController
         $filter = ($this->partFilterFactory)();
         $data = json_decode((string) $request->request->get('filter', ''), true);
         try {
-            $failed = is_array($data) ? $filter->fromNormalized($data) : ['*'];
+            $failed = is_array($data) ? $this->partFilterRestorer->restore($filter, $data) : ['*'];
         } catch (\InvalidArgumentException) {
             $failed = ['*'];
         }

@@ -35,7 +35,7 @@
             </div>
         </div>
 
-        {% include "parts/lists/_filter.html.twig" %}
+        {% include "parts/lists/_filter.html.twig" with {'replaces_view_filter': true} %}
     </div>
 
     {% include "parts/lists/_action_bar.html.twig" with {'url_options': {}} %}

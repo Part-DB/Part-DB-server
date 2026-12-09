@@ -113,6 +113,16 @@ final class CustomViewControllerTest extends WebTestCase
         return $crawler->filter(self::SAVE_FORM)->form()->getValues();
     }
 
+    /**
+     * Returns the filter of the list, which would be saved as view
+     * @return array{version: int, constraints: array<string, mixed>}
+     */
+    private function getSaveFormFilter(Crawler $crawler): array
+    {
+        return json_decode((string) $crawler->filter(self::SAVE_FORM.' input[name="filter"]')->attr('value'), true,
+            flags: JSON_THROW_ON_ERROR);
+    }
+
     public function testUserSavesTheFilterOfAListAndOpensTheView(): void
     {
         $client = $this->createClientAs('user');
@@ -361,6 +371,55 @@ final class CustomViewControllerTest extends WebTestCase
         $view = $this->findView('With category');
         self::assertInstanceOf(CustomView::class, $view);
         self::assertEquals(['name' => ['operator' => '=', 'value' => 'Part 1']], $view->getFilter()['constraints']);
+    }
+
+    public function testClearingTheFiltersOfAViewReplacesItsFilter(): void
+    {
+        $client = $this->createClientAs('user');
+        $view = $this->createView('user', false, 'To clear');
+
+        $crawler = $client->request('GET', '/en/view/'.$view->getID().'/parts');
+        self::assertResponseIsSuccessful();
+        //The marker is not cleared with the other fields of the filter form
+        self::assertCount(1, $crawler->filter('input[name="replace_view_filter"][data-no-clear]'));
+        self::assertArrayHasKey('favorite', $this->getSaveFormFilter($crawler)['constraints']);
+
+        //Clearing all filters does not submit the filter form, but sends the marker
+        $crawler = $client->request('GET', '/en/view/'.$view->getID().'/parts?replace_view_filter=1');
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->getSaveFormFilter($crawler)['constraints']);
+    }
+
+    public function testConstraintsWithoutPermissionCanNotBeSavedOrApplied(): void
+    {
+        $client = static::createClient();
+        $user = $this->getUser('user');
+        $user->getPermissions()->setPermissionValue('projects', 'read', false);
+        $this->getEntityManager()->flush();
+        $client->loginUser($user);
+        $values = $this->getSaveFormValues($client, '/en/parts?'.self::FILTER_QUERY);
+        $filter = json_encode(['version' => PartFilter::NORMALIZED_VERSION, 'constraints' => [
+            'bomName' => ['operator' => '=', 'value' => 'Secret'],
+        ]], JSON_THROW_ON_ERROR);
+
+        //The filter form offers the project constraints only to users, who can read projects
+        $client->request('POST', '/en/views/save', ['name' => 'Project view', 'filter' => $filter] + $values);
+        self::assertNull($this->findView('Project view'));
+
+        //A shared view of a user, who can read projects, is applied without the project constraints
+        $view = $this->createView('admin', true, 'Shared project view', static function (PartFilter $filter): void {
+            $filter->bomName->setOperator('=')->setValue('Secret');
+        });
+        $crawler = $client->request('GET', '/en/view/'.$view->getID().'/parts');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('could not be applied', (string) $client->getResponse()->getContent());
+        self::assertSame(['favorite'], array_keys($this->getSaveFormFilter($crawler)['constraints']));
+
+        //Users, who can read projects, can save them
+        $client->loginUser($this->getUser('admin'));
+        $client->request('POST', '/en/views/save', ['name' => 'Project view', 'filter' => $filter]
+            + $this->getSaveFormValues($client, '/en/parts?'.self::FILTER_QUERY));
+        self::assertInstanceOf(CustomView::class, $this->findView('Project view'));
     }
 
     public function testOwnerEditsAndDeletesTheirView(): void
