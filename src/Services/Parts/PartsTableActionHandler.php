@@ -22,8 +22,13 @@ declare(strict_types=1);
  */
 namespace App\Services\Parts;
 
+use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Parts\StorageLocation;
+use App\Exceptions\AttachmentDownloadException;
+use App\Services\Attachments\AttachmentSubmitHandler;
+use App\Settings\SystemSettings\AttachmentsSettings;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
@@ -40,8 +45,13 @@ use function Symfony\Component\Translation\t;
 
 final readonly class PartsTableActionHandler
 {
-    public function __construct(private EntityManagerInterface $entityManager, private Security $security, private UrlGeneratorInterface $urlGenerator)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private Security $security,
+        private UrlGeneratorInterface $urlGenerator,
+        private AttachmentSubmitHandler $attachmentSubmitHandler,
+        private AttachmentsSettings $attachmentsSettings,
+    ) {
     }
 
     /**
@@ -234,6 +244,9 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
                         $this->entityManager->persist($part_lot);
                     }
                     break;
+                case 'download_external_attachments':
+                    $this->downloadExternalAttachments($part, $target_id, $errors);
+                    break;
 
                 default:
                     throw new InvalidArgumentException('The given action is unknown! ('.$action.')');
@@ -241,6 +254,44 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
         }
 
         return null;
+    }
+
+    /**
+     * Downloads the files of all attachments of the given part, which only have an external URL, to the local storage.
+     * The attachments keep their external URL, and stay public or private as they were.
+     * @param int|null $attachmentTypeId Only download attachments of this attachment type, or all if null
+     * @param list<array{part: Part, message: \Symfony\Contracts\Translation\TranslatableInterface}> $errors Failed downloads are added here
+     */
+    private function downloadExternalAttachments(Part $part, ?int $attachmentTypeId, array &$errors): void
+    {
+        if (!$this->attachmentsSettings->allowDownloads) {
+            throw new AccessDeniedException('Download of attachments is not allowed!');
+        }
+
+        foreach ($part->getAttachments() as $attachment) {
+            if (!$attachment->hasExternal() || $attachment->hasInternal()) {
+                continue;
+            }
+            if ($attachmentTypeId !== null && $attachment->getAttachmentType()?->getID() !== $attachmentTypeId) {
+                continue;
+            }
+
+            $this->denyAccessUnlessGranted('edit', $attachment);
+
+            //Errors of a single download must not stop the others: The changes of the successful downloads are only
+            //saved after the action is complete, otherwise their files would be left on disk without being referenced.
+            try {
+                $this->attachmentSubmitHandler->handleUpload($attachment, new AttachmentUpload(file: null, downloadUrl: true));
+            } catch (AttachmentDownloadException|IOExceptionInterface $exception) {
+                $errors[] = [
+                    'part' => $part,
+                    'message' => t('part_list.action.download_external_attachments.error', [
+                        '%attachment%' => $attachment->getName(),
+                        '%message%' => $exception->getMessage(),
+                    ]),
+                ];
+            }
+        }
     }
 
     /**

@@ -181,11 +181,20 @@ export default class extends Controller {
         return this._tomSelect;
     }
 
+    /**
+     * Returns the text to show for the empty option: The configured empty message, or otherwise the text of the option
+     * itself (e.g. "All attachment types" in the target picker of the parts table actions).
+     */
+    _getEmptyOptionText(data) {
+        return this._emptyMessage || data.text || "";
+    }
+
     renderItem(data, escape) {
         //Render empty option as full row
         if (data.value === "") {
-            if (this._emptyMessage) {
-                return '<div class="tom-select-empty-option"><span class="text-muted"><b>' + escape(this._emptyMessage) + '</b></span></div>';
+            const text = this._getEmptyOptionText(data);
+            if (text) {
+                return '<div class="tom-select-empty-option"><span class="text-muted"><b>' + escape(text) + '</b></span></div>';
             } else {
                 return '<div>&nbsp;</div>';
             }
@@ -220,8 +229,9 @@ export default class extends Controller {
     renderOption(data, escape) {
         //Render empty option as full row
         if (data.value === "") {
-            if (this._emptyMessage) {
-                return '<div class="tom-select-empty-option"><span class="text-muted">' + escape(this._emptyMessage) + '</span></div>';
+            const text = this._getEmptyOptionText(data);
+            if (text) {
+                return '<div class="tom-select-empty-option"><span class="text-muted">' + escape(text) + '</span></div>';
             } else {
                 return '<div>&nbsp;</div>';
             }
