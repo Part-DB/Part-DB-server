@@ -21,7 +21,7 @@ final class CustomViewTreeBuilderTest extends TestCase
         $repo->expects($this->exactly(2))->method('hasVisibleFor')->willReturn(true);
 
         $em = $this->createStub(EntityManagerInterface::class);
-        $em->method('getRepository')->with(CustomView::class)->willReturn($repo);
+        $em->method('getRepository')->willReturn($repo);
 
         $security = $this->createStub(Security::class);
         //The user may read parts, but may not create views, so the repository decides

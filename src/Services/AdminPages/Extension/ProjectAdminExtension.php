@@ -91,7 +91,7 @@ final class ProjectAdminExtension extends AbstractAdminPageExtension
         }
 
         $projects = [$entity];
-        if ($this->requestStack->getCurrentRequest()?->get('delete_recursive', false)) {
+        if ($this->requestStack->getCurrentRequest()?->request->getBoolean('delete_recursive')) {
             //This includes the project itself
             $projects = [];
             $this->recursionHelper->execute($entity, static function (Project $element) use (&$projects): void {
