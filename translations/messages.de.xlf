@@ -15948,6 +15948,18 @@ Buerklin-API-Authentication-Server:
         <target>Wie lange eine einzelne Anfrage durch die obigen Begrenzungen verzögert werden darf, bevor sie stattdessen fehlschlägt, in Sekunden. Massenoperationen warten einfach; dies verhindert, dass eine über die Benutzeroberfläche gestartete Anfrage hängen bleibt.</target>
       </segment>
     </unit>
+    <unit id="e0BD_xB" name="settings.ips.ignored_distributors">
+      <segment state="translated">
+        <source>settings.ips.ignored_distributors</source>
+        <target>Ignorierte Händler</target>
+      </segment>
+    </unit>
+    <unit id="p3bUwsL" name="settings.ips.ignored_distributors.help">
+      <segment state="translated">
+        <source>settings.ips.ignored_distributors.help</source>
+        <target>Angebote dieser Händler (und nach ihnen benannte Datenblätter) werden übersprungen, wenn ein Bauteil aus einem Info-Provider angelegt oder aktualisiert wird. Nützlich für Broker oder andere Händler, bei denen Sie nie bestellen. Groß- und Kleinschreibung wird bei den Namen nicht beachtet.</target>
+      </segment>
+    </unit>
     <unit id="4cBWYO6" name="part.refresh_from_info_provider.btn">
       <segment state="translated">
         <source>part.refresh_from_info_provider.btn</source>

@@ -337,7 +337,7 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                         //be downloaded.
                         $datasheets[$url] = new FileDTO($url,
                             $distributor_name === '' ? 'Datasheet' : 'Datasheet ('.$distributor_name.')',
-                            downloadable: false);
+                            downloadable: false, distributor_name: $distributor_name === '' ? null : $distributor_name);
                     } elseif ($product_url === null) {
                         //The link to the offer is either of type "Buy" (orderable) or "View"
                         $product_url = $url;

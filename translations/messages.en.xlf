@@ -15950,6 +15950,18 @@ Buerklin-API Authentication server:
         <target>How long a single request may be delayed by the limits above before it fails instead, in seconds. Bulk operations simply wait; this keeps a request started from the user interface from hanging.</target>
       </segment>
     </unit>
+    <unit id="e0BD_xB" name="settings.ips.ignored_distributors">
+      <segment state="translated">
+        <source>settings.ips.ignored_distributors</source>
+        <target>Ignored distributors</target>
+      </segment>
+    </unit>
+    <unit id="p3bUwsL" name="settings.ips.ignored_distributors.help">
+      <segment state="translated">
+        <source>settings.ips.ignored_distributors.help</source>
+        <target>Offers of these distributors (and datasheets named after them) are skipped, when a part is created or updated from an info provider. Useful for brokers or other distributors you never buy from. The names are compared case-insensitively.</target>
+      </segment>
+    </unit>
     <unit id="4cBWYO6" name="part.refresh_from_info_provider.btn">
       <segment state="translated">
         <source>part.refresh_from_info_provider.btn</source>

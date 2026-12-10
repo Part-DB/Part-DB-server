@@ -43,6 +43,7 @@ use App\Services\InfoProviderSystem\DTOs\ParameterDTO;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
+use App\Settings\InfoProviderSystem\InfoProviderGeneralSettings;
 use App\Settings\SystemSettings\LocalizationSettings;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -57,8 +58,11 @@ final class DTOtoEntityConverter
 
     private readonly string $base_currency;
 
-    public function __construct(private readonly EntityManagerInterface $em, LocalizationSettings $localizationSettings)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        LocalizationSettings $localizationSettings,
+        private readonly InfoProviderGeneralSettings $infoProviderSettings,
+    ) {
         $this->base_currency = $localizationSettings->baseCurrency;
     }
 
@@ -218,7 +222,7 @@ final class DTOtoEntityConverter
         $attachments_grouped = [];
 
         //Add other images
-        $images = $this->files_unique($dto->images ?? []);
+        $images = $this->files_unique($this->withoutIgnoredDistributors($dto->images ?? []));
         foreach ($images as $image) {
             //Ensure that the image is not the same as the preview image
             if ($image->url === $dto->preview_image_url || !Attachment::isSafeExternalURL($image->url)) {
@@ -238,7 +242,7 @@ final class DTOtoEntityConverter
 
         //Add datasheets
         $datasheet_type = $this->getDatasheetType();
-        $datasheets = $this->files_unique($dto->datasheets ?? []);
+        $datasheets = $this->files_unique($this->withoutIgnoredDistributors($dto->datasheets ?? []));
         foreach ($datasheets as $datasheet) {
             if (!Attachment::isSafeExternalURL($datasheet->url)) {
                 continue;
@@ -256,10 +260,28 @@ final class DTOtoEntityConverter
 
         //Add orderdetails and prices
         foreach ($dto->vendor_infos ?? [] as $vendor_info) {
+            //The user does not want the offers of these distributors (e.g. brokers)
+            if ($this->infoProviderSettings->isIgnoredDistributor($vendor_info->distributor_name)) {
+                continue;
+            }
+
             $entity->addOrderdetail($this->convertPurchaseInfo($vendor_info));
         }
 
         return $entity;
+    }
+
+    /**
+     * Removes the files which come from an ignored distributor.
+     * This is done before the duplicates are removed, so that a file which is also offered by another distributor
+     * is not lost, when the copy of the ignored distributor came first.
+     * @param  FileDTO[]  $files
+     * @return FileDTO[]
+     */
+    private function withoutIgnoredDistributors(array $files): array
+    {
+        return array_values(array_filter($files,
+            fn(FileDTO $file): bool => !$this->infoProviderSettings->isIgnoredDistributor($file->distributor_name)));
     }
 
     /**

@@ -48,7 +48,7 @@ final class PartInfoRetriever
      * new properties fails, as those properties stay uninitialized, so this marker is part of every cache key of a
      * DTO and has to be increased whenever the structure of the DTOs changes.
      */
-    public const DTO_CACHE_VERSION = 'v2';
+    public const DTO_CACHE_VERSION = 'v3';
 
     public function __construct(private readonly ProviderRegistry $provider_registry,
         private readonly DTOtoEntityConverter $dto_to_entity_converter, private readonly CacheInterface $partInfoCache,

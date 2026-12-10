@@ -33,6 +33,7 @@ use App\Services\InfoProviderSystem\DTOs\UploadedDocument;
 use App\Services\InfoProviderSystem\DTOtoEntityConverter;
 use App\Services\InfoProviderSystem\UploadedDocumentAttachmentHelper;
 use App\Services\InfoProviderSystem\UploadedDocumentStorage;
+use App\Settings\InfoProviderSystem\InfoProviderGeneralSettings;
 use App\Settings\SystemSettings\LocalizationSettings;
 use App\Tests\SettingsTestHelper;
 use Doctrine\ORM\EntityManagerInterface;
@@ -75,7 +76,8 @@ final class UploadedDocumentAttachmentHelperTest extends TestCase
             $this->storage,
             $submitHandler,
             new FileTypeFilterTools(new MimeTypes(), new ArrayAdapter()),
-            new DTOtoEntityConverter($em, SettingsTestHelper::createSettingsDummy(LocalizationSettings::class)),
+            new DTOtoEntityConverter($em, SettingsTestHelper::createSettingsDummy(LocalizationSettings::class),
+                SettingsTestHelper::createSettingsDummy(InfoProviderGeneralSettings::class)),
             $em,
         );
     }
