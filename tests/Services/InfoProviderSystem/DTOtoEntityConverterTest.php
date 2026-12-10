@@ -31,6 +31,10 @@ use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
 use App\Services\InfoProviderSystem\DTOtoEntityConverter;
+use App\Settings\InfoProviderSystem\InfoProviderGeneralSettings;
+use App\Settings\SystemSettings\LocalizationSettings;
+use App\Tests\SettingsTestHelper;
+use Doctrine\ORM\EntityManagerInterface;
 use PhpParser\Node\Param;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -169,6 +173,61 @@ final class DTOtoEntityConverterTest extends WebTestCase
         $this->assertSame('file.pdf', $entity->getName());
         $this->assertSame($dto->url, $entity->getUrl());
         $this->assertEquals($type, $entity->getAttachmentType());
+    }
+
+    public function testConvertPartSkipsIgnoredDistributors(): void
+    {
+        $settings = SettingsTestHelper::createSettingsDummy(InfoProviderGeneralSettings::class);
+        //The names are compared without regard to case and whitespace
+        $settings->ignoredDistributors = ['rochester  electronics'];
+        $converter = new DTOtoEntityConverter(
+            self::getContainer()->get(EntityManagerInterface::class),
+            self::getContainer()->get(LocalizationSettings::class),
+            $settings,
+        );
+
+        $dto = new PartDetailDTO(
+            provider_key: 'test_provider', provider_id: 'test_id', name: 'TestPart', description: 'TestDescription',
+            datasheets: [
+                //The same file is offered by an ignored and a wanted distributor, so it must be kept once
+                new FileDTO('https://invalid.invalid/shared.pdf', name: 'Datasheet (Rochester Electronics)', distributor_name: 'Rochester Electronics'),
+                new FileDTO('https://invalid.invalid/shared.pdf', name: 'Datasheet (DigiKey)', distributor_name: 'DigiKey'),
+                new FileDTO('https://invalid.invalid/rochester.pdf', name: 'Datasheet (Rochester Electronics)', distributor_name: 'Rochester Electronics'),
+                new FileDTO('https://invalid.invalid/manufacturer.pdf', name: 'Manufacturer datasheet'),
+            ],
+            vendor_infos: [
+                new PurchaseInfoDTO('Rochester Electronics', 'R-123', [new PriceDTO(1, '10.0', 'EUR')]),
+                new PurchaseInfoDTO('DigiKey', 'D-123', [new PriceDTO(1, '12.0', 'EUR')]),
+            ],
+        );
+
+        $entity = $converter->convertPart($dto);
+
+        $this->assertCount(1, $entity->getOrderdetails());
+        $this->assertSame('DigiKey', $entity->getOrderdetails()->first()->getSupplier()->getName());
+
+        $attachments = array_map(static fn($a) => $a->getName(), $entity->getAttachments()->toArray());
+        $this->assertSame(['Datasheet (DigiKey)', 'Manufacturer datasheet'], $attachments);
+    }
+
+    public function testConvertPartKeepsEverythingWithoutIgnoredDistributors(): void
+    {
+        $dto = new PartDetailDTO(
+            provider_key: 'test_provider', provider_id: 'test_id', name: 'TestPart', description: 'TestDescription',
+            datasheets: [new FileDTO('https://invalid.invalid/rochester.pdf', name: 'Datasheet (Rochester Electronics)', distributor_name: 'Rochester Electronics')],
+            vendor_infos: [new PurchaseInfoDTO('Rochester Electronics', 'R-123', [new PriceDTO(1, '10.0', 'EUR')])],
+        );
+
+        //By default no distributor is ignored
+        $converter = new DTOtoEntityConverter(
+            self::getContainer()->get(EntityManagerInterface::class),
+            self::getContainer()->get(LocalizationSettings::class),
+            SettingsTestHelper::createSettingsDummy(InfoProviderGeneralSettings::class),
+        );
+        $entity = $converter->convertPart($dto);
+
+        $this->assertCount(1, $entity->getOrderdetails());
+        $this->assertCount(1, $entity->getAttachments());
     }
 
     public function testConvertPart(): void

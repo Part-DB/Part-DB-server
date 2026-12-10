@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace App\Settings\InfoProviderSystem;
 
 use App\Form\InfoProviderSystem\ProviderSelectType;
+use App\Form\Type\AlternativeNamesType;
 use App\Settings\SettingsIcon;
 use Jbtronics\SettingsBundle\ParameterTypes\ArrayType;
 use Jbtronics\SettingsBundle\ParameterTypes\StringType;
@@ -70,4 +71,42 @@ class InfoProviderGeneralSettings
         description: new TM("settings.ips.rate_limit_max_wait.help"))]
     #[Assert\Range(min: 0, max: 600)]
     public int $rateLimitMaxWait = 30;
+
+    /**
+     * @var string[] The names of distributors whose offers and files are ignored, when creating or updating a part
+     * from an info provider (e.g. brokers, whose offers are not relevant for the user). Compared case-insensitively.
+     */
+    #[SettingsParameter(type: ArrayType::class, label: new TM("settings.ips.ignored_distributors"),
+        description: new TM("settings.ips.ignored_distributors.help"), options: ['type' => StringType::class],
+        formType: AlternativeNamesType::class, formOptions: ['required' => false])]
+    public array $ignoredDistributors = [];
+
+    /**
+     * Checks if the given distributor is one of the ignored distributors.
+     * Case and whitespace differences are ignored, as the providers do not spell the names consistently.
+     */
+    public function isIgnoredDistributor(?string $distributor_name): bool
+    {
+        if ($distributor_name === null) {
+            return false;
+        }
+
+        $normalized = self::normalizeDistributorName($distributor_name);
+        if ($normalized === '') {
+            return false;
+        }
+
+        foreach ($this->ignoredDistributors as $ignored) {
+            if (self::normalizeDistributorName($ignored) === $normalized) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function normalizeDistributorName(string $name): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name)));
+    }
 }

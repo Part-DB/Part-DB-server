@@ -25,6 +25,8 @@ namespace App\Tests\Controller;
 use App\Entity\OAuthToken;
 use App\Entity\UserSystem\User;
 use App\Settings\InfoProviderSystem\DigikeySettings;
+use App\Settings\InfoProviderSystem\InfoProviderGeneralSettings;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -54,6 +56,32 @@ final class SettingsControllerTest extends WebTestCase
         $this->assertSelectorNotExists('a[href$="/provider/lcsc/settings"] .badge.text-bg-info');
         //The info providers tab must be selectable via the fragment used by the back link of the provider settings pages
         $this->assertSelectorExists('[data-bs-target="#settings-form[infoProviders]-pane"]');
+    }
+
+    public function testIgnoredDistributorsCanBeSaved(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $crawler = $client->request('GET', '/en/settings');
+        $this->assertResponseIsSuccessful();
+
+        //The names are entered as tags, which are separated by tabs
+        $form = $crawler->selectButton('form[submit]')->form();
+        $form['form[infoProviders][general][ignoredDistributors]'] = "Rochester Electronics\tSome Broker";
+        $client->submit($form);
+        $this->assertResponseIsSuccessful();
+
+        $settingsManager = $client->getContainer()->get(SettingsManagerInterface::class);
+        $settingsManager->reload(InfoProviderGeneralSettings::class);
+        $settings = $settingsManager->get(InfoProviderGeneralSettings::class);
+        try {
+            $this->assertSame(['Rochester Electronics', 'Some Broker'], $settings->ignoredDistributors);
+        } finally {
+            //Submitting the form saves all settings on the page, which are also cached outside the database. The
+            //rollback of the test transaction is not enough to restore them, so the cache must be cleared too.
+            static::getContainer()->get('cache.settings')->clear();
+        }
     }
 
     public function testProviderSettingsPageLinksBackToSystemSettings(): void
