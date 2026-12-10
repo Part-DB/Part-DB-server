@@ -85,6 +85,9 @@
                     <optgroup label="{% trans %}part_list.action.group.images{% endtrans %}">
                         <option {% if not is_granted('@tools.component_image_generator') %}disabled{% endif %} value="generate_images" data-turbo="false">{% trans %}part_list.action.generate_images{% endtrans %}</option>
                     </optgroup>
+                    <optgroup label="{% trans %}part_list.action.group.attachments{% endtrans %}">
+                        <option {% if not is_granted('@parts.edit') or not settings_instance('App\\Settings\\SystemSettings\\AttachmentsSettings').allowDownloads %}disabled{% endif %} value="download_external_attachments" data-url="{{ path('select_attachment_type') }}">{% trans %}part_list.action.download_external_attachments{% endtrans %}</option>
+                    </optgroup>
                 </select>
 
                 <select class="form-select d-none" data-controller="elements--structural-entity-select" name="target" {{ stimulus_target('elements/datatables/parts', 'selectTargetPicker') }}>
