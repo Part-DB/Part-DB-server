@@ -330,12 +330,14 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
 
                     if (strcasecmp((string) ($link['Type'] ?? ''), 'Datasheet') === 0) {
                         //Every distributor links its own copy of the datasheet, so we name them after the
-                        //distributor. The URL is used as key to filter out duplicates.
+                        //distributor. Duplicates of a distributor are filtered out by the key. The same URL of
+                        //different distributors is kept, so it is still there, if one of them is ignored (the
+                        //remaining duplicates are removed when the part is created).
                         //These are tracking redirects on trustedparts.com itself, not a link to the actual file:
                         //they only resolve for an actual browser and 403 for anything else (and the API terms of use
                         //prohibit scraping/downloading from the TrustedParts site anyway), so a local copy can never
                         //be downloaded.
-                        $datasheets[$url] = new FileDTO($url,
+                        $datasheets[$distributor_name . "\0" . $url] = new FileDTO($url,
                             $distributor_name === '' ? 'Datasheet' : 'Datasheet ('.$distributor_name.')',
                             downloadable: false, distributor_name: $distributor_name === '' ? null : $distributor_name);
                     } elseif ($product_url === null) {

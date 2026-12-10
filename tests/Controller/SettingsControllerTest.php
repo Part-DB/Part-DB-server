@@ -78,9 +78,9 @@ final class SettingsControllerTest extends WebTestCase
         try {
             $this->assertSame(['Rochester Electronics', 'Some Broker'], $settings->ignoredDistributors);
         } finally {
-            //The settings are also cached outside the database, so the rollback of the test transaction is not enough
-            $settings->ignoredDistributors = [];
-            $settingsManager->save($settings);
+            //Submitting the form saves all settings on the page, which are also cached outside the database. The
+            //rollback of the test transaction is not enough to restore them, so the cache must be cleared too.
+            static::getContainer()->get('cache.settings')->clear();
         }
     }
 
