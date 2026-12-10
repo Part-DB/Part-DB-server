@@ -284,6 +284,7 @@ final class DTOtoEntityConverter
      */
     private function mergeOffer(Orderdetail $target, Orderdetail $other): void
     {
+        $prices_added = false;
         foreach ($other->getPricedetails() as $other_price) {
             foreach ($target->getPricedetails() as $target_price) {
                 if ($target_price->getMinDiscountQuantity() === $other_price->getMinDiscountQuantity()) {
@@ -291,6 +292,19 @@ final class DTOtoEntityConverter
                 }
             }
             $target->addPricedetail($other_price);
+            $prices_added = true;
+        }
+
+        //Orderdetail::findPriceForQty() expects the price tiers to be sorted by quantity. The database sorts them only
+        //on loading, so the merged tiers must be sorted here, for anything that uses the part before it is saved.
+        if ($prices_added) {
+            $prices = $target->getPricedetails()->toArray();
+            usort($prices, static fn(Pricedetail $a, Pricedetail $b): int
+                => $a->getMinDiscountQuantity() <=> $b->getMinDiscountQuantity());
+            $target->getPricedetails()->clear();
+            foreach ($prices as $price) {
+                $target->addPricedetail($price);
+            }
         }
 
         if ($target->getSupplierProductUrl(true) === '' && $other->getSupplierProductUrl(true) !== '') {

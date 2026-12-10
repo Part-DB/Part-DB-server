@@ -269,4 +269,24 @@ final class DTOtoEntityConverterTest extends WebTestCase
         $this->assertSame('ABC-2', $orderdetails[1]->getSupplierPartNr());
         $this->assertSame('OtherDistributor', $orderdetails[2]->getSupplier()->getName());
     }
+
+    public function testConvertPartSortsTheMergedPriceTiers(): void
+    {
+        $dto = new PartDetailDTO(
+            provider_key: 'test_provider', provider_id: 'test_id', name: 'TestPart', description: 'TestDescription',
+            vendor_infos: [
+                new PurchaseInfoDTO('TestDistributor', 'ABC-1', [new PriceDTO(10, "8.0", 'EUR'), new PriceDTO(100, "6.0", 'EUR')]),
+                //The later offer has the lower quantities
+                new PurchaseInfoDTO('TestDistributor', 'ABC-1', [new PriceDTO(1, "10.0", 'EUR'), new PriceDTO(50, "7.0", 'EUR')]),
+            ]
+        );
+
+        $orderdetail = $this->service->convertPart($dto)->getOrderdetails()->first();
+
+        $this->assertSame([1.0, 10.0, 50.0, 100.0], array_map(static fn($p) => $p->getMinDiscountQuantity(), $orderdetail->getPricedetails()->toArray()));
+        //The prices for a quantity can be found before the part is saved and loaded from the database again
+        $this->assertTrue($orderdetail->findPriceForQty(1)->getPrice()->isEqualTo(10));
+        $this->assertTrue($orderdetail->findPriceForQty(60)->getPrice()->isEqualTo(7));
+        $this->assertTrue($orderdetail->findPriceForQty(100)->getPrice()->isEqualTo(6));
+    }
 }
