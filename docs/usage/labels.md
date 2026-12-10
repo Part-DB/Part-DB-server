@@ -26,6 +26,19 @@ The size of the barcode can be set with the **Barcode size** option in mm (the e
 for 1D barcodes). If a size is set, the text is placed directly next to the barcode (and 1D barcodes are placed at the
 bottom of the label). Leave the option empty to keep the default layout.
 
+To place the barcode freely, use the "Barcode" button of the editor. It inserts a placeholder image, which is replaced by
+the barcode of the selected barcode type when the label is generated. You can position it like any other image with the
+image toolbar (e.g. inline with the text, or right-aligned with the text wrapping around it). If the barcode is placed
+this way, the default layout is not used. Placed 1D barcodes show their content as text below them, like in the default
+layout. The size is still set by the **Barcode size** option (or determined automatically, if it is empty); resizing the
+placeholder image in the editor has no effect.
+
+The button is only available if a barcode type is selected. Setting the barcode type to none removes the placeholders from
+the content, so they have to be inserted again if a barcode type is selected later.
+
+In Twig mode (or when writing HTML by hand), you can place the barcode with an image with the `partdb-barcode` class:
+`<img class="partdb-barcode" style="float: right;">`.
+
 The `[[BARCODE_QR]]`, `[[BARCODE_C128]]`, etc. placeholders continue to work as before and are independent of these options.
 
 ## Part image
@@ -41,6 +54,46 @@ placeholder stays empty, so the layout of the label does not change.
 
 In Twig mode (or when writing HTML by hand), you can use an image with the `partdb-part-image` class and its size in px:
 `<img class="partdb-part-image" style="width: 80px; height: 60px;">`.
+
+## Printing with a print agent
+
+Label PDFs printed through the browser's print dialog are often scaled by the printer driver, which blurs barcodes on
+small labels. A *print agent* is a small program running on your computer that prints the label directly on a label
+printer at the printer's native resolution. Part-DB does not ship an agent; one example is
+[pdb-print](https://github.com/francisrath/pdb-print) (Brother QL and P-touch, Zebra, ESC/POS and
+Bluetooth label printers).
+
+{: .note }
+The print-agent feature is **disabled by default**. An administrator must enable it first under
+**System → Settings → Misc → Local print agent → Enable local print agent** before it becomes available to users.
+
+To connect a browser, open the connection link from your agent's settings and click "Connect" (or open
+"Tools -> Print agent"). The connection is stored in this browser only (local storage), not on the server.
+Afterwards a "Print" button appears next to "Download" in the label generator for saved label profiles, and a "Print"
+item under each profile in the label menus of parts, part lots and storage locations. Printing always uses the saved
+label profile; unsaved changes in the label generator are not printed.
+
+### Agent contract
+
+The connection link has the form `<Part-DB URL>/label/agent#url=<agent URL>&key=<pairing key>`, where the pairing key
+is a hex string. The fragment is never sent to the Part-DB server.
+
+When printing, Part-DB opens the following URL in a new window:
+
+```
+<agent URL>/v1/handoff?src=<Part-DB origin>&type=<part|part_lot|storelocation>&ids=<ids>&profile=<label profile id>&ts=<unix time>&sig=<signature>
+```
+
+`ids` uses the label generator's range syntax without spaces or empty entries (e.g. `1,2,5-10`). `sig` is the lowercase
+hex HMAC-SHA256 of `src`, `type`, `ids`, `profile` and `ts` joined by newlines (`\n`). The HMAC key is the UTF-8 bytes of
+the pairing key string as given in the connection link (lowercase, not hex-decoded). An agent should print without asking
+only if `sig` is valid, `ts` is recent (pdb-print: ±2 minutes) and the `sig` hasn't been used before, and it should compare
+`src` with the Part-DB URL it is configured for by scheme, host and port. Otherwise, and when `sig` is missing because the
+browser has no WebCrypto support (Part-DB served over plain HTTP from another host), the agent should ask the user to
+confirm. The agent then fetches the label PDF itself with an API token via `POST /api/labels/generate` and prints it.
+
+Anyone who can run JavaScript on your Part-DB pages could read the pairing key from local storage and ask your agent to
+print labels; it gives no access to Part-DB data.
 
 ## Label placeholders
 
@@ -267,7 +320,7 @@ certain data:
 | Function name                            | Description                                                                                                                                                 |
 |------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `placeholder(placeholder, element)`      | Get the value of a placeholder of an element                                                                                                                |
-| `entity_type(element)`                   | Get the type of an entity as string                                                                                                                         |
+| `entity_type(element)`                   | Get the type of an entity as string (e.g. `part`, `part_lot`, `category`). For historical reasons, storage locations return `storelocation` and projects return `device` |
 | `entity_url(element, type)`              | Get the URL to a specific entity type page (e.g. `info`, `edit`, etc.)                                                                                      |
 | `barcode_svg(content, type)`             | Generate a barcode SVG from the content and type (e.g. `QRCODE`, `CODE128` etc.). A svg string is returned, which you need to data uri encode to inline it. |
 | `associated_parts(element)`              | Get the associated parts of an element like a storagelocation, footprint, etc. Only the directly associated parts are returned                              |

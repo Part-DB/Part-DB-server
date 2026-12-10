@@ -1,0 +1,76 @@
+{% import "helper.twig" as helper %}
+
+{{ form_start(form) }}
+
+{{ form_row(form.name) }}
+{{ form_row(form.comment) }}
+
+<table class="table table-sm table-responsive table-hover">
+    <thead>
+    <tr>
+        <th>{% trans %}part.table.name{% endtrans %}</th>
+        <th>{% trans %}project.bom.mountnames{% endtrans %}</th>
+        <th class="text-end">{% trans %}project.build.required_qty{% endtrans %}</th>
+    </tr>
+    </thead>
+    <tbody>
+    {# BOM entries using the same part share the lots of that part, so they are shown (and reserved) together #}
+    {% for group in plan_request.partGroups %}
+        {% set part = group.part %}
+        {% set needed = plan_request.neededAmountForPart(part) %}
+        <tr class="{% if plan_request.reservationAmountSumForPart(part) >= needed %}table-primary{% else %}table-danger{% endif %}">
+            <td>
+                <b><a target="_blank" href="{{ entity_url(part) }}">{{ part.name }}</a></b>
+                {% for bom_entry in group.entries %}
+                    {% if bom_entry.name %}({{ bom_entry.name }}){% endif %}
+                {% endfor %}
+            </td>
+            <td>
+                {% for bom_entry in group.entries %}
+                    {% for tag in bom_entry.mountnames|split(',') %}
+                        <span class="badge bg-secondary badge-secondary">{{ tag | trim }}</span>
+                    {% endfor %}
+                {% endfor %}
+            </td>
+            <td class="text-end">
+                <b>{{ needed | format_amount(part.partUnit ?? null) }}</b> {% trans %}project.builds.needed{% endtrans %}
+                (= {{ number_of_builds }} x {% for bom_entry in group.entries %}{% if not loop.first %} + {% endif %}{{ bom_entry.quantity | format_amount(part.partUnit ?? null) }}{% endfor %})
+            </td>
+        </tr>
+        <tr>
+            <td colspan="3">
+                {% set lots = plan_request.partLotsForPart(part) %}
+                {% if lots is empty %}
+                    <small class="text-muted">
+                        <i class="fa-solid fa-circle-info fa-fw"></i> {% trans %}planned_build.plan.no_lots{% endtrans %}
+                    </small>
+                {% else %}
+                    {% for lot in lots %}
+                        <div class="mb-2 row">
+                            <label class="col-form-label col-sm-4">
+                                {% if lot.storageLocation %}
+                                    <small>{{ helper.structural_entity_link(lot.storageLocation) }}</small>
+                                {% endif %}
+                                {% if lot.name is not empty %}
+                                    (<small>{{ lot.name }}</small>)
+                                {% endif %}
+                            </label>
+                            <div class="col-sm-6">
+                                {{ form_errors(form["lot_"~lot.id]) }}
+                                {{ form_widget(form["lot_"~lot.id]) }}
+                            </div>
+                            <div class="col-sm-2 mt-1 text-end">
+                                / <b>{{ lot.withdrawableAmount | format_amount(lot.part.partUnit) }}</b> {% trans %}planned_build.plan.available{% endtrans %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+{{ form_row(form.submit) }}
+
+{{ form_end(form) }}

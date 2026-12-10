@@ -173,4 +173,58 @@ class PermissionSchemaUpdater
             $permissions->setPermissionValue('parts_stock', 'stocktake', $new_value);
         }
     }
+
+    private function upgradeSchemaToVersion5(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Reserving stock takes it away from everyone else, just like withdrawing it, and the reserved stock is withdrawn
+        //when the plan is built. So reserving (and releasing) stock is allowed, if withdrawing stock is allowed. The
+        //value is copied as it is: if withdrawing is inherited from the group, reserving is inherited from it too, which
+        //gives the same result, as the group is upgraded the same way.
+        $stock_value = $permissions->getPermissionValue('parts_stock', 'withdraw');
+
+        foreach (['reserve', 'release'] as $operation) {
+            if (!$permissions->isPermissionSet('parts_stock', $operation)) {
+                $permissions->setPermissionValue('parts_stock', $operation, $stock_value);
+            }
+        }
+
+        //Planned builds are as sensitive as projects, so copy the defined values (allow and deny) of the projects
+        //permission. Values that are not defined stay unset, so they are still inherited.
+        if (!$permissions->isAnyOperationOfPermissionSet('planned_builds')) {
+            foreach (['read', 'edit', 'create', 'delete', 'show_history'] as $operation) {
+                $permissions->setPermissionValue('planned_builds', $operation, $permissions->getPermissionValue('projects', $operation));
+            }
+        }
+    }
+
+    private function upgradeSchemaToVersion6(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Tags used to be a text field of the parts, so everybody who could edit parts could create, change and remove
+        //tags. Derive the permissions of the new tag entities from the part permissions, so this does not change.
+        if (!$permissions->isAnyOperationOfPermissionSet('tags')) {
+            $permissions->setPermissionValue('tags', 'read', $permissions->getPermissionValue('parts', 'read'));
+            $permissions->setPermissionValue('tags', 'edit', $permissions->getPermissionValue('parts', 'edit'));
+            $permissions->setPermissionValue('tags', 'create', $permissions->getPermissionValue('parts', 'edit'));
+            $permissions->setPermissionValue('tags', 'delete', $permissions->getPermissionValue('parts', 'edit'));
+            $permissions->setPermissionValue('tags', 'show_history', $permissions->getPermissionValue('parts', 'show_history'));
+            $permissions->setPermissionValue('tags', 'revert_element', $permissions->getPermissionValue('parts', 'revert_element'));
+            $permissions->setPermissionValue('tags', 'import', $permissions->getPermissionValue('parts', 'import'));
+        }
+    }
+
+    private function upgradeSchemaToVersion7(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Everybody who can see parts can save their own custom views of the part lists. Sharing views with all users
+        //is left to the ones who can change the system settings, which are shown to all users too (e.g. the banner).
+        if (!$permissions->isAnyOperationOfPermissionSet('custom_views')) {
+            $permissions->setPermissionValue('custom_views', 'create', $permissions->getPermissionValue('parts', 'read'));
+            $permissions->setPermissionValue('custom_views', 'share', $permissions->getPermissionValue('config', 'change_system_settings'));
+        }
+    }
 }

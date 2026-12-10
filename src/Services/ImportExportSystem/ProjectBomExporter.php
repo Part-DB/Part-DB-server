@@ -146,6 +146,9 @@ final readonly class ProjectBomExporter
 
             'mountnames' => $this->formatMountNames($entry),
 
+            //For non-part BOM entries the comment is already exported as description
+            'comment' => $part instanceof Part ? $entry->getComment() : '',
+
             'instockAmount' => $this->formatInStockAmount($part),
 
             'storelocation' => $this->formatStorageLocations($part),

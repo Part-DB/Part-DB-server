@@ -1,8 +1,6 @@
 {% extends "admin/base_admin.html.twig" %}
 
-{% block card_title %}
-    <i class="fas fa-file-alt fa-fw"></i> {% trans %}attachment_type.caption{% endtrans %}
-{% endblock %}
+{% block card_title_label %}{% trans %}attachment_type.caption{% endtrans %}{% endblock %}
 
 {% block additional_controls %}
     {{ form_row(form.filetype_filter) }}

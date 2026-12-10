@@ -31,8 +31,10 @@ use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\Parts\Tag;
 use App\Entity\PriceInformations\Currency;
 use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\User;
@@ -69,6 +71,9 @@ final class EntityExtensionTest extends WebTestCase
         $this->assertSame('measurement_unit', $this->service->entityType(new MeasurementUnit()));
         $this->assertSame('label_profile', $this->service->entityType(new LabelProfile()));
         $this->assertSame('part_custom_state', $this->service->entityType(new PartCustomState()));
+        $this->assertSame('tag', $this->service->entityType(new Tag()));
+        $this->assertSame('part_lot', $this->service->entityType(new PartLot()));
+        $this->assertNull($this->service->entityType(new \stdClass()));
     }
 
 }

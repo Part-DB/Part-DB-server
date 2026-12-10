@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace App\Security\Voter;
 
 use App\Entity\UserSystem\User;
+use App\Services\UserSystem\PermissionManager;
 use App\Services\UserSystem\VoterHelper;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -38,7 +39,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 final class ImpersonateUserVoter extends Voter
 {
 
-    public function __construct(private readonly VoterHelper $helper)
+    public function __construct(private readonly VoterHelper $helper, private readonly PermissionManager $permissionManager)
     {
     }
 
@@ -55,9 +56,17 @@ final class ImpersonateUserVoter extends Voter
         if ($result === false) {
             $vote?->addReason('User is not allowed to impersonate other users.');
             $this->helper->addReason($vote, 'users', 'impersonate');
+            return false;
         }
 
-        return $result;
+        // Prevent impersonating a user with no permissions: once impersonated, every page would
+        // throw 403 (the error page has no navbar), leaving no way to exit impersonation.
+        if ($subject instanceof User && !$this->permissionManager->hasAnyPermissionSetToAllowInherited($subject)) {
+            $vote?->addReason('Cannot impersonate a user who has no permissions, as there would be no way to exit the impersonation.');
+            return false;
+        }
+
+        return true;
     }
 
     public function supportsAttribute(string $attribute): bool

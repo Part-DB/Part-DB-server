@@ -1,0 +1,15 @@
+{% extends "admin/base_admin.html.twig" %}
+
+{% block edit_title %}
+    {% trans %}tag.edit{% endtrans %}: <a href="{{ path('part_list_tag', {'id': entity.id}) }}">{{ entity.name }}</a>
+{% endblock %}
+
+{% block new_title %}
+    {% trans %}tag.new{% endtrans %}
+{% endblock %}
+
+{% block additional_controls %}
+    {{ form_row(form.alternative_names) }}
+    {{ form_row(form.color) }}
+    {{ form_row(form.autoDelete) }}
+{% endblock %}

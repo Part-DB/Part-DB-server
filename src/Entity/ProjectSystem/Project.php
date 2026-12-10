@@ -28,6 +28,7 @@ use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
+use App\State\StructuralElementRemoveProcessor;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
@@ -51,6 +52,7 @@ use App\Entity\Attachments\ProjectAttachment;
 use App\Entity\Attribute\AdminCrud;
 use App\Entity\Attribute\EntityConfig;
 use App\Form\AdminPages\ProjectAdminForm;
+use App\Services\AdminPages\Extension\ProjectAdminExtension;
 use App\Entity\AlternativeNames\ProjectAlternativeName;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parameters\ProjectParameter;
@@ -69,8 +71,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  *
  * @extends AbstractStructuralDBElement<ProjectAttachment, ProjectParameter, ProjectAlternativeName>
  */
-#[EntityConfig(routeBase: 'project')]
-#[AdminCrud(formClass: ProjectAdminForm::class, showAlternativeNames: false)]
+#[EntityConfig(routeBase: 'project', icon: 'fa-archive')]
+#[AdminCrud(formClass: ProjectAdminForm::class, showAlternativeNames: false, extensionClass: ProjectAdminExtension::class)]
 #[ORM\Entity(repositoryClass: DeviceRepository::class)]
 #[ORM\Table(name: 'projects')]
 #[ApiResource(
@@ -79,7 +81,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         new GetCollection(security: 'is_granted("@projects.read")'),
         new Post(securityPostDenormalize: 'is_granted("create", object)'),
         new Patch(security: 'is_granted("edit", object)'),
-        new Delete(security: 'is_granted("delete", object)'),
+        new Delete(security: 'is_granted("delete", object)', processor: StructuralElementRemoveProcessor::class),
         new GetCollection(
             uriTemplate: '/projects/{id}/children.{_format}',
             uriVariables: ['id' => new Link(fromProperty: 'children', fromClass: Project::class)],

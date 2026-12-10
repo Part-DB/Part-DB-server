@@ -265,6 +265,13 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
                 'label' => $this->translator->trans('part.table.lastModified'),
                 'visible' => false,
             ])
+            //Added after the existing sortable columns, as the browsers save the ordering by the column index
+            ->add('comment', MarkdownColumn::class, [
+                'label' => $this->translator->trans('project.bom.comment'),
+                'visible' => false,
+                //For non-part BOM entries the comment is already shown as description
+                'data' => fn (ProjectBOMEntry $context) => $context->getPart() instanceof Part ? $context->getComment() : '',
+            ])
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
                 'className' => 'no-colvis no-export',

@@ -47,7 +47,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * @extends AbstractStructuralDBElement<GroupAttachment, GroupParameter, GroupAlternativeName>
  */
-#[EntityConfig(routeBase: 'group')]
+#[EntityConfig(routeBase: 'group', icon: 'fa-users')]
 #[AdminCrud(formClass: GroupAdminForm::class, extensionClass: GroupAdminExtension::class, showAlternativeNames: false)]
 #[ORM\Entity]
 #[ORM\Table('`groups`')]

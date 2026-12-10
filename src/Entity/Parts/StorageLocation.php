@@ -29,6 +29,7 @@ use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
+use App\State\StructuralElementRemoveProcessor;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
@@ -75,7 +76,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * This entity represents a storage location, where parts can be stored.
  * @extends AbstractPartsContainingDBElement<StorageLocationAttachment, StorageLocationParameter, StorageLocationAlternativeName>
  */
-#[EntityConfig(routeBase: 'store_location')]
+#[EntityConfig(routeBase: 'store_location', icon: 'fa-cube', attachmentFolder: 'storelocation')]
 #[AdminCrud(formClass: StorelocationAdminForm::class, templatePath: 'admin/storelocation_admin.html.twig')]
 #[ORM\Entity(repositoryClass: StorelocationRepository::class)]
 #[ORM\Table('`storelocations`')]
@@ -87,7 +88,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         new GetCollection(security: 'is_granted("@storelocations.read")'),
         new Post(securityPostDenormalize: 'is_granted("create", object)'),
         new Patch(security: 'is_granted("edit", object)'),
-        new Delete(security: 'is_granted("delete", object)'),
+        new Delete(security: 'is_granted("delete", object)', processor: StructuralElementRemoveProcessor::class),
         new GetCollection(
             uriTemplate: '/storage_locations/{id}/children.{_format}',
             uriVariables: ['id' => new Link(fromProperty: 'children', fromClass: StorageLocation::class)],

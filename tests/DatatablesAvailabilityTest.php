@@ -87,13 +87,18 @@ final class DatatablesAvailabilityTest extends WebTestCase
         yield ['/manufacturer/1/parts'];
         yield ['/store_location/1/parts'];
         yield ['/supplier/1/parts'];
+        yield ['/tag/1/parts'];
         yield ['/parts/by_tag/Test'];
+        //A tag with tags below it, whose parts are included
+        yield ['/parts/by_tag/Node%201'];
         yield ['/parts/search?keyword=test'];
         yield ['/parts'];
 
         yield ['/log/'];
 
         yield ['/attachment/list'];
+
+        yield ['/planned_build'];
 
         //Test using filters
         yield ['/category/1/parts?part_filter%5Bname%5D%5Boperator%5D=%3D&part_filter%5Bname%5D%5Bvalue%5D=BC547&part_filter%5Bcategory%5D%5Boperator%5D=INCLUDING_CHILDREN&part_filter%5Btags%5D%5Boperator%5D=ANY&part_filter%5Btags%5D%5Bvalue%5D=Test&part_filter%5Bsubmit%5D='];

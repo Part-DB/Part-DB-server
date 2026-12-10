@@ -17,10 +17,12 @@
     {{ _self.datatable(dt, 'elements/datatables/log', state_save_tag) }}
 {% endmacro %}
 
-{% macro partsDatatableWithForm(datatable, state_save_tag = 'parts') %}
+{# If fixed_order is true, the order of the datatable settings takes precedence over the order saved in the browser #}
+{% macro partsDatatableWithForm(datatable, state_save_tag = 'parts', fixed_order = false) %}
     <form method="post" action="{{ path("table_action") }}"
           {# The app.request.baseUrl here is important or it wont work behind a reverse proxy with subfolder #}
             {{ stimulus_controller('elements/datatables/parts', {"stateSaveTag": state_save_tag}) }} data-dt-settings='{{ datatable_settings(datatable)|escape('html_attr') }}' data-dt-url="{{ uri_without_host(app.request) }}"
+            {% if fixed_order %}data-dt-fixed-order="true"{% endif %}
             {{ stimulus_action('elements/datatables/parts', 'confirmDeletionAtSubmit') }}  data-delete-title="{% trans %}part_list.action.delete-title{% endtrans %}"
           data-delete-message="{% trans %}part_list.action.delete-message{% endtrans %}">
         <input type="hidden" name="_token" value="{{ csrf_token('table_action') }}">

@@ -24,7 +24,7 @@ namespace App\DataTables\Filters\Constraints;
 
 use Doctrine\ORM\QueryBuilder;
 
-class BooleanConstraint extends AbstractConstraint
+class BooleanConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
     public function __construct(
         string $property,
@@ -57,6 +57,21 @@ class BooleanConstraint extends AbstractConstraint
         return $this->value !== null;
     }
 
+
+    public function toNormalized(): array
+    {
+        return ['value' => $this->value];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        $value = $data['value'] ?? null;
+        if ($value !== null && !is_bool($value)) {
+            throw new \InvalidArgumentException('The value of a normalized boolean constraint must be a boolean!');
+        }
+
+        $this->value = $value;
+    }
 
     public function apply(QueryBuilder $queryBuilder): void
     {

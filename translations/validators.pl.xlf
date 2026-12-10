@@ -169,6 +169,48 @@
         <target>Wybrałeś mniejszą ilość do pobrania, niż jest to potrzebne do kompilacji! Dodaj dodatkową ilość.</target>
       </segment>
     </unit>
+    <unit id="B7XDAYh" name="validator.project_build.builds_lot_instock_unknown">
+      <segment state="translated">
+        <source>validator.project_build.builds_lot_instock_unknown</source>
+        <target>Ilość tej partii jest nieznana, więc nie można dodać do niej konstrukcji. Wybierz inną partię lub utwórz nową.</target>
+      </segment>
+    </unit>
+    <unit id="U1jcxQe" name="validator.project_plan.lot_must_not_smaller_0">
+      <segment state="translated">
+        <source>validator.project_plan.lot_must_not_smaller_0</source>
+        <target>Zarezerwowana ilość nie może być ujemna!</target>
+      </segment>
+    </unit>
+    <unit id="MIf3RgY" name="validator.project_plan.lot_must_not_bigger_than_available">
+      <segment state="translated">
+        <source>validator.project_plan.lot_must_not_bigger_than_available</source>
+        <target>Wybrano do zarezerwowania większą ilość, niż jest dostępna (niezarezerwowana) w tej partii!</target>
+      </segment>
+    </unit>
+    <unit id="A1pMPtv" name="validator.project_plan.lot_bigger_than_needed">
+      <segment state="translated">
+        <source>validator.project_plan.lot_bigger_than_needed</source>
+        <target>Wybrano do zarezerwowania większą ilość niż wymagana! Usuń niepotrzebną ilość.</target>
+      </segment>
+    </unit>
+    <unit id="VwJddnI" name="validator.part_lot.part_has_reservations">
+      <segment state="translated">
+        <source>validator.part_lot.part_has_reservations</source>
+        <target>W tej partii nie można zmienić części, ponieważ jej zawartość jest zarezerwowana dla planowanych konstrukcji. Najpierw je ukończ lub anuluj.</target>
+      </segment>
+    </unit>
+    <unit id="PNk5WHS" name="project.bom_entry.part_has_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.part_has_reservations</source>
+        <target>W tym wpisie BOM nie można zmienić części, ponieważ są one zarezerwowane dla planowanych konstrukcji w tym projekcie. Najpierw je ukończ lub anuluj.</target>
+      </segment>
+    </unit>
+    <unit id="U.rp3VK" name="project.bom_entry.project_has_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.project_has_reservations</source>
+        <target>Ten wpis BOM nie może zostać przeniesiony do innego projektu, ponieważ zarezerwowano dla niego części w planowanych konstrukcjach. Najpierw je ukończ lub anuluj.</target>
+      </segment>
+    </unit>
     <unit id="yZGS8uZ" name="part.name.must_match_category_regex">
       <segment state="translated">
         <source>part.name.must_match_category_regex</source>
@@ -287,6 +329,24 @@
       <segment state="translated">
         <source>settings.external_part_links.rules.invalid_template</source>
         <target>To nie utworzy prawidłowego URL HTTPS po wypełnieniu pól zastępczych.</target>
+      </segment>
+    </unit>
+    <unit id="_R2ZObw" name="validator.import.edit_permissions_required">
+      <segment state="translated">
+        <source>validator.import.edit_permissions_required</source>
+        <target>"%name%": Nie masz uprawnień do ustawienia pola "%field%", ponieważ zmieniłoby to uprawnienia. Wymaga to uprawnienia do edycji uprawnień.</target>
+      </segment>
+    </unit>
+    <unit id="BAWSnxu" name="tag.name.not_unique">
+      <segment state="translated">
+        <source>tag.name.not_unique</source>
+        <target>Tag z tą nazwą już istnieje. Przy porównywaniu tagów wielkość liter nie ma znaczenia.</target>
+      </segment>
+    </unit>
+    <unit id="tZMfYYk" name="tag.name.no_comma">
+      <segment state="translated">
+        <source>tag.name.no_comma</source>
+        <target>Nazwa tagu nie może zawierać przecinka, ponieważ tagi są oddzielane przecinkami.</target>
       </segment>
     </unit>
   </file>

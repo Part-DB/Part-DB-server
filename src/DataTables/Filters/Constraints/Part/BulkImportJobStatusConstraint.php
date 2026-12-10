@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace App\DataTables\Filters\Constraints\Part;
 
 use App\DataTables\Filters\Constraints\ChoiceConstraint;
+use App\Entity\InfoProviderSystem\BulkImportJobStatus;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
 use Doctrine\ORM\QueryBuilder;
 
@@ -33,6 +34,11 @@ class BulkImportJobStatusConstraint extends ChoiceConstraint
     public function __construct()
     {
         parent::__construct('bulk_import_job_status');
+    }
+
+    protected function getEnumClass(): string
+    {
+        return BulkImportJobStatus::class;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

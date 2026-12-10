@@ -58,13 +58,15 @@ final class PartLotVoter extends Voter
     {
     }
 
-    protected const ALLOWED_PERMS = ['read', 'edit', 'create', 'delete', 'show_history', 'revert_element', 'withdraw', 'add', 'move', 'stocktake'];
+    //Releasing reservations is not checked per lot: it never changes any stock, and reservations always belong to a
+    //planned build, so the permissions of the planned build decide who may release them (by cancelling or building it)
+    protected const ALLOWED_PERMS = ['read', 'edit', 'create', 'delete', 'show_history', 'revert_element', 'withdraw', 'add', 'move', 'stocktake', 'reserve'];
 
     protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $this->helper->resolveUser($token);
 
-        if (in_array($attribute, ['withdraw', 'add', 'move', 'stocktake'], true))
+        if (in_array($attribute, ['withdraw', 'add', 'move', 'stocktake', 'reserve'], true))
         {
             $base_permission = $this->helper->isGranted($token, 'parts_stock', $attribute, $vote);
 

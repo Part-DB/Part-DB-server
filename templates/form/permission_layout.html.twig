@@ -8,10 +8,12 @@
                     <label class="form-check-label" for="mulit_check_{{ form.vars.label }}">
                         <b>{{ form.vars.label | trans }}</b>
                     </label>
+                    {% if tooltip_description %}<i class="fa-solid fa-circle-info text-muted" title="{{ tooltip_description|trans }}"></i>{% endif %}
                 </div>
 
             {% else %}
                 <b>{{ form.vars.label | trans }}</b>
+                {% if tooltip_description %}<i class="fa-solid fa-circle-info text-muted" title="{{ tooltip_description|trans }}"></i>{% endif %}
             {% endif %}
 
 
@@ -93,6 +95,12 @@
 
     {% if show_dependency_notice %}
         <small class="text-muted mb-1 d-inline-block">{% trans %}permission.legend.dependency_note{% endtrans %}</small>
+    {% endif %}
+
+    {% if show_legend %}
+        <small class="text-muted mb-1 d-inline-block">
+            <i class="fa-solid fa-triangle-exclamation text-danger" aria-hidden="true"></i> {% trans %}permission.legend.dangerous{% endtrans %}
+        </small>
     {% endif %}
 
     <ul class="nav nav-tabs">

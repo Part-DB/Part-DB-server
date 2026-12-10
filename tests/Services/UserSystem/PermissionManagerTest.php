@@ -361,4 +361,34 @@ final class PermissionManagerTest extends WebTestCase
         $this->assertTrue($this->service->dontInherit($user, 'groups', 'read'));
         $this->assertTrue($this->service->dontInherit($user, 'groups', 'edit'));
     }
+
+    public function testIsDangerousOperation(): void
+    {
+        //Directly marked operations
+        $this->assertTrue($this->service->isDangerousOperation('users', 'edit_permissions'));
+        $this->assertTrue($this->service->isDangerousOperation('users', 'set_password'));
+        $this->assertTrue($this->service->isDangerousOperation('users', 'impersonate'));
+        $this->assertTrue($this->service->isDangerousOperation('groups', 'edit_permissions'));
+        $this->assertTrue($this->service->isDangerousOperation('labels', 'use_twig'));
+        $this->assertTrue($this->service->isDangerousOperation('system', 'delete_logs'));
+        $this->assertTrue($this->service->isDangerousOperation('system', 'manage_updates'));
+
+        //Operations implying a dangerous operation via alsoSet
+        $this->assertTrue($this->service->isDangerousOperation('users', 'revert_element'));
+        $this->assertTrue($this->service->isDangerousOperation('groups', 'revert_element'));
+
+        //Harmless operations
+        $this->assertFalse($this->service->isDangerousOperation('users', 'read'));
+        $this->assertFalse($this->service->isDangerousOperation('parts', 'edit'));
+        $this->assertFalse($this->service->isDangerousOperation('parts', 'revert_element'));
+        $this->assertFalse($this->service->isDangerousOperation('system', 'manage_oauth_clients'));
+        $this->assertFalse($this->service->isDangerousOperation('system', 'show_logs'));
+        $this->assertFalse($this->service->isDangerousOperation('system', 'show_updates'));
+    }
+
+    public function testIsDangerousOperationInvalid(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->service->isDangerousOperation('invalid', 'invalid');
+    }
 }

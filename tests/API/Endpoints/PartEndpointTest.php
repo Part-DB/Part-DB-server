@@ -70,6 +70,32 @@ final class PartEndpointTest extends CrudEndpointTestCase
         $this->_testDeleteItem(1);
     }
 
+    public function testTagsAreReadAndWrittenAsText(): void
+    {
+        //Tags are still transferred as a comma separated list of their names, duplicates are merged
+        $this->_testPatchItem(1, [
+            'tags' => 'SMD, smd, Resistor',
+        ]);
+        self::assertJsonContains(['tags' => 'Resistor,SMD']);
+
+        //A tag which already exists (here from the fixtures) is reused, regardless of its case
+        $this->_testPatchItem(1, [
+            'tags' => 'TEST, SMD',
+        ]);
+        self::assertJsonContains(['tags' => 'SMD,test']);
+    }
+
+    public function testFilterByTag(): void
+    {
+        $client = self::createAuthenticatedClient();
+        $client->request('GET', $this->getBasePath().'?tags=PART2');
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains([
+            'hydra:totalItems' => 1,
+            'hydra:member' => [['name' => 'Part 2']],
+        ]);
+    }
+
     public function testMasterPictureAttachmentPatchWithIRI(): void
     {
         $client = static::createAuthenticatedClient();
@@ -116,5 +142,74 @@ final class PartEndpointTest extends CrudEndpointTestCase
         ]);
         self::assertResponseIsSuccessful();
         self::assertJsonContains(['master_picture_attachment' => ['@id' => $attachmentIri]]);
+    }
+
+    public function testCreateItemWithNestedPartLots(): void
+    {
+        $client = static::createAuthenticatedClient();
+
+        $response = $client->request('POST', '/api/parts', ['json' => [
+            'name' => 'Part with nested lots',
+            'category' => '/api/categories/1',
+            'partLots' => [
+                [
+                    'description' => 'Nested lot',
+                    'comment' => 'Created together with the part',
+                    'amount' => 42,
+                    'storage_location' => '/api/storage_locations/1',
+                ],
+            ],
+        ]]);
+        self::assertResponseIsSuccessful();
+
+        $lots = $response->toArray()['partLots'];
+        self::assertCount(1, $lots);
+        self::assertSame('Nested lot', $lots[0]['description']);
+        self::assertSame('Created together with the part', $lots[0]['comment']);
+        self::assertEqualsWithDelta(42.0, $lots[0]['amount'], 0.0001);
+        self::assertSame('/api/storage_locations/1', $lots[0]['storage_location']['@id']);
+    }
+
+    public function testUpdateItemWithNestedPartLots(): void
+    {
+        $client = static::createAuthenticatedClient();
+
+        $response = $client->request('POST', '/api/parts', ['json' => [
+            'name' => 'Part with lots to update',
+            'category' => '/api/categories/1',
+            'partLots' => [
+                ['description' => 'Existing lot', 'amount' => 5, 'storage_location' => '/api/storage_locations/1'],
+            ],
+        ]]);
+        self::assertResponseIsSuccessful();
+        $created = $response->toArray();
+        $partIri = $created['@id'];
+        $existingLotIri = $created['partLots'][0]['@id'];
+
+        //Keep the existing lot (referenced by its IRI) and add a new one in the same request
+        $client->request('PATCH', $partIri, [
+            'json' => ['partLots' => [
+                $existingLotIri,
+                ['description' => 'New lot', 'amount' => 7, 'storage_location' => '/api/storage_locations/2'],
+            ]],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        //Fetch the part again to check what was actually persisted
+        $lots = $client->request('GET', $partIri)->toArray()['partLots'];
+        self::assertCount(2, $lots);
+        $byIri = array_column($lots, null, '@id');
+
+        self::assertArrayHasKey($existingLotIri, $byIri);
+        self::assertSame('Existing lot', $byIri[$existingLotIri]['description']);
+        self::assertEqualsWithDelta(5.0, $byIri[$existingLotIri]['amount'], 0.0001);
+        self::assertSame('/api/storage_locations/1', $byIri[$existingLotIri]['storage_location']['@id']);
+
+        unset($byIri[$existingLotIri]);
+        $newLot = array_values($byIri)[0];
+        self::assertSame('New lot', $newLot['description']);
+        self::assertEqualsWithDelta(7.0, $newLot['amount'], 0.0001);
+        self::assertSame('/api/storage_locations/2', $newLot['storage_location']['@id']);
     }
 }

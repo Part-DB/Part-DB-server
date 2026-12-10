@@ -25,8 +25,10 @@ namespace App\DataTables\Filters\Constraints;
 use Doctrine\ORM\QueryBuilder;
 use RuntimeException;
 
-class NumberConstraint extends AbstractConstraint
+class NumberConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
+    use NormalizationHelperTrait;
+
     protected const ALLOWED_OPERATOR_VALUES = ['=', '!=', '<', '>', '<=', '>=', 'BETWEEN'];
 
     public function __construct(
@@ -83,6 +85,26 @@ class NumberConstraint extends AbstractConstraint
     {
         return $this->value1 !== null
             && ($this->operator !== null && $this->operator !== '');
+    }
+
+    public function toNormalized(): array
+    {
+        return ['operator' => $this->operator, 'value1' => $this->value1, 'value2' => $this->value2];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        //static, so that subclasses can allow further operators
+        $operator = self::readNormalizedOperator($data, static::ALLOWED_OPERATOR_VALUES);
+        $value1 = self::readNormalizedNumber($data, 'value1');
+        $value2 = self::readNormalizedNumber($data, 'value2');
+        if ($operator === 'BETWEEN' && $value2 === null) {
+            throw new \InvalidArgumentException('The operator BETWEEN needs two values!');
+        }
+
+        $this->operator = $operator;
+        $this->value1 = $value1;
+        $this->value2 = $value2;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

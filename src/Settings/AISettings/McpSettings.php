@@ -53,9 +53,9 @@ class McpSettings
     public bool $editingEnabled = false;
 
     /**
-     * Global admin kill-switch for the write MCP tools (create_part, update_part, delete_part, and the
-     * stock-adjustment tools), independent of any individual user's permissions or API token scope. Every write
-     * processor calls this first, before doing anything else, so a disabled setting fails fast and uniformly.
+     * Global admin kill-switch for the write MCP tools (create_part, update_part, delete_part, add_part_attachment,
+     * and the stock-adjustment tools), independent of any individual user's permissions or API token scope. Every
+     * write processor calls this first, before doing anything else, so a disabled setting fails fast and uniformly.
      */
     public function assertEditingEnabled(): void
     {

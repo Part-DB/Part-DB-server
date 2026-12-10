@@ -25,12 +25,13 @@ namespace App\DataTables\Filters\Constraints;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Services\Trees\NodesListBuilder;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 /**
  * @template T of AbstractDBElement
  */
-class EntityConstraint extends AbstractConstraint
+class EntityConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
     private const ALLOWED_OPERATOR_VALUES_BASE = ['=', '!='];
     private const ALLOWED_OPERATOR_VALUES_STRUCTURAL = ['INCLUDING_CHILDREN', 'EXCLUDING_CHILDREN'];
@@ -42,13 +43,16 @@ class EntityConstraint extends AbstractConstraint
      * @param  string|null  $identifier
      * @param  T|null  $value
      * @param  string|null  $operator
+     * @param  EntityManagerInterface|null  $entityManager Used by fromNormalized() to load the entity by its ID. Only
+     *  needed, if the constraint is restored from its normalized form.
      */
     public function __construct(protected ?NodesListBuilder $nodesListBuilder,
         protected string $class,
         string $property,
         ?string $identifier = null,
         protected ?AbstractDBElement $value = null,
-        protected ?string $operator = null)
+        protected ?string $operator = null,
+        protected ?EntityManagerInterface $entityManager = null)
     {
         if (!$nodesListBuilder instanceof NodesListBuilder && $this->isStructural()) {
             throw new \InvalidArgumentException('NodesListBuilder must be provided for structural entities');
@@ -116,7 +120,8 @@ class EntityConstraint extends AbstractConstraint
      */
     public function setValue(AbstractDBElement|null $value): void
     {
-        if (!$value instanceof $this->class) {
+        //Null means, that the element has no entity assigned (e.g. no footprint)
+        if ($value !== null && !$value instanceof $this->class) {
             throw new \InvalidArgumentException('The value must be an instance of ' . $this->class);
         }
 
@@ -151,6 +156,40 @@ class EntityConstraint extends AbstractConstraint
     public function isEnabled(): bool
     {
         return $this->operator !== null && $this->operator !== '';
+    }
+
+    public function toNormalized(): array
+    {
+        return ['operator' => $this->operator, 'value' => $this->value?->getID()];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        if (!$this->entityManager instanceof EntityManagerInterface) {
+            throw new \LogicException('An EntityManager must be passed to the constructor to restore an entity constraint!');
+        }
+
+        $operator = $data['operator'] ?? null;
+        if (!is_string($operator) || !in_array($operator, $this->getAllowedOperatorValues(), true)) {
+            throw new \InvalidArgumentException('Invalid operator in the normalized constraint!');
+        }
+
+        //A null value is valid and means, that the element has no entity assigned (e.g. no footprint)
+        $id = $data['value'] ?? null;
+        if ($id !== null && !is_int($id)) {
+            throw new \InvalidArgumentException('The value of a normalized entity constraint must be an ID!');
+        }
+
+        $value = null;
+        if ($id !== null) {
+            $value = $this->entityManager->find($this->class, $id);
+            if (!$value instanceof AbstractDBElement) {
+                throw new \InvalidArgumentException(sprintf('The %s with the ID %d does not exist anymore!', $this->class, $id));
+            }
+        }
+
+        $this->operator = $operator;
+        $this->value = $value;
     }
 
     public function apply(QueryBuilder $queryBuilder): void

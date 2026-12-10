@@ -76,6 +76,10 @@
         {{ widget|raw }}
         <label{% with { attr: label_attr } %}{{ block('attributes') }}{% endwith %}>
             {{- label is not same as(false) ? (translation_domain is same as(false) ? label : label|trans(label_translation_parameters, translation_domain)) -}}
+            {#- Dangerous operations only show the warning sign, using the specific description if available, otherwise the generic hint -#}
+            {%- if dangerous|default(false) %} <i class="fa-solid fa-triangle-exclamation text-danger" title="{{ tooltip_description|default(null) ? tooltip_description|trans : 'permission.dangerous.tooltip'|trans }}"></i>
+            {%- elseif tooltip_description|default(null) %} <i class="fa-solid fa-circle-info text-muted" title="{{ tooltip_description|trans }}"></i>
+            {%- endif -%}
             {{- form_errors(form) -}}
         </label>
     {%- endif -%}

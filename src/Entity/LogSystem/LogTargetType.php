@@ -35,15 +35,19 @@ use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartAssociation;
 use App\Entity\Parts\PartCustomState;
+use App\Entity\Parts\Tag;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\PriceInformations\Currency;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
+use App\Entity\ProjectSystem\PartLotReservation;
+use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\CustomView;
 use App\Entity\UserSystem\User;
 
 enum LogTargetType: int
@@ -73,6 +77,10 @@ enum LogTargetType: int
     case BULK_INFO_PROVIDER_IMPORT_JOB = 21;
     case BULK_INFO_PROVIDER_IMPORT_JOB_PART = 22;
     case PART_CUSTOM_STATE = 23;
+    case PLANNED_BUILD = 24;
+    case PART_LOT_RESERVATION = 25;
+    case TAG = 26;
+    case CUSTOM_VIEW = 27;
 
     /**
      * Returns the class name of the target type or null if the target type is NONE.
@@ -104,7 +112,11 @@ enum LogTargetType: int
             self::PART_ASSOCIATION => PartAssociation::class,
             self::BULK_INFO_PROVIDER_IMPORT_JOB => BulkInfoProviderImportJob::class,
             self::BULK_INFO_PROVIDER_IMPORT_JOB_PART => BulkInfoProviderImportJobPart::class,
-            self::PART_CUSTOM_STATE => PartCustomState::class
+            self::PART_CUSTOM_STATE => PartCustomState::class,
+            self::PLANNED_BUILD => PlannedBuild::class,
+            self::PART_LOT_RESERVATION => PartLotReservation::class,
+            self::TAG => Tag::class,
+            self::CUSTOM_VIEW => CustomView::class,
         };
     }
 

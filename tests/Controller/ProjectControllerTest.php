@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\DataTables\ProjectBomEntriesDataTable;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Exceptions\StockConflictException;
+use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
+use App\Services\ProjectSystem\ProjectBuildHelper;
 use Doctrine\ORM\EntityManagerInterface;
+use Omines\DataTablesBundle\Column\AbstractColumn;
+use Omines\DataTablesBundle\DataTableFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -174,6 +181,63 @@ final class ProjectControllerTest extends WebTestCase
         $this->assertStringContainsString('R1, R2', $content);
         $this->assertStringContainsString('100nF capacitor', $content);
         $this->assertStringContainsString('Ceramic capacitor', $content);
+    }
+
+    public function testTheCommentOfPartEntriesIsShownAndExported(): void
+    {
+        $project = $this->createProject('BOM comment column test');
+
+        $part = new Part();
+        $part->setName('BOM comment test part');
+        $part->setCategory(
+            $this->entityManager->getRepository(Category::class)->findOneBy([])
+        );
+        $this->entityManager->persist($part);
+
+        $partEntry = $this->createBOMEntry($project, '', 'C1, C4', 2.0, 'Footprint variant: 0603');
+        $partEntry->setPart($part);
+
+        //For entries without a part, the comment is already the description
+        $this->createBOMEntry($project, 'Unlinked entry', 'R1', 1.0, 'Generic resistor');
+
+        $this->entityManager->flush();
+        $this->entitiesToRemove[] = $part;
+
+        $this->client->request(
+            'POST',
+            sprintf('/en/project/%d/info', $project->getID()),
+            $this->getDataTableRequest([], [])
+        );
+        $this->assertResponseIsSuccessful();
+        $rows = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+        $comments = array_column($rows, 'comment');
+        $this->assertCount(2, $comments);
+        $this->assertCount(1, array_filter($comments, static fn (string $c): bool => str_contains($c, 'Footprint variant: 0603')));
+        $this->assertCount(0, array_filter($comments, static fn (string $c): bool => str_contains($c, 'Generic resistor')));
+
+        $this->client->request(
+            'POST',
+            sprintf('/en/project/%d/bom/export', $project->getID()),
+            $this->getDataTableRequest(['mountnames', 'comment'], ['Mount names', 'Notes'])
+        );
+        $this->assertResponseIsSuccessful();
+        $content = (string) $this->client->getResponse()->getContent();
+        $this->assertStringStartsWith('"Mount names";Notes', $content);
+        $this->assertStringContainsString('Footprint variant: 0603', $content);
+        $this->assertStringNotContainsString('Generic resistor', $content);
+    }
+
+    public function testTheCommentColumnDoesNotShiftTheSavedOrderingOfOtherColumns(): void
+    {
+        $project = $this->createProject('BOM column order test');
+        $this->entityManager->flush();
+
+        $table = self::getContainer()->get(DataTableFactory::class)
+            ->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);
+        $names = array_map(static fn (AbstractColumn $column): string => $column->getName(), $table->getColumns());
+
+        //The browsers save the ordering of the table by the column index, so the column must come after the sortable ones
+        $this->assertSame(['lastModified', 'comment', 'edit'], array_slice($names, -3));
     }
 
     public function testExportBOMIgnoresPagination(): void
@@ -600,6 +664,87 @@ final class ProjectControllerTest extends WebTestCase
         $lots = $this->entityManager->find(Part::class, $buildPart->getID())->getPartLots();
         $this->assertCount(1, $lots);
         $this->assertSame(1.0, $lots->first()->getAmount());
+    }
+
+    public function testBuildIsRefusedIfTheBuildsCanNotBeAddedToTheChosenLot(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $storageLocation = new StorageLocation();
+        $storageLocation->setName('Full build storage location');
+        $storageLocation->setIsFull(true);
+        $this->entityManager->persist($storageLocation);
+        $fullLot = new PartLot();
+        $fullLot->setAmount(2);
+        $fullLot->setStorageLocation($storageLocation);
+        $buildPart->addPartLot($fullLot);
+        $this->entityManager->flush();
+        //Removed after the parts (and their lots)
+        array_unshift($this->entitiesToRemove, $storageLocation);
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/build?n=1', $project->getID()));
+        $form = $crawler->filter('form[name="project_build"]')->form();
+        $form['project_build[addBuildsToBuildsPart]']->tick();
+        $form['project_build[buildsPartLot]']->setValue((string) $fullLot->getID());
+        $this->client->submit($form);
+
+        //The form validation refuses the build (instead of an error page) and tells the user why
+        $this->assertFalse($this->client->getResponse()->isRedirect());
+        $this->assertStringContainsString(
+            self::getContainer()->get('translator')->trans('validator.part_lot.location_full', [], 'validators'),
+            html_entity_decode($this->client->getResponse()->getContent())
+        );
+        $this->entityManager->clear();
+        $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->assertSame(2.0, $this->entityManager->find(PartLot::class, $fullLot->getID())->getAmount());
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+    }
+
+    public function testDoBuildAndSaveSavesTheBuild(): void
+    {
+        [$project, $componentLot] = $this->createBuildableProject();
+
+        $request = new ProjectBuildRequest($project, 1);
+        $request->setAddBuildsToBuildsPart(false);
+
+        $error = self::getContainer()->get(ProjectBuildHelper::class)->doBuildAndSave($request);
+
+        $this->assertNull($error);
+        $this->entityManager->clear();
+        $this->assertSame(9.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+    }
+
+    public function testDoBuildAndSaveRefusesIfTheBuildsLotWasMovedToAnotherPart(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $buildsLot = new PartLot();
+        $buildsLot->setAmount(2);
+        $buildPart->addPartLot($buildsLot);
+        $this->entityManager->flush();
+
+        $request = new ProjectBuildRequest($project, 1);
+        $request->setAddBuildsToBuildsPart(true);
+        $request->setBuildsPartLot($buildsLot);
+
+        //Another request moves the lot to another part in the meantime. The loaded lot does not know about it.
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement('UPDATE part_lots SET id_part = ? WHERE id = ?', [$componentLot->getPart()->getID(), $buildsLot->getID()]);
+
+        try {
+            self::getContainer()->get(ProjectBuildHelper::class)->doBuildAndSave($request);
+            $this->fail('The build should have been refused');
+        } catch (StockConflictException) {
+            //Expected
+        }
+
+        //Nothing was withdrawn or added
+        $this->entityManager->clear();
+        $this->assertSame(10.0, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+        $this->assertSame(2.0, $this->entityManager->find(PartLot::class, $buildsLot->getID())->getAmount());
+
+        //Back to the builds part, so that the test data can be removed again
+        $connection->executeStatement('UPDATE part_lots SET id_part = ? WHERE id = ?', [$buildPart->getID(), $buildsLot->getID()]);
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
     }
 
     private function createProject(string $name): Project

@@ -66,20 +66,20 @@ final class TagsConstraintTest extends AbstractConstraintTestCase
     #[DataProvider('operatorProvider')]
     public function testOperators(string $operator, string $value, array $expected): void
     {
-        $constraint = (new TagsConstraint('part.tags'))->setOperator($operator)->setValue($value);
+        $constraint = (new TagsConstraint('part.tagEntities'))->setOperator($operator)->setValue($value);
 
         $this->assertSame($expected, $this->matchingParts($constraint));
     }
 
     public function testGetTags(): void
     {
-        $constraint = (new TagsConstraint('part.tags'))->setValue(',a,b,');
+        $constraint = (new TagsConstraint('part.tagEntities'))->setValue(',a,b,');
         $this->assertSame(['a', 'b'], $constraint->getTags());
     }
 
     public function testDisabledConstraintDoesNotFilter(): void
     {
-        $constraint = new TagsConstraint('part.tags');
+        $constraint = new TagsConstraint('part.tagEntities');
         $this->assertFalse($constraint->isEnabled());
         $this->assertCount(6, $this->matchingParts($constraint));
 
@@ -90,7 +90,7 @@ final class TagsConstraintTest extends AbstractConstraintTestCase
 
     public function testInvalidOperatorThrows(): void
     {
-        $constraint = (new TagsConstraint('part.tags'))->setOperator('=')->setValue('smd');
+        $constraint = (new TagsConstraint('part.tagEntities'))->setOperator('=')->setValue('smd');
 
         $this->expectException(\RuntimeException::class);
         $this->matchingParts($constraint);

@@ -58,8 +58,10 @@ final class StocktakePartLotProcessor extends AbstractPartLotStockProcessor
         $part = $this->resolvePart($lot);
 
         //PartStockChangedLogEntry::stocktake() requires a non-nullable string comment, unlike this helper's own signature
-        $this->withdrawAddHelper->stocktake($lot, $data->actualAmount, $data->comment ?? '', $timestamp);
-        $this->entityManager->flush();
+        //Locked like the other stock operations, so that it is serialized with concurrent changes of the same lot
+        $this->withdrawAddHelper->withLockedLots([$lot], function () use ($lot, $data, $timestamp): void {
+            $this->withdrawAddHelper->stocktake($lot, $data->actualAmount, $data->comment ?? '', $timestamp);
+        });
 
         return $part;
     }

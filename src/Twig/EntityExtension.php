@@ -22,26 +22,15 @@ declare(strict_types=1);
  */
 namespace App\Twig;
 
-use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
-use App\Entity\Parts\PartCustomState;
-use App\Entity\ProjectSystem\Project;
-use App\Entity\LabelSystem\LabelProfile;
-use App\Entity\Parts\Category;
-use App\Entity\Parts\Footprint;
-use App\Entity\Parts\Manufacturer;
-use App\Entity\Parts\MeasurementUnit;
-use App\Entity\Parts\Part;
-use App\Entity\Parts\StorageLocation;
-use App\Entity\Parts\Supplier;
-use App\Entity\PriceInformations\Currency;
-use App\Entity\UserSystem\Group;
-use App\Entity\UserSystem\User;
 use App\Exceptions\EntityNotSupportedException;
 use App\Services\AdminPages\AdminCrudRegistry;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\ElementTypes;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Services\Trees\TreeViewGenerator;
+use Doctrine\Common\Util\ClassUtils;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Attribute\AsTwigTest;
 use Twig\DeprecatedCallableInfo;
@@ -56,6 +45,7 @@ final readonly class EntityExtension
         private TreeViewGenerator $treeBuilder,
         private ElementTypeNameGenerator $nameGenerator,
         private AdminCrudRegistry $adminCrudRegistry,
+        private EntityConfigRegistry $entityConfigRegistry,
     ) {
     }
 
@@ -70,35 +60,39 @@ final readonly class EntityExtension
 
 
     /**
-     * Returns a string representation of the given entity
+     * Returns a string representation of the type of the given entity (the value of its ElementTypes case),
+     * or null if the entity has no element type.
      */
     #[AsTwigFunction("entity_type")]
     public function entityType(object $entity): ?string
     {
-        $map = [
-            Part::class => 'part',
-            Footprint::class => 'footprint',
-            StorageLocation::class => 'storelocation',
-            Manufacturer::class => 'manufacturer',
-            Category::class => 'category',
-            Project::class => 'device',
-            Attachment::class => 'attachment',
-            Supplier::class => 'supplier',
-            User::class => 'user',
-            Group::class => 'group',
-            Currency::class => 'currency',
-            MeasurementUnit::class => 'measurement_unit',
-            LabelProfile::class => 'label_profile',
-            PartCustomState::class => 'part_custom_state',
-        ];
-
-        foreach ($map as $class => $type) {
-            if ($entity instanceof $class) {
-                return $type;
-            }
+        try {
+            $type = ElementTypes::fromClass($entity);
+        } catch (EntityNotSupportedException) {
+            return null;
         }
 
-        return null;
+        //Legacy names, kept so that existing (user-defined) label templates keep working
+        return match ($type) {
+            ElementTypes::STORAGE_LOCATION => 'storelocation',
+            ElementTypes::PROJECT => 'device',
+            default => $type->value,
+        };
+    }
+
+    /**
+     * Returns the Font Awesome icon class (e.g. "fa-tag") defined in #[EntityConfig] for the given entity (or entity class),
+     * or null if none is defined.
+     */
+    #[AsTwigFunction("entity_icon_class")]
+    public function entityIconClass(object|string $entity): ?string
+    {
+        $class = is_string($entity) ? $entity : ClassUtils::getClass($entity);
+        if (!$this->entityConfigRegistry->hasConfig($class)) {
+            return null;
+        }
+
+        return $this->entityConfigRegistry->getConfig($class)->getIcon();
     }
 
     /**

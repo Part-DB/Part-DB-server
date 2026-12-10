@@ -723,7 +723,7 @@ Sub elements will be moved upwards.</target>
     <unit id="wKzcAZd" name="vendor.base.javascript_hint">
       <segment state="translated">
         <source>vendor.base.javascript_hint</source>
-        <target>Please activate Javascript to use all features!</target>
+        <target>Please activate JavaScript to use all features!</target>
       </segment>
     </unit>
     <unit id="8L0jdfg" name="sidebar.big.toggle">
@@ -1471,6 +1471,30 @@ Sub elements will be moved upwards.</target>
       <segment state="translated">
         <source>part_lots.amount</source>
         <target>Amount</target>
+      </segment>
+    </unit>
+    <unit id=".qzRm_L" name="part_lots.reserved_amount">
+      <segment state="translated">
+        <source>part_lots.reserved_amount</source>
+        <target>Reserved</target>
+      </segment>
+    </unit>
+    <unit id="sQhXAGx" name="part_lots.available_amount">
+      <segment state="translated">
+        <source>part_lots.available_amount</source>
+        <target>Available</target>
+      </segment>
+    </unit>
+    <unit id="lq1972u" name="part_lots.available_amount.negative_hint">
+      <segment state="translated">
+        <source>part_lots.available_amount.negative_hint</source>
+        <target>More is reserved for planned builds than is physically in stock (e.g. after a stocktake). Check the affected planned builds.</target>
+      </segment>
+    </unit>
+    <unit id="A0sE7wk" name="part_lot.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>part_lot.delete.blocked_by_reservations</source>
+        <target>This part lot can not be modified or removed, because it still has active reservations for planned builds. Cancel or build the affected planned builds first.</target>
       </segment>
     </unit>
     <unit id="uOovMlO" name="part_lots.location_unknown">
@@ -2951,6 +2975,18 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
         <target>Min. Amount</target>
       </segment>
     </unit>
+    <unit id="AU0Lul2" name="part.table.reserved_amount">
+      <segment state="translated">
+        <source>part.table.reserved_amount</source>
+        <target>Reserved</target>
+      </segment>
+    </unit>
+    <unit id="Ff6jvzw" name="part.table.available_amount">
+      <segment state="translated">
+        <source>part.table.available_amount</source>
+        <target>Available</target>
+      </segment>
+    </unit>
     <unit id="F6gnPca" name="part.table.partUnit">
       <segment state="translated">
         <source>part.table.partUnit</source>
@@ -3314,7 +3350,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
     <unit id="udG3rSL" name="label_options.barcode_size.help">
       <segment state="translated">
         <source>label_options.barcode_size.help</source>
-        <target>Edge length of 2D barcodes (e.g. QR codes), or width of 1D barcodes. Leave empty to keep the default size and layout.</target>
+        <target>Edge length of 2D barcodes (e.g. QR codes), or width of 1D barcodes. Leave empty to keep the default size and layout. Use the "Barcode" button of the editor to place the barcode freely inside the label content.</target>
       </segment>
     </unit>
     <unit id="OnaZspp" name="label_profile.lines.label">
@@ -7665,10 +7701,22 @@ Element 1 -&gt; Element 1.2</target>
         <target>You do not have enough [[part]] stocked to build this [project] %number_of_builds% times. The following [[part]] have missing instock:</target>
       </segment>
     </unit>
+    <unit id="f5uUPBE" name="project.build.flash.stock_changed">
+      <segment state="translated">
+        <source>project.build.flash.stock_changed</source>
+        <target>The build could not be done, because the available stock of at least one part lot changed in the meantime (e.g. because it was reserved for a planned build). Nothing was withdrawn, please check the amounts and try again.</target>
+      </segment>
+    </unit>
     <unit id="1BGl3Dv" name="project.build.flash.invalid_input">
       <segment state="translated">
         <source>project.build.flash.invalid_input</source>
         <target>Can not build project. Check input!</target>
+      </segment>
+    </unit>
+    <unit id="Rg5OdS0" name="project.build.flash.success">
+      <segment state="translated">
+        <source>project.build.flash.success</source>
+        <target>Project built successfully!</target>
       </segment>
     </unit>
     <unit id="eZP4nWT" name="project.build.required_qty">
@@ -7717,6 +7765,432 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>project.builds.no_stocked_builds</source>
         <target>Number of stocked builds</target>
+      </segment>
+    </unit>
+    <unit id="ReTgFsk" name="project.bom_entry.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.delete.blocked_by_reservations</source>
+        <target>This BOM entry can not be deleted, because it still has active reservations for planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="ihIQeqV" name="project.bom_import.clear_existing_bom.blocked_by_reservations">
+      <segment state="translated">
+        <source>project.bom_import.clear_existing_bom.blocked_by_reservations</source>
+        <target>The existing BOM can not be replaced, because some of its entries still have active reservations for planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="fI8iqun" name="project.delete.blocked_by_planned_builds">
+      <segment state="translated">
+        <source>project.delete.blocked_by_planned_builds</source>
+        <target>This [project] can not be deleted, because it still has active planned builds referencing it. Cancel or build them first.</target>
+      </segment>
+    </unit>
+    <unit id="nDnBj4E" name="project.delete.blocked_by_build_part_reservations">
+      <segment state="translated">
+        <source>project.delete.blocked_by_build_part_reservations</source>
+        <target>This [project] can not be deleted, because stock of its builds [part] is reserved by planned builds of other [[project]]. Cancel or build them first.</target>
+      </segment>
+    </unit>
+    <unit id="y8PtCXd" name="planned_build.label">
+      <segment state="translated">
+        <source>planned_build.label</source>
+        <target>Planned build</target>
+      </segment>
+    </unit>
+    <unit id="rXCZIHv" name="planned_build.labelp">
+      <segment state="translated">
+        <source>planned_build.labelp</source>
+        <target>Planned builds</target>
+      </segment>
+    </unit>
+    <unit id="YmwqD0s" name="part_lot_reservation.label">
+      <segment state="translated">
+        <source>part_lot_reservation.label</source>
+        <target>Part lot reservation</target>
+      </segment>
+    </unit>
+    <unit id="lpiuXsJ" name="part_lot_reservation.labelp">
+      <segment state="translated">
+        <source>part_lot_reservation.labelp</source>
+        <target>Part lot reservations</target>
+      </segment>
+    </unit>
+    <unit id="XMdb7ey" name="planned_build.status.planned">
+      <segment state="translated">
+        <source>planned_build.status.planned</source>
+        <target>Planned</target>
+      </segment>
+    </unit>
+    <unit id="rXyB3X9" name="planned_build.status.built">
+      <segment state="translated">
+        <source>planned_build.status.built</source>
+        <target>Built</target>
+      </segment>
+    </unit>
+    <unit id="Ol_DBZu" name="planned_build.status.cancelled">
+      <segment state="translated">
+        <source>planned_build.status.cancelled</source>
+        <target>Cancelled</target>
+      </segment>
+    </unit>
+    <unit id="0xHll27" name="planned_build.plan.label">
+      <segment state="translated">
+        <source>planned_build.plan.label</source>
+        <target>Plan build</target>
+      </segment>
+    </unit>
+    <unit id="KS09y6k" name="planned_build.tab.label">
+      <segment state="translated">
+        <source>planned_build.tab.label</source>
+        <target>Plan build</target>
+      </segment>
+    </unit>
+    <unit id="ys7RKXP" name="planned_build.plan.btn_plan">
+      <segment state="translated">
+        <source>planned_build.plan.btn_plan</source>
+        <target>Plan build</target>
+      </segment>
+    </unit>
+    <unit id="7MI9EWr" name="planned_build.plan.name">
+      <segment state="translated">
+        <source>planned_build.plan.name</source>
+        <target>Plan name</target>
+      </segment>
+    </unit>
+    <unit id="Ad37.UK" name="planned_build.plan.comment">
+      <segment state="translated">
+        <source>planned_build.plan.comment</source>
+        <target>Comment / Notes</target>
+      </segment>
+    </unit>
+    <unit id="B6iiDvu" name="planned_build.plan.comment.hint">
+      <segment state="translated">
+        <source>planned_build.plan.comment.hint</source>
+        <target>Optional notes about this plan, e.g. why it was created or what it is for.</target>
+      </segment>
+    </unit>
+    <unit id="3gjCmFh" name="planned_build.plan.help">
+      <segment state="translated">
+        <source>planned_build.plan.help</source>
+        <target>Choose from which [[part_lot]] the stock for this planned build should be reserved (and in which amount). Reserving stock does not remove it from inventory - it only marks it as unavailable for other withdrawals until the plan is built or cancelled.</target>
+      </segment>
+    </unit>
+    <unit id="7v_W2my" name="planned_build.plan.possible">
+      <segment state="translated">
+        <source>planned_build.plan.possible</source>
+        <target>Planning possible</target>
+      </segment>
+    </unit>
+    <unit id="RU5_6SL" name="planned_build.plan.not_possible">
+      <segment state="translated">
+        <source>planned_build.plan.not_possible</source>
+        <target>Not enough available (non-reserved) stock to fully cover this plan - it can still be created, but will only partially reserve the required parts</target>
+      </segment>
+    </unit>
+    <unit id="Y9DB8ic" name="planned_build.plan.following_bom_entries_miss_available_stock">
+      <segment state="translated">
+        <source>planned_build.plan.following_bom_entries_miss_available_stock</source>
+        <target>You do not have enough available (non-reserved) [[part]] stocked to plan this [project] %number_of_builds% times. The following [[part]] have missing available instock:</target>
+      </segment>
+    </unit>
+    <unit id="juuKvAx" name="planned_build.plan.available">
+      <segment state="translated">
+        <source>planned_build.plan.available</source>
+        <target>available</target>
+      </segment>
+    </unit>
+    <unit id="T.QEzFU" name="planned_build.plan.flash.success">
+      <segment state="translated">
+        <source>planned_build.plan.flash.success</source>
+        <target>Stock reserved and planned build created successfully.</target>
+      </segment>
+    </unit>
+    <unit id="hL5XrHS" name="planned_build.plan.flash.stock_conflict">
+      <segment state="translated">
+        <source>planned_build.plan.flash.stock_conflict</source>
+        <target>The planned build could not be created, because the available stock of at least one part lot changed in the meantime (e.g. because it was reserved by someone else). Please check the amounts and try again.</target>
+      </segment>
+    </unit>
+    <unit id="STmshYU" name="planned_build.plan.flash.invalid_input">
+      <segment state="translated">
+        <source>planned_build.plan.flash.invalid_input</source>
+        <target>Can not plan this project. Check input!</target>
+      </segment>
+    </unit>
+    <unit id="T4JMbJi" name="planned_build.build.btn_build">
+      <segment state="translated">
+        <source>planned_build.build.btn_build</source>
+        <target>Build</target>
+      </segment>
+    </unit>
+    <unit id="gGXRNoz" name="planned_build.build.flash.success">
+      <segment state="translated">
+        <source>planned_build.build.flash.success</source>
+        <target>Planned build completed successfully. The reserved stock has been consumed.</target>
+      </segment>
+    </unit>
+    <unit id="CcHqyKI" name="planned_build.build.flash.invalid_input">
+      <segment state="translated">
+        <source>planned_build.build.flash.invalid_input</source>
+        <target>Can not complete this planned build. Check input!</target>
+      </segment>
+    </unit>
+    <unit id="pBA2n3g" name="planned_build.build.flash.not_fully_reserved">
+      <segment state="translated">
+        <source>planned_build.build.flash.not_fully_reserved</source>
+        <target>This planned build can not be completed yet, because there is not enough stock (reserved or otherwise available) to cover the full bill of materials.</target>
+      </segment>
+    </unit>
+    <unit id="jbHKTCF" name="planned_build.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>planned_build.build.flash.builds_lot_not_addable</source>
+        <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
+    <unit id="e2LlDVZ" name="planned_build.cancel.btn">
+      <segment state="translated">
+        <source>planned_build.cancel.btn</source>
+        <target>Cancel plan</target>
+      </segment>
+    </unit>
+    <unit id="bDtPcNj" name="planned_build.cancel.comment">
+      <segment state="translated">
+        <source>planned_build.cancel.comment</source>
+        <target>Comment</target>
+      </segment>
+    </unit>
+    <unit id="qTXw99D" name="planned_build.cancel.flash.success">
+      <segment state="translated">
+        <source>planned_build.cancel.flash.success</source>
+        <target>Planned build cancelled. Reserved stock has been released back to available.</target>
+      </segment>
+    </unit>
+    <unit id="ie3c9pL" name="planned_build.delete.flash.success">
+      <segment state="translated">
+        <source>planned_build.delete.flash.success</source>
+        <target>Planned build deleted.</target>
+      </segment>
+    </unit>
+    <unit id="wQvujWI" name="planned_build.info.project">
+      <segment state="translated">
+        <source>planned_build.info.project</source>
+        <target>Source project</target>
+      </segment>
+    </unit>
+    <unit id="kPh_Fjx" name="planned_build.info.reserved_amount">
+      <segment state="translated">
+        <source>planned_build.info.reserved_amount</source>
+        <target>Reserved</target>
+      </segment>
+    </unit>
+    <unit id="_lBIUis" name="planned_build.info.shortage_warning">
+      <segment state="translated">
+        <source>planned_build.info.shortage_warning</source>
+        <target>One or more reserved lots now have less physical stock than is reserved for this plan (e.g. due to a stocktake). Review the highlighted rows below before building.</target>
+      </segment>
+    </unit>
+    <unit id="_Q5DP5p" name="planned_build.info.not_fully_reserved">
+      <segment state="translated">
+        <source>planned_build.info.not_fully_reserved</source>
+        <target>This planned build can not be completed yet, because there is not enough stock (reserved or otherwise available) to cover the full bill of materials. The following parts are still missing:</target>
+      </segment>
+    </unit>
+    <unit id=".O6Ov.I" name="planned_build.info.missing_amount">
+      <segment state="translated">
+        <source>planned_build.info.missing_amount</source>
+        <target>missing</target>
+      </segment>
+    </unit>
+    <unit id="vfmxyvd" name="planned_build.info.not_buildable_by_user">
+      <segment state="translated">
+        <source>planned_build.info.not_buildable_by_user</source>
+        <target>You can not build this planned build, because you are not allowed to withdraw the needed stock from all of the [[part_lot]] it needs (e.g. because they are owned by other users).</target>
+      </segment>
+    </unit>
+    <unit id="A4mfPTh" name="planned_build.info.project_deleted">
+      <segment state="translated">
+        <source>planned_build.info.project_deleted</source>
+        <target>The [project] of this planned build was deleted, so it is unknown which [[part]] it needs. It can not be built anymore, only cancelled.</target>
+      </segment>
+    </unit>
+    <unit id="nQ6XK_C" name="planned_build.info.planned_at">
+      <segment state="translated">
+        <source>planned_build.info.planned_at</source>
+        <target>Planned</target>
+      </segment>
+    </unit>
+    <unit id="fdDGfK3" name="planned_build.info.built_at">
+      <segment state="translated">
+        <source>planned_build.info.built_at</source>
+        <target>Built</target>
+      </segment>
+    </unit>
+    <unit id="rICbTL_" name="planned_build.info.cancelled_at">
+      <segment state="translated">
+        <source>planned_build.info.cancelled_at</source>
+        <target>Cancelled</target>
+      </segment>
+    </unit>
+    <unit id="5M96koA" name="planned_build.info.needed">
+      <segment state="translated">
+        <source>planned_build.info.needed</source>
+        <target>Needed</target>
+      </segment>
+    </unit>
+    <unit id="yw1idYt" name="planned_build.info.consumed_amount">
+      <segment state="translated">
+        <source>planned_build.info.consumed_amount</source>
+        <target>Used</target>
+      </segment>
+    </unit>
+    <unit id="_XpuAig" name="planned_build.info.no_lots">
+      <segment state="translated">
+        <source>planned_build.info.no_lots</source>
+        <target>No stock lot yet</target>
+      </segment>
+    </unit>
+    <unit id="bXgXule" name="planned_build.info.part_deleted">
+      <segment state="translated">
+        <source>planned_build.info.part_deleted</source>
+        <target>deleted</target>
+      </segment>
+    </unit>
+    <unit id="gOLJnLd" name="planned_build.info.top_up_hint">
+      <segment state="translated">
+        <source>planned_build.info.top_up_hint</source>
+        <target>Parts that are not (fully) reserved are taken from the stock that is available at the time this planned build is built.</target>
+      </segment>
+    </unit>
+    <unit id="hRozSoJ" name="planned_build.plan.no_lots">
+      <segment state="translated">
+        <source>planned_build.plan.no_lots</source>
+        <target>This part has no stock lot yet, so nothing can be reserved for it right now. It is taken from stock when the planned build is built, as soon as it has enough stock.</target>
+      </segment>
+    </unit>
+    <unit id="PHmWFSw" name="planned_build.flash.not_planned">
+      <segment state="translated">
+        <source>planned_build.flash.not_planned</source>
+        <target>This planned build is not planned anymore, because it was already built or cancelled.</target>
+      </segment>
+    </unit>
+    <unit id="Rn7LiC0" name="part.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>part.delete.blocked_by_reservations</source>
+        <target>This part can not be deleted or merged, because some of its lots still have active reservations for planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="G3kCA6k" name="part.withdraw.not_enough_available">
+      <segment state="translated">
+        <source>part.withdraw.not_enough_available</source>
+        <target>The requested amount is higher than what is available in this lot. Stock that is reserved for planned builds can not be withdrawn or moved.</target>
+      </segment>
+    </unit>
+    <unit id="F8cRzUZ" name="part.withdraw.stock_changed">
+      <segment state="translated">
+        <source>part.withdraw.stock_changed</source>
+        <target>The stock of the [[part_lot]] was changed in the meantime (e.g. because stock of it was reserved for a planned build). Please check the amounts and try again.</target>
+      </segment>
+    </unit>
+    <unit id="YwCJfPI" name="planned_build.table.name">
+      <segment state="translated">
+        <source>planned_build.table.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="eq8hV4_" name="planned_build.table.project">
+      <segment state="translated">
+        <source>planned_build.table.project</source>
+        <target>Project</target>
+      </segment>
+    </unit>
+    <unit id="B1bHbRQ" name="planned_build.table.number_of_builds">
+      <segment state="translated">
+        <source>planned_build.table.number_of_builds</source>
+        <target>Number of builds</target>
+      </segment>
+    </unit>
+    <unit id="WDv53uf" name="planned_build.table.status">
+      <segment state="translated">
+        <source>planned_build.table.status</source>
+        <target>Status</target>
+      </segment>
+    </unit>
+    <unit id="f8HJ9bW" name="planned_build.table.added_date">
+      <segment state="translated">
+        <source>planned_build.table.added_date</source>
+        <target>Created</target>
+      </segment>
+    </unit>
+    <unit id="6K9pA3s" name="planned_build.table.info">
+      <segment state="translated">
+        <source>planned_build.table.info</source>
+        <target>Info</target>
+      </segment>
+    </unit>
+    <unit id="DtPmmim" name="planned_build.table.info.title">
+      <segment state="translated">
+        <source>planned_build.table.info.title</source>
+        <target>Show details</target>
+      </segment>
+    </unit>
+    <unit id="O6VeGml" name="planned_build.missing_parts.label">
+      <segment state="translated">
+        <source>planned_build.missing_parts.label</source>
+        <target>Missing parts</target>
+      </segment>
+    </unit>
+    <unit id="lcaGAPb" name="planned_build.missing_parts.help">
+      <segment state="translated">
+        <source>planned_build.missing_parts.help</source>
+        <target>Lists the planned builds that can currently not be built, because there is not enough stock for some of their parts. Select planned builds to only show those.</target>
+      </segment>
+    </unit>
+    <unit id="elKkF82" name="planned_build.missing_parts.none">
+      <segment state="translated">
+        <source>planned_build.missing_parts.none</source>
+        <target>All planned builds can currently be built with the stock that is available.</target>
+      </segment>
+    </unit>
+    <unit id="_H._aUu" name="planned_build.missing_parts.shortfall">
+      <segment state="translated">
+        <source>planned_build.missing_parts.shortfall</source>
+        <target>Shortfall</target>
+      </segment>
+    </unit>
+    <unit id="z8H00wR" name="planned_build.missing_parts.reason">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason</source>
+        <target>Reason</target>
+      </segment>
+    </unit>
+    <unit id="yRDYXDx" name="planned_build.missing_parts.reason.partial_reservation">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.partial_reservation</source>
+        <target>Not enough stock is reserved or available for the needed amount</target>
+      </segment>
+    </unit>
+    <unit id="HU1188u" name="planned_build.missing_parts.reason.lot_overcommitted">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_overcommitted</source>
+        <target>The stock of a reserved lot was reduced since planning (e.g. by a stocktake)</target>
+      </segment>
+    </unit>
+    <unit id="AoznRqA" name="perm.planned_builds">
+      <segment state="translated">
+        <source>perm.planned_builds</source>
+        <target>Planned builds</target>
+      </segment>
+    </unit>
+    <unit id="qAS4Grb" name="perm.parts_stock.reserve">
+      <segment state="translated">
+        <source>perm.parts_stock.reserve</source>
+        <target>Reserve parts for planned builds</target>
+      </segment>
+    </unit>
+    <unit id="N0.g4g5" name="perm.parts_stock.release">
+      <segment state="translated">
+        <source>perm.parts_stock.release</source>
+        <target>Release reservations of planned builds</target>
       </segment>
     </unit>
     <unit id="el6J5sy" name="user.change_avatar.label">
@@ -10414,6 +10888,24 @@ Please note, that you can not impersonate a disabled user. If you try you will g
       <segment state="translated">
         <source>settings.misc.kicad_eda.editor.default_files_help</source>
         <target>Autogenerated file shown for reference only. Changes must be made in the custom list.</target>
+      </segment>
+    </unit>
+    <unit id="0ptNFHn" name="settings.label_system.print_agent">
+      <segment state="translated">
+        <source>settings.label_system.print_agent</source>
+        <target>Local print agent</target>
+      </segment>
+    </unit>
+    <unit id="1kCXdWa" name="settings.label_system.print_agent.enabled">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled</source>
+        <target>Enable local print agent</target>
+      </segment>
+    </unit>
+    <unit id="ApoDZvi" name="settings.label_system.print_agent.enabled.help">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled.help</source>
+        <target>Enable the local print-agent feature. When enabled, a "Print agent" page appears under Tools, and a Print button appears next to Download in the label generator for saved profiles. See the documentation for the agent contract and setup instructions.</target>
       </segment>
     </unit>
     <unit id="VwvmcWE" name="settings.behavior.sidebar">
@@ -16154,6 +16646,84 @@ Buerklin-API Authentication server:
         <target>The information provider (%host%) is temporarily unavailable (HTTP %status%). Please try again later.</target>
       </segment>
     </unit>
+    <unit id="CiwPLVh" name="label_generator.agent.title">
+      <segment state="translated">
+        <source>label_generator.agent.title</source>
+        <target>Print agent</target>
+      </segment>
+    </unit>
+    <unit id="sAlvfDN" name="label_generator.agent.explanation">
+      <segment state="translated">
+        <source>label_generator.agent.explanation</source>
+        <target>A print agent is a small program on this computer that prints labels directly on a label printer, without the browser's print dialog. Once this browser is connected, a print button appears next to the label download and in the label menus.</target>
+      </segment>
+    </unit>
+    <unit id="VBpGK6i" name="label_generator.agent.docs">
+      <segment state="translated">
+        <source>label_generator.agent.docs</source>
+        <target>How it works</target>
+      </segment>
+    </unit>
+    <unit id="Gr1w470" name="label_generator.agent.confirm">
+      <segment state="translated">
+        <source>label_generator.agent.confirm</source>
+        <target>Connect this browser to the print agent at</target>
+      </segment>
+    </unit>
+    <unit id="6ymGXyi" name="label_generator.agent.connect">
+      <segment state="translated">
+        <source>label_generator.agent.connect</source>
+        <target>Connect</target>
+      </segment>
+    </unit>
+    <unit id="JasPg12" name="label_generator.agent.connected">
+      <segment state="translated">
+        <source>label_generator.agent.connected</source>
+        <target>This browser prints labels with the print agent at</target>
+      </segment>
+    </unit>
+    <unit id="XlALtmA" name="label_generator.agent.disconnect">
+      <segment state="translated">
+        <source>label_generator.agent.disconnect</source>
+        <target>Disconnect</target>
+      </segment>
+    </unit>
+    <unit id="QgxW8il" name="label_generator.agent.invalid">
+      <segment state="translated">
+        <source>label_generator.agent.invalid</source>
+        <target>This connection link is invalid. Open it again from your print agent.</target>
+      </segment>
+    </unit>
+    <unit id="09OhcR6" name="label_generator.agent.none">
+      <segment state="translated">
+        <source>label_generator.agent.none</source>
+        <target>This browser is not connected to a print agent. Open the connection link from your print agent's settings.</target>
+      </segment>
+    </unit>
+    <unit id="sJP4YX8" name="tree.tools.tools.print_agent">
+      <segment state="translated">
+        <source>tree.tools.tools.print_agent</source>
+        <target>Print agent</target>
+      </segment>
+    </unit>
+    <unit id="hYkmneM" name="label_generator.print">
+      <segment state="translated">
+        <source>label_generator.print</source>
+        <target>Print</target>
+      </segment>
+    </unit>
+    <unit id="hNczJhj" name="label_generator.print.title">
+      <segment state="translated">
+        <source>label_generator.print.title</source>
+        <target>Print with your print agent (uses the saved label profile)</target>
+      </segment>
+    </unit>
+    <unit id="AX8JTBJ" name="label_generator.print.profile">
+      <segment state="translated">
+        <source>label_generator.print.profile</source>
+        <target>Print with label profile %name% (print agent)</target>
+      </segment>
+    </unit>
     <unit id="G9i5NMy" name="settings.external_part_links">
       <segment state="translated">
         <source>settings.external_part_links</source>
@@ -16302,6 +16872,372 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>scan_dialog.return_to_scanner</source>
         <target>Return to scanner after creating a new part</target>
+      </segment>
+    </unit>
+    <unit id="5Sd.Fgj" name="planned_build.missing_parts.reason.lot_unusable">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_unusable</source>
+        <target>A reserved [[part_lot]] expired or its stock is unknown, so its stock can not be used for the build</target>
+      </segment>
+    </unit>
+    <unit id="7aeQbX0" name="planned_build.info.lot_unusable_hint">
+      <segment state="translated">
+        <source>planned_build.info.lot_unusable_hint</source>
+        <target>This [[part_lot]] expired or its stock is unknown, so the stock reserved on it can not be used for the build.</target>
+      </segment>
+    </unit>
+    <unit id="S0vWKJk" name="project.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>project.build.flash.builds_lot_not_addable</source>
+        <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
+    <unit id="sy83LQE" name="log.undo.blocked_by_reservations">
+      <segment state="translated">
+        <source>log.undo.blocked_by_reservations</source>
+        <target>This can not be undone or reverted, because it would delete or change [[part_lot]]s or BOM entries that stock is reserved for by planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="iBJJ3Nj" name="tag.label">
+      <segment state="translated">
+        <source>tag.label</source>
+        <target>Tag</target>
+      </segment>
+    </unit>
+    <unit id="bEBjYgO" name="tag.labelp">
+      <segment state="translated">
+        <source>tag.labelp</source>
+        <target>Tags</target>
+      </segment>
+    </unit>
+    <unit id="e.5So2d" name="tag.edit">
+      <segment state="translated">
+        <source>tag.edit</source>
+        <target>Edit tag</target>
+      </segment>
+    </unit>
+    <unit id="IFlAM89" name="tag.new">
+      <segment state="translated">
+        <source>tag.new</source>
+        <target>New tag</target>
+      </segment>
+    </unit>
+    <unit id="xG94lvl" name="tag.color.label">
+      <segment state="translated">
+        <source>tag.color.label</source>
+        <target>Color</target>
+      </segment>
+    </unit>
+    <unit id="AvSzHPE" name="tag.color.help">
+      <segment state="translated">
+        <source>tag.color.help</source>
+        <target>The color the tag is shown with. Tags without a color keep their previous appearance.</target>
+      </segment>
+    </unit>
+    <unit id="aAFXgTB" name="tag.auto_delete.label">
+      <segment state="translated">
+        <source>tag.auto_delete.label</source>
+        <target>Delete automatically when unused</target>
+      </segment>
+    </unit>
+    <unit id="6A842Gm" name="tag.auto_delete.help">
+      <segment state="translated">
+        <source>tag.auto_delete.help</source>
+        <target>If enabled, the tag is deleted automatically when no [[part]] uses it anymore. Tags which are created by typing them in at a [[part]] are deleted automatically, other tags are kept.</target>
+      </segment>
+    </unit>
+    <unit id="Yx94WQU" name="permission.dangerous.tooltip">
+      <segment state="translated">
+        <source>permission.dangerous.tooltip</source>
+        <target>Dangerous permission: This allows a user to gain full control over Part-DB (e.g. by changing passwords or permissions of administrators, or impersonating them).</target>
+      </segment>
+    </unit>
+    <unit id="oX4mqjo" name="permission.legend.dangerous">
+      <segment state="translated">
+        <source>permission.legend.dangerous</source>
+        <target>Operations marked with this sign are dangerous: they allow a user to gain full control over Part-DB (e.g. administrator access).</target>
+      </segment>
+    </unit>
+    <unit id="lAXreRs" name="perm.groups.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.groups.edit_permissions.desc</source>
+        <target>Allows changing the permissions of groups. As users inherit permissions from their group, this can be used to grant any permission to any user, including the user itself.</target>
+      </segment>
+    </unit>
+    <unit id="xKTauPY" name="perm.users.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.users.edit_permissions.desc</source>
+        <target>Allows changing the permissions of all users, including the user itself and administrators. This can be used to grant any permission to oneself.</target>
+      </segment>
+    </unit>
+    <unit id="S7MWQ4Z" name="perm.users.set_password.desc">
+      <segment state="translated">
+        <source>perm.users.set_password.desc</source>
+        <target>Allows setting a new password (and disabling two-factor authentication) for any user, including administrators. This can be used to log in as any other user.</target>
+      </segment>
+    </unit>
+    <unit id="ycHB0lt" name="perm.users.impersonate.desc">
+      <segment state="translated">
+        <source>perm.users.impersonate.desc</source>
+        <target>Allows logging in as any other user (including administrators) without knowing their password, and acting with all their permissions until the impersonation is stopped.</target>
+      </segment>
+    </unit>
+    <unit id="Qof3QL." name="perm.labels.use_twig.desc">
+      <segment state="translated">
+        <source>perm.labels.use_twig.desc</source>
+        <target>Allows using Twig mode in label templates. Twig templates have access to the data of the labeled elements and their related objects, which can potentially be used to circumvent certain access checks and read information the user is otherwise not allowed to see.</target>
+      </segment>
+    </unit>
+    <unit id="z4JewLT" name="perm.delete_logs.desc">
+      <segment state="translated">
+        <source>perm.delete_logs.desc</source>
+        <target>Allows deleting entries of the event log. This can be used to remove the audit trail of actions, and breaks the history of elements, so that old versions can no longer be viewed or restored.</target>
+      </segment>
+    </unit>
+    <unit id="BwiNNsW" name="perm.system.manage_updates.desc">
+      <segment state="translated">
+        <source>perm.system.manage_updates.desc</source>
+        <target>Allows updating Part-DB and managing backups (if not disabled by the server configuration). Backups contain sensitive data like password hashes and secrets, and restoring a backup replaces the whole database, including all users and their permissions.</target>
+      </segment>
+    </unit>
+    <unit id="DT9q2n7" name="custom_view.label">
+      <segment state="translated">
+        <source>custom_view.label</source>
+        <target>View</target>
+      </segment>
+    </unit>
+    <unit id="VGR191V" name="custom_view.labelp">
+      <segment state="translated">
+        <source>custom_view.labelp</source>
+        <target>Views</target>
+      </segment>
+    </unit>
+    <unit id="x4bhZJa" name="custom_view.tree.own">
+      <segment state="translated">
+        <source>custom_view.tree.own</source>
+        <target>My views</target>
+      </segment>
+    </unit>
+    <unit id="ycRQu2a" name="custom_view.tree.shared">
+      <segment state="translated">
+        <source>custom_view.tree.shared</source>
+        <target>Shared views</target>
+      </segment>
+    </unit>
+    <unit id="MSQ4Jtb" name="custom_view.open.incomplete">
+      <segment state="translated">
+        <source>custom_view.open.incomplete</source>
+        <target>Some conditions of the filter of this view could not be applied, e.g. as an element they refer to was deleted. Check the filter and update the view.</target>
+      </segment>
+    </unit>
+    <unit id="iKXoCy2" name="custom_view.save.title">
+      <segment state="translated">
+        <source>custom_view.save.title</source>
+        <target>Save as view</target>
+      </segment>
+    </unit>
+    <unit id="0jmyNfH" name="custom_view.save.description">
+      <segment state="translated">
+        <source>custom_view.save.description</source>
+        <target>Saves the filter of this list and its sort order as a view, which can be opened again from the sidebar (data source "Views").</target>
+      </segment>
+    </unit>
+    <unit id="pMCRF8z" name="custom_view.sort_column">
+      <segment state="translated">
+        <source>custom_view.sort_column</source>
+        <target>Sort by</target>
+      </segment>
+    </unit>
+    <unit id="jk3.mQo" name="custom_view.sort_column.default">
+      <segment state="translated">
+        <source>custom_view.sort_column.default</source>
+        <target>Default order (name)</target>
+      </segment>
+    </unit>
+    <unit id="C9sG7Sk" name="custom_view.sort_direction">
+      <segment state="translated">
+        <source>custom_view.sort_direction</source>
+        <target>Sort direction</target>
+      </segment>
+    </unit>
+    <unit id="S1Zm2EQ" name="custom_view.sort_direction.asc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.asc</source>
+        <target>Ascending</target>
+      </segment>
+    </unit>
+    <unit id="Dt5tgOc" name="custom_view.sort_direction.desc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.desc</source>
+        <target>Descending</target>
+      </segment>
+    </unit>
+    <unit id="XlhxRe9" name="custom_view.update">
+      <segment state="translated">
+        <source>custom_view.update</source>
+        <target>Update view "%name%"</target>
+      </segment>
+    </unit>
+    <unit id="vSvt2.J" name="custom_view.update.help">
+      <segment state="translated">
+        <source>custom_view.update.help</source>
+        <target>Replaces the filter and the sort order of the view with the ones of this list.</target>
+      </segment>
+    </unit>
+    <unit id="2mXhk4q" name="custom_view.name">
+      <segment state="translated">
+        <source>custom_view.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="ej8v0xW" name="custom_view.owner">
+      <segment state="translated">
+        <source>custom_view.owner</source>
+        <target>Owner</target>
+      </segment>
+    </unit>
+    <unit id="XpMi_KK" name="custom_view.shared">
+      <segment state="translated">
+        <source>custom_view.shared</source>
+        <target>Shared with all users</target>
+      </segment>
+    </unit>
+    <unit id="JRUITQB" name="custom_view.shared.help">
+      <segment state="translated">
+        <source>custom_view.shared.help</source>
+        <target>A shared view is shown to all users. Only users who are allowed to share views can change or delete it.</target>
+      </segment>
+    </unit>
+    <unit id="K4F9JVA" name="custom_view.save">
+      <segment state="translated">
+        <source>custom_view.save</source>
+        <target>Save as new view</target>
+      </segment>
+    </unit>
+    <unit id="31cuTj." name="custom_view.save.success">
+      <segment state="translated">
+        <source>custom_view.save.success</source>
+        <target>The view was saved.</target>
+      </segment>
+    </unit>
+    <unit id="4o4oRC3" name="custom_view.update.success">
+      <segment state="translated">
+        <source>custom_view.update.success</source>
+        <target>The view was updated.</target>
+      </segment>
+    </unit>
+    <unit id="RqyrCbU" name="custom_view.save.invalid_filter">
+      <segment state="translated">
+        <source>custom_view.save.invalid_filter</source>
+        <target>The filter could not be saved. Please apply the filter again and retry.</target>
+      </segment>
+    </unit>
+    <unit id="KZ6qlvT" name="custom_view.save.invalid_sort">
+      <segment state="translated">
+        <source>custom_view.save.invalid_sort</source>
+        <target>The chosen sort order is invalid.</target>
+      </segment>
+    </unit>
+    <unit id="eCCSeN_" name="custom_view.save.no_name">
+      <segment state="translated">
+        <source>custom_view.save.no_name</source>
+        <target>Please enter a name for the view.</target>
+      </segment>
+    </unit>
+    <unit id="ZXjrjK6" name="custom_view.list.description">
+      <segment state="translated">
+        <source>custom_view.list.description</source>
+        <target>Your own views and the views shared with all users. A view shows the parts matching its filter, in its sort order.</target>
+      </segment>
+    </unit>
+    <unit id="BQ4AfDr" name="custom_view.list.empty">
+      <segment state="translated">
+        <source>custom_view.list.empty</source>
+        <target>There are no views yet.</target>
+      </segment>
+    </unit>
+    <unit id="5Dr0Ib6" name="custom_view.list.how_to_save">
+      <segment state="translated">
+        <source>custom_view.list.how_to_save</source>
+        <target>To save a view, apply a filter on a part list and use "Save as view" above the table.</target>
+      </segment>
+    </unit>
+    <unit id="j5sSSiV" name="custom_view.edit">
+      <segment state="translated">
+        <source>custom_view.edit</source>
+        <target>Edit</target>
+      </segment>
+    </unit>
+    <unit id="FSz_2il" name="custom_view.edit.title">
+      <segment state="translated">
+        <source>custom_view.edit.title</source>
+        <target>Edit view</target>
+      </segment>
+    </unit>
+    <unit id="IbA6KLO" name="custom_view.edit.filter_hint">
+      <segment state="translated">
+        <source>custom_view.edit.filter_hint</source>
+        <target>To change the filter of the view, open it, change the filter and use "Update view".</target>
+      </segment>
+    </unit>
+    <unit id="8kpZkp2" name="custom_view.edit.open">
+      <segment state="translated">
+        <source>custom_view.edit.open</source>
+        <target>Show the parts of the view</target>
+      </segment>
+    </unit>
+    <unit id="EPjfsd6" name="custom_view.edit.back">
+      <segment state="translated">
+        <source>custom_view.edit.back</source>
+        <target>Back to the views</target>
+      </segment>
+    </unit>
+    <unit id="T6i0g.b" name="custom_view.edit.success">
+      <segment state="translated">
+        <source>custom_view.edit.success</source>
+        <target>The view was changed.</target>
+      </segment>
+    </unit>
+    <unit id="vf4ozJY" name="custom_view.delete">
+      <segment state="translated">
+        <source>custom_view.delete</source>
+        <target>Delete</target>
+      </segment>
+    </unit>
+    <unit id="mOPWdTp" name="custom_view.delete.title">
+      <segment state="translated">
+        <source>custom_view.delete.title</source>
+        <target>Delete the view %name%?</target>
+      </segment>
+    </unit>
+    <unit id="1zpIg_8" name="custom_view.delete.message">
+      <segment state="translated">
+        <source>custom_view.delete.message</source>
+        <target>The view is deleted for all users. The parts it shows are not changed.</target>
+      </segment>
+    </unit>
+    <unit id="ncDPP80" name="custom_view.delete.success">
+      <segment state="translated">
+        <source>custom_view.delete.success</source>
+        <target>The view was deleted.</target>
+      </segment>
+    </unit>
+    <unit id="pKVPuS7" name="perm.custom_views">
+      <segment state="translated">
+        <source>perm.custom_views</source>
+        <target>Views</target>
+      </segment>
+    </unit>
+    <unit id="m7FBMv8" name="perm.custom_views.create">
+      <segment state="translated">
+        <source>perm.custom_views.create</source>
+        <target>Save own views</target>
+      </segment>
+    </unit>
+    <unit id="1cYAhNF" name="perm.custom_views.share">
+      <segment state="translated">
+        <source>perm.custom_views.share</source>
+        <target>Share views with all users</target>
       </segment>
     </unit>
   </file>
