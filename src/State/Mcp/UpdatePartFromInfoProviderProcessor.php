@@ -89,7 +89,8 @@ final class UpdatePartFromInfoProviderProcessor implements ProcessorInterface
         $this->eventCommentHelper->setMessage('Updated from info provider via API');
 
         try {
-            return $this->writer->update($part, $data->provider_key, $data->provider_id, $data->no_cache, $data->dry_run);
+            return $this->writer->update($part, $data->provider_key, $data->provider_id, $data->no_cache, $data->dry_run,
+                $data->keep_existing_text);
         } catch (InfoProviderNotActiveException|\InvalidArgumentException $e) {
             throw new BadRequestHttpException($e->getMessage(), $e);
         }

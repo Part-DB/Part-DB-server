@@ -61,7 +61,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 description: 'Fetches the part again from the info provider it was created with (or from the '
                     .'provider given explicitly) and merges the result into the stored part, exactly as the '
                     .'"update from info provider" button in the web UI does - but saves right away instead of '
-                    .'showing a form. Set dry_run to see what would change without writing anything.',
+                    .'showing a form. Set dry_run to see what would change without writing anything, and '
+                    .'keep_existing_text to keep the name and description the part already has.',
             ),
             security: 'is_granted("@info_providers.create_parts")',
             input: InfoProviderUpdatePartInput::class,
@@ -90,8 +91,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
             title: 'Update a part from its info provider',
             description: 'Re-fetch an existing part from the info provider it was created with and merge the '
                 .'current provider data into it (prices, datasheets, parameters, ...), using the same merge rules '
-                .'as the web UI: empty fields are filled, fields which already have a value are kept. Returns the '
-                .'list of fields that actually changed. Use dry_run: true to preview the changes without saving. '
+                .'as the web UI: empty fields are filled, fields which already have a value are kept, but a differing '
+                .'name or description of the provider is appended to the existing one, unless keep_existing_text: '
+                .'true is passed. Returns the list of fields that actually changed. Use dry_run: true to preview the '
+                .'changes without saving. '
                 .'Pass provider_key and provider_id to update from a different provider part than the one the part '
                 .'is linked to.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
