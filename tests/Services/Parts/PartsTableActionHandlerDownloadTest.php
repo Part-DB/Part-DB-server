@@ -35,6 +35,7 @@ use App\Tests\SettingsTestHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -155,6 +156,30 @@ final class PartsTableActionHandlerDownloadTest extends TestCase
         $this->assertInstanceOf(TranslatableMessage::class, $errors[0]['message']);
         $this->assertSame('part_list.action.download_external_attachments.error', $errors[0]['message']->getMessage());
         $this->assertSame(['%attachment%' => 'broken', '%message%' => 'Status code: 404'], $errors[0]['message']->getParameters());
+    }
+
+    public function testStorageErrorsAreReportedAndOthersContinue(): void
+    {
+        $images = $this->createAttachmentType(1);
+
+        $part1 = new Part();
+        $this->createAttachment($part1, 'unstorable', $images, 'https://example.com/unstorable.png');
+        $part2 = new Part();
+        $working = $this->createAttachment($part2, 'working', $images, 'https://example.com/working.png');
+
+        $handler = $this->createHandler(onUpload: static function (Attachment $attachment): void {
+            if ($attachment->getName() === 'unstorable') {
+                throw new IOException('Failed to rename file');
+            }
+        });
+
+        $errors = [];
+        $handler->handleAction('download_external_attachments', [$part1, $part2], null, null, $errors);
+
+        $this->assertSame($working, $this->downloaded[1]);
+        $this->assertCount(1, $errors);
+        $this->assertSame($part1, $errors[0]['part']);
+        $this->assertSame(['%attachment%' => 'unstorable', '%message%' => 'Failed to rename file'], $errors[0]['message']->getParameters());
     }
 
     public function testDeniedWhenDownloadsAreDisabled(): void

@@ -28,6 +28,7 @@ use App\Exceptions\AttachmentDownloadException;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Settings\SystemSettings\AttachmentsSettings;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
@@ -277,9 +278,11 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
 
             $this->denyAccessUnlessGranted('edit', $attachment);
 
+            //Errors of a single download must not stop the others: The changes of the successful downloads are only
+            //saved after the action is complete, otherwise their files would be left on disk without being referenced.
             try {
                 $this->attachmentSubmitHandler->handleUpload($attachment, new AttachmentUpload(file: null, downloadUrl: true));
-            } catch (AttachmentDownloadException $exception) {
+            } catch (AttachmentDownloadException|IOExceptionInterface $exception) {
                 $errors[] = [
                     'part' => $part,
                     'message' => t('part_list.action.download_external_attachments.error', [
