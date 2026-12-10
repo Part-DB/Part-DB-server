@@ -1,9 +1,5 @@
 {% extends "admin/base_admin.html.twig" %}
 
-{% block card_title %}
-    <i class="fas fa-qrcode fa-fw"></i> {{ type_label_p(entity) }}
-{% endblock %}
-
 {% block additional_pills %}
     <li class="nav-item"><a data-bs-toggle="tab" class="nav-link link-anchor" href="#tab_advanced">{% trans %}label_profile.advanced{% endtrans %}</a></li>
     <li class="nav-item"><a data-bs-toggle="tab" class="nav-link link-anchor" href="#tab_comment">{% trans %}label_profile.comment{% endtrans %}</a></li>
@@ -40,6 +36,17 @@
         </div>
     </div>
     {{ form_row(form.options.barcode_type) }}
+    <div class="mb-2 row">
+        {{ form_label(form.options.barcode_size) }}
+        <div class="{{ col_input }}">
+            <div class="input-group">
+                {{ form_widget(form.options.barcode_size) }}
+                <span class="input-group-text">mm</span>
+            </div>
+            {{ form_errors(form.options.barcode_size) }}
+            {{ form_help(form.options.barcode_size) }}
+        </div>
+    </div>
     {{ form_row(form.options.lines) }}
 {% endblock %}
 

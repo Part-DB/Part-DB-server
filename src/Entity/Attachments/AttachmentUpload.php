@@ -31,28 +31,32 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * This is a DTO representing a file upload for an attachment and which is used to pass data to the Attachment
  * submit handler service.
  */
-class AttachmentUpload
+readonly class AttachmentUpload
 {
     public function __construct(
         /** @var UploadedFile|null The file which was uploaded, or null if the file should not be changed */
-        public readonly ?UploadedFile $file,
+        public ?UploadedFile $file,
         /** @var string|null The base64 encoded data of the file which should be uploaded. */
         #[Groups(['attachment:write'])]
-        public readonly ?string $data = null,
+        public ?string $data = null,
         /** @vaar string|null The original filename of the file passed in data. */
         #[Groups(['attachment:write'])]
-        public readonly ?string $filename = null,
+        public ?string $filename = null,
         /** @var bool True, if the URL in the attachment should be downloaded by Part-DB */
         #[Groups(['attachment:write'])]
-        public readonly bool $downloadUrl = false,
+        public bool $downloadUrl = false,
         /** @var bool If true the file will be moved to private attachment storage,
          * if false it will be moved to public attachment storage. On null file is not moved
          */
         #[Groups(['attachment:write'])]
-        public readonly ?bool $private = null,
+        public ?bool $private = null,
         /** @var bool If true and no preview image was set yet, the new uploaded file will become the preview image */
         #[Groups(['attachment:write'])]
-        public readonly ?bool $becomePreviewIfEmpty = true,
+        public ?bool $becomePreviewIfEmpty = true,
+        /** @var string|null The token of a file, which a user uploaded to create a part from (see UploadedDocumentStorage).
+         * The file is only loaded when the upload is handled, as it can be big. Its original filename is given in $filename.
+         * This is deliberately not writable via the API, it is only set by the server. */
+        public ?string $uploadedDocumentToken = null,
     ) {
     }
 
@@ -61,16 +65,26 @@ class AttachmentUpload
      * @param  FormInterface  $form
      * @return AttachmentUpload
      */
-    public static function fromAttachmentForm(FormInterface $form): AttachmentUpload
+    public static function fromAttachmentForm(FormInterface $form): self
     {
         if (!$form->has('file')) {
             throw new \InvalidArgumentException('The form does not have a file field. Is it an attachment form?');
         }
 
+        $file = $form->get('file')->getData();
+
+        //The server can prepare an attachment with a file (like the file a part was created from), which is used,
+        //unless the user uploaded another file or entered a URL in the form
+        $attachment = $form->getData();
+        $prepared = $attachment instanceof Attachment ? $attachment->getUpload() : null;
+        $usePrepared = $file === null && $prepared?->uploadedDocumentToken !== null && !$attachment->hasExternal();
+
         return new self(
-            file: $form->get('file')->getData(),
+            file: $file,
+            filename: $usePrepared ? $prepared->filename : null,
             downloadUrl: $form->get('downloadURL')->getData(),
-            private: $form->get('secureFile')->getData()
+            private: $form->get('secureFile')->getData(),
+            uploadedDocumentToken: $usePrepared ? $prepared->uploadedDocumentToken : null,
         );
 
     }

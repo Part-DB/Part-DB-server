@@ -38,9 +38,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 use function Symfony\Component\Translation\t;
 
-final class PartsTableActionHandler
+final readonly class PartsTableActionHandler
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager, private readonly Security $security, private readonly UrlGeneratorInterface $urlGenerator)
+    public function __construct(private EntityManagerInterface $entityManager, private Security $security, private UrlGeneratorInterface $urlGenerator)
     {
     }
 
@@ -98,7 +98,7 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
 
         //When action starts with "export_" we have to redirect to the export controller
         $matches = [];
-        if (preg_match('/^export_(json|yaml|xml|csv|xlsx)$/', $action, $matches)) {
+        if (preg_match('/^export_(json|yaml|xml|csv|csv_escaped|xlsx)$/', $action, $matches)) {
             $ids = implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts));
             $level = match ($target_id) {
                 2 => 'extended',
@@ -127,10 +127,30 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
             );
         }
 
+        if ($action === 'bulk_info_provider_refresh') {
+            $ids = implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts));
+            return new RedirectResponse(
+                $this->urlGenerator->generate('bulk_info_provider_refresh', [
+                    'ids' => $ids,
+                    '_redirect' => $redirect_url
+                ])
+            );
+        }
+
         if ($action === 'batch_edit_eda') {
             $ids = implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts));
             return new RedirectResponse(
                 $this->urlGenerator->generate('batch_eda_edit', [
+                    'ids' => $ids,
+                    '_redirect' => $redirect_url
+                ])
+            );
+        }
+
+        if ($action === 'generate_images') {
+            $ids = implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts));
+            return new RedirectResponse(
+                $this->urlGenerator->generate('tools_bulk_generate', [
                     'ids' => $ids,
                     '_redirect' => $redirect_url
                 ])
@@ -165,6 +185,14 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
                     break;
                 case 'delete':
                     $this->denyAccessUnlessGranted('delete', $part);
+                    //A part with lots that still have active reservations for planned builds must not be deleted
+                    if ($part->hasReservations()) {
+                        $errors[] = [
+                            'part' => $part,
+                            'message' => t('part.delete.blocked_by_reservations'),
+                        ];
+                        break;
+                    }
                     $this->entityManager->remove($part);
                     break;
                 case 'change_category':

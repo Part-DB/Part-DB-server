@@ -42,7 +42,6 @@ declare(strict_types=1);
 namespace App\Services\LabelSystem\BarcodeScanner;
 
 use App\Entity\LabelSystem\LabelSupportedElement;
-use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
@@ -51,8 +50,6 @@ use App\Repository\Parts\PartRepository;
 use App\Services\InfoProviderSystem\PartInfoRetriever;
 use App\Services\InfoProviderSystem\ProviderRegistry;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityNotFoundException;
-use InvalidArgumentException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -101,10 +98,11 @@ final readonly class BarcodeScanResultHandler
     /**
      * Returns a URL to create a new part based on this barcode scan result, if possible.
      * @param  BarcodeScanResultInterface  $scanResult
+     * @param  array  $additionalParameters Additional URL parameters for the creation page (e.g. _redirect)
      * @return string|null
      * @throws InfoProviderNotActiveException If the scan result contains information for a provider which is currently not active in the system
      */
-    public function getCreationURL(BarcodeScanResultInterface $scanResult): ?string
+    public function getCreationURL(BarcodeScanResultInterface $scanResult, array $additionalParameters = []): ?string
     {
         $infos = $this->getCreateInfos($scanResult);
         if ($infos === null) {
@@ -118,7 +116,7 @@ final readonly class BarcodeScanResultHandler
         }
 
         //So far we can just copy over our provider info array to the URL parameters:
-        return $this->urlGenerator->generate('info_providers_create_part', $infos);
+        return $this->urlGenerator->generate('info_providers_create_part', [...$infos, ...$additionalParameters]);
     }
 
     /**
@@ -348,14 +346,14 @@ final readonly class BarcodeScanResultHandler
         if ($vendor === 'digikey') {
             return [
                 'providerKey' => 'digikey',
-                'providerId' => $scanResult->supplierPartNumber ?? throw new \RuntimeException('Digikey barcode does not contain required supplier part number'),
+                'providerId' => $scanResult->digikeyPartNumber ?? $scanResult->supplierPartNumber ?? throw new \RuntimeException('Digikey barcode does not contain required supplier part number'),
                 'lotAmount' => $scanResult->quantity,
                 'lotName' => $scanResult->digikeyInvoiceNumber ?? $scanResult->digikeySalesOrderNumber ?? $scanResult->customerPO,
                 'lotUserBarcode' => $scanResult->rawInput,
             ];
         }
 
-        // Element14: can use supplierPartNumber directly
+        // Element14: can use supplierPartNumber directly, as the Element14Provider will try to resolve it to a SKU number if necessary
         if ($vendor === 'element14') {
             return [
                 'providerKey' => 'element14',

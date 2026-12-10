@@ -25,7 +25,10 @@ namespace App\DataTables\Helpers;
 
 use Omines\DataTablesBundle\DataTable;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
+// Service has a state so not share it between different tables
+#[Autoconfigure(shared: false)]
 class ColumnSortHelper
 {
     private array $columns = [];
@@ -37,6 +40,7 @@ class ColumnSortHelper
     /**
      * Add a new column which can be sorted and visibility controlled by the user. The basic syntax is similar to
      * the DataTable add method, but with additional options.
+     * The column can be sorted by, unless the option "orderable" is set to false (if the column is visibility configurable).
      * @param  string  $name
      * @param  string  $type
      * @param  array  $options
@@ -133,6 +137,13 @@ class ColumnSortHelper
         $options = $entry['options'] ?? [];
         if (!is_null($visible)) {
             $options["visible"] = $visible;
+        }
+
+        //The columns, which are configurable by the user, can be sorted by default. This does not depend on the
+        //order field of the column (which is only known after the adapter has set it), so it is known what can be
+        //sorted by without fetching any data. A column, which can not be sorted by, has to set "orderable" to false.
+        if ($entry['visibility_configurable']) {
+            $options['orderable'] ??= true;
         }
         $dataTable->add($entry['name'], $entry['type'], $options);
     }

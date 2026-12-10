@@ -224,7 +224,7 @@ final class KiCadApiControllerTest extends WebTestCase
                         ),
                     'keywords' =>
                         array (
-                            'value' => 'test, Test, Part2',
+                            'value' => 'Part2,test',
                             'visible' => 'False',
                         ),
                     'datasheet' =>
@@ -260,6 +260,11 @@ final class KiCadApiControllerTest extends WebTestCase
                     'Part-DB Footprint' =>
                         array (
                             'value' => 'Node 1',
+                            'visible' => 'False',
+                        ),
+                    'Part-DB Needs Review' =>
+                        array (
+                            'value' => 'Yes',
                             'visible' => 'False',
                         ),
                     'Mass' =>

@@ -24,6 +24,12 @@ namespace App\Tests\Services\LogSystem;
 
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\Parts\Category;
+use App\Entity\Parts\Part;
+use App\Entity\Parts\Tag;
+use App\Entity\Parts\PartLot;
+use App\Entity\ProjectSystem\PartLotReservation;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\LogSystem\TimeTravel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -78,5 +84,68 @@ final class TimeTravelTest extends KernelTestCase
 
         //The category with 1 should have the name 'Test' at this timestamp
         $this->assertEquals('Test', $category->getName());
+    }
+
+    public function testRevertingAPartRestoresTheNamesOfItsTags(): void
+    {
+        //Part 2 has the tags "Part2" and "test". "Part2" was renamed after the timestamp, which only the tag's history
+        //records, not the part's
+        $tag = $this->em->find(Tag::class, 9);
+        $this->assertSame('Part2', $tag->getName());
+        $this->logRename($tag, 'Before rename');
+
+        $part = $this->em->find(Part::class, 2);
+        $this->service->revertEntityToTimestamp($part, new \DateTime('-1 hour'));
+
+        $this->assertSame(['Before rename', 'test'], $this->tagNames($part));
+    }
+
+    public function testRevertingAPartRestoresTheNamesOfTagsItDoesNotHaveAnymore(): void
+    {
+        //The tag "Removed" was removed from part 2 after the timestamp, and renamed before that removal
+        $removed = new Tag();
+        $removed->setName('Removed');
+        $this->em->persist($removed);
+        $this->em->flush();
+        $this->logRename($removed, 'Before rename');
+
+        $part = $this->em->find(Part::class, 2);
+        $partEntry = new ElementEditedLogEntry($part);
+        $partEntry->setOldData(['tags' => 'Part2,Removed,test']);
+        $this->em->persist($partEntry);
+        $this->em->flush();
+
+        $this->service->revertEntityToTimestamp($part, new \DateTime('-1 hour'));
+
+        $this->assertSame(['Before rename', 'Part2', 'test'], $this->tagNames($part));
+    }
+
+    private function logRename(Tag $tag, string $oldName): void
+    {
+        $entry = new ElementEditedLogEntry($tag);
+        $entry->setOldData(['name' => $oldName]);
+        $this->em->persist($entry);
+        $this->em->flush();
+    }
+
+    /**
+     * @return string[]
+     */
+    private function tagNames(Part $part): array
+    {
+        return array_map(static fn(Tag $tag): string => $tag->getName(), $part->getSortedTagEntities());
+    }
+
+    public function testRevertEntityToTimestampSkipsReservations(): void
+    {
+        //Reservations of planned builds are not historized, so they must not break the history view of a part lot
+        $lot = $this->em->find(PartLot::class, 1);
+        $this->assertInstanceOf(PartLot::class, $lot);
+        $bomEntry = new ProjectBOMEntry();
+        $lot->addReservation(new PartLotReservation(new PlannedBuild(), $bomEntry, $lot, 1.0));
+
+        $this->service->revertEntityToTimestamp($lot, new \DateTime('2022-01-01 00:00:00'));
+
+        $this->assertCount(1, $lot->getReservations());
     }
 }

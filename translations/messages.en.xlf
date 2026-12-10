@@ -178,6 +178,36 @@
         <target>Common</target>
       </segment>
     </unit>
+    <unit id="tg6HUWz" name="admin.alt_names_overview">
+      <segment state="translated">
+        <source>admin.alt_names_overview</source>
+        <target>Alternative Names</target>
+      </segment>
+    </unit>
+    <unit id="dXf_PrR" name="admin.alt_names_overview.name">
+      <segment state="translated">
+        <source>admin.alt_names_overview.name</source>
+        <target>Alternative Name</target>
+      </segment>
+    </unit>
+    <unit id="tueArU4" name="admin.alt_names_overview.element">
+      <segment state="translated">
+        <source>admin.alt_names_overview.element</source>
+        <target>Element</target>
+      </segment>
+    </unit>
+    <unit id="9J.v0g9" name="admin.alt_names_overview.empty">
+      <segment state="translated">
+        <source>admin.alt_names_overview.empty</source>
+        <target>No alternative names defined yet.</target>
+      </segment>
+    </unit>
+    <unit id="9w9ImBX" name="admin.alt_names_overview.duplicate_warning">
+      <segment state="translated">
+        <source>admin.alt_names_overview.duplicate_warning</source>
+        <target>This name is assigned to multiple elements.</target>
+      </segment>
+    </unit>
     <unit id="fn26FXc" name="admin.attachments">
       <segment state="translated">
         <source>admin.attachments</source>
@@ -564,6 +594,12 @@ Sub elements will be moved upwards.</target>
         <target>Include children elements in export</target>
       </segment>
     </unit>
+    <unit id="6wLa6Z0" name="export.format.csv_escaped">
+      <segment state="translated">
+        <source>export.format.csv_escaped</source>
+        <target>CSV (formulas escaped)</target>
+      </segment>
+    </unit>
     <unit id="Pdmfku8" name="export.btn">
       <segment state="translated">
         <source>export.btn</source>
@@ -648,6 +684,12 @@ Sub elements will be moved upwards.</target>
         <target>Export this parameter as an EDA field</target>
       </segment>
     </unit>
+    <unit id="Nx6h9XW" name="specifications.eda_symbol_visibility.help">
+      <segment state="translated">
+        <source>specifications.eda_symbol_visibility.help</source>
+        <target>Make this parameter field visible in the schematic symbol</target>
+      </segment>
+    </unit>
     <unit id="XclPxI9" name="specification.create">
       <segment state="translated">
         <source>specification.create</source>
@@ -675,13 +717,13 @@ Sub elements will be moved upwards.</target>
     <unit id="maYlJO8" name="part_list.loading.message">
       <segment state="translated">
         <source>part_list.loading.message</source>
-        <target>This can take a moment. If this message do not disappear, try to reload the page.</target>
+        <target>This can take a moment. If this message does not disappear, try to reload the page.</target>
       </segment>
     </unit>
     <unit id="wKzcAZd" name="vendor.base.javascript_hint">
       <segment state="translated">
         <source>vendor.base.javascript_hint</source>
-        <target>Please activate Javascript to use all features!</target>
+        <target>Please activate JavaScript to use all features!</target>
       </segment>
     </unit>
     <unit id="8L0jdfg" name="sidebar.big.toggle">
@@ -699,7 +741,7 @@ Sub elements will be moved upwards.</target>
     <unit id="LN0dVIE" name="loading.message">
       <segment state="translated">
         <source>loading.message</source>
-        <target>This can take a while. If this messages stays for a long time, try to reload the page.</target>
+        <target>This can take a while. If this message stays for a long time, try to reload the page.</target>
       </segment>
     </unit>
     <unit id="8I0Kqhw" name="loading.bar">
@@ -813,7 +855,7 @@ Sub elements will be moved upwards.</target>
     <unit id="bVL1K4d" name="homepage.help.text">
       <segment state="translated">
         <source>homepage.help.text</source>
-        <target>Help and tips can be found in Wiki the &lt;a href="%href%" class="link-external" target="_blank"&gt;GitHub page&lt;/a&gt;</target>
+        <target>Help and tips can be found in the Wiki on the &lt;a href="%href%" class="link-external" target="_blank"&gt;GitHub page&lt;/a&gt;</target>
       </segment>
     </unit>
     <unit id="dnirx4v" name="homepage.forum.caption">
@@ -960,7 +1002,7 @@ Sub elements will be moved upwards.</target>
     <unit id="I6zehgT" name="email.pw_reset.message">
       <segment state="translated">
         <source>email.pw_reset.message</source>
-        <target>somebody (hopefully you) requested a reset of your password. If this request was not made by you, ignore this mail.</target>
+        <target>Somebody (hopefully you) requested a reset of your password. If this request was not made by you, ignore this mail.</target>
       </segment>
     </unit>
     <unit id="P8NjvoC" name="email.pw_reset.button">
@@ -1441,6 +1483,30 @@ Sub elements will be moved upwards.</target>
       <segment state="translated">
         <source>part_lots.amount</source>
         <target>Amount</target>
+      </segment>
+    </unit>
+    <unit id=".qzRm_L" name="part_lots.reserved_amount">
+      <segment state="translated">
+        <source>part_lots.reserved_amount</source>
+        <target>Reserved</target>
+      </segment>
+    </unit>
+    <unit id="sQhXAGx" name="part_lots.available_amount">
+      <segment state="translated">
+        <source>part_lots.available_amount</source>
+        <target>Available</target>
+      </segment>
+    </unit>
+    <unit id="lq1972u" name="part_lots.available_amount.negative_hint">
+      <segment state="translated">
+        <source>part_lots.available_amount.negative_hint</source>
+        <target>More is reserved for planned builds than is physically in stock (e.g. after a stocktake). Check the affected planned builds.</target>
+      </segment>
+    </unit>
+    <unit id="A0sE7wk" name="part_lot.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>part_lot.delete.blocked_by_reservations</source>
+        <target>This part lot can not be modified or removed, because it still has active reservations for planned builds. Cancel or build the affected planned builds first.</target>
       </segment>
     </unit>
     <unit id="uOovMlO" name="part_lots.location_unknown">
@@ -2155,7 +2221,7 @@ Also note that without two-factor authentication, your account is no longer as w
     <unit id="h3376Kl" name="tfa_google.step.download">
       <segment state="translated">
         <source>tfa_google.step.download</source>
-        <target>Download an authenticator app (e.g. &lt;a class="link-external" target="_blank" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"&gt;Google Authenticator&lt;/a&gt; oder &lt;a class="link-external" target="_blank" href="https://play.google.com/store/apps/details?id=org.fedorahosted.freeotp"&gt;FreeOTP Authenticator&lt;/a&gt;)</target>
+        <target>Download an authenticator app (e.g. &lt;a class="link-external" target="_blank" href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"&gt;Google Authenticator&lt;/a&gt; or &lt;a class="link-external" target="_blank" href="https://play.google.com/store/apps/details?id=org.fedorahosted.freeotp"&gt;FreeOTP Authenticator&lt;/a&gt;)</target>
       </segment>
     </unit>
     <unit id="eriwJoR" name="tfa_google.step.scan">
@@ -2432,13 +2498,13 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
     <unit id="kgA0kPC" name="entity.edit_flash">
       <segment state="translated">
         <source>entity.edit_flash</source>
-        <target>Changes saved successful.</target>
+        <target>Changes saved successfully.</target>
       </segment>
     </unit>
     <unit id="_cDBy1s" name="entity.edit_flash.invalid">
       <segment state="translated">
         <source>entity.edit_flash.invalid</source>
-        <target>Can not save changed. Please check your input!</target>
+        <target>Can not save changes. Please check your input!</target>
       </segment>
     </unit>
     <unit id="vJr16w7" name="entity.created_flash">
@@ -2462,7 +2528,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
     <unit id="vlktMB1" name="csfr_invalid">
       <segment state="translated">
         <source>csfr_invalid</source>
-        <target>CSFR Token invalid. Please reload this page or contact an administrator if this message stays.</target>
+        <target>CSRF Token invalid. Please reload this page or contact an administrator if this message stays.</target>
       </segment>
     </unit>
     <unit id="GFvuxVv" name="label_generator.no_entities_found">
@@ -2561,7 +2627,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
     <unit id="XFmvSsv" name="part.deleted">
       <segment state="translated">
         <source>part.deleted</source>
-        <target>Part deleted successful.</target>
+        <target>Part deleted successfully.</target>
       </segment>
     </unit>
     <unit id="iKciX31" name="part.created_flash">
@@ -2798,6 +2864,69 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
         <target>Extra</target>
       </segment>
     </unit>
+    <unit id="A.jmuYn" name="log.access_method">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.access_method</source>
+        <target>Access method</target>
+      </segment>
+    </unit>
+    <unit id="1HJ94q3" name="log.access_method.web">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.access_method.web</source>
+        <target>Web UI</target>
+      </segment>
+    </unit>
+    <unit id="Nkv7mDF" name="log.access_method.cli">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.access_method.cli</source>
+        <target>CLI</target>
+      </segment>
+    </unit>
+    <unit id="RrNwi2T" name="log.access_method.api">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.access_method.api</source>
+        <target>REST API</target>
+      </segment>
+    </unit>
+    <unit id="3xmQSNB" name="log.access_method.mcp">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.access_method.mcp</source>
+        <target>MCP</target>
+      </segment>
+    </unit>
+    <unit id="Ne1j4YH" name="log.request_id">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.request_id</source>
+        <target>Request ID</target>
+      </segment>
+    </unit>
+    <unit id="DvJdiEx" name="log.request_id.filter_by">
+      <notes>
+        <note priority="1">new</note>
+      </notes>
+      <segment state="final">
+        <source>log.request_id.filter_by</source>
+        <target>Show all log entries with this request ID</target>
+      </segment>
+    </unit>
     <unit id="EU6XNV5" name="part.table.name">
       <segment state="translated">
         <source>part.table.name</source>
@@ -2856,6 +2985,18 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
       <segment state="translated">
         <source>part.table.minamount</source>
         <target>Min. Amount</target>
+      </segment>
+    </unit>
+    <unit id="AU0Lul2" name="part.table.reserved_amount">
+      <segment state="translated">
+        <source>part.table.reserved_amount</source>
+        <target>Reserved</target>
+      </segment>
+    </unit>
+    <unit id="Ff6jvzw" name="part.table.available_amount">
+      <segment state="translated">
+        <source>part.table.available_amount</source>
+        <target>Available</target>
       </segment>
     </unit>
     <unit id="F6gnPca" name="part.table.partUnit">
@@ -3077,7 +3218,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
     <unit id="AdYtBQG" name="attachment.edit.url.help">
       <segment state="translated">
         <source>attachment.edit.url.help</source>
-        <target>You can specify an URL to an external file here, or input an keyword which is used to search in built-in resources (e.g. footprints)</target>
+        <target>You can specify a URL to an external file here, or input a keyword which is used to search in built-in resources (e.g. footprints). You can also paste a file (e.g. an image) from the clipboard here, to upload it.</target>
       </segment>
     </unit>
     <unit id="jXplbqd" name="attachment.edit.name">
@@ -3204,6 +3345,24 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
       <segment state="translated">
         <source>label_options.barcode_type.label</source>
         <target>Barcode</target>
+      </segment>
+    </unit>
+    <unit id="k8tCp3p" name="label_options.barcode_size.label">
+      <segment state="translated">
+        <source>label_options.barcode_size.label</source>
+        <target>Barcode size</target>
+      </segment>
+    </unit>
+    <unit id="d4JiLZm" name="label_options.barcode_size.placeholder">
+      <segment state="translated">
+        <source>label_options.barcode_size.placeholder</source>
+        <target>Automatic</target>
+      </segment>
+    </unit>
+    <unit id="udG3rSL" name="label_options.barcode_size.help">
+      <segment state="translated">
+        <source>label_options.barcode_size.help</source>
+        <target>Edge length of 2D barcodes (e.g. QR codes), or width of 1D barcodes. Leave empty to keep the default size and layout. Use the "Barcode" button of the editor to place the barcode freely inside the label content.</target>
       </segment>
     </unit>
     <unit id="OnaZspp" name="label_profile.lines.label">
@@ -4072,7 +4231,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
       </notes>
       <segment state="translated">
         <source>validator.noneofitschild.self</source>
-        <target>A element can not be its own parent.</target>
+        <target>An element can not be its own parent.</target>
       </segment>
     </unit>
     <unit id="W90LyFQ" name="validator.noneofitschild.children">
@@ -4232,7 +4391,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
       </notes>
       <segment state="translated">
         <source>validator.noLockout</source>
-        <target>You can not withdraw yourself the "change permission" permission, to prevent that you lockout yourself accidentally.</target>
+        <target>You can not withdraw yourself the "change permission" permission, to prevent that you lock yourself out accidentally.</target>
       </segment>
     </unit>
     <unit id="tS2P7Jn" name="attachment_type.edit.filetype_filter">
@@ -4727,7 +4886,7 @@ Element 1 -&gt; Element 1.2</target>
       </notes>
       <segment state="translated">
         <source>storelocation.edit.is_full.label</source>
-        <target>Storelocation full</target>
+        <target>Storage location full</target>
       </segment>
     </unit>
     <unit id="XF4C7ZG" name="storelocation.edit.is_full.help">
@@ -4737,7 +4896,7 @@ Element 1 -&gt; Element 1.2</target>
       </notes>
       <segment state="translated">
         <source>storelocation.edit.is_full.help</source>
-        <target>If this option is selected, it is neither possible to add new [[part]] to this storelocation or to increase the amount of existing [[part]].</target>
+        <target>If this option is selected, it is neither possible to add new [[part]] to this storage location or to increase the amount of existing [[part]].</target>
       </segment>
     </unit>
     <unit id="V1su4ac" name="storelocation.limit_to_existing.label">
@@ -4757,7 +4916,7 @@ Element 1 -&gt; Element 1.2</target>
       </notes>
       <segment state="translated">
         <source>storelocation.limit_to_existing.help</source>
-        <target>If this option is activated, it is not possible to add new [[part]] to this storelocation, but the amount of existing [[part]] can be increased.</target>
+        <target>If this option is activated, it is not possible to add new [[part]] to this storage location, but the amount of existing [[part]] can be increased.</target>
       </segment>
     </unit>
     <unit id="tGVVeof" name="storelocation.only_single_part.label">
@@ -6012,7 +6171,7 @@ Element 1 -&gt; Element 1.2</target>
       </notes>
       <segment state="translated">
         <source>log.type.security.trusted_device_reset</source>
-        <target>Trusted devices resetted</target>
+        <target>Trusted devices reset</target>
       </segment>
     </unit>
     <unit id="a.Le1i0" name="log.type.collection_element_deleted">
@@ -6147,7 +6306,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="uxw7_77" name="group.edit.enforce_2fa.help">
       <segment state="translated">
         <source>group.edit.enforce_2fa.help</source>
-        <target>If this option is enabled, every direct member of this group, has to configure at least one second-factor for authentication. Recommended for administrative groups with much permissions.</target>
+        <target>If this option is enabled, every direct member of this group has to configure at least one second-factor for authentication. Recommended for administrative groups with many permissions.</target>
       </segment>
     </unit>
     <unit id="NwsYm0P" name="selectpicker.nothing_selected">
@@ -6387,7 +6546,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="CdphPiM" name="tools.reel_calc.explanation">
       <segment state="translated">
         <source>tools.reel_calc.explanation</source>
-        <target>This calculator gives you an estimation, how many parts are remaining on an SMD reel. Measure the noted the dimensions on the reel (or use some of the presets) and click "Update" to get an result.</target>
+        <target>This calculator gives you an estimation, how many parts are remaining on an SMD reel. Measure the noted dimensions on the reel (or use the presets) and click "Update" to get a result.</target>
       </segment>
     </unit>
     <unit id="21dEh63" name="perm.tools.reel_calculator">
@@ -6918,6 +7077,18 @@ Element 1 -&gt; Element 1.2</target>
         <target>Number of [[part]] with this element or its sub elements</target>
       </segment>
     </unit>
+    <unit id="wPok5Wh" name="entity.info.total_count">
+      <segment state="translated">
+        <source>entity.info.total_count</source>
+        <target>Total number of entities</target>
+      </segment>
+    </unit>
+    <unit id="chqscjk" name="entity.info.root_count">
+      <segment state="translated">
+        <source>entity.info.root_count</source>
+        <target>Number of root entities</target>
+      </segment>
+    </unit>
     <unit id="st92iWF" name="tools.server_infos.title">
       <segment state="translated">
         <source>tools.server_infos.title</source>
@@ -7272,6 +7443,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Add BOM entries</target>
       </segment>
     </unit>
+    <unit id=".kp4e.H" name="project.bom.export_csv">
+      <segment state="translated">
+        <source>project.bom.export_csv</source>
+        <target>Export as CSV</target>
+      </segment>
+    </unit>
     <unit id="mo8KjGV" name="project.info.info.label">
       <segment state="translated">
         <source>project.info.info.label</source>
@@ -7440,6 +7617,30 @@ Element 1 -&gt; Element 1.2</target>
         <target>This gallery lists all available built-in footprint images. If you want to use them in an attachment, type in the name (or a keyword) in the path field of the attachment and select the image from the dropdown select.</target>
       </segment>
     </unit>
+    <unit id="IJRWM97" name="tools.builtin_footprints_viewer.search.placeholder">
+      <segment state="translated">
+        <source>tools.builtin_footprints_viewer.search.placeholder</source>
+        <target>Filter by name or folder...</target>
+      </segment>
+    </unit>
+    <unit id="uaOZhii" name="tools.builtin_footprints_viewer.no_results">
+      <segment state="translated">
+        <source>tools.builtin_footprints_viewer.no_results</source>
+        <target>No footprint images match your filter.</target>
+      </segment>
+    </unit>
+    <unit id="glVXV5q" name="tools.builtin_footprints_viewer.copy_path">
+      <segment state="translated">
+        <source>tools.builtin_footprints_viewer.copy_path</source>
+        <target>Copy path for use in attachments</target>
+      </segment>
+    </unit>
+    <unit id="AI3UZiM" name="tools.builtin_footprints_viewer.folders">
+      <segment state="translated">
+        <source>tools.builtin_footprints_viewer.folders</source>
+        <target>Folders</target>
+      </segment>
+    </unit>
     <unit id="EFtEJ2v" name="tools.ic_logos.title">
       <segment state="translated">
         <source>tools.ic_logos.title</source>
@@ -7524,10 +7725,22 @@ Element 1 -&gt; Element 1.2</target>
         <target>You do not have enough [[part]] stocked to build this [project] %number_of_builds% times. The following [[part]] have missing instock:</target>
       </segment>
     </unit>
+    <unit id="f5uUPBE" name="project.build.flash.stock_changed">
+      <segment state="translated">
+        <source>project.build.flash.stock_changed</source>
+        <target>The build could not be done, because the available stock of at least one part lot changed in the meantime (e.g. because it was reserved for a planned build). Nothing was withdrawn, please check the amounts and try again.</target>
+      </segment>
+    </unit>
     <unit id="1BGl3Dv" name="project.build.flash.invalid_input">
       <segment state="translated">
         <source>project.build.flash.invalid_input</source>
         <target>Can not build project. Check input!</target>
+      </segment>
+    </unit>
+    <unit id="Rg5OdS0" name="project.build.flash.success">
+      <segment state="translated">
+        <source>project.build.flash.success</source>
+        <target>Project built successfully!</target>
       </segment>
     </unit>
     <unit id="eZP4nWT" name="project.build.required_qty">
@@ -7578,6 +7791,432 @@ Element 1 -&gt; Element 1.2</target>
         <target>Number of stocked builds</target>
       </segment>
     </unit>
+    <unit id="ReTgFsk" name="project.bom_entry.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.delete.blocked_by_reservations</source>
+        <target>This BOM entry can not be deleted, because it still has active reservations for planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="ihIQeqV" name="project.bom_import.clear_existing_bom.blocked_by_reservations">
+      <segment state="translated">
+        <source>project.bom_import.clear_existing_bom.blocked_by_reservations</source>
+        <target>The existing BOM can not be replaced, because some of its entries still have active reservations for planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="fI8iqun" name="project.delete.blocked_by_planned_builds">
+      <segment state="translated">
+        <source>project.delete.blocked_by_planned_builds</source>
+        <target>This [project] can not be deleted, because it still has active planned builds referencing it. Cancel or build them first.</target>
+      </segment>
+    </unit>
+    <unit id="nDnBj4E" name="project.delete.blocked_by_build_part_reservations">
+      <segment state="translated">
+        <source>project.delete.blocked_by_build_part_reservations</source>
+        <target>This [project] can not be deleted, because stock of its builds [part] is reserved by planned builds of other [[project]]. Cancel or build them first.</target>
+      </segment>
+    </unit>
+    <unit id="y8PtCXd" name="planned_build.label">
+      <segment state="translated">
+        <source>planned_build.label</source>
+        <target>Planned build</target>
+      </segment>
+    </unit>
+    <unit id="rXCZIHv" name="planned_build.labelp">
+      <segment state="translated">
+        <source>planned_build.labelp</source>
+        <target>Planned builds</target>
+      </segment>
+    </unit>
+    <unit id="YmwqD0s" name="part_lot_reservation.label">
+      <segment state="translated">
+        <source>part_lot_reservation.label</source>
+        <target>Part lot reservation</target>
+      </segment>
+    </unit>
+    <unit id="lpiuXsJ" name="part_lot_reservation.labelp">
+      <segment state="translated">
+        <source>part_lot_reservation.labelp</source>
+        <target>Part lot reservations</target>
+      </segment>
+    </unit>
+    <unit id="XMdb7ey" name="planned_build.status.planned">
+      <segment state="translated">
+        <source>planned_build.status.planned</source>
+        <target>Planned</target>
+      </segment>
+    </unit>
+    <unit id="rXyB3X9" name="planned_build.status.built">
+      <segment state="translated">
+        <source>planned_build.status.built</source>
+        <target>Built</target>
+      </segment>
+    </unit>
+    <unit id="Ol_DBZu" name="planned_build.status.cancelled">
+      <segment state="translated">
+        <source>planned_build.status.cancelled</source>
+        <target>Cancelled</target>
+      </segment>
+    </unit>
+    <unit id="0xHll27" name="planned_build.plan.label">
+      <segment state="translated">
+        <source>planned_build.plan.label</source>
+        <target>Plan build</target>
+      </segment>
+    </unit>
+    <unit id="KS09y6k" name="planned_build.tab.label">
+      <segment state="translated">
+        <source>planned_build.tab.label</source>
+        <target>Plan build</target>
+      </segment>
+    </unit>
+    <unit id="ys7RKXP" name="planned_build.plan.btn_plan">
+      <segment state="translated">
+        <source>planned_build.plan.btn_plan</source>
+        <target>Plan build</target>
+      </segment>
+    </unit>
+    <unit id="7MI9EWr" name="planned_build.plan.name">
+      <segment state="translated">
+        <source>planned_build.plan.name</source>
+        <target>Plan name</target>
+      </segment>
+    </unit>
+    <unit id="Ad37.UK" name="planned_build.plan.comment">
+      <segment state="translated">
+        <source>planned_build.plan.comment</source>
+        <target>Comment / Notes</target>
+      </segment>
+    </unit>
+    <unit id="B6iiDvu" name="planned_build.plan.comment.hint">
+      <segment state="translated">
+        <source>planned_build.plan.comment.hint</source>
+        <target>Optional notes about this plan, e.g. why it was created or what it is for.</target>
+      </segment>
+    </unit>
+    <unit id="3gjCmFh" name="planned_build.plan.help">
+      <segment state="translated">
+        <source>planned_build.plan.help</source>
+        <target>Choose from which [[part_lot]] the stock for this planned build should be reserved (and in which amount). Reserving stock does not remove it from inventory - it only marks it as unavailable for other withdrawals until the plan is built or cancelled.</target>
+      </segment>
+    </unit>
+    <unit id="7v_W2my" name="planned_build.plan.possible">
+      <segment state="translated">
+        <source>planned_build.plan.possible</source>
+        <target>Planning possible</target>
+      </segment>
+    </unit>
+    <unit id="RU5_6SL" name="planned_build.plan.not_possible">
+      <segment state="translated">
+        <source>planned_build.plan.not_possible</source>
+        <target>Not enough available (non-reserved) stock to fully cover this plan - it can still be created, but will only partially reserve the required parts</target>
+      </segment>
+    </unit>
+    <unit id="Y9DB8ic" name="planned_build.plan.following_bom_entries_miss_available_stock">
+      <segment state="translated">
+        <source>planned_build.plan.following_bom_entries_miss_available_stock</source>
+        <target>You do not have enough available (non-reserved) [[part]] stocked to plan this [project] %number_of_builds% times. The following [[part]] have missing available instock:</target>
+      </segment>
+    </unit>
+    <unit id="juuKvAx" name="planned_build.plan.available">
+      <segment state="translated">
+        <source>planned_build.plan.available</source>
+        <target>available</target>
+      </segment>
+    </unit>
+    <unit id="T.QEzFU" name="planned_build.plan.flash.success">
+      <segment state="translated">
+        <source>planned_build.plan.flash.success</source>
+        <target>Stock reserved and planned build created successfully.</target>
+      </segment>
+    </unit>
+    <unit id="hL5XrHS" name="planned_build.plan.flash.stock_conflict">
+      <segment state="translated">
+        <source>planned_build.plan.flash.stock_conflict</source>
+        <target>The planned build could not be created, because the available stock of at least one part lot changed in the meantime (e.g. because it was reserved by someone else). Please check the amounts and try again.</target>
+      </segment>
+    </unit>
+    <unit id="STmshYU" name="planned_build.plan.flash.invalid_input">
+      <segment state="translated">
+        <source>planned_build.plan.flash.invalid_input</source>
+        <target>Can not plan this project. Check input!</target>
+      </segment>
+    </unit>
+    <unit id="T4JMbJi" name="planned_build.build.btn_build">
+      <segment state="translated">
+        <source>planned_build.build.btn_build</source>
+        <target>Build</target>
+      </segment>
+    </unit>
+    <unit id="gGXRNoz" name="planned_build.build.flash.success">
+      <segment state="translated">
+        <source>planned_build.build.flash.success</source>
+        <target>Planned build completed successfully. The reserved stock has been consumed.</target>
+      </segment>
+    </unit>
+    <unit id="CcHqyKI" name="planned_build.build.flash.invalid_input">
+      <segment state="translated">
+        <source>planned_build.build.flash.invalid_input</source>
+        <target>Can not complete this planned build. Check input!</target>
+      </segment>
+    </unit>
+    <unit id="pBA2n3g" name="planned_build.build.flash.not_fully_reserved">
+      <segment state="translated">
+        <source>planned_build.build.flash.not_fully_reserved</source>
+        <target>This planned build can not be completed yet, because there is not enough stock (reserved or otherwise available) to cover the full bill of materials.</target>
+      </segment>
+    </unit>
+    <unit id="jbHKTCF" name="planned_build.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>planned_build.build.flash.builds_lot_not_addable</source>
+        <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
+    <unit id="e2LlDVZ" name="planned_build.cancel.btn">
+      <segment state="translated">
+        <source>planned_build.cancel.btn</source>
+        <target>Cancel plan</target>
+      </segment>
+    </unit>
+    <unit id="bDtPcNj" name="planned_build.cancel.comment">
+      <segment state="translated">
+        <source>planned_build.cancel.comment</source>
+        <target>Comment</target>
+      </segment>
+    </unit>
+    <unit id="qTXw99D" name="planned_build.cancel.flash.success">
+      <segment state="translated">
+        <source>planned_build.cancel.flash.success</source>
+        <target>Planned build cancelled. Reserved stock has been released back to available.</target>
+      </segment>
+    </unit>
+    <unit id="ie3c9pL" name="planned_build.delete.flash.success">
+      <segment state="translated">
+        <source>planned_build.delete.flash.success</source>
+        <target>Planned build deleted.</target>
+      </segment>
+    </unit>
+    <unit id="wQvujWI" name="planned_build.info.project">
+      <segment state="translated">
+        <source>planned_build.info.project</source>
+        <target>Source project</target>
+      </segment>
+    </unit>
+    <unit id="kPh_Fjx" name="planned_build.info.reserved_amount">
+      <segment state="translated">
+        <source>planned_build.info.reserved_amount</source>
+        <target>Reserved</target>
+      </segment>
+    </unit>
+    <unit id="_lBIUis" name="planned_build.info.shortage_warning">
+      <segment state="translated">
+        <source>planned_build.info.shortage_warning</source>
+        <target>One or more reserved lots now have less physical stock than is reserved for this plan (e.g. due to a stocktake). Review the highlighted rows below before building.</target>
+      </segment>
+    </unit>
+    <unit id="_Q5DP5p" name="planned_build.info.not_fully_reserved">
+      <segment state="translated">
+        <source>planned_build.info.not_fully_reserved</source>
+        <target>This planned build can not be completed yet, because there is not enough stock (reserved or otherwise available) to cover the full bill of materials. The following parts are still missing:</target>
+      </segment>
+    </unit>
+    <unit id=".O6Ov.I" name="planned_build.info.missing_amount">
+      <segment state="translated">
+        <source>planned_build.info.missing_amount</source>
+        <target>missing</target>
+      </segment>
+    </unit>
+    <unit id="vfmxyvd" name="planned_build.info.not_buildable_by_user">
+      <segment state="translated">
+        <source>planned_build.info.not_buildable_by_user</source>
+        <target>You can not build this planned build, because you are not allowed to withdraw the needed stock from all of the [[part_lot]] it needs (e.g. because they are owned by other users).</target>
+      </segment>
+    </unit>
+    <unit id="A4mfPTh" name="planned_build.info.project_deleted">
+      <segment state="translated">
+        <source>planned_build.info.project_deleted</source>
+        <target>The [project] of this planned build was deleted, so it is unknown which [[part]] it needs. It can not be built anymore, only cancelled.</target>
+      </segment>
+    </unit>
+    <unit id="nQ6XK_C" name="planned_build.info.planned_at">
+      <segment state="translated">
+        <source>planned_build.info.planned_at</source>
+        <target>Planned</target>
+      </segment>
+    </unit>
+    <unit id="fdDGfK3" name="planned_build.info.built_at">
+      <segment state="translated">
+        <source>planned_build.info.built_at</source>
+        <target>Built</target>
+      </segment>
+    </unit>
+    <unit id="rICbTL_" name="planned_build.info.cancelled_at">
+      <segment state="translated">
+        <source>planned_build.info.cancelled_at</source>
+        <target>Cancelled</target>
+      </segment>
+    </unit>
+    <unit id="5M96koA" name="planned_build.info.needed">
+      <segment state="translated">
+        <source>planned_build.info.needed</source>
+        <target>Needed</target>
+      </segment>
+    </unit>
+    <unit id="yw1idYt" name="planned_build.info.consumed_amount">
+      <segment state="translated">
+        <source>planned_build.info.consumed_amount</source>
+        <target>Used</target>
+      </segment>
+    </unit>
+    <unit id="_XpuAig" name="planned_build.info.no_lots">
+      <segment state="translated">
+        <source>planned_build.info.no_lots</source>
+        <target>No stock lot yet</target>
+      </segment>
+    </unit>
+    <unit id="bXgXule" name="planned_build.info.part_deleted">
+      <segment state="translated">
+        <source>planned_build.info.part_deleted</source>
+        <target>deleted</target>
+      </segment>
+    </unit>
+    <unit id="gOLJnLd" name="planned_build.info.top_up_hint">
+      <segment state="translated">
+        <source>planned_build.info.top_up_hint</source>
+        <target>Parts that are not (fully) reserved are taken from the stock that is available at the time this planned build is built.</target>
+      </segment>
+    </unit>
+    <unit id="hRozSoJ" name="planned_build.plan.no_lots">
+      <segment state="translated">
+        <source>planned_build.plan.no_lots</source>
+        <target>This part has no stock lot yet, so nothing can be reserved for it right now. It is taken from stock when the planned build is built, as soon as it has enough stock.</target>
+      </segment>
+    </unit>
+    <unit id="PHmWFSw" name="planned_build.flash.not_planned">
+      <segment state="translated">
+        <source>planned_build.flash.not_planned</source>
+        <target>This planned build is not planned anymore, because it was already built or cancelled.</target>
+      </segment>
+    </unit>
+    <unit id="Rn7LiC0" name="part.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>part.delete.blocked_by_reservations</source>
+        <target>This part can not be deleted or merged, because some of its lots still have active reservations for planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="G3kCA6k" name="part.withdraw.not_enough_available">
+      <segment state="translated">
+        <source>part.withdraw.not_enough_available</source>
+        <target>The requested amount is higher than what is available in this lot. Stock that is reserved for planned builds can not be withdrawn or moved.</target>
+      </segment>
+    </unit>
+    <unit id="F8cRzUZ" name="part.withdraw.stock_changed">
+      <segment state="translated">
+        <source>part.withdraw.stock_changed</source>
+        <target>The stock of the [[part_lot]] was changed in the meantime (e.g. because stock of it was reserved for a planned build). Please check the amounts and try again.</target>
+      </segment>
+    </unit>
+    <unit id="YwCJfPI" name="planned_build.table.name">
+      <segment state="translated">
+        <source>planned_build.table.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="eq8hV4_" name="planned_build.table.project">
+      <segment state="translated">
+        <source>planned_build.table.project</source>
+        <target>Project</target>
+      </segment>
+    </unit>
+    <unit id="B1bHbRQ" name="planned_build.table.number_of_builds">
+      <segment state="translated">
+        <source>planned_build.table.number_of_builds</source>
+        <target>Number of builds</target>
+      </segment>
+    </unit>
+    <unit id="WDv53uf" name="planned_build.table.status">
+      <segment state="translated">
+        <source>planned_build.table.status</source>
+        <target>Status</target>
+      </segment>
+    </unit>
+    <unit id="f8HJ9bW" name="planned_build.table.added_date">
+      <segment state="translated">
+        <source>planned_build.table.added_date</source>
+        <target>Created</target>
+      </segment>
+    </unit>
+    <unit id="6K9pA3s" name="planned_build.table.info">
+      <segment state="translated">
+        <source>planned_build.table.info</source>
+        <target>Info</target>
+      </segment>
+    </unit>
+    <unit id="DtPmmim" name="planned_build.table.info.title">
+      <segment state="translated">
+        <source>planned_build.table.info.title</source>
+        <target>Show details</target>
+      </segment>
+    </unit>
+    <unit id="O6VeGml" name="planned_build.missing_parts.label">
+      <segment state="translated">
+        <source>planned_build.missing_parts.label</source>
+        <target>Missing parts</target>
+      </segment>
+    </unit>
+    <unit id="lcaGAPb" name="planned_build.missing_parts.help">
+      <segment state="translated">
+        <source>planned_build.missing_parts.help</source>
+        <target>Lists the planned builds that can currently not be built, because there is not enough stock for some of their parts. Select planned builds to only show those.</target>
+      </segment>
+    </unit>
+    <unit id="elKkF82" name="planned_build.missing_parts.none">
+      <segment state="translated">
+        <source>planned_build.missing_parts.none</source>
+        <target>All planned builds can currently be built with the stock that is available.</target>
+      </segment>
+    </unit>
+    <unit id="_H._aUu" name="planned_build.missing_parts.shortfall">
+      <segment state="translated">
+        <source>planned_build.missing_parts.shortfall</source>
+        <target>Shortfall</target>
+      </segment>
+    </unit>
+    <unit id="z8H00wR" name="planned_build.missing_parts.reason">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason</source>
+        <target>Reason</target>
+      </segment>
+    </unit>
+    <unit id="yRDYXDx" name="planned_build.missing_parts.reason.partial_reservation">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.partial_reservation</source>
+        <target>Not enough stock is reserved or available for the needed amount</target>
+      </segment>
+    </unit>
+    <unit id="HU1188u" name="planned_build.missing_parts.reason.lot_overcommitted">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_overcommitted</source>
+        <target>The stock of a reserved lot was reduced since planning (e.g. by a stocktake)</target>
+      </segment>
+    </unit>
+    <unit id="AoznRqA" name="perm.planned_builds">
+      <segment state="translated">
+        <source>perm.planned_builds</source>
+        <target>Planned builds</target>
+      </segment>
+    </unit>
+    <unit id="qAS4Grb" name="perm.parts_stock.reserve">
+      <segment state="translated">
+        <source>perm.parts_stock.reserve</source>
+        <target>Reserve parts for planned builds</target>
+      </segment>
+    </unit>
+    <unit id="N0.g4g5" name="perm.parts_stock.release">
+      <segment state="translated">
+        <source>perm.parts_stock.release</source>
+        <target>Release reservations of planned builds</target>
+      </segment>
+    </unit>
     <unit id="el6J5sy" name="user.change_avatar.label">
       <segment state="translated">
         <source>user.change_avatar.label</source>
@@ -7617,7 +8256,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="DL.TreI" name="category.edit.partname_regex.help">
       <segment state="translated">
         <source>category.edit.partname_regex.help</source>
-        <target>A PCRE-compatible regular expression, which a part name have to match.</target>
+        <target>A PCRE-compatible regular expression, which a part name has to match.</target>
       </segment>
     </unit>
     <unit id="f3gkGc9" name="category.edit.part_ipn_prefix.help">
@@ -7917,7 +8556,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="h9kfyaE" name="log.element_edited.changed_fields.is_full">
       <segment state="translated">
         <source>log.element_edited.changed_fields.is_full</source>
-        <target>Storelocation full</target>
+        <target>Storage location full</target>
       </segment>
     </unit>
     <unit id="K754HtO" name="log.element_edited.changed_fields.limit_to_existing_parts">
@@ -8244,6 +8883,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Export to CSV</target>
       </segment>
     </unit>
+    <unit id="DPazsak" name="part_list.action.export_csv_escaped">
+      <segment state="translated">
+        <source>part_list.action.export_csv_escaped</source>
+        <target>Export to CSV (formulas escaped)</target>
+      </segment>
+    </unit>
     <unit id="gvVAAJZ" name="part_list.action.export_yaml">
       <segment state="translated">
         <source>part_list.action.export_yaml</source>
@@ -8313,13 +8958,13 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="gt2SlQN" name="import.create_unknown_datastructures">
       <segment state="translated">
         <source>import.create_unknown_datastructures</source>
-        <target>Create unknown datastructures</target>
+        <target>Create unknown data structures</target>
       </segment>
     </unit>
     <unit id=".TjGPnB" name="import.create_unknown_datastructures.help">
       <segment state="translated">
         <source>import.create_unknown_datastructures.help</source>
-        <target>If this is selected, datastructures (like categories, footprints, etc.) which does not exist in the database yet, will be automatically created. If this is not selected, only existing data structures will be used, and if no matching data structure is found, the part will get assigned nothing</target>
+        <target>If this is selected, data structures (like categories, footprints, etc.) which do not exist in the database yet, will be automatically created. If this is not selected, only existing data structures will be used, and if no matching data structure is found, the part will get assigned nothing</target>
       </segment>
     </unit>
     <unit id="y_rsaV8" name="import.path_delimiter">
@@ -8331,7 +8976,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="AOG.hXc" name="import.path_delimiter.help">
       <segment state="translated">
         <source>import.path_delimiter.help</source>
-        <target>The delimiter used to mark different levels in data structure pathes like category, footprint, etc.</target>
+        <target>The delimiter used to mark different levels in data structure paths like category, footprint, etc.</target>
       </segment>
     </unit>
     <unit id="p_IxB9K" name="parts.import.help_documentation">
@@ -8391,7 +9036,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="tNnYa0u" name="project.bom_import.type.kicad_pcbnew">
       <segment state="translated">
         <source>project.bom_import.type.kicad_pcbnew</source>
-        <target>KiCAD Pcbnew BOM (CSV file)</target>
+        <target>KiCad Pcbnew BOM (CSV file)</target>
       </segment>
     </unit>
     <unit id="AtW_ooO" name="project.bom_import.clear_existing_bom">
@@ -8559,7 +9204,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="sg8NMZk" name="log.user_login.ip_anonymize_hint">
       <segment state="translated">
         <source>log.user_login.ip_anonymize_hint</source>
-        <target>If the last digits of the IP address are missing, then the GDPR mode is enabled, in which IP addresses are anynomized.</target>
+        <target>If the last digits of the IP address are missing, then the GDPR mode is enabled, in which IP addresses are anonymized.</target>
       </segment>
     </unit>
     <unit id="K_LOvwj" name="log.user_not_allowed.unauthorized_access_attempt_to">
@@ -8595,7 +9240,7 @@ Element 1 -&gt; Element 1.2</target>
     <unit id="YQafwyc" name="error_table.error">
       <segment state="translated">
         <source>error_table.error</source>
-        <target>An error occured during your request.</target>
+        <target>An error occurred during your request.</target>
       </segment>
     </unit>
     <unit id="SgZGiGG" name="part.table.invalid_regex">
@@ -8686,6 +9331,12 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>log.element_edited.changed_fields.attachments</source>
         <target>Attachments</target>
+      </segment>
+    </unit>
+    <unit id="HYz.9NH" name="log.element_edited.changed_fields.alternative_names">
+      <segment state="translated">
+        <source>log.element_edited.changed_fields.alternative_names</source>
+        <target>Alternative names</target>
       </segment>
     </unit>
     <unit id="FcLV2wQ" name="tfa_u2f.add_key.registration_error">
@@ -9269,7 +9920,7 @@ Please note, that you can not impersonate a disabled user. If you try you will g
     <unit id="22Y3GfL" name="part_lot.edit.vendor_barcode.help">
       <segment state="translated">
         <source>part_lot.edit.vendor_barcode.help</source>
-        <target>If this lot already have a barcode (e.g. put there by the vendor), you can input its content here, to easily scan it.</target>
+        <target>If this lot already has a barcode (e.g. put there by the vendor), you can input its content here, to easily scan it.</target>
       </segment>
     </unit>
     <unit id="tFAtJBM" name="scan_dialog.mode.vendor">
@@ -9377,7 +10028,7 @@ Please note, that you can not impersonate a disabled user. If you try you will g
     <unit id="Y8bGSEj" name="permission.legend.dependency_note">
       <segment state="translated">
         <source>permission.legend.dependency_note</source>
-        <target>Please note that some permission operations depend on each other. If you encounter a warning that missing permissions were corrected and a permission was set to allow again, you have to set the dependent operation to forbid too. The dependents can normally found right of an operation.</target>
+        <target>Please note that some permission operations depend on each other. If you encounter a warning that missing permissions were corrected and a permission was set to allow again, you have to set the dependent operation to forbid too. The dependents can normally be found right of an operation.</target>
       </segment>
     </unit>
     <unit id="zWj5h2X" name="log.part_stock_changed.timestamp">
@@ -10065,6 +10716,36 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>Server settings</target>
       </segment>
     </unit>
+    <unit id="ZDiR5ya" name="settings.misc.mcp">
+      <segment state="translated">
+        <source>settings.misc.mcp</source>
+        <target>MCP (Model Context Protocol) Server</target>
+      </segment>
+    </unit>
+    <unit id="CdFWDgN" name="settings.misc.mcp.enabled">
+      <segment state="translated">
+        <source>settings.misc.mcp.enabled</source>
+        <target>Enable MCP endpoint</target>
+      </segment>
+    </unit>
+    <unit id="Gyos.5e" name="settings.misc.mcp.enabled.help">
+      <segment state="translated">
+        <source>settings.misc.mcp.enabled.help</source>
+        <target>Enable the MCP (Model Context Protocol) endpoint at /mcp, which allows AI assistants to interact with Part-DB.</target>
+      </segment>
+    </unit>
+    <unit id="Q7J0OKP" name="settings.misc.mcp.editing_enabled">
+      <segment state="translated">
+        <source>settings.misc.mcp.editing_enabled</source>
+        <target>Enable part-editing MCP tools</target>
+      </segment>
+    </unit>
+    <unit id="wolnNE7" name="settings.misc.mcp.editing_enabled.help">
+      <segment state="translated">
+        <source>settings.misc.mcp.editing_enabled.help</source>
+        <target>Allow AI assistants to create, edit and delete parts and adjust stock levels via MCP tools. When disabled, all MCP tools remain read-only, regardless of the connected token's scope or the user's own permissions.</target>
+      </segment>
+    </unit>
     <unit id="xtw_ol7" name="settings.misc.kicad_eda">
       <segment state="translated">
         <source>settings.misc.kicad_eda</source>
@@ -10080,7 +10761,7 @@ Please note, that you can not impersonate a disabled user. If you try you will g
     <unit id="w07P3Dt" name="settings.misc.kicad_eda.category_depth.help">
       <segment state="translated">
         <source>settings.misc.kicad_eda.category_depth.help</source>
-        <target>This value determines the depth of the category tree, that is visible inside KiCad. 0 means that only the top level categories are visible. Set to a value &gt; 0 to show more levels. Set to -1, to show all parts of Part-DB inside a sigle cnategory in KiCad.</target>
+        <target>This value determines the depth of the category tree, that is visible inside KiCad. 0 means that only the top level categories are visible. Set to a value &gt; 0 to show more levels. Set to -1, to show all parts of Part-DB inside a single category in KiCad.</target>
       </segment>
     </unit>
     <unit id="X5.rQdO" name="settings.misc.kicad_eda.datasheet_link">
@@ -10149,6 +10830,66 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>When enabled, KiCad autocomplete uses public/kicad/footprints_custom.txt and public/kicad/symbols_custom.txt instead of the autogenerated default files.</target>
       </segment>
     </unit>
+    <unit id="s_tUtUZ" name="settings.misc.kicad_eda.export_stock_fields">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_stock_fields</source>
+        <target>Export stock fields (Stock, Storage Location)</target>
+      </segment>
+    </unit>
+    <unit id="9QK.feT" name="settings.misc.kicad_eda.export_stock_fields.help">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_stock_fields.help</source>
+        <target>When enabled, the current stock and the storage locations are exported as symbol fields. Disable this if stock changes should not modify the KiCad symbols (each change is reported as a library symbol mismatch by the KiCad ERC).</target>
+      </segment>
+    </unit>
+    <unit id="ZBpX8wi" name="settings.misc.kicad_eda.export_supplier_fields">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_supplier_fields</source>
+        <target>Export supplier part number fields</target>
+      </segment>
+    </unit>
+    <unit id="AK0phKm" name="settings.misc.kicad_eda.export_supplier_fields.help">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_supplier_fields.help</source>
+        <target>When enabled, one "&lt;Supplier&gt; SPN" field per order detail is exported.</target>
+      </segment>
+    </unit>
+    <unit id="q4m0AwA" name="settings.misc.kicad_eda.export_kicost_fields">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_kicost_fields</source>
+        <target>Export KiCost fields (manf, manf#, &lt;supplier&gt;#)</target>
+      </segment>
+    </unit>
+    <unit id="_i0zoJk" name="settings.misc.kicad_eda.export_kicost_fields.help">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_kicost_fields.help</source>
+        <target>When enabled, KiCost-compatible copies of the manufacturer, manufacturer part number and supplier part numbers are exported.</target>
+      </segment>
+    </unit>
+    <unit id="AOHkfzZ" name="settings.misc.kicad_eda.export_part_info_fields">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_part_info_fields</source>
+        <target>Export part info fields (Category, Manufacturing Status, Mass, IPN, ...)</target>
+      </segment>
+    </unit>
+    <unit id="SVVQZQJ" name="settings.misc.kicad_eda.export_part_info_fields.help">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_part_info_fields.help</source>
+        <target>When enabled, the Category, Manufacturing Status, Mass, Part-DB IPN, Part-DB Footprint, Part-DB Unit and Part-DB Custom state fields are exported.</target>
+      </segment>
+    </unit>
+    <unit id="Gzbk.xN" name="settings.misc.kicad_eda.export_tags_as_keywords">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_tags_as_keywords</source>
+        <target>Export tags as keywords</target>
+      </segment>
+    </unit>
+    <unit id="wuq6li_" name="settings.misc.kicad_eda.export_tags_as_keywords.help">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.export_tags_as_keywords.help</source>
+        <target>When enabled, the part tags are exported as the KiCad symbol keywords. Disable this if tag changes should not modify the KiCad symbols.</target>
+      </segment>
+    </unit>
     <unit id="TfJvNLm" name="settings.misc.kicad_eda.editor.custom_footprints">
       <segment state="translated">
         <source>settings.misc.kicad_eda.editor.custom_footprints</source>
@@ -10177,6 +10918,24 @@ Please note, that you can not impersonate a disabled user. If you try you will g
       <segment state="translated">
         <source>settings.misc.kicad_eda.editor.default_files_help</source>
         <target>Autogenerated file shown for reference only. Changes must be made in the custom list.</target>
+      </segment>
+    </unit>
+    <unit id="0ptNFHn" name="settings.label_system.print_agent">
+      <segment state="translated">
+        <source>settings.label_system.print_agent</source>
+        <target>Local print agent</target>
+      </segment>
+    </unit>
+    <unit id="1kCXdWa" name="settings.label_system.print_agent.enabled">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled</source>
+        <target>Enable local print agent</target>
+      </segment>
+    </unit>
+    <unit id="ApoDZvi" name="settings.label_system.print_agent.enabled.help">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled.help</source>
+        <target>Enable the local print-agent feature. When enabled, a "Print agent" page appears under Tools, and a Print button appears next to Download in the label generator for saved profiles. See the documentation for the agent contract and setup instructions.</target>
       </segment>
     </unit>
     <unit id="VwvmcWE" name="settings.behavior.sidebar">
@@ -12134,7 +12893,7 @@ Please note that this system is currently experimental, and the synonyms defined
     <unit id="Akh9iFg" name="settings.misc.ipn_suggest.globalPrefix.help">
       <segment state="translated">
         <source>settings.misc.ipn_suggest.globalPrefix.help</source>
-        <target>If enabled, an option for to generate IPN with this global prefix, shared across parts in all categories.</target>
+        <target>If enabled, an option to generate IPN with this global prefix, shared across parts in all categories.</target>
       </segment>
     </unit>
     <unit id="MxKRRx_" name="datatable.datatable.lengthMenu">
@@ -12182,7 +12941,7 @@ Buerklin-API Authentication server:
     <unit id="RFhwYWd" name="info_providers.search.error.transport_exception">
       <segment state="translated">
         <source>info_providers.search.error.transport_exception</source>
-        <target>Transport error while retrieving information from the providers. Check that your server has internet accesss. See server logs for more info.</target>
+        <target>Transport error while retrieving information from the providers. Check that your server has internet access. See server logs for more info.</target>
       </segment>
     </unit>
     <unit id="PExOL_J" name="update_manager.title">
@@ -12677,6 +13436,12 @@ Buerklin-API Authentication server:
         <target>Please do not close this page or navigate away while the downgrade is in progress. The downgrade will continue even if you close this page, but you won't be able to monitor the progress.</target>
       </segment>
     </unit>
+    <unit id="3Zex3Bk" name="update_manager.progress.error_500_hint">
+      <segment state="translated">
+        <source>update_manager.progress.error_500_hint</source>
+        <target>While the update is running, this page may temporarily show an error (e.g. HTTP 500), because files and the cache are being replaced. This is normal. Please wait a moment and then reload the page.</target>
+      </segment>
+    </unit>
     <unit id="k056kqg" name="update_manager.confirm_downgrade">
       <segment state="translated">
         <source>update_manager.confirm_downgrade</source>
@@ -12872,7 +13637,7 @@ Buerklin-API Authentication server:
     <unit id="Pu8juaH" name="settings.ips.generic_web_provider.enabled.help">
       <segment state="translated">
         <source>settings.ips.generic_web_provider.enabled.help</source>
-        <target>When the provider is enabled, users can make requests to arbitary websites on behalf of the Part-DB server. Only enable this, if you are aware of the potential consequences.</target>
+        <target>When the provider is enabled, users can make requests to arbitrary websites on behalf of the Part-DB server. Only enable this, if you are aware of the potential consequences.</target>
       </segment>
     </unit>
     <unit id="IvIOYcn" name="info_providers.from_url.title">
@@ -13025,6 +13790,690 @@ Buerklin-API Authentication server:
         <target>Last stocktake</target>
       </segment>
     </unit>
+    <unit id="_cV3WJ." name="perm.tools.component_image_generator">
+      <segment state="translated">
+        <source>perm.tools.component_image_generator</source>
+        <target>Component image generator</target>
+      </segment>
+    </unit>
+    <unit id="w4Qd7_v" name="tools.value_calc.title">
+      <segment state="translated">
+        <source>tools.value_calc.title</source>
+        <target>Component image generator</target>
+      </segment>
+    </unit>
+    <unit id="UVNkQz9" name="tools.bulk_gen.title">
+      <segment state="translated">
+        <source>tools.bulk_gen.title</source>
+        <target>Bulk generate component images</target>
+      </segment>
+    </unit>
+    <unit id="2kWHU2t" name="tools.bulk_gen.intro">
+      <segment state="translated">
+        <source>tools.bulk_gen.intro</source>
+        <target>Selected parts that have no picture yet and look like a resistor, SMD resistor or capacitor are listed below. Review the auto-detected type and value, then generate and attach pictures in one go.</target>
+      </segment>
+    </unit>
+    <unit id="o7Hhf0y" name="tools.bulk_gen.pick_location">
+      <segment state="translated">
+        <source>tools.bulk_gen.pick_location</source>
+        <target>— Select a storage location —</target>
+      </segment>
+    </unit>
+    <unit id="4.7quoQ" name="tools.bulk_gen.load">
+      <segment state="translated">
+        <source>tools.bulk_gen.load</source>
+        <target>Load parts</target>
+      </segment>
+    </unit>
+    <unit id="O.MYXkR" name="tools.bulk_gen.none">
+      <segment state="translated">
+        <source>tools.bulk_gen.none</source>
+        <target>None of the %count% selected part(s) could be classified as a resistor, SMD resistor or capacitor without an existing picture.</target>
+      </segment>
+    </unit>
+    <unit id="x7s9G8d" name="tools.bulk_gen.found">
+      <segment state="translated">
+        <source>tools.bulk_gen.found</source>
+        <target>part(s) ready to illustrate.</target>
+      </segment>
+    </unit>
+    <unit id="zZ5O3AO" name="tools.bulk_gen.part">
+      <segment state="translated">
+        <source>tools.bulk_gen.part</source>
+        <target>Part</target>
+      </segment>
+    </unit>
+    <unit id="lIH6iys" name="tools.bulk_gen.type">
+      <segment state="translated">
+        <source>tools.bulk_gen.type</source>
+        <target>Detected type</target>
+      </segment>
+    </unit>
+    <unit id="QIHaCTI" name="tools.bulk_gen.value">
+      <segment state="translated">
+        <source>tools.bulk_gen.value</source>
+        <target>Value</target>
+      </segment>
+    </unit>
+    <unit id="DEZRBBp" name="tools.bulk_gen.wip">
+      <segment state="translated">
+        <source>tools.bulk_gen.wip</source>
+        <target>Review the detected types and values here — generating and attaching the pictures is the next step.</target>
+      </segment>
+    </unit>
+    <unit id="drnXOiF" name="tools.bulk_gen.no_selection">
+      <segment state="translated">
+        <source>tools.bulk_gen.no_selection</source>
+        <target>No parts were selected. Select parts in a list and choose the "Generate component images" action.</target>
+      </segment>
+    </unit>
+    <unit id="1PrfW.0" name="tools.bulk_gen.skipped">
+      <segment state="translated">
+        <source>tools.bulk_gen.skipped</source>
+        <target>skipped: already have a picture or not classifiable</target>
+      </segment>
+    </unit>
+    <unit id="p41pCTH" name="tools.bulk_gen.preview">
+      <segment state="translated">
+        <source>tools.bulk_gen.preview</source>
+        <target>Preview</target>
+      </segment>
+    </unit>
+    <unit id="NRuvA_w" name="tools.bulk_gen.appearance">
+      <segment state="translated">
+        <source>tools.bulk_gen.appearance</source>
+        <target>Picture appearance</target>
+      </segment>
+    </unit>
+    <unit id="P5fnLRL" name="tools.bulk_gen.apply_all">
+      <segment state="translated">
+        <source>tools.bulk_gen.apply_all</source>
+        <target>Apply to all rows</target>
+      </segment>
+    </unit>
+    <unit id="pldOZDv" name="tools.bulk_gen.back">
+      <segment state="translated">
+        <source>tools.bulk_gen.back</source>
+        <target>Back to parts</target>
+      </segment>
+    </unit>
+    <unit id="85.3bGE" name="tools.bulk_gen.with_picture">
+      <segment state="translated">
+        <source>tools.bulk_gen.with_picture</source>
+        <target>%count% selected part(s) already have a picture and were not listed.</target>
+      </segment>
+    </unit>
+    <unit id="8Hv3Fih" name="tools.bulk_gen.regenerate">
+      <segment state="translated">
+        <source>tools.bulk_gen.regenerate</source>
+        <target>Re-generate / overwrite those %count%</target>
+      </segment>
+    </unit>
+    <unit id="O6LlTDp" name="tools.bulk_gen.overwrite_mode">
+      <segment state="translated">
+        <source>tools.bulk_gen.overwrite_mode</source>
+        <target>Overwrite mode: parts that already have a picture are included (marked "has picture"). Generating replaces an earlier generated image and becomes the preview — manually uploaded pictures are kept.</target>
+      </segment>
+    </unit>
+    <unit id="CRmDeDn" name="tools.bulk_gen.has_picture_hint">
+      <segment state="translated">
+        <source>tools.bulk_gen.has_picture_hint</source>
+        <target>This part already has a picture. Generating sets the new image as the preview and replaces any earlier generated image; uploaded photos are kept.</target>
+      </segment>
+    </unit>
+    <unit id="V.Z95Ya" name="tools.bulk_gen.overwrite_exit">
+      <segment state="translated">
+        <source>tools.bulk_gen.overwrite_exit</source>
+        <target>Only parts without a picture</target>
+      </segment>
+    </unit>
+    <unit id="hpMtwLE" name="tools.bulk_gen.has_picture">
+      <segment state="translated">
+        <source>tools.bulk_gen.has_picture</source>
+        <target>has picture</target>
+      </segment>
+    </unit>
+    <unit id="0QW7sAE" name="tools.bulk_gen.help.title">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.title</source>
+        <target>How to get the most auto-filled — what to put in a part's details</target>
+      </segment>
+    </unit>
+    <unit id="TnVBe2o" name="tools.bulk_gen.help.intro">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.intro</source>
+        <target>Each field is read from the part's parameters first, then from its name and description. Add any of the below to improve detection. A part is only listed here if it has no picture yet and its value can be read.</target>
+      </segment>
+    </unit>
+    <unit id="QQZe5y0" name="tools.bulk_gen.help.col_field">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.col_field</source>
+        <target>Field</target>
+      </segment>
+    </unit>
+    <unit id="1QowDug" name="tools.bulk_gen.help.col_param">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.col_param</source>
+        <target>Add a parameter named…</target>
+      </segment>
+    </unit>
+    <unit id="CqB4_7l" name="tools.bulk_gen.help.col_text">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.col_text</source>
+        <target>…or write in the name / description</target>
+      </segment>
+    </unit>
+    <unit id="TzOhtVs" name="tools.bulk_gen.help.value">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.value</source>
+        <target>Value (required to classify)</target>
+      </segment>
+    </unit>
+    <unit id="q1oFve4" name="tools.bulk_gen.help.voltage">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.voltage</source>
+        <target>Rated voltage (capacitors)</target>
+      </segment>
+    </unit>
+    <unit id="m.ukxwY" name="tools.bulk_gen.help.tolerance">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.tolerance</source>
+        <target>Tolerance</target>
+      </segment>
+    </unit>
+    <unit id="9JuLf7_" name="tools.bulk_gen.help.pitch">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.pitch</source>
+        <target>Lead pitch (capacitors)</target>
+      </segment>
+    </unit>
+    <unit id="Mm5XjTE" name="tools.bulk_gen.help.diameter">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.diameter</source>
+        <target>Body diameter (capacitors)</target>
+      </segment>
+    </unit>
+    <unit id="_go1VH3" name="tools.bulk_gen.help.smd">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.smd</source>
+        <target>SMD size (resistors → footprint)</target>
+      </segment>
+    </unit>
+    <unit id="F_rt.V0" name="tools.bulk_gen.help.footprint_col">
+      <segment state="translated">
+        <source>tools.bulk_gen.help.footprint_col</source>
+        <target>the assigned footprint</target>
+      </segment>
+    </unit>
+    <unit id="BzfGAkJ" name="tools.bulk_gen.kicad">
+      <segment state="translated">
+        <source>tools.bulk_gen.kicad</source>
+        <target>KiCad</target>
+      </segment>
+    </unit>
+    <unit id="6p_Fewa" name="tools.bulk_gen.write_eda">
+      <segment state="translated">
+        <source>tools.bulk_gen.write_eda</source>
+        <target>Write KiCad settings to checked parts</target>
+      </segment>
+    </unit>
+    <unit id="2fjEIWv" name="tools.bulk_gen.eda_written">
+      <segment state="translated">
+        <source>tools.bulk_gen.eda_written</source>
+        <target>EDA settings written</target>
+      </segment>
+    </unit>
+    <unit id="ls7Uqra" name="tools.bulk_gen.footprint_ph">
+      <segment state="translated">
+        <source>tools.bulk_gen.footprint_ph</source>
+        <target>Footprint (optional)</target>
+      </segment>
+    </unit>
+    <unit id="oAIk8i7" name="tools.bulk_gen.reference">
+      <segment state="translated">
+        <source>tools.bulk_gen.reference</source>
+        <target>Reference prefix</target>
+      </segment>
+    </unit>
+    <unit id="muj74qD" name="tools.bulk_gen.kicad_hint">
+      <segment state="translated">
+        <source>tools.bulk_gen.kicad_hint</source>
+        <target>Suggested values — edit any field before writing.</target>
+      </segment>
+    </unit>
+    <unit id="Br89uCs" name="tools.bulk_gen.generate_attach">
+      <segment state="translated">
+        <source>tools.bulk_gen.generate_attach</source>
+        <target>Attach pictures to the checked parts</target>
+      </segment>
+    </unit>
+    <unit id="kSqlKsg" name="tools.bulk_gen.attached">
+      <segment state="translated">
+        <source>tools.bulk_gen.attached</source>
+        <target>attached</target>
+      </segment>
+    </unit>
+    <unit id="xelX1D." name="tools.bulk_gen.failed">
+      <segment state="translated">
+        <source>tools.bulk_gen.failed</source>
+        <target>failed</target>
+      </segment>
+    </unit>
+    <unit id="khBAB32" name="part_list.action.group.images">
+      <segment state="translated">
+        <source>part_list.action.group.images</source>
+        <target>Images</target>
+      </segment>
+    </unit>
+    <unit id="DWEWX5m" name="part_list.action.generate_images">
+      <segment state="translated">
+        <source>part_list.action.generate_images</source>
+        <target>Generate component images</target>
+      </segment>
+    </unit>
+    <unit id="9rk9901" name="tools.value_calc.explanation">
+      <segment state="translated">
+        <source>tools.value_calc.explanation</source>
+        <target>Decode and visualize the value of common components — colour bands (resistors, inductors), capacitor codes and SMD chip markings. Read a part by picking its bands/code, or enter a value to generate the matching bands/code and a picture you can attach to the part.</target>
+      </segment>
+    </unit>
+    <unit id="Wutg3Q." name="tools.value_calc.body_color">
+      <segment state="translated">
+        <source>tools.value_calc.body_color</source>
+        <target>Body color</target>
+      </segment>
+    </unit>
+    <unit id="NjxMj8i" name="tools.value_calc.appearance">
+      <segment state="translated">
+        <source>tools.value_calc.appearance</source>
+        <target>Picture appearance (for the generated image)</target>
+      </segment>
+    </unit>
+    <unit id="6QjyC_T" name="tools.value_calc.body.beige">
+      <segment state="translated">
+        <source>tools.value_calc.body.beige</source>
+        <target>Beige</target>
+      </segment>
+    </unit>
+    <unit id="6s2.Buz" name="tools.value_calc.body.blue">
+      <segment state="translated">
+        <source>tools.value_calc.body.blue</source>
+        <target>Blue</target>
+      </segment>
+    </unit>
+    <unit id="cyKVndH" name="tools.value_calc.body.green">
+      <segment state="translated">
+        <source>tools.value_calc.body.green</source>
+        <target>Green</target>
+      </segment>
+    </unit>
+    <unit id="LYm1abo" name="tools.value_calc.body.lightblue">
+      <segment state="translated">
+        <source>tools.value_calc.body.lightblue</source>
+        <target>Light blue</target>
+      </segment>
+    </unit>
+    <unit id="OdU12Px" name="tools.value_calc.body.tan">
+      <segment state="translated">
+        <source>tools.value_calc.body.tan</source>
+        <target>Tan</target>
+      </segment>
+    </unit>
+    <unit id="QWAQSny" name="tools.value_calc.body.red">
+      <segment state="translated">
+        <source>tools.value_calc.body.red</source>
+        <target>Red</target>
+      </segment>
+    </unit>
+    <unit id="lKLExIa" name="tools.value_calc.body.purple">
+      <segment state="translated">
+        <source>tools.value_calc.body.purple</source>
+        <target>Purple</target>
+      </segment>
+    </unit>
+    <unit id="MCCipeP" name="tools.value_calc.body.black">
+      <segment state="translated">
+        <source>tools.value_calc.body.black</source>
+        <target>Black</target>
+      </segment>
+    </unit>
+    <unit id="_kEot4_" name="tools.value_calc.body.grey">
+      <segment state="translated">
+        <source>tools.value_calc.body.grey</source>
+        <target>Grey</target>
+      </segment>
+    </unit>
+    <unit id="SmT12PC" name="tools.value_calc.body.white">
+      <segment state="translated">
+        <source>tools.value_calc.body.white</source>
+        <target>White</target>
+      </segment>
+    </unit>
+    <unit id="LwrLuvE" name="tools.value_calc.resistor.title">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.title</source>
+        <target>Resistor</target>
+      </segment>
+    </unit>
+    <unit id="MRvw3fS" name="tools.value_calc.inductor.title">
+      <segment state="translated">
+        <source>tools.value_calc.inductor.title</source>
+        <target>Inductor</target>
+      </segment>
+    </unit>
+    <unit id="7tiQ2kD" name="tools.value_calc.inductor.result">
+      <segment state="translated">
+        <source>tools.value_calc.inductor.result</source>
+        <target>Inductance</target>
+      </segment>
+    </unit>
+    <unit id="rdDekSe" name="tools.value_calc.inductor.intro">
+      <segment state="translated">
+        <source>tools.value_calc.inductor.intro</source>
+        <target>Molded axial inductors use the same colour-band code as resistors, but the value is read in microhenries (µH). Pick the band colours, or type a value to set them.</target>
+      </segment>
+    </unit>
+    <unit id="01aeaTL" name="tools.value_calc.inductor.from_value">
+      <segment state="translated">
+        <source>tools.value_calc.inductor.from_value</source>
+        <target>Set from value</target>
+      </segment>
+    </unit>
+    <unit id="plveEuM" name="tools.value_calc.inductor.from_value_help">
+      <segment state="translated">
+        <source>tools.value_calc.inductor.from_value_help</source>
+        <target>Enter an inductance to colour the bands automatically. A bare number is read as µH (e.g. 100 = 100µH); you can also write 100µH, 10mH or 470nH.</target>
+      </segment>
+    </unit>
+    <unit id="I.9reWF" name="tools.value_calc.diode.title">
+      <segment state="translated">
+        <source>tools.value_calc.diode.title</source>
+        <target>Diode</target>
+      </segment>
+    </unit>
+    <unit id="zcMjEwC" name="tools.value_calc.smd_inductor.title">
+      <segment state="translated">
+        <source>tools.value_calc.smd_inductor.title</source>
+        <target>SMD inductor</target>
+      </segment>
+    </unit>
+    <unit id="pnSYOlL" name="tools.value_calc.smd_inductor.intro">
+      <segment state="translated">
+        <source>tools.value_calc.smd_inductor.intro</source>
+        <target>Molded/shielded SMD power inductor — enter the inductance (e.g. 100µH, 10mH) to see its printed µH code.</target>
+      </segment>
+    </unit>
+    <unit id="T0eIUAR" name="tools.value_calc.smd_capacitor.title">
+      <segment state="translated">
+        <source>tools.value_calc.smd_capacitor.title</source>
+        <target>SMD capacitor</target>
+      </segment>
+    </unit>
+    <unit id="klrs9fw" name="tools.value_calc.smd_capacitor.intro">
+      <segment state="translated">
+        <source>tools.value_calc.smd_capacitor.intro</source>
+        <target>Surface-mount MLCC capacitors are almost always unmarked, so there's nothing to decode — just enter the value and package to generate a picture you can attach to the part.</target>
+      </segment>
+    </unit>
+    <unit id="sQ75HQp" name="tools.value_calc.body.brown">
+      <segment state="translated">
+        <source>tools.value_calc.body.brown</source>
+        <target>Brown</target>
+      </segment>
+    </unit>
+    <unit id="BIzIMMQ" name="tools.value_calc.capacitor.title">
+      <segment state="translated">
+        <source>tools.value_calc.capacitor.title</source>
+        <target>Capacitor</target>
+      </segment>
+    </unit>
+    <unit id="b03881." name="tools.value_calc.smd.title">
+      <segment state="translated">
+        <source>tools.value_calc.smd.title</source>
+        <target>SMD resistor</target>
+      </segment>
+    </unit>
+    <unit id="_sL6o2y" name="tools.value_calc.resistor.bands">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.bands</source>
+        <target>Number of bands</target>
+      </segment>
+    </unit>
+    <unit id="xs6fVOi" name="tools.value_calc.resistor.bands_4">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.bands_4</source>
+        <target>4 bands</target>
+      </segment>
+    </unit>
+    <unit id="30PFCzm" name="tools.value_calc.resistor.bands_5">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.bands_5</source>
+        <target>5 bands</target>
+      </segment>
+    </unit>
+    <unit id="DX1HXAI" name="tools.value_calc.resistor.bands_6">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.bands_6</source>
+        <target>6 bands</target>
+      </segment>
+    </unit>
+    <unit id="purYVqq" name="tools.value_calc.attach.context">
+      <segment state="translated">
+        <source>tools.value_calc.attach.context</source>
+        <target>The generated image can be attached to part "%part%". Pick a component below and click "Attach to part".</target>
+      </segment>
+    </unit>
+    <unit id="MJwP_g9" name="tools.value_calc.attach.as_preview">
+      <segment state="translated">
+        <source>tools.value_calc.attach.as_preview</source>
+        <target>Use as preview image</target>
+      </segment>
+    </unit>
+    <unit id="oWqgBTd" name="tools.value_calc.attach.button">
+      <segment state="translated">
+        <source>tools.value_calc.attach.button</source>
+        <target>Attach to part</target>
+      </segment>
+    </unit>
+    <unit id="xdeSZDX" name="tools.value_calc.download.button">
+      <segment state="translated">
+        <source>tools.value_calc.download.button</source>
+        <target>Download SVG</target>
+      </segment>
+    </unit>
+    <unit id="28wuv9g" name="tools.value_calc.attach.generate_button">
+      <segment state="translated">
+        <source>tools.value_calc.attach.generate_button</source>
+        <target>Generate component image</target>
+      </segment>
+    </unit>
+    <unit id="L3lHryR" name="tools.value_calc.attach.generate_hint">
+      <segment state="translated">
+        <source>tools.value_calc.attach.generate_hint</source>
+        <target>Generate a resistor, capacitor or SMD picture and attach it to this part.</target>
+      </segment>
+    </unit>
+    <unit id="X7XTymp" name="part.generate_image.flash.success">
+      <segment state="translated">
+        <source>part.generate_image.flash.success</source>
+        <target>Generated image was attached to the part.</target>
+      </segment>
+    </unit>
+    <unit id="M1lbZ9t" name="part.generate_image.flash.invalid">
+      <segment state="translated">
+        <source>part.generate_image.flash.invalid</source>
+        <target>No valid image was generated. Please try again.</target>
+      </segment>
+    </unit>
+    <unit id="QffBG3D" name="tools.value_calc.size">
+      <segment state="translated">
+        <source>tools.value_calc.size</source>
+        <target>Size</target>
+      </segment>
+    </unit>
+    <unit id="L13hRpG" name="tools.value_calc.resistor.power">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.power</source>
+        <target>Power rating</target>
+      </segment>
+    </unit>
+    <unit id="MqEycmJ" name="tools.value_calc.smd.package">
+      <segment state="translated">
+        <source>tools.value_calc.smd.package</source>
+        <target>Package size</target>
+      </segment>
+    </unit>
+    <unit id="olHJ0vl" name="tools.value_calc.cap.diameter">
+      <segment state="translated">
+        <source>tools.value_calc.cap.diameter</source>
+        <target>Diameter</target>
+      </segment>
+    </unit>
+    <unit id="E1cOfqy" name="tools.value_calc.cap.pitch">
+      <segment state="translated">
+        <source>tools.value_calc.cap.pitch</source>
+        <target>Pitch</target>
+      </segment>
+    </unit>
+    <unit id="FKWp7U5" name="tools.value_calc.cap.voltage">
+      <segment state="translated">
+        <source>tools.value_calc.cap.voltage</source>
+        <target>Voltage</target>
+      </segment>
+    </unit>
+    <unit id="raUtT.R" name="tools.value_calc.cap.shape">
+      <segment state="translated">
+        <source>tools.value_calc.cap.shape</source>
+        <target>Shape</target>
+      </segment>
+    </unit>
+    <unit id="oN0_C8R" name="tools.value_calc.cap.shape.disc">
+      <segment state="translated">
+        <source>tools.value_calc.cap.shape.disc</source>
+        <target>Disc</target>
+      </segment>
+    </unit>
+    <unit id="MHhPBPX" name="tools.value_calc.cap.shape.blob">
+      <segment state="translated">
+        <source>tools.value_calc.cap.shape.blob</source>
+        <target>Blob (MLCC)</target>
+      </segment>
+    </unit>
+    <unit id="06VXi9x" name="tools.value_calc.cap.lead">
+      <segment state="translated">
+        <source>tools.value_calc.cap.lead</source>
+        <target>Leads</target>
+      </segment>
+    </unit>
+    <unit id="L.llZTh" name="tools.value_calc.cap.lead.short">
+      <segment state="translated">
+        <source>tools.value_calc.cap.lead.short</source>
+        <target>Short</target>
+      </segment>
+    </unit>
+    <unit id="_3P0Qam" name="tools.value_calc.cap.lead.medium">
+      <segment state="translated">
+        <source>tools.value_calc.cap.lead.medium</source>
+        <target>Medium</target>
+      </segment>
+    </unit>
+    <unit id="ZQTcKZx" name="tools.value_calc.cap.lead.long">
+      <segment state="translated">
+        <source>tools.value_calc.cap.lead.long</source>
+        <target>Long</target>
+      </segment>
+    </unit>
+    <unit id="FqXdnRc" name="tools.value_calc.resistor.result">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.result</source>
+        <target>Resistance</target>
+      </segment>
+    </unit>
+    <unit id="OTTkN3o" name="tools.value_calc.resistor.from_value_help">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.from_value_help</source>
+        <target>Enter a resistance value to generate the color bands. You can use suffixes like k, M and the RKM notation (e.g. 4k7).</target>
+      </segment>
+    </unit>
+    <unit id="Xi31jNl" name="tools.value_calc.resistor.from_value">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.from_value</source>
+        <target>Value to color code</target>
+      </segment>
+    </unit>
+    <unit id="KHum5f2" name="tools.value_calc.resistor.apply_value">
+      <segment state="translated">
+        <source>tools.value_calc.resistor.apply_value</source>
+        <target>Generate bands</target>
+      </segment>
+    </unit>
+    <unit id="WZBCUvc" name="tools.value_calc.capacitor.intro">
+      <segment state="translated">
+        <source>tools.value_calc.capacitor.intro</source>
+        <target>Works for the printed number codes on ceramic (MLCC), film and similar capacitors. Small caps below 100 pF are usually printed directly (e.g. 47 or 4R7), larger ones use the 3-digit code (e.g. 104 = 100 nF).</target>
+      </segment>
+    </unit>
+    <unit id="qO0YTDd" name="tools.value_calc.smd.on_chip_help">
+      <segment state="translated">
+        <source>tools.value_calc.smd.on_chip_help</source>
+        <target>Edit any field to update the others. Use the radio to pick which code is printed on the chip.</target>
+      </segment>
+    </unit>
+    <unit id="CDm8Xm1" name="tools.value_calc.field.value">
+      <segment state="translated">
+        <source>tools.value_calc.field.value</source>
+        <target>Value</target>
+      </segment>
+    </unit>
+    <unit id="DuH5wvO" name="tools.value_calc.field.code">
+      <segment state="translated">
+        <source>tools.value_calc.field.code</source>
+        <target>Code</target>
+      </segment>
+    </unit>
+    <unit id="SUNNhdN" name="tools.value_calc.field.tolerance">
+      <segment state="translated">
+        <source>tools.value_calc.field.tolerance</source>
+        <target>Tolerance</target>
+      </segment>
+    </unit>
+    <unit id="WlwMSHx" name="tools.value_calc.field.power">
+      <segment state="translated">
+        <source>tools.value_calc.field.power</source>
+        <target>Power</target>
+      </segment>
+    </unit>
+    <unit id="Ymg5mvK" name="tools.value_calc.field.ppm">
+      <segment state="translated">
+        <source>tools.value_calc.field.ppm</source>
+        <target>Temp. coeff. (ppm/K)</target>
+      </segment>
+    </unit>
+    <unit id="evfc3t0" name="tools.value_calc.field.code3">
+      <segment state="translated">
+        <source>tools.value_calc.field.code3</source>
+        <target>3-digit</target>
+      </segment>
+    </unit>
+    <unit id="LQJWL5p" name="tools.value_calc.field.code4">
+      <segment state="translated">
+        <source>tools.value_calc.field.code4</source>
+        <target>4-digit</target>
+      </segment>
+    </unit>
+    <unit id="69hYjGC" name="tools.value_calc.field.eia96">
+      <segment state="translated">
+        <source>tools.value_calc.field.eia96</source>
+        <target>EIA-96</target>
+      </segment>
+    </unit>
+    <unit id="iCZnz4i" name="tools.value_calc.field.on_chip">
+      <segment state="translated">
+        <source>tools.value_calc.field.on_chip</source>
+        <target>Printed on the chip</target>
+      </segment>
+    </unit>
     <unit id="GNWhoTW" name="part.table.eda_reference">
       <segment state="translated">
         <source>part.table.eda_reference</source>
@@ -13046,7 +14495,19 @@ Buerklin-API Authentication server:
     <unit id="Z78QunV" name="settings.misc.kicad_eda.default_parameter_visibility.help">
       <segment state="translated">
         <source>settings.misc.kicad_eda.default_parameter_visibility.help</source>
-        <target>EDA visibility for all [part] parameters who does not have an explicit visibility set. When enabled all parameters will be visible in the EDA software by default.</target>
+        <target>EDA visibility for all [part] parameters that do not have an explicit visibility set. When enabled all parameters will be visible in the EDA software by default.</target>
+      </segment>
+    </unit>
+    <unit id="XchzDpI" name="settings.misc.kicad_eda.default_parameter_symbol_visibility">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.default_parameter_symbol_visibility</source>
+        <target>Default symbol visibility of parameters</target>
+      </segment>
+    </unit>
+    <unit id="zLHkPCx" name="settings.misc.kicad_eda.default_parameter_symbol_visibility.help">
+      <segment state="translated">
+        <source>settings.misc.kicad_eda.default_parameter_symbol_visibility.help</source>
+        <target>Whether exported [part] parameter fields that do not have an explicit symbol visibility set are shown in the schematic symbol (the KiCad field's "visible" flag). Only affects parameters that are already exported as EDA fields.</target>
       </segment>
     </unit>
     <unit id="J6pYnaC" name="settings.misc.kicad_eda.default_orderdetails_visibility">
@@ -13058,7 +14519,7 @@ Buerklin-API Authentication server:
     <unit id="Hiye4C." name="settings.misc.kicad_eda.default_orderdetails_visibility.help">
       <segment state="translated">
         <source>settings.misc.kicad_eda.default_orderdetails_visibility.help</source>
-        <target>EDA visibility for all purchase infos who does not have an explicit visibility set. When enabled all purchase infos will be visible in the EDA software by default.</target>
+        <target>EDA visibility for all purchase infos that do not have an explicit visibility set. When enabled all purchase infos will be visible in the EDA software by default.</target>
       </segment>
     </unit>
     <unit id="aEgd0if" name="label_scanner.open">
@@ -13125,6 +14586,84 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>settings.ips.canopy.alwaysGetDetails.help</source>
         <target>When selected, more details will be fetched from canopy when creating a part. This causes an additional API request, but gives product bullet points and category info.</target>
+      </segment>
+    </unit>
+    <unit id="KyC_YsX" name="settings.ips.trustedparts">
+      <segment state="translated">
+        <source>settings.ips.trustedparts</source>
+        <target>TrustedParts</target>
+      </segment>
+    </unit>
+    <unit id="iB2.9sg" name="settings.ips.trustedparts.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.help</source>
+        <target>TrustedParts.com is a part search engine operated by the ECIA, which aggregates the offers of authorized distributors. You have to request access to their API to use this provider.</target>
+      </segment>
+    </unit>
+    <unit id="Mhe.lWu" name="settings.ips.trustedparts.companyId">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.companyId</source>
+        <target>Company ID</target>
+      </segment>
+    </unit>
+    <unit id="DvzhYe1" name="settings.ips.trustedparts.companyId.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.companyId.help</source>
+        <target>The company identifier which was assigned to your TrustedParts.com account. You can find it on the API key page of your account.</target>
+      </segment>
+    </unit>
+    <unit id="AqF7ns9" name="settings.ips.trustedparts.apiKey.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.apiKey.help</source>
+        <target>The API key which was assigned to your TrustedParts.com account. You can find it on the API key page of your account.</target>
+      </segment>
+    </unit>
+    <unit id="Gh676P6" name="settings.ips.trustedparts.searchLimit">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.searchLimit</source>
+        <target>Search limit</target>
+      </segment>
+    </unit>
+    <unit id="R7oiMLD" name="settings.ips.trustedparts.searchLimit.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.searchLimit.help</source>
+        <target>The maximum number of results which are shown for a keyword search.</target>
+      </segment>
+    </unit>
+    <unit id="DFkCu4n" name="settings.ips.trustedparts.inStockOnly">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.inStockOnly</source>
+        <target>Only offers in stock</target>
+      </segment>
+    </unit>
+    <unit id="EF2mFRR" name="settings.ips.trustedparts.inStockOnly.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.inStockOnly.help</source>
+        <target>If enabled, only the offers of distributors which currently have the part in stock are returned.</target>
+      </segment>
+    </unit>
+    <unit id="r4gkOcR" name="settings.ips.trustedparts.useCachedData">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.useCachedData</source>
+        <target>Use cached data</target>
+      </segment>
+    </unit>
+    <unit id="JNIu4bu" name="settings.ips.trustedparts.useCachedData.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.useCachedData.help</source>
+        <target>If enabled, TrustedParts.com answers with cached stock and price data instead of querying the distributors in real time. This is faster and does not count against the rate limits, but the data can be outdated.</target>
+      </segment>
+    </unit>
+    <unit id="iF2gQaJ" name="settings.ips.trustedparts.riskRatings">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.riskRatings</source>
+        <target>Import risk ratings</target>
+      </segment>
+    </unit>
+    <unit id="ADEQkPe" name="settings.ips.trustedparts.riskRatings.help">
+      <segment state="translated">
+        <source>settings.ips.trustedparts.riskRatings.help</source>
+        <target>TrustedParts.com rates the lifecycle and supply chain risk of a part and states whether it is affected by tariffs. If enabled, these ratings are imported as parameters of their own group. They come with every answer of the API, so importing them costs no additional request.</target>
       </segment>
     </unit>
     <unit id="D055xh8" name="attachment.sandbox.warning">
@@ -13373,6 +14912,12 @@ Buerklin-API Authentication server:
         <target>Do not close this page. It will automatically detect when the update is complete.</target>
       </segment>
     </unit>
+    <unit id="ZEO87OB" name="update_manager.docker.outage_hint">
+      <segment state="translated">
+        <source>update_manager.docker.outage_hint</source>
+        <target>During the update the Part-DB container is restarted, so Part-DB will be unreachable for a short time. This is normal. This page keeps checking automatically and shows when Part-DB is available again. If Part-DB still shows an error afterwards, please wait a moment and reload the page.</target>
+      </segment>
+    </unit>
     <unit id="JOGLw48" name="update_manager.docker.updating_via_watchtower">
       <segment state="translated">
         <source>update_manager.docker.updating_via_watchtower</source>
@@ -13523,6 +15068,12 @@ Buerklin-API Authentication server:
         <target>LMStudio</target>
       </segment>
     </unit>
+    <unit id="tWV0mhi" name="settings.ai.generic">
+      <segment state="translated">
+        <source>settings.ai.generic</source>
+        <target>Generic (OpenAI compatible)</target>
+      </segment>
+    </unit>
     <unit id="foBzBG2" name="settings.ips.ai_extractor.model">
       <segment state="translated">
         <source>settings.ips.ai_extractor.model</source>
@@ -13634,7 +15185,7 @@ Buerklin-API Authentication server:
     <unit id="wILs7pS" name="settings.ips.ai_extractor.description">
       <segment state="translated">
         <source>settings.ips.ai_extractor.description</source>
-        <target>This info provider uses an large language model (LLM) to extract detailed part information from arbitary shop URLs.</target>
+        <target>This info provider uses a large language model (LLM) to extract detailed part information from arbitrary shop URLs.</target>
       </segment>
     </unit>
     <unit id="1ShZ.1i" name="settings.ai.openrouter.help">
@@ -13665,6 +15216,48 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>settings.ai.ollama.apiKey</source>
         <target>API Key</target>
+      </segment>
+    </unit>
+    <unit id="gY_fVAC" name="settings.ai.generic.help">
+      <segment state="translated">
+        <source>settings.ai.generic.help</source>
+        <target>Connect to any OpenAI API compatible endpoint, e.g. a self-hosted LLM gateway/proxy (like LiteLLM or vLLM) or another provider offering an OpenAI-compatible API.</target>
+      </segment>
+    </unit>
+    <unit id="znTTXBF" name="settings.ai.generic.baseUrl">
+      <segment state="translated">
+        <source>settings.ai.generic.baseUrl</source>
+        <target>Base URL</target>
+      </segment>
+    </unit>
+    <unit id="0PBFceB" name="settings.ai.generic.apiKey">
+      <segment state="translated">
+        <source>settings.ai.generic.apiKey</source>
+        <target>API Key</target>
+      </segment>
+    </unit>
+    <unit id="dMXkfW2" name="settings.ai.generic.completionsPath">
+      <segment state="translated">
+        <source>settings.ai.generic.completionsPath</source>
+        <target>Completions Path</target>
+      </segment>
+    </unit>
+    <unit id="ns3mY1a" name="settings.ai.generic.completionsPath.help">
+      <segment state="translated">
+        <source>settings.ai.generic.completionsPath.help</source>
+        <target>The path of the chat completions endpoint, relative to the base URL. Leave empty to use the default "/v1/chat/completions".</target>
+      </segment>
+    </unit>
+    <unit id="0p9nJMr" name="settings.ai.generic.embeddingsPath">
+      <segment state="translated">
+        <source>settings.ai.generic.embeddingsPath</source>
+        <target>Embeddings Path</target>
+      </segment>
+    </unit>
+    <unit id="cA6Hiu5" name="settings.ai.generic.embeddingsPath.help">
+      <segment state="translated">
+        <source>settings.ai.generic.embeddingsPath.help</source>
+        <target>The path of the embeddings endpoint, relative to the base URL. Leave empty to use the default "/v1/embeddings".</target>
       </segment>
     </unit>
     <unit id="VxXEQUD" name="settings.ai.timeout">
@@ -13727,6 +15320,66 @@ Buerklin-API Authentication server:
         <target>You can use this randomly generated value (share it with nobody):</target>
       </segment>
     </unit>
+    <unit id="pJfdMQU" name="search.extensive_matching">
+      <segment state="translated">
+        <source>search.extensive_matching</source>
+        <target>Extensive Matching</target>
+      </segment>
+    </unit>
+    <unit id="YO2ZB66" name="search.permit_wildcards">
+      <segment state="translated">
+        <source>search.permit_wildcards</source>
+        <target>Treat &lt;code&gt;%&lt;/code&gt; and &lt;code&gt;_&lt;/code&gt; as wildcards</target>
+      </segment>
+    </unit>
+    <unit id="_nxvnMn" name="search.regexmatching.help">
+      <segment state="translated">
+        <source>search.regexmatching.help</source>
+        <target>Use regular expressions (without pattern delimiters) e.g. %regex% to search for parts.</target>
+      </segment>
+    </unit>
+    <unit id="mry8ytG" name="search.extensive_matching.help">
+      <segment state="translated">
+        <source>search.extensive_matching.help</source>
+        <target>The search term is split up into parts, and a result is found, when each part is contained in any field. Without this mode the full search term has to be contained in a single field.</target>
+      </segment>
+    </unit>
+    <unit id="zLnKtwP" name="search.permit_wildcards.help">
+      <segment state="translated">
+        <source>search.permit_wildcards.help</source>
+        <target>If enabled, _ is treated as a wildcard for one character and % is treated as a wildcard for zero or more characters.</target>
+      </segment>
+    </unit>
+    <unit id="OP7MacF" name="system.trusted_hosts.unconfigured.title">
+      <segment state="translated">
+        <source>system.trusted_hosts.unconfigured.title</source>
+        <target>TRUSTED_HOSTS not configured</target>
+      </segment>
+    </unit>
+    <unit id="88NkHLV" name="system.trusted_hosts.unconfigured.message">
+      <segment state="translated">
+        <source>system.trusted_hosts.unconfigured.message</source>
+        <target>The &lt;code&gt;TRUSTED_HOSTS&lt;/code&gt; environment variable is not set. This means Part-DB will accept requests for any host name, which can be a security risk (e.g. HTTP Host header injection). It is recommended to restrict this to the host names Part-DB is actually reachable under.</target>
+      </segment>
+    </unit>
+    <unit id="qZ_kgWT" name="system.trusted_hosts.unconfigured.suggestion">
+      <segment state="translated">
+        <source>system.trusted_hosts.unconfigured.suggestion</source>
+        <target>Set it to a regular expression matching all host names Part-DB should be reachable under, e.g. based on the host name you used to access this page. Note that the required quoting differs depending on where you set it:</target>
+      </segment>
+    </unit>
+    <unit id="ie4thSr" name="system.trusted_hosts.unconfigured.env_example">
+      <segment state="translated">
+        <source>system.trusted_hosts.unconfigured.env_example</source>
+        <target>In your &lt;code&gt;.env.local&lt;/code&gt; file, the value must be wrapped in single quotes:</target>
+      </segment>
+    </unit>
+    <unit id="ni3hSTN" name="system.trusted_hosts.unconfigured.docker_example">
+      <segment state="translated">
+        <source>system.trusted_hosts.unconfigured.docker_example</source>
+        <target>In &lt;code&gt;docker-compose.yaml&lt;/code&gt;, the value must NOT be quoted:</target>
+      </segment>
+    </unit>
     <unit id="cEwxoSj" name="info_providers.provider_key">
       <segment state="translated">
         <source>info_providers.provider_key</source>
@@ -13772,7 +15425,1849 @@ Buerklin-API Authentication server:
     <unit id="yIK_Wtj" name="part.edit.provider_reference.warning">
       <segment state="translated">
         <source>part.edit.provider_reference.warning</source>
-        <target>Warning: Changing values here can break the  info retrieval mechanism! You should use the "update from  info provider" functionality whenever possible.</target>
+        <target>Warning: Changing values here can break the info retrieval mechanism! You should use the "update from info provider" functionality whenever possible.</target>
+      </segment>
+    </unit>
+    <unit id="bNrxe9i" name="perm.api.use_mcp">
+      <segment state="translated">
+        <source>perm.api.use_mcp</source>
+        <target>Use MCP tools (for AI agents)</target>
+      </segment>
+    </unit>
+    <unit id="ced_8yl" name="api.api_endpoints.mcp_url">
+      <segment state="translated">
+        <source>api.api_endpoints.mcp_url</source>
+        <target>MCP endpoint</target>
+      </segment>
+    </unit>
+    <unit id="a1wK4h_" name="info_providers.capabilities.parameters">
+      <segment state="translated">
+        <source>info_providers.capabilities.parameters</source>
+        <target>Parameters</target>
+      </segment>
+    </unit>
+    <unit id="QivC_me" name="info_providers.expensive">
+      <segment state="translated">
+        <source>info_providers.expensive</source>
+        <target>Expensive</target>
+      </segment>
+    </unit>
+    <unit id="Hiw406i" name="info_providers.expensive.tooltip">
+      <segment state="translated">
+        <source>info_providers.expensive.tooltip</source>
+        <target>Using this info provider can cause additional costs, or has very strict rate limits.</target>
+      </segment>
+    </unit>
+    <unit id="XMqiyE0" name="settings.ips.tme.preferMetricFootprint">
+      <segment state="translated">
+        <source>settings.ips.tme.preferMetricFootprint</source>
+        <target>Prefer metric footprint when both metric and imperial are available</target>
+      </segment>
+    </unit>
+    <unit id="APD.vym" name="oauth.authorize.title">
+      <segment state="translated">
+        <source>oauth.authorize.title</source>
+        <target>Authorize application</target>
+      </segment>
+    </unit>
+    <unit id="n4Olw59" name="oauth.authorize.description">
+      <segment state="translated">
+        <source>oauth.authorize.description</source>
+        <target>The application "%client%" wants to access your Part-DB account.</target>
+      </segment>
+    </unit>
+    <unit id="AkIKt6J" name="oauth.authorize.scopes_intro">
+      <segment state="translated">
+        <source>oauth.authorize.scopes_intro</source>
+        <target>It is requesting the following level of access:</target>
+      </segment>
+    </unit>
+    <unit id="d0cDOn1" name="oauth.authorize.revoke_hint">
+      <segment state="translated">
+        <source>oauth.authorize.revoke_hint</source>
+        <target>You can revoke this access at any time from your user settings.</target>
+      </segment>
+    </unit>
+    <unit id="qfC3t6R" name="oauth.authorize.approve">
+      <segment state="translated">
+        <source>oauth.authorize.approve</source>
+        <target>Approve</target>
+      </segment>
+    </unit>
+    <unit id="i6N1wqE" name="oauth.authorize.deny">
+      <segment state="translated">
+        <source>oauth.authorize.deny</source>
+        <target>Deny</target>
+      </segment>
+    </unit>
+    <unit id="9fKg3GS" name="oauth.authorize.scope_level.label">
+      <segment state="translated">
+        <source>oauth.authorize.scope_level.label</source>
+        <target>Access level to grant</target>
+      </segment>
+    </unit>
+    <unit id="whHHRxz" name="oauth.authorize.scope_level.help">
+      <segment state="translated">
+        <source>oauth.authorize.scope_level.help</source>
+        <target>You can grant a more restrictive access level than the application requested, but it might break compatibility with the application.</target>
+      </segment>
+    </unit>
+    <unit id="jQbm4mO" name="oauth.authorize.friendly_name.label">
+      <segment state="translated">
+        <source>oauth.authorize.friendly_name.label</source>
+        <target>Friendly name (optional)</target>
+      </segment>
+    </unit>
+    <unit id="MPk5zZ9" name="oauth.authorize.friendly_name.help">
+      <segment state="translated">
+        <source>oauth.authorize.friendly_name.help</source>
+        <target>Give this connection a name to tell it apart from other devices using the same application.</target>
+      </segment>
+    </unit>
+    <unit id="rPyrHS2" name="oauth.authorize.ttl.label">
+      <segment state="translated">
+        <source>oauth.authorize.ttl.label</source>
+        <target>Stay signed in for</target>
+      </segment>
+    </unit>
+    <unit id="Z.S5.x2" name="oauth.authorize.ttl.default">
+      <segment state="translated">
+        <source>oauth.authorize.ttl.default</source>
+        <target>Default (%days% days)</target>
+      </segment>
+    </unit>
+    <unit id="yJyRFXa" name="oauth.authorize.ttl.days">
+      <segment state="translated">
+        <source>oauth.authorize.ttl.days</source>
+        <target>%days% days</target>
+      </segment>
+    </unit>
+    <unit id="2wcqLve" name="oauth.authorize.ttl.help">
+      <segment state="translated">
+        <source>oauth.authorize.ttl.help</source>
+        <target>After this period, the application will need you to sign in again.</target>
+      </segment>
+    </unit>
+    <unit id="8gH7qHS" name="oauth.authorize.elevated_warning">
+      <segment state="translated">
+        <source>oauth.authorize.elevated_warning</source>
+        <target>This application is requesting administrative or full account access, well beyond normal read/edit access. Only approve this if you fully trust the application.</target>
+      </segment>
+    </unit>
+    <unit id="DYZhxF6" name="oauth.authorize.elevated_badge">
+      <segment state="translated">
+        <source>oauth.authorize.elevated_badge</source>
+        <target>Elevated access</target>
+      </segment>
+    </unit>
+    <unit id="Y6dDBcp" name="oauth.authorize.redirect.title">
+      <segment state="translated">
+        <source>oauth.authorize.redirect.title</source>
+        <target>Returning to the application</target>
+      </segment>
+    </unit>
+    <unit id="sdtzJAA" name="oauth.authorize.redirect.description">
+      <segment state="translated">
+        <source>oauth.authorize.redirect.description</source>
+        <target>You are being sent back to the application. If nothing happens, click the button below.</target>
+      </segment>
+    </unit>
+    <unit id="zjoAEtx" name="oauth.authorize.redirect.continue">
+      <segment state="translated">
+        <source>oauth.authorize.redirect.continue</source>
+        <target>Continue to application</target>
+      </segment>
+    </unit>
+    <unit id="0SCwv63" name="user.settings.oauth_connected_apps">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps</source>
+        <target>Connected apps</target>
+      </segment>
+    </unit>
+    <unit id="tb_dGmL" name="user.settings.oauth_connected_apps.description">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.description</source>
+        <target>These applications signed in through the Part-DB OAuth login and were granted access to your account. Revoking an application here immediately ends its access; it will need to go through the login/consent screen again to reconnect.</target>
+      </segment>
+    </unit>
+    <unit id="uxc7X_D" name="user.settings.oauth_connected_apps.none_yet">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.none_yet</source>
+        <target>No connected apps yet.</target>
+      </segment>
+    </unit>
+    <unit id="MDTWYod" name="user.settings.oauth_connected_apps.app_name">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.app_name</source>
+        <target>Application</target>
+      </segment>
+    </unit>
+    <unit id="3.pFaZG" name="user.settings.oauth_connected_apps.access_until">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.access_until</source>
+        <target>Access valid until</target>
+      </segment>
+    </unit>
+    <unit id="cOG4vDe" name="user.settings.oauth_connected_apps.revoke">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.revoke</source>
+        <target>Revoke</target>
+      </segment>
+    </unit>
+    <unit id="0ecnHaq" name="user.settings.oauth_connected_apps.revoke.title">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.revoke.title</source>
+        <target>Do you really want to revoke access for this application?</target>
+      </segment>
+    </unit>
+    <unit id="WfLqvJ6" name="user.settings.oauth_connected_apps.revoke.message">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.revoke.message</source>
+        <target>The application will immediately lose access to Part-DB and will have to go through the login/consent screen again to reconnect. This action can not be undone!</target>
+      </segment>
+    </unit>
+    <unit id="rSf25Vc" name="user.settings.oauth_connected_apps.revoked">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.revoked</source>
+        <target>Access revoked successfully!</target>
+      </segment>
+    </unit>
+    <unit id="mgk6ZSv" name="user.settings.oauth_connected_apps.scope_level">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.scope_level</source>
+        <target>Access level</target>
+      </segment>
+    </unit>
+    <unit id="Irn2ps." name="user.settings.oauth_connected_apps.last_used">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.last_used</source>
+        <target>Last used</target>
+      </segment>
+    </unit>
+    <unit id="1LsyrkP" name="user.settings.oauth_connected_apps.connected_since">
+      <segment state="translated">
+        <source>user.settings.oauth_connected_apps.connected_since</source>
+        <target>Connected since</target>
+      </segment>
+    </unit>
+    <unit id="F3PROlR" name="perm.system.manage_oauth_clients">
+      <segment state="translated">
+        <source>perm.system.manage_oauth_clients</source>
+        <target>Manage OAuth2 clients</target>
+      </segment>
+    </unit>
+    <unit id="TCKm90l" name="oauth_clients.title">
+      <segment state="translated">
+        <source>oauth_clients.title</source>
+        <target>OAuth2 clients</target>
+      </segment>
+    </unit>
+    <unit id="GbvDqBV" name="oauth_clients.description">
+      <segment state="translated">
+        <source>oauth_clients.description</source>
+        <target>Applications registered with Part-DB's OAuth2 server (usually through open Dynamic Client Registration, RFC 7591 - any application can self-register, so the real access control gate is the per-user consent screen a user sees before granting one of these access to their account). Deleting a client here immediately revokes all access it was ever granted and prevents it from being used again.</target>
+      </segment>
+    </unit>
+    <unit id="6DTnzEE" name="oauth_clients.none_yet">
+      <segment state="translated">
+        <source>oauth_clients.none_yet</source>
+        <target>No OAuth2 clients registered yet.</target>
+      </segment>
+    </unit>
+    <unit id="x.F3MN4" name="oauth_clients.name">
+      <segment state="translated">
+        <source>oauth_clients.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="ss2tun8" name="oauth_clients.client_id">
+      <segment state="translated">
+        <source>oauth_clients.client_id</source>
+        <target>Client ID</target>
+      </segment>
+    </unit>
+    <unit id="azV0sIv" name="oauth_clients.scopes">
+      <segment state="translated">
+        <source>oauth_clients.scopes</source>
+        <target>Scopes</target>
+      </segment>
+    </unit>
+    <unit id="1dbGJ7H" name="oauth_clients.redirect_uris">
+      <segment state="translated">
+        <source>oauth_clients.redirect_uris</source>
+        <target>Redirect URIs</target>
+      </segment>
+    </unit>
+    <unit id=".axlZHX" name="oauth_clients.status">
+      <segment state="translated">
+        <source>oauth_clients.status</source>
+        <target>Status</target>
+      </segment>
+    </unit>
+    <unit id="U4vNBxV" name="oauth_clients.active">
+      <segment state="translated">
+        <source>oauth_clients.active</source>
+        <target>Active</target>
+      </segment>
+    </unit>
+    <unit id="qte22mM" name="oauth_clients.inactive">
+      <segment state="translated">
+        <source>oauth_clients.inactive</source>
+        <target>Inactive</target>
+      </segment>
+    </unit>
+    <unit id="ux5P.d3" name="oauth_clients.dynamically_registered">
+      <segment state="translated">
+        <source>oauth_clients.dynamically_registered</source>
+        <target>Auto-registered</target>
+      </segment>
+    </unit>
+    <unit id="oo744Uz" name="oauth_clients.dynamically_registered.help">
+      <segment state="translated">
+        <source>oauth_clients.dynamically_registered.help</source>
+        <target>This client registered itself automatically via Dynamic Client Registration (RFC 7591), rather than being created by an administrator.</target>
+      </segment>
+    </unit>
+    <unit id="Pa66ymI" name="oauth_clients.live_tokens">
+      <segment state="translated">
+        <source>oauth_clients.live_tokens</source>
+        <target>Live access tokens</target>
+      </segment>
+    </unit>
+    <unit id="FxxYm5n" name="oauth_clients.live_refresh_tokens">
+      <segment state="translated">
+        <source>oauth_clients.live_refresh_tokens</source>
+        <target>Live refresh tokens</target>
+      </segment>
+    </unit>
+    <unit id="CjdVrcW" name="oauth_clients.delete">
+      <segment state="translated">
+        <source>oauth_clients.delete</source>
+        <target>Delete</target>
+      </segment>
+    </unit>
+    <unit id="LOD0h3Q" name="oauth_clients.delete.title">
+      <segment state="translated">
+        <source>oauth_clients.delete.title</source>
+        <target>Do you really want to delete this OAuth2 client?</target>
+      </segment>
+    </unit>
+    <unit id="XipnUiR" name="oauth_clients.delete.message">
+      <segment state="translated">
+        <source>oauth_clients.delete.message</source>
+        <target>This immediately revokes all access this application was ever granted, for every user. This action can not be undone; the application would have to register again to reconnect.</target>
+      </segment>
+    </unit>
+    <unit id="tbHDOBp" name="oauth_clients.deleted">
+      <segment state="translated">
+        <source>oauth_clients.deleted</source>
+        <target>OAuth2 client deleted successfully!</target>
+      </segment>
+    </unit>
+    <unit id="7vdBsoN" name="oauth_clients.create.title">
+      <segment state="translated">
+        <source>oauth_clients.create.title</source>
+        <target>Register a new client manually</target>
+      </segment>
+    </unit>
+    <unit id="NxxzyP." name="oauth_clients.new_button">
+      <segment state="translated">
+        <source>oauth_clients.new_button</source>
+        <target>Register new client</target>
+      </segment>
+    </unit>
+    <unit id="7XHDbAc" name="oauth_clients.create.name">
+      <segment state="translated">
+        <source>oauth_clients.create.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="Id1.iuI" name="oauth_clients.create.redirect_uris">
+      <segment state="translated">
+        <source>oauth_clients.create.redirect_uris</source>
+        <target>Redirect URIs</target>
+      </segment>
+    </unit>
+    <unit id="wyfhoYU" name="oauth_clients.create.redirect_uris.help">
+      <segment state="translated">
+        <source>oauth_clients.create.redirect_uris.help</source>
+        <target>One URI per line. Must be https://, a loopback http:// address (127.0.0.1/localhost), or a private-use URI scheme (e.g. com.example.app:/callback).</target>
+      </segment>
+    </unit>
+    <unit id="mF.lZGT" name="oauth_clients.create.scopes">
+      <segment state="translated">
+        <source>oauth_clients.create.scopes</source>
+        <target>Allowed access levels</target>
+      </segment>
+    </unit>
+    <unit id="FQP97Iy" name="oauth_clients.create.scopes.elevated_help">
+      <segment state="translated">
+        <source>oauth_clients.create.scopes.elevated_help</source>
+        <target>Only allow "Admin" or "Full" for clients you fully trust and control - self-registered clients (e.g. auto-provisioning MCP apps) can never request these levels themselves.</target>
+      </segment>
+    </unit>
+    <unit id="PPgniXW" name="oauth_clients.create.submit">
+      <segment state="translated">
+        <source>oauth_clients.create.submit</source>
+        <target>Register client</target>
+      </segment>
+    </unit>
+    <unit id="lUKK..z" name="oauth_clients.created">
+      <segment state="translated">
+        <source>oauth_clients.created</source>
+        <target>OAuth2 client registered successfully! Client ID: %client_id%</target>
+      </segment>
+    </unit>
+    <unit id="TPIdHxC" name="oauth_clients.edit">
+      <segment state="translated">
+        <source>oauth_clients.edit</source>
+        <target>Edit</target>
+      </segment>
+    </unit>
+    <unit id="tSop1t3" name="oauth_clients.edit.title">
+      <segment state="translated">
+        <source>oauth_clients.edit.title</source>
+        <target>Edit OAuth2 client</target>
+      </segment>
+    </unit>
+    <unit id="VaBQ9jX" name="oauth_clients.edit.active">
+      <segment state="translated">
+        <source>oauth_clients.edit.active</source>
+        <target>Active</target>
+      </segment>
+    </unit>
+    <unit id="6CH6SAh" name="oauth_clients.edit.active.help">
+      <segment state="translated">
+        <source>oauth_clients.edit.active.help</source>
+        <target>Inactive clients can no longer be used to request or refresh access tokens, but their existing registration and live tokens are kept until they are deleted.</target>
+      </segment>
+    </unit>
+    <unit id="hbA0R.U" name="oauth_clients.edit.submit">
+      <segment state="translated">
+        <source>oauth_clients.edit.submit</source>
+        <target>Save changes</target>
+      </segment>
+    </unit>
+    <unit id="1WsHABD" name="oauth_clients.edit.back">
+      <segment state="translated">
+        <source>oauth_clients.edit.back</source>
+        <target>Back to overview</target>
+      </segment>
+    </unit>
+    <unit id="E5sueue" name="oauth_clients.updated">
+      <segment state="translated">
+        <source>oauth_clients.updated</source>
+        <target>OAuth2 client updated successfully!</target>
+      </segment>
+    </unit>
+    <unit id="QCg5KCx" name="project.edit.bom.performance_mode_warning">
+      <segment state="translated">
+        <source>project.edit.bom.performance_mode_warning</source>
+        <target>This project contains %count% BOM entries. It is too big to be edited here.</target>
+      </segment>
+    </unit>
+    <unit id="LEreMQo" name="project.edit.bom.performance_mode_warning.link">
+      <segment state="translated">
+        <source>project.edit.bom.performance_mode_warning.link</source>
+        <target>Edit BOM entries via the BOM table view instead.</target>
+      </segment>
+    </unit>
+    <unit id="OMOXH6o" name="project.bom_entry.edit.back_to_bom">
+      <segment state="translated">
+        <source>project.bom_entry.edit.back_to_bom</source>
+        <target>Back to project BOM</target>
+      </segment>
+    </unit>
+    <unit id="M1leSpV" name="project.bom_entry.edit.title">
+      <segment state="translated">
+        <source>project.bom_entry.edit.title</source>
+        <target>Edit BOM entry #%id% of project</target>
+      </segment>
+    </unit>
+    <unit id="j2fYeQD" name="part_custom_state.color.label">
+      <segment state="translated">
+        <source>part_custom_state.color.label</source>
+        <target>Color</target>
+      </segment>
+    </unit>
+    <unit id="BQZ7r4Z" name="part_custom_state.color.help">
+      <segment state="translated">
+        <source>part_custom_state.color.help</source>
+        <target>Optional semantic color this custom state is shown with wherever it appears as a badge (e.g. on the part detail page and in part tables). Without a color, the previous default appearance is used.</target>
+      </segment>
+    </unit>
+    <unit id="YIvmxWY" name="part_custom_state.color.primary">
+      <segment state="translated">
+        <source>part_custom_state.color.primary</source>
+        <target>Primary</target>
+      </segment>
+    </unit>
+    <unit id="wyIJyyZ" name="part_custom_state.color.secondary">
+      <segment state="translated">
+        <source>part_custom_state.color.secondary</source>
+        <target>Secondary</target>
+      </segment>
+    </unit>
+    <unit id="D5LTi6M" name="part_custom_state.color.info">
+      <segment state="translated">
+        <source>part_custom_state.color.info</source>
+        <target>Info</target>
+      </segment>
+    </unit>
+    <unit id="YPy4hrz" name="part_custom_state.color.success">
+      <segment state="translated">
+        <source>part_custom_state.color.success</source>
+        <target>Success</target>
+      </segment>
+    </unit>
+    <unit id="rlX91yG" name="part_custom_state.color.warning">
+      <segment state="translated">
+        <source>part_custom_state.color.warning</source>
+        <target>Warning</target>
+      </segment>
+    </unit>
+    <unit id="aDTRoCA" name="part_custom_state.color.danger">
+      <segment state="translated">
+        <source>part_custom_state.color.danger</source>
+        <target>Danger</target>
+      </segment>
+    </unit>
+    <unit id="NYr6Yel" name="part_custom_state.color.light">
+      <segment state="translated">
+        <source>part_custom_state.color.light</source>
+        <target>Light</target>
+      </segment>
+    </unit>
+    <unit id="3JYrhXR" name="part_custom_state.color.dark">
+      <segment state="translated">
+        <source>part_custom_state.color.dark</source>
+        <target>Dark</target>
+      </segment>
+    </unit>
+    <unit id="OOY08s2" name="settings.ips.rate_limit_per_10s">
+      <segment state="translated">
+        <source>settings.ips.rate_limit_per_10s</source>
+        <target>Max. provider requests per 10 seconds</target>
+      </segment>
+    </unit>
+    <unit id="RvmisL4" name="settings.ips.rate_limit_per_10s.help">
+      <segment state="translated">
+        <source>settings.ips.rate_limit_per_10s.help</source>
+        <target>Part-DB never sends more than this many requests to the same info provider within 10 seconds, and delays further ones. Keep this below the limit of your provider account, especially if an external script uses the same API credentials - the provider counts both. Set to 0 to disable.</target>
+      </segment>
+    </unit>
+    <unit id="7yMJvsZ" name="settings.ips.rate_limit_per_minute">
+      <segment state="translated">
+        <source>settings.ips.rate_limit_per_minute</source>
+        <target>Max. provider requests per minute</target>
+      </segment>
+    </unit>
+    <unit id="mdIG1__" name="settings.ips.rate_limit_per_minute.help">
+      <segment state="translated">
+        <source>settings.ips.rate_limit_per_minute.help</source>
+        <target>The same, for a one minute window. Set to 0 to disable.</target>
+      </segment>
+    </unit>
+    <unit id="dIENWAf" name="settings.ips.rate_limit_max_wait">
+      <segment state="translated">
+        <source>settings.ips.rate_limit_max_wait</source>
+        <target>Max. wait for a free slot</target>
+      </segment>
+    </unit>
+    <unit id="fs4yEpG" name="settings.ips.rate_limit_max_wait.help">
+      <segment state="translated">
+        <source>settings.ips.rate_limit_max_wait.help</source>
+        <target>How long a single request may be delayed by the limits above before it fails instead, in seconds. Bulk operations simply wait; this keeps a request started from the user interface from hanging.</target>
+      </segment>
+    </unit>
+    <unit id="4cBWYO6" name="part.refresh_from_info_provider.btn">
+      <segment state="translated">
+        <source>part.refresh_from_info_provider.btn</source>
+        <target>Refresh from %provider%</target>
+      </segment>
+    </unit>
+    <unit id="0lJr81k" name="part.refresh_from_info_provider.last_updated">
+      <segment state="translated">
+        <source>part.refresh_from_info_provider.last_updated</source>
+        <target>Last updated from the info provider: %datetime%</target>
+      </segment>
+    </unit>
+    <unit id="GxFIRWg" name="part_list.action.bulk_info_provider_refresh">
+      <segment state="translated">
+        <source>part_list.action.bulk_info_provider_refresh</source>
+        <target>Refresh from info providers</target>
+      </segment>
+    </unit>
+    <unit id="6Q8bhaD" name="info_providers.bulk_refresh.error.no_provider_reference">
+      <segment state="translated">
+        <source>info_providers.bulk_refresh.error.no_provider_reference</source>
+        <target>This part was not created from an info provider, so it can not be refreshed automatically.</target>
+      </segment>
+    </unit>
+    <unit id="oJcitnK" name="info_providers.bulk_refresh.error.provider_unavailable">
+      <segment state="translated">
+        <source>info_providers.bulk_refresh.error.provider_unavailable</source>
+        <target>The info provider this part was created with is not available anymore.</target>
+      </segment>
+    </unit>
+    <unit id="ohF6xCL" name="attachment.3d_viewer.title">
+      <segment state="translated">
+        <source>attachment.3d_viewer.title</source>
+        <target>3D model viewer</target>
+      </segment>
+    </unit>
+    <unit id="39GVMHV" name="attachment.3d_viewer.loading">
+      <segment state="translated">
+        <source>attachment.3d_viewer.loading</source>
+        <target>Loading 3D model...</target>
+      </segment>
+    </unit>
+    <unit id="oa1D_l9" name="attachment.3d_viewer.reset_view">
+      <segment state="translated">
+        <source>attachment.3d_viewer.reset_view</source>
+        <target>Reset view</target>
+      </segment>
+    </unit>
+    <unit id="VeqIwvE" name="attachment.3d_viewer.toggle_wireframe">
+      <segment state="translated">
+        <source>attachment.3d_viewer.toggle_wireframe</source>
+        <target>Toggle wireframe</target>
+      </segment>
+    </unit>
+    <unit id="4sP7kBp" name="attachment.3d_viewer.toggle_grid">
+      <segment state="translated">
+        <source>attachment.3d_viewer.toggle_grid</source>
+        <target>Toggle grid</target>
+      </segment>
+    </unit>
+    <unit id="3NnqFah" name="attachment.3d_viewer.fullscreen">
+      <segment state="translated">
+        <source>attachment.3d_viewer.fullscreen</source>
+        <target>Toggle fullscreen</target>
+      </segment>
+    </unit>
+    <unit id="BRg4S0K" name="attachment.3d_viewer.controls_hint">
+      <segment state="translated">
+        <source>attachment.3d_viewer.controls_hint</source>
+        <target>Drag to rotate, scroll to zoom, right click and drag to pan.</target>
+      </segment>
+    </unit>
+    <unit id="icPlspg" name="attachment.3d_viewer.view.label">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.label</source>
+        <target>Standard views</target>
+      </segment>
+    </unit>
+    <unit id=".A5xiTp" name="attachment.3d_viewer.view.isometric">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.isometric</source>
+        <target>Isometric</target>
+      </segment>
+    </unit>
+    <unit id="7XggqIr" name="attachment.3d_viewer.view.front">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.front</source>
+        <target>Front</target>
+      </segment>
+    </unit>
+    <unit id="yEeVpLS" name="attachment.3d_viewer.view.back">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.back</source>
+        <target>Back</target>
+      </segment>
+    </unit>
+    <unit id="ke8HbV0" name="attachment.3d_viewer.view.left">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.left</source>
+        <target>Left</target>
+      </segment>
+    </unit>
+    <unit id="aZZZ5T8" name="attachment.3d_viewer.view.right">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.right</source>
+        <target>Right</target>
+      </segment>
+    </unit>
+    <unit id="TBZU8bd" name="attachment.3d_viewer.view.top">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.top</source>
+        <target>Top</target>
+      </segment>
+    </unit>
+    <unit id="BeWse0P" name="attachment.3d_viewer.view.bottom">
+      <segment state="translated">
+        <source>attachment.3d_viewer.view.bottom</source>
+        <target>Bottom</target>
+      </segment>
+    </unit>
+    <unit id="5C4xD34" name="attachment.3d_viewer.measure">
+      <segment state="translated">
+        <source>attachment.3d_viewer.measure</source>
+        <target>Measure</target>
+      </segment>
+    </unit>
+    <unit id="HZEvQYa" name="attachment.3d_viewer.measure.clear">
+      <segment state="translated">
+        <source>attachment.3d_viewer.measure.clear</source>
+        <target>Clear measurement</target>
+      </segment>
+    </unit>
+    <unit id="_9Hel6U" name="attachment.3d_viewer.measure.hint">
+      <segment state="translated">
+        <source>attachment.3d_viewer.measure.hint</source>
+        <target>Click two points on the model to measure the distance between them. Points snap to a nearby corner.</target>
+      </segment>
+    </unit>
+    <unit id="PS75Gl4" name="attachment.3d_viewer.metadata">
+      <segment state="translated">
+        <source>attachment.3d_viewer.metadata</source>
+        <target>Model information</target>
+      </segment>
+    </unit>
+    <unit id="kMmJzTW" name="attachment.3d_viewer.screenshot">
+      <segment state="translated">
+        <source>attachment.3d_viewer.screenshot</source>
+        <target>Download screenshot</target>
+      </segment>
+    </unit>
+    <unit id="DaNck4u" name="attachment.3d_viewer.parts">
+      <segment state="translated">
+        <source>attachment.3d_viewer.parts</source>
+        <target>Parts</target>
+      </segment>
+    </unit>
+    <unit id="xX9nKBn" name="attachment.3d_viewer.parts.show_all">
+      <segment state="translated">
+        <source>attachment.3d_viewer.parts.show_all</source>
+        <target>All</target>
+      </segment>
+    </unit>
+    <unit id="pK0bzyy" name="attachment.3d_viewer.parts.hide_all">
+      <segment state="translated">
+        <source>attachment.3d_viewer.parts.hide_all</source>
+        <target>None</target>
+      </segment>
+    </unit>
+    <unit id="NUw3e9D" name="part.table.supplier_available_amount">
+      <segment state="translated">
+        <source>part.table.supplier_available_amount</source>
+        <target>Available at supplier</target>
+      </segment>
+    </unit>
+    <unit id="cVfVQWf" name="perm.group.unknown">
+      <segment state="translated">
+        <source>perm.group.unknown</source>
+        <target>Unknown</target>
+      </segment>
+    </unit>
+    <unit id="cEeEQ3Q" name="info_providers.from_file.title">
+      <segment state="translated">
+        <source>info_providers.from_file.title</source>
+        <target>Create [part] from file</target>
+      </segment>
+    </unit>
+    <unit id="r2wTioF" name="info_providers.from_file.help">
+      <segment state="translated">
+        <source>info_providers.from_file.help</source>
+        <target>Creates a [part] from a file, like a datasheet. The file is passed to the AI model configured in the AI File Extractor settings, which tries to extract the [part] information from it.</target>
+      </segment>
+    </unit>
+    <unit id="4.gsKDJ" name="info_providers.from_file.file.label">
+      <segment state="translated">
+        <source>info_providers.from_file.file.label</source>
+        <target>File</target>
+      </segment>
+    </unit>
+    <unit id="kTrv0Uj" name="info_providers.from_file.file.help">
+      <segment state="translated">
+        <source>info_providers.from_file.file.help</source>
+        <target>Supported formats: PDF, text and Markdown files. Only the text of the file is used, scanned documents without a text layer are not supported. To use images and scanned documents, sending files to the model has to be allowed in the AI File Extractor settings.</target>
+      </segment>
+    </unit>
+    <unit id="qTuMUgu" name="info_providers.from_file.submit">
+      <segment state="translated">
+        <source>info_providers.from_file.submit</source>
+        <target>Extract [part] information</target>
+      </segment>
+    </unit>
+    <unit id="c5hpNDv" name="info_providers.from_file.not_active">
+      <segment state="translated">
+        <source>info_providers.from_file.not_active</source>
+        <target>Creating [parts] from files requires an AI platform and model to be configured in the AI File Extractor settings.</target>
+      </segment>
+    </unit>
+    <unit id="hcTxnKp" name="info_providers.from_file.error.parse">
+      <segment state="translated">
+        <source>info_providers.from_file.error.parse</source>
+        <target>The file could not be read: %error%</target>
+      </segment>
+    </unit>
+    <unit id="f7u8XIC" name="info_providers.from_file.error.no_text">
+      <segment state="translated">
+        <source>info_providers.from_file.error.no_text</source>
+        <target>No text could be extracted from the file. Scanned documents without a text layer can only be used, if the file is sent to the AI model: choose the input mode "Auto" or "Send file to model" (sending files must be allowed in the AI File Extractor settings).</target>
+      </segment>
+    </unit>
+    <unit id="ciiN9Tw" name="info_providers.from_file.context.label">
+      <segment state="translated">
+        <source>info_providers.from_file.context.label</source>
+        <target>Additional context</target>
+      </segment>
+    </unit>
+    <unit id="E.2coVK" name="info_providers.from_file.context.help">
+      <segment state="translated">
+        <source>info_providers.from_file.context.help</source>
+        <target>Optional hints for the AI, for example the exact part number to use if the file covers multiple variants.</target>
+      </segment>
+    </unit>
+    <unit id="9IaRRF7" name="info_providers.from_file.context.placeholder">
+      <segment state="translated">
+        <source>info_providers.from_file.context.placeholder</source>
+        <target>e.g. Use the variant BC547B in the TO-92 package</target>
+      </segment>
+    </unit>
+    <unit id="s4q5LjE" name="settings.ips.ai_file_extractor">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor</source>
+        <target>AI File Extractor</target>
+      </segment>
+    </unit>
+    <unit id="F7kmvAw" name="settings.ips.ai_file_extractor.description">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor.description</source>
+        <target>This info provider uses a large language model (LLM) to extract detailed [part] information from uploaded files, like PDF datasheets. It is used by the "Create [part] from file" page.</target>
+      </segment>
+    </unit>
+    <unit id="tFv6kbn" name="settings.ips.ai_file_extractor.max_content_length">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor.max_content_length</source>
+        <target>Max. file content length</target>
+      </segment>
+    </unit>
+    <unit id="UyAVUxo" name="settings.ips.ai_file_extractor.max_content_length.description">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor.max_content_length.description</source>
+        <target>The maximum number of characters of the file content that are sent to the AI service. Longer files are truncated.</target>
+      </segment>
+    </unit>
+    <unit id="KP.Tx.7" name="settings.ips.ai_file_extractor.output_language.description">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor.output_language.description</source>
+        <target>By default, the provider returns information in the same language as the file. With that option you can ask the AI to translate it for you. Might only work with certain models.</target>
+      </segment>
+    </unit>
+    <unit id="ZYkBycB" name="attachment.uploaded_document.pending">
+      <segment state="translated">
+        <source>attachment.uploaded_document.pending</source>
+        <target>This file will be attached when the [part] is saved.</target>
+      </segment>
+    </unit>
+    <unit id="P4DIw6c" name="info_providers.from_file.not_attached">
+      <segment state="translated">
+        <source>info_providers.from_file.not_attached</source>
+        <target>The uploaded file could not be added as attachment, because it is not available anymore or bigger than the maximum attachment size.</target>
+      </segment>
+    </unit>
+    <unit id="GfgpJXr" name="info_providers.from_file.file.help.with_images">
+      <segment state="translated">
+        <source>info_providers.from_file.file.help.with_images</source>
+        <target>Supported formats: PDF, images (PNG, JPEG, WebP, GIF), text and Markdown files. Images and documents without text (like scans) are sent to the AI model directly, which must support these file types.</target>
+      </segment>
+    </unit>
+    <unit id="PsBqA_v" name="settings.ips.ai_file_extractor.allow_file_input">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor.allow_file_input</source>
+        <target>Allow sending files to the model</target>
+      </segment>
+    </unit>
+    <unit id="uFcvgN8" name="settings.ips.ai_file_extractor.allow_file_input.description">
+      <segment state="translated">
+        <source>settings.ips.ai_file_extractor.allow_file_input.description</source>
+        <target>If enabled, users can choose for every upload to send the file itself (images and PDF files) to the AI model, instead of only its extracted text. This allows using images and scanned documents, and lets the model see the layout, tables and diagrams, but requires a model supporting images and PDF files (and a platform supporting it: Ollama can only process images, not PDF files). It also uses more tokens, resulting in a higher cost per request. If disabled, only the extracted text is used.</target>
+      </segment>
+    </unit>
+    <unit id="XS0813H" name="info_providers.from_file.input_mode.auto">
+      <segment state="translated">
+        <source>info_providers.from_file.input_mode.auto</source>
+        <target>Auto (extract text, send images and scanned documents to the model)</target>
+      </segment>
+    </unit>
+    <unit id="3iTQsXk" name="info_providers.from_file.input_mode.text">
+      <segment state="translated">
+        <source>info_providers.from_file.input_mode.text</source>
+        <target>Extract text only</target>
+      </segment>
+    </unit>
+    <unit id="ledeTyC" name="info_providers.from_file.input_mode.file">
+      <segment state="translated">
+        <source>info_providers.from_file.input_mode.file</source>
+        <target>Send file to model (PDF files and images)</target>
+      </segment>
+    </unit>
+    <unit id="i97R6_4" name="info_providers.from_file.input_mode.label">
+      <segment state="translated">
+        <source>info_providers.from_file.input_mode.label</source>
+        <target>Input mode</target>
+      </segment>
+    </unit>
+    <unit id="SONaFZG" name="info_providers.from_file.input_mode.help">
+      <segment state="translated">
+        <source>info_providers.from_file.input_mode.help</source>
+        <target>How the file is passed to the AI model. "Extract text only" works with every model. Sending the file itself requires a model supporting images and PDF files, but lets it read scanned documents and see the layout, tables and diagrams. Sending full files is more expensive than just sending text!</target>
+      </segment>
+    </unit>
+    <unit id="2pXOLo4" name="info_providers.from_file.error.image_in_text_mode">
+      <segment state="translated">
+        <source>info_providers.from_file.error.image_in_text_mode</source>
+        <target>Images contain no text to extract. Choose the input mode "Auto" or "Send file to model" to send the image to the AI model.</target>
+      </segment>
+    </unit>
+    <unit id="S6JX3.E" name="info_providers.capabilities.stock_level">
+      <segment state="translated">
+        <source>info_providers.capabilities.stock_level</source>
+        <target>Available stock</target>
+      </segment>
+    </unit>
+    <unit id="vhLQ2wI" name="settings.ips.pololu">
+      <segment state="translated">
+        <source>settings.ips.pololu</source>
+        <target>Pololu</target>
+      </segment>
+    </unit>
+    <unit id="rAwB5gk" name="settings.ips.pololu.help">
+      <segment state="translated">
+        <source>settings.ips.pololu.help</source>
+        <target>Pololu.com offers no official API, so this info provider webscrapes the website to extract info. It could break at any time, use it at your own risk.</target>
+      </segment>
+    </unit>
+    <unit id="PY6rbC1" name="settings.ips.pololu.requestDelay">
+      <segment state="translated">
+        <source>settings.ips.pololu.requestDelay</source>
+        <target>Delay between page requests</target>
+      </segment>
+    </unit>
+    <unit id="m8oSb9G" name="settings.ips.pololu.requestDelay.help">
+      <segment state="translated">
+        <source>settings.ips.pololu.requestDelay.help</source>
+        <target>The minimum time in seconds between two page requests to pololu.com. Getting the details of a product needs up to three page requests.</target>
+      </segment>
+    </unit>
+    <unit id="2cmlYHC" name="settings.ips.adafruit">
+      <segment state="translated">
+        <source>settings.ips.adafruit</source>
+        <target>Adafruit</target>
+      </segment>
+    </unit>
+    <unit id="gYw6DhB" name="settings.ips.adafruit.help">
+      <segment state="translated">
+        <source>settings.ips.adafruit.help</source>
+        <target>Uses the public product API of adafruit.com (no API key required). The product catalog is downloaded once per day and searched locally. Prices are in USD.</target>
+      </segment>
+    </unit>
+    <unit id="OzJ7H.4" name="settings.ips.adafruit.fetchProductPage">
+      <segment state="translated">
+        <source>settings.ips.adafruit.fetchProductPage</source>
+        <target>Retrieve product page</target>
+      </segment>
+    </unit>
+    <unit id="6Er.rGb" name="settings.ips.adafruit.fetchProductPage.help">
+      <segment state="translated">
+        <source>settings.ips.adafruit.fetchProductPage.help</source>
+        <target>Also read the product page on adafruit.com to get all product images, the technical details, the category and the learn guides. This causes one additional request per part. If disabled, only the product API is used.</target>
+      </segment>
+    </unit>
+    <unit id="mv_ytAP" name="settings.ips.adafruit.requestDelay">
+      <segment state="translated">
+        <source>settings.ips.adafruit.requestDelay</source>
+        <target>Delay between requests</target>
+      </segment>
+    </unit>
+    <unit id="kaX7_of" name="settings.ips.adafruit.requestDelay.help">
+      <segment state="translated">
+        <source>settings.ips.adafruit.requestDelay.help</source>
+        <target>The minimum time in seconds between two requests to adafruit.com (catalog download, product API and product pages). Requests which come too early are delayed, so a lookup can take a while. If the website refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour. 0 disables the delay.</target>
+      </segment>
+    </unit>
+    <unit id="FQ16OqS" name="settings.ips.sparkfun">
+      <segment state="translated">
+        <source>settings.ips.sparkfun</source>
+        <target>SparkFun</target>
+      </segment>
+    </unit>
+    <unit id="iLozj.r" name="settings.ips.sparkfun.help">
+      <segment state="translated">
+        <source>settings.ips.sparkfun.help</source>
+        <target>SparkFun offers no official API, so this info provider reads the GraphQL endpoint and the product pages of the sparkfun.com shop to extract info. It could break at any time, use it at your own risk.</target>
+      </segment>
+    </unit>
+    <unit id="LD0s75M" name="settings.ips.sparkfun.requestDelay">
+      <segment state="translated">
+        <source>settings.ips.sparkfun.requestDelay</source>
+        <target>Delay between requests</target>
+      </segment>
+    </unit>
+    <unit id="0c5J7Oo" name="settings.ips.sparkfun.requestDelay.help">
+      <segment state="translated">
+        <source>settings.ips.sparkfun.requestDelay.help</source>
+        <target>The minimum time in seconds between two requests to sparkfun.com (GraphQL endpoint and product pages). Requests which come too early are delayed, so a lookup can take a while. If the shop refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour. 0 disables the delay.</target>
+      </segment>
+    </unit>
+    <unit id="zxX4Woh" name="settings.ips.bambulab">
+      <segment state="translated">
+        <source>settings.ips.bambulab</source>
+        <target>Bambu Lab</target>
+      </segment>
+    </unit>
+    <unit id="zfk.eK." name="settings.ips.bambulab.help">
+      <segment state="translated">
+        <source>settings.ips.bambulab.help</source>
+        <target>The Bambu Lab store offers no official API, so this info provider uses the unofficial API of the store website. It could break at any time, use it at your own risk.</target>
+      </segment>
+    </unit>
+    <unit id="zfH0VbE" name="settings.ips.bambulab.region">
+      <segment state="translated">
+        <source>settings.ips.bambulab.region</source>
+        <target>Store region</target>
+      </segment>
+    </unit>
+    <unit id="4sh8FkX" name="settings.ips.bambulab.region.help">
+      <segment state="translated">
+        <source>settings.ips.bambulab.region.help</source>
+        <target>The regional Bambu Lab store which should be used. This determines the available products, the prices and their currency.</target>
+      </segment>
+    </unit>
+    <unit id="SRvJrCG" name="settings.ips.bambulab.requestDelay">
+      <segment state="translated">
+        <source>settings.ips.bambulab.requestDelay</source>
+        <target>Delay between requests</target>
+      </segment>
+    </unit>
+    <unit id="bU8CPoa" name="settings.ips.bambulab.requestDelay.help">
+      <segment state="translated">
+        <source>settings.ips.bambulab.requestDelay.help</source>
+        <target>The minimum time in seconds between two requests to the Bambu Lab store (API and product pages). Requests which come too early are delayed, so a lookup can take a while. If the store refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour. 0 disables the delay.</target>
+      </segment>
+    </unit>
+    <unit id="TVotuBl" name="settings.ips.provider_settings">
+      <segment state="translated">
+        <source>settings.ips.provider_settings</source>
+        <target>Provider settings</target>
+      </segment>
+    </unit>
+    <unit id="2mEHwqY" name="settings.ips.provider_settings.help">
+      <segment state="translated">
+        <source>settings.ips.provider_settings.help</source>
+        <target>The settings of the individual info providers are configured on their own pages. Click on a provider to edit its settings.</target>
+      </segment>
+    </unit>
+    <unit id="66ijoIg" name="info_providers.settings.back_to_system_settings">
+      <segment state="translated">
+        <source>info_providers.settings.back_to_system_settings</source>
+        <target>Back to system settings</target>
+      </segment>
+    </unit>
+    <unit id="6xaiwRW" name="settings.ips.provider_settings.feature.tooltip">
+      <segment state="translated">
+        <source>settings.ips.provider_settings.feature.tooltip</source>
+        <target>This provider is needed for this feature to work</target>
+      </segment>
+    </unit>
+    <unit id="V3M_l4t" name="info_providers.settings.oauth.title">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.title</source>
+        <target>OAuth connection</target>
+      </segment>
+    </unit>
+    <unit id="pmUI3j6" name="info_providers.settings.oauth.help">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.help</source>
+        <target>This provider needs an OAuth connection. Save the client ID and secret above first, then connect. The obtained token is stored in the database and refreshed automatically.</target>
+      </segment>
+    </unit>
+    <unit id="wD_yg2T" name="info_providers.settings.oauth.status">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.status</source>
+        <target>Status</target>
+      </segment>
+    </unit>
+    <unit id="EW7N1SE" name="info_providers.settings.oauth.connected">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.connected</source>
+        <target>Connected</target>
+      </segment>
+    </unit>
+    <unit id="GfAzmmO" name="info_providers.settings.oauth.not_connected">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.not_connected</source>
+        <target>Not connected</target>
+      </segment>
+    </unit>
+    <unit id="q9b3AlW" name="info_providers.settings.oauth.grant_type">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.grant_type</source>
+        <target>Grant type</target>
+      </segment>
+    </unit>
+    <unit id="1vZ6TUi" name="info_providers.settings.oauth.grant_type.client_credentials">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.grant_type.client_credentials</source>
+        <target>Client credentials</target>
+      </segment>
+    </unit>
+    <unit id="QBsbgfh" name="info_providers.settings.oauth.grant_type.authorization_code">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.grant_type.authorization_code</source>
+        <target>Authorization code (with refresh token)</target>
+      </segment>
+    </unit>
+    <unit id="0WCAqTB" name="info_providers.settings.oauth.connected_at">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.connected_at</source>
+        <target>First connected</target>
+      </segment>
+    </unit>
+    <unit id="WX4cfz5" name="info_providers.settings.oauth.last_updated">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.last_updated</source>
+        <target>Token last updated</target>
+      </segment>
+    </unit>
+    <unit id="OEVSGFB" name="info_providers.settings.oauth.expires_at">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.expires_at</source>
+        <target>Access token expires</target>
+      </segment>
+    </unit>
+    <unit id="Tjg1dzq" name="info_providers.settings.oauth.expired">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.expired</source>
+        <target>Expired</target>
+      </segment>
+    </unit>
+    <unit id="IWCTL6X" name="info_providers.settings.oauth.expired.help">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.expired.help</source>
+        <target>A new access token is requested automatically the next time the provider is used.</target>
+      </segment>
+    </unit>
+    <unit id="XQIvNX4" name="info_providers.settings.oauth.reconnect">
+      <segment state="translated">
+        <source>info_providers.settings.oauth.reconnect</source>
+        <target>Reconnect OAuth</target>
+      </segment>
+    </unit>
+    <unit id="I_yYwh0" name="info_providers.slow">
+      <segment state="translated">
+        <source>info_providers.slow</source>
+        <target>Slow</target>
+      </segment>
+    </unit>
+    <unit id="zUoWx.G" name="info_providers.slow.tooltip">
+      <segment state="translated">
+        <source>info_providers.slow.tooltip</source>
+        <target>This info provider has to throttle its requests heavily or needs a lot of processing time, so requests can take a while.</target>
+      </segment>
+    </unit>
+    <unit id="xxOseQB" name="part.table.supplier">
+      <segment state="translated">
+        <source>part.table.supplier</source>
+        <target>Supplier</target>
+      </segment>
+    </unit>
+    <unit id="1AS7MVG" name="part.table.supplier_part_number">
+      <segment state="translated">
+        <source>part.table.supplier_part_number</source>
+        <target>Supplier part number</target>
+      </segment>
+    </unit>
+    <unit id="8i5dlT4" name="settings.behavior.part_info.combined_tabs">
+      <segment state="translated">
+        <source>settings.behavior.part_info.combined_tabs</source>
+        <target>Tabs shown together</target>
+      </segment>
+    </unit>
+    <unit id="sBDViuA" name="settings.behavior.part_info.combined_tabs.help">
+      <segment state="translated">
+        <source>settings.behavior.part_info.combined_tabs.help</source>
+        <target>The selected tabs are shown together as a single tab on the part info page, one below the other in the selected order. Leave empty to show every tab on its own. Any combination can also be opened via the URL, e.g. #part_lots,specifications</target>
+      </segment>
+    </unit>
+    <unit id="C_G6Ebd" name="part.supplier.available_amount">
+      <segment state="translated">
+        <source>part.supplier.available_amount</source>
+        <target>Available</target>
+      </segment>
+    </unit>
+    <unit id="t1bd9yr" name="part.supplier.available_amount.unknown">
+      <segment state="translated">
+        <source>part.supplier.available_amount.unknown</source>
+        <target>Unknown</target>
+      </segment>
+    </unit>
+    <unit id="O33qIEd" name="part.supplier.available_amount.out_of_stock">
+      <segment state="translated">
+        <source>part.supplier.available_amount.out_of_stock</source>
+        <target>Out of stock</target>
+      </segment>
+    </unit>
+    <unit id="m0QJNRv" name="part.supplier.available_amount.updated_at">
+      <segment state="translated">
+        <source>part.supplier.available_amount.updated_at</source>
+        <target>Stock retrieved from the info provider at: %datetime%</target>
+      </segment>
+    </unit>
+    <unit id="jOVOl7G" name="info_providers.search.direct_access_link">
+      <segment state="translated">
+        <source>info_providers.search.direct_access_link</source>
+        <target>Retrieve part directly by provider ID</target>
+      </segment>
+    </unit>
+    <unit id="dn43zJz" name="info_providers.direct_access.title">
+      <segment state="translated">
+        <source>info_providers.direct_access.title</source>
+        <target>Retrieve [part] directly from info provider</target>
+      </segment>
+    </unit>
+    <unit id="1EjKXME" name="info_providers.direct_access.help">
+      <segment state="translated">
+        <source>info_providers.direct_access.help</source>
+        <target>Retrieve the details of a part directly by its ID at the info provider, without searching first. This is useful for parts which are not found by the search, e.g. archived or discontinued parts.</target>
+      </segment>
+    </unit>
+    <unit id="LbPbRhx" name="info_providers.direct_access.provider">
+      <segment state="translated">
+        <source>info_providers.direct_access.provider</source>
+        <target>Info provider</target>
+      </segment>
+    </unit>
+    <unit id="ACQB0nJ" name="info_providers.direct_access.provider_id">
+      <segment state="translated">
+        <source>info_providers.direct_access.provider_id</source>
+        <target>Part ID at provider</target>
+      </segment>
+    </unit>
+    <unit id="1qA4aJW" name="info_providers.direct_access.provider_id.help">
+      <segment state="translated">
+        <source>info_providers.direct_access.provider_id.help</source>
+        <target>The ID which identifies the part at the info provider. Usually this is the order number (SPN) of the distributor or the manufacturer part number (MPN).</target>
+      </segment>
+    </unit>
+    <unit id="12zUHHf" name="info_providers.direct_access.submit">
+      <segment state="translated">
+        <source>info_providers.direct_access.submit</source>
+        <target>Retrieve part</target>
+      </segment>
+    </unit>
+    <unit id="2pKimuv" name="info_providers.search.no_results.direct_access_hint">
+      <segment state="translated">
+        <source>info_providers.search.no_results.direct_access_hint</source>
+        <target>Parts which are not found by the search (e.g. archived parts) can maybe still be retrieved by their ID at the provider:</target>
+      </segment>
+    </unit>
+    <unit id="eGpqplC" name="attachment.create_from_clipboard">
+      <segment state="translated">
+        <source>attachment.create_from_clipboard</source>
+        <target>From clipboard</target>
+      </segment>
+    </unit>
+    <unit id="v7ovlvw" name="info_providers.error.server_exception">
+      <segment state="translated">
+        <source>info_providers.error.server_exception</source>
+        <target>The information provider (%host%) is temporarily unavailable (HTTP %status%). Please try again later.</target>
+      </segment>
+    </unit>
+    <unit id="CiwPLVh" name="label_generator.agent.title">
+      <segment state="translated">
+        <source>label_generator.agent.title</source>
+        <target>Print agent</target>
+      </segment>
+    </unit>
+    <unit id="sAlvfDN" name="label_generator.agent.explanation">
+      <segment state="translated">
+        <source>label_generator.agent.explanation</source>
+        <target>A print agent is a small program on this computer that prints labels directly on a label printer, without the browser's print dialog. Once this browser is connected, a print button appears next to the label download and in the label menus.</target>
+      </segment>
+    </unit>
+    <unit id="VBpGK6i" name="label_generator.agent.docs">
+      <segment state="translated">
+        <source>label_generator.agent.docs</source>
+        <target>How it works</target>
+      </segment>
+    </unit>
+    <unit id="Gr1w470" name="label_generator.agent.confirm">
+      <segment state="translated">
+        <source>label_generator.agent.confirm</source>
+        <target>Connect this browser to the print agent at</target>
+      </segment>
+    </unit>
+    <unit id="6ymGXyi" name="label_generator.agent.connect">
+      <segment state="translated">
+        <source>label_generator.agent.connect</source>
+        <target>Connect</target>
+      </segment>
+    </unit>
+    <unit id="JasPg12" name="label_generator.agent.connected">
+      <segment state="translated">
+        <source>label_generator.agent.connected</source>
+        <target>This browser prints labels with the print agent at</target>
+      </segment>
+    </unit>
+    <unit id="XlALtmA" name="label_generator.agent.disconnect">
+      <segment state="translated">
+        <source>label_generator.agent.disconnect</source>
+        <target>Disconnect</target>
+      </segment>
+    </unit>
+    <unit id="QgxW8il" name="label_generator.agent.invalid">
+      <segment state="translated">
+        <source>label_generator.agent.invalid</source>
+        <target>This connection link is invalid. Open it again from your print agent.</target>
+      </segment>
+    </unit>
+    <unit id="09OhcR6" name="label_generator.agent.none">
+      <segment state="translated">
+        <source>label_generator.agent.none</source>
+        <target>This browser is not connected to a print agent. Open the connection link from your print agent's settings.</target>
+      </segment>
+    </unit>
+    <unit id="sJP4YX8" name="tree.tools.tools.print_agent">
+      <segment state="translated">
+        <source>tree.tools.tools.print_agent</source>
+        <target>Print agent</target>
+      </segment>
+    </unit>
+    <unit id="hYkmneM" name="label_generator.print">
+      <segment state="translated">
+        <source>label_generator.print</source>
+        <target>Print</target>
+      </segment>
+    </unit>
+    <unit id="hNczJhj" name="label_generator.print.title">
+      <segment state="translated">
+        <source>label_generator.print.title</source>
+        <target>Print with your print agent (uses the saved label profile)</target>
+      </segment>
+    </unit>
+    <unit id="AX8JTBJ" name="label_generator.print.profile">
+      <segment state="translated">
+        <source>label_generator.print.profile</source>
+        <target>Print with label profile %name% (print agent)</target>
+      </segment>
+    </unit>
+    <unit id="G9i5NMy" name="settings.external_part_links">
+      <segment state="translated">
+        <source>settings.external_part_links</source>
+        <target>External part links</target>
+      </segment>
+    </unit>
+    <unit id=".iW8w38" name="settings.external_part_links.help">
+      <segment state="translated">
+        <source>settings.external_part_links.help</source>
+        <target>Define quick links to external services, shown on the part detail page. A link's URL is either computed from a template with placeholders, or read directly from one of the part's parameters.</target>
+      </segment>
+    </unit>
+    <unit id="YZnItr6" name="settings.external_part_links.links">
+      <segment state="translated">
+        <source>settings.external_part_links.links</source>
+        <target>Links</target>
+      </segment>
+    </unit>
+    <unit id="07OwrPf" name="settings.external_part_links.links.help">
+      <segment state="translated">
+        <source>settings.external_part_links.links.help</source>
+        <target>A link is only shown on a part if its source fully resolves to a valid, allowed URL for that part.</target>
+      </segment>
+    </unit>
+    <unit id="uTYu64n" name="settings.external_part_links.rules.placeholders_hint">
+      <segment state="translated">
+        <source>settings.external_part_links.rules.placeholders_hint</source>
+        <target>Supported template placeholders: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Only http and https URLs are allowed.</target>
+      </segment>
+    </unit>
+    <unit id="7tGNrSr" name="external_part_link.name">
+      <segment state="translated">
+        <source>external_part_link.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="2hV2WSY" name="external_part_link.source_type">
+      <segment state="translated">
+        <source>external_part_link.source_type</source>
+        <target>Source</target>
+      </segment>
+    </unit>
+    <unit id="DxFWEf4" name="external_part_link.source_type.template">
+      <segment state="translated">
+        <source>external_part_link.source_type.template</source>
+        <target>URL template</target>
+      </segment>
+    </unit>
+    <unit id="rYaRkRV" name="external_part_link.source_type.parameter">
+      <segment state="translated">
+        <source>external_part_link.source_type.parameter</source>
+        <target>Part parameter</target>
+      </segment>
+    </unit>
+    <unit id="P7TBf.x" name="external_part_link.source">
+      <segment state="translated">
+        <source>external_part_link.source</source>
+        <target>URL template / parameter name</target>
+      </segment>
+    </unit>
+    <unit id="Zvqaz6C" name="external_part_link.icon">
+      <segment state="translated">
+        <source>external_part_link.icon</source>
+        <target>Icon</target>
+      </segment>
+    </unit>
+    <unit id="pBy7pjG" name="external_part_link.icon.external-link">
+      <segment state="translated">
+        <source>external_part_link.icon.external-link</source>
+        <target>External link</target>
+      </segment>
+    </unit>
+    <unit id="Wsg1k76" name="external_part_link.icon.search">
+      <segment state="translated">
+        <source>external_part_link.icon.search</source>
+        <target>Search</target>
+      </segment>
+    </unit>
+    <unit id="pytkKrJ" name="external_part_link.icon.shopping-cart">
+      <segment state="translated">
+        <source>external_part_link.icon.shopping-cart</source>
+        <target>Shopping cart</target>
+      </segment>
+    </unit>
+    <unit id="lp1pL44" name="external_part_link.icon.industry">
+      <segment state="translated">
+        <source>external_part_link.icon.industry</source>
+        <target>Industry</target>
+      </segment>
+    </unit>
+    <unit id="5oa6wzK" name="external_part_link.icon.globe">
+      <segment state="translated">
+        <source>external_part_link.icon.globe</source>
+        <target>Globe</target>
+      </segment>
+    </unit>
+    <unit id="4CZyKCA" name="external_part_link.icon.file">
+      <segment state="translated">
+        <source>external_part_link.icon.file</source>
+        <target>File</target>
+      </segment>
+    </unit>
+    <unit id="Gt1BR.W" name="external_part_link.icon.box">
+      <segment state="translated">
+        <source>external_part_link.icon.box</source>
+        <target>Box</target>
+      </segment>
+    </unit>
+    <unit id="L_uJ2oj" name="external_part_link.icon.info">
+      <segment state="translated">
+        <source>external_part_link.icon.info</source>
+        <target>Info</target>
+      </segment>
+    </unit>
+    <unit id="mCRd7zj" name="external_part_link.open_new_tab">
+      <segment state="translated">
+        <source>external_part_link.open_new_tab</source>
+        <target>Open in new tab</target>
+      </segment>
+    </unit>
+    <unit id=".yaVEiq" name="external_part_link.enabled">
+      <segment state="translated">
+        <source>external_part_link.enabled</source>
+        <target>Enabled</target>
+      </segment>
+    </unit>
+    <unit id="wjFqhk2" name="external_part_link.add_link">
+      <segment state="translated">
+        <source>external_part_link.add_link</source>
+        <target>Add link</target>
+      </segment>
+    </unit>
+    <unit id="ckm00xm" name="external_part_link.remove_link">
+      <segment state="translated">
+        <source>external_part_link.remove_link</source>
+        <target>Remove link</target>
+      </segment>
+    </unit>
+    <unit id="_s9OsKd" name="info_providers.bulk_import.quick_apply.new_entity_not_allowed">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply.new_entity_not_allowed</source>
+        <target>The provider data would create the new entry "%name%", but you are not allowed to create entries of this type. Review the provider data manually.</target>
+      </segment>
+    </unit>
+    <unit id="vqWRTKI" name="scan_dialog.return_to_scanner">
+      <segment state="translated">
+        <source>scan_dialog.return_to_scanner</source>
+        <target>Return to scanner after creating a new part</target>
+      </segment>
+    </unit>
+    <unit id="5Sd.Fgj" name="planned_build.missing_parts.reason.lot_unusable">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_unusable</source>
+        <target>A reserved [[part_lot]] expired or its stock is unknown, so its stock can not be used for the build</target>
+      </segment>
+    </unit>
+    <unit id="7aeQbX0" name="planned_build.info.lot_unusable_hint">
+      <segment state="translated">
+        <source>planned_build.info.lot_unusable_hint</source>
+        <target>This [[part_lot]] expired or its stock is unknown, so the stock reserved on it can not be used for the build.</target>
+      </segment>
+    </unit>
+    <unit id="S0vWKJk" name="project.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>project.build.flash.builds_lot_not_addable</source>
+        <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
+    <unit id="sy83LQE" name="log.undo.blocked_by_reservations">
+      <segment state="translated">
+        <source>log.undo.blocked_by_reservations</source>
+        <target>This can not be undone or reverted, because it would delete or change [[part_lot]]s or BOM entries that stock is reserved for by planned builds. Cancel or build the affected planned builds first.</target>
+      </segment>
+    </unit>
+    <unit id="iBJJ3Nj" name="tag.label">
+      <segment state="translated">
+        <source>tag.label</source>
+        <target>Tag</target>
+      </segment>
+    </unit>
+    <unit id="bEBjYgO" name="tag.labelp">
+      <segment state="translated">
+        <source>tag.labelp</source>
+        <target>Tags</target>
+      </segment>
+    </unit>
+    <unit id="e.5So2d" name="tag.edit">
+      <segment state="translated">
+        <source>tag.edit</source>
+        <target>Edit tag</target>
+      </segment>
+    </unit>
+    <unit id="IFlAM89" name="tag.new">
+      <segment state="translated">
+        <source>tag.new</source>
+        <target>New tag</target>
+      </segment>
+    </unit>
+    <unit id="xG94lvl" name="tag.color.label">
+      <segment state="translated">
+        <source>tag.color.label</source>
+        <target>Color</target>
+      </segment>
+    </unit>
+    <unit id="AvSzHPE" name="tag.color.help">
+      <segment state="translated">
+        <source>tag.color.help</source>
+        <target>The color the tag is shown with. Tags without a color keep their previous appearance.</target>
+      </segment>
+    </unit>
+    <unit id="aAFXgTB" name="tag.auto_delete.label">
+      <segment state="translated">
+        <source>tag.auto_delete.label</source>
+        <target>Delete automatically when unused</target>
+      </segment>
+    </unit>
+    <unit id="6A842Gm" name="tag.auto_delete.help">
+      <segment state="translated">
+        <source>tag.auto_delete.help</source>
+        <target>If enabled, the tag is deleted automatically when no [[part]] uses it anymore. Tags which are created by typing them in at a [[part]] are deleted automatically, other tags are kept.</target>
+      </segment>
+    </unit>
+    <unit id="Yx94WQU" name="permission.dangerous.tooltip">
+      <segment state="translated">
+        <source>permission.dangerous.tooltip</source>
+        <target>Dangerous permission: This allows a user to gain full control over Part-DB (e.g. by changing passwords or permissions of administrators, or impersonating them).</target>
+      </segment>
+    </unit>
+    <unit id="oX4mqjo" name="permission.legend.dangerous">
+      <segment state="translated">
+        <source>permission.legend.dangerous</source>
+        <target>Operations marked with this sign are dangerous: they allow a user to gain full control over Part-DB (e.g. administrator access).</target>
+      </segment>
+    </unit>
+    <unit id="lAXreRs" name="perm.groups.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.groups.edit_permissions.desc</source>
+        <target>Allows changing the permissions of groups. As users inherit permissions from their group, this can be used to grant any permission to any user, including the user itself.</target>
+      </segment>
+    </unit>
+    <unit id="xKTauPY" name="perm.users.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.users.edit_permissions.desc</source>
+        <target>Allows changing the permissions of all users, including the user itself and administrators. This can be used to grant any permission to oneself.</target>
+      </segment>
+    </unit>
+    <unit id="S7MWQ4Z" name="perm.users.set_password.desc">
+      <segment state="translated">
+        <source>perm.users.set_password.desc</source>
+        <target>Allows setting a new password (and disabling two-factor authentication) for any user, including administrators. This can be used to log in as any other user.</target>
+      </segment>
+    </unit>
+    <unit id="ycHB0lt" name="perm.users.impersonate.desc">
+      <segment state="translated">
+        <source>perm.users.impersonate.desc</source>
+        <target>Allows logging in as any other user (including administrators) without knowing their password, and acting with all their permissions until the impersonation is stopped.</target>
+      </segment>
+    </unit>
+    <unit id="Qof3QL." name="perm.labels.use_twig.desc">
+      <segment state="translated">
+        <source>perm.labels.use_twig.desc</source>
+        <target>Allows using Twig mode in label templates. Twig templates have access to the data of the labeled elements and their related objects, which can potentially be used to circumvent certain access checks and read information the user is otherwise not allowed to see.</target>
+      </segment>
+    </unit>
+    <unit id="z4JewLT" name="perm.delete_logs.desc">
+      <segment state="translated">
+        <source>perm.delete_logs.desc</source>
+        <target>Allows deleting entries of the event log. This can be used to remove the audit trail of actions, and breaks the history of elements, so that old versions can no longer be viewed or restored.</target>
+      </segment>
+    </unit>
+    <unit id="BwiNNsW" name="perm.system.manage_updates.desc">
+      <segment state="translated">
+        <source>perm.system.manage_updates.desc</source>
+        <target>Allows updating Part-DB and managing backups (if not disabled by the server configuration). Backups contain sensitive data like password hashes and secrets, and restoring a backup replaces the whole database, including all users and their permissions.</target>
+      </segment>
+    </unit>
+    <unit id="DT9q2n7" name="custom_view.label">
+      <segment state="translated">
+        <source>custom_view.label</source>
+        <target>View</target>
+      </segment>
+    </unit>
+    <unit id="VGR191V" name="custom_view.labelp">
+      <segment state="translated">
+        <source>custom_view.labelp</source>
+        <target>Views</target>
+      </segment>
+    </unit>
+    <unit id="x4bhZJa" name="custom_view.tree.own">
+      <segment state="translated">
+        <source>custom_view.tree.own</source>
+        <target>My views</target>
+      </segment>
+    </unit>
+    <unit id="ycRQu2a" name="custom_view.tree.shared">
+      <segment state="translated">
+        <source>custom_view.tree.shared</source>
+        <target>Shared views</target>
+      </segment>
+    </unit>
+    <unit id="MSQ4Jtb" name="custom_view.open.incomplete">
+      <segment state="translated">
+        <source>custom_view.open.incomplete</source>
+        <target>Some conditions of the filter of this view could not be applied, e.g. as an element they refer to was deleted. Check the filter and update the view.</target>
+      </segment>
+    </unit>
+    <unit id="iKXoCy2" name="custom_view.save.title">
+      <segment state="translated">
+        <source>custom_view.save.title</source>
+        <target>Save as view</target>
+      </segment>
+    </unit>
+    <unit id="0jmyNfH" name="custom_view.save.description">
+      <segment state="translated">
+        <source>custom_view.save.description</source>
+        <target>Saves the filter of this list and its sort order as a view, which can be opened again from the sidebar (data source "Views").</target>
+      </segment>
+    </unit>
+    <unit id="pMCRF8z" name="custom_view.sort_column">
+      <segment state="translated">
+        <source>custom_view.sort_column</source>
+        <target>Sort by</target>
+      </segment>
+    </unit>
+    <unit id="jk3.mQo" name="custom_view.sort_column.default">
+      <segment state="translated">
+        <source>custom_view.sort_column.default</source>
+        <target>Default order (name)</target>
+      </segment>
+    </unit>
+    <unit id="C9sG7Sk" name="custom_view.sort_direction">
+      <segment state="translated">
+        <source>custom_view.sort_direction</source>
+        <target>Sort direction</target>
+      </segment>
+    </unit>
+    <unit id="S1Zm2EQ" name="custom_view.sort_direction.asc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.asc</source>
+        <target>Ascending</target>
+      </segment>
+    </unit>
+    <unit id="Dt5tgOc" name="custom_view.sort_direction.desc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.desc</source>
+        <target>Descending</target>
+      </segment>
+    </unit>
+    <unit id="XlhxRe9" name="custom_view.update">
+      <segment state="translated">
+        <source>custom_view.update</source>
+        <target>Update view "%name%"</target>
+      </segment>
+    </unit>
+    <unit id="vSvt2.J" name="custom_view.update.help">
+      <segment state="translated">
+        <source>custom_view.update.help</source>
+        <target>Replaces the filter and the sort order of the view with the ones of this list.</target>
+      </segment>
+    </unit>
+    <unit id="2mXhk4q" name="custom_view.name">
+      <segment state="translated">
+        <source>custom_view.name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
+    <unit id="ej8v0xW" name="custom_view.owner">
+      <segment state="translated">
+        <source>custom_view.owner</source>
+        <target>Owner</target>
+      </segment>
+    </unit>
+    <unit id="XpMi_KK" name="custom_view.shared">
+      <segment state="translated">
+        <source>custom_view.shared</source>
+        <target>Shared with all users</target>
+      </segment>
+    </unit>
+    <unit id="JRUITQB" name="custom_view.shared.help">
+      <segment state="translated">
+        <source>custom_view.shared.help</source>
+        <target>A shared view is shown to all users. Only users who are allowed to share views can change or delete it.</target>
+      </segment>
+    </unit>
+    <unit id="K4F9JVA" name="custom_view.save">
+      <segment state="translated">
+        <source>custom_view.save</source>
+        <target>Save as new view</target>
+      </segment>
+    </unit>
+    <unit id="31cuTj." name="custom_view.save.success">
+      <segment state="translated">
+        <source>custom_view.save.success</source>
+        <target>The view was saved.</target>
+      </segment>
+    </unit>
+    <unit id="4o4oRC3" name="custom_view.update.success">
+      <segment state="translated">
+        <source>custom_view.update.success</source>
+        <target>The view was updated.</target>
+      </segment>
+    </unit>
+    <unit id="RqyrCbU" name="custom_view.save.invalid_filter">
+      <segment state="translated">
+        <source>custom_view.save.invalid_filter</source>
+        <target>The filter could not be saved. Please apply the filter again and retry.</target>
+      </segment>
+    </unit>
+    <unit id="KZ6qlvT" name="custom_view.save.invalid_sort">
+      <segment state="translated">
+        <source>custom_view.save.invalid_sort</source>
+        <target>The chosen sort order is invalid.</target>
+      </segment>
+    </unit>
+    <unit id="eCCSeN_" name="custom_view.save.no_name">
+      <segment state="translated">
+        <source>custom_view.save.no_name</source>
+        <target>Please enter a name for the view.</target>
+      </segment>
+    </unit>
+    <unit id="ZXjrjK6" name="custom_view.list.description">
+      <segment state="translated">
+        <source>custom_view.list.description</source>
+        <target>Your own views and the views shared with all users. A view shows the parts matching its filter, in its sort order.</target>
+      </segment>
+    </unit>
+    <unit id="BQ4AfDr" name="custom_view.list.empty">
+      <segment state="translated">
+        <source>custom_view.list.empty</source>
+        <target>There are no views yet.</target>
+      </segment>
+    </unit>
+    <unit id="5Dr0Ib6" name="custom_view.list.how_to_save">
+      <segment state="translated">
+        <source>custom_view.list.how_to_save</source>
+        <target>To save a view, apply a filter on a part list and use "Save as view" above the table.</target>
+      </segment>
+    </unit>
+    <unit id="j5sSSiV" name="custom_view.edit">
+      <segment state="translated">
+        <source>custom_view.edit</source>
+        <target>Edit</target>
+      </segment>
+    </unit>
+    <unit id="FSz_2il" name="custom_view.edit.title">
+      <segment state="translated">
+        <source>custom_view.edit.title</source>
+        <target>Edit view</target>
+      </segment>
+    </unit>
+    <unit id="IbA6KLO" name="custom_view.edit.filter_hint">
+      <segment state="translated">
+        <source>custom_view.edit.filter_hint</source>
+        <target>To change the filter of the view, open it, change the filter and use "Update view".</target>
+      </segment>
+    </unit>
+    <unit id="8kpZkp2" name="custom_view.edit.open">
+      <segment state="translated">
+        <source>custom_view.edit.open</source>
+        <target>Show the parts of the view</target>
+      </segment>
+    </unit>
+    <unit id="EPjfsd6" name="custom_view.edit.back">
+      <segment state="translated">
+        <source>custom_view.edit.back</source>
+        <target>Back to the views</target>
+      </segment>
+    </unit>
+    <unit id="T6i0g.b" name="custom_view.edit.success">
+      <segment state="translated">
+        <source>custom_view.edit.success</source>
+        <target>The view was changed.</target>
+      </segment>
+    </unit>
+    <unit id="vf4ozJY" name="custom_view.delete">
+      <segment state="translated">
+        <source>custom_view.delete</source>
+        <target>Delete</target>
+      </segment>
+    </unit>
+    <unit id="mOPWdTp" name="custom_view.delete.title">
+      <segment state="translated">
+        <source>custom_view.delete.title</source>
+        <target>Delete the view %name%?</target>
+      </segment>
+    </unit>
+    <unit id="1zpIg_8" name="custom_view.delete.message">
+      <segment state="translated">
+        <source>custom_view.delete.message</source>
+        <target>The view is deleted for all users. The parts it shows are not changed.</target>
+      </segment>
+    </unit>
+    <unit id="ncDPP80" name="custom_view.delete.success">
+      <segment state="translated">
+        <source>custom_view.delete.success</source>
+        <target>The view was deleted.</target>
+      </segment>
+    </unit>
+    <unit id="pKVPuS7" name="perm.custom_views">
+      <segment state="translated">
+        <source>perm.custom_views</source>
+        <target>Views</target>
+      </segment>
+    </unit>
+    <unit id="m7FBMv8" name="perm.custom_views.create">
+      <segment state="translated">
+        <source>perm.custom_views.create</source>
+        <target>Save own views</target>
+      </segment>
+    </unit>
+    <unit id="1cYAhNF" name="perm.custom_views.share">
+      <segment state="translated">
+        <source>perm.custom_views.share</source>
+        <target>Share views with all users</target>
       </segment>
     </unit>
   </file>

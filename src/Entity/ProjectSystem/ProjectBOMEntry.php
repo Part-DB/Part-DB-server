@@ -45,8 +45,10 @@ use App\Entity\PriceInformations\Currency;
 use App\Validator\Constraints\BigDecimal\BigDecimalPositive;
 use App\Validator\Constraints\Selectable;
 use Brick\Math\BigDecimal;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -81,38 +83,39 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
 {
     use TimestampTrait;
 
-    #[Assert\Positive]
+    #[Assert\Positive(groups: ['Default', 'project_bom'])]
     #[ORM\Column(name: 'quantity', type: Types::FLOAT)]
-    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full', 'mcp_project_details:read'])]
     protected float $quantity = 1.0;
 
     /**
      * @var string A comma separated list of the names, where this parts should be placed
      */
     #[ORM\Column(name: 'mountnames', type: Types::TEXT)]
-    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full', 'mcp_project_details:read'])]
     protected string $mountnames = '';
 
     /**
      * @var string|null An optional name describing this BOM entry (useful for non-part entries)
      */
-    #[Assert\Expression('this.getPart() !== null or this.getName() !== null', message: 'validator.project.bom_entry.name_or_part_needed')]
+    #[Assert\Expression('this.getPart() !== null or this.getName() !== null', message: 'validator.project.bom_entry.name_or_part_needed', groups: ['Default', 'project_bom'])]
     #[ORM\Column(type: Types::STRING, nullable: true)]
-    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full', 'mcp_project_details:read'])]
     protected ?string $name = null;
 
     /**
      * @var string An optional comment for this BOM entry
      */
     #[ORM\Column(type: Types::TEXT)]
-    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'extended', 'full'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'extended', 'full', 'mcp_project_details:read'])]
     protected string $comment = '';
 
     /**
      * @var Project|null
      */
+    #[Assert\NotNull]
     #[ORM\ManyToOne(targetEntity: Project::class, inversedBy: 'bom_entries')]
-    #[ORM\JoinColumn(name: 'id_device')]
+    #[ORM\JoinColumn(name: 'id_device', nullable: false, onDelete: 'CASCADE')]
     #[Groups(['bom_entry:read', 'bom_entry:write', ])]
     protected ?Project $project = null;
 
@@ -121,15 +124,15 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
      */
     #[ORM\ManyToOne(targetEntity: Part::class, inversedBy: 'project_bom_entries')]
     #[ORM\JoinColumn(name: 'id_part')]
-    #[Groups(['bom_entry:read', 'bom_entry:write', 'full'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'full', 'mcp_project_details:read'])]
     protected ?Part $part = null;
 
     /**
      * @var BigDecimal|null The price of this non-part BOM entry
      */
-    #[Assert\AtLeastOneOf([new BigDecimalPositive(), new Assert\IsNull()])]
+    #[Assert\AtLeastOneOf([new BigDecimalPositive(), new Assert\IsNull()], groups: ['Default', 'project_bom'])]
     #[ORM\Column(type: 'big_decimal', precision: 11, scale: 5, nullable: true)]
-    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'extended', 'full'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'extended', 'full', 'mcp_project_details:read'])]
     protected ?BigDecimal $price = null;
 
     /**
@@ -137,11 +140,27 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
      */
     #[ORM\ManyToOne(targetEntity: Currency::class)]
     #[ORM\JoinColumn]
-    #[Selectable]
+    #[Selectable(groups: ['Default', 'project_bom'])]
     protected ?Currency $price_currency = null;
+
+    /**
+     * @var Collection<int, PartLotReservation> The reservations made for planned builds against this BOM entry.
+     *                      Used only to guard against deleting (or changing the part or project of) a BOM entry that
+     *                      still has active reservations.
+     */
+    #[ORM\OneToMany(targetEntity: PartLotReservation::class, mappedBy: 'bomEntry')]
+    protected Collection $reservations;
 
     public function __construct()
     {
+        $this->reservations = new ArrayCollection();
+    }
+
+    public function __clone()
+    {
+        //A copy of a BOM entry must not share the reservations (made by planned builds) of its source entry
+        $this->reservations = new ArrayCollection();
+        parent::__clone();
     }
 
     public function getQuantity(): float
@@ -149,7 +168,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         return $this->quantity;
     }
 
-    public function setQuantity(float $quantity): ProjectBOMEntry
+    public function setQuantity(float $quantity): self
     {
         $this->quantity = $quantity;
         return $this;
@@ -160,7 +179,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         return $this->mountnames;
     }
 
-    public function setMountnames(string $mountnames): ProjectBOMEntry
+    public function setMountnames(string $mountnames): self
     {
         $this->mountnames = $mountnames;
         return $this;
@@ -177,7 +196,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     /**
      * @param  string  $name
      */
-    public function setName(?string $name): ProjectBOMEntry
+    public function setName(?string $name): self
     {
         $this->name = $name;
         return $this;
@@ -188,7 +207,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         return $this->comment;
     }
 
-    public function setComment(string $comment): ProjectBOMEntry
+    public function setComment(string $comment): self
     {
         $this->comment = $comment;
         return $this;
@@ -199,7 +218,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         return $this->project;
     }
 
-    public function setProject(?Project $project): ProjectBOMEntry
+    public function setProject(?Project $project): self
     {
         $this->project = $project;
         return $this;
@@ -212,7 +231,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         return $this->part;
     }
 
-    public function setPart(?Part $part): ProjectBOMEntry
+    public function setPart(?Part $part): self
     {
         $this->part = $part;
         return $this;
@@ -247,6 +266,26 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     }
 
     /**
+     * @return Collection<int, PartLotReservation>
+     */
+    public function getReservations(): Collection
+    {
+        return $this->reservations;
+    }
+
+    public function addReservation(PartLotReservation $reservation): self
+    {
+        $this->reservations->add($reservation);
+        return $this;
+    }
+
+    public function removeReservation(PartLotReservation $reservation): self
+    {
+        $this->reservations->removeElement($reservation);
+        return $this;
+    }
+
+    /**
      * Checks whether this BOM entry is a part associated BOM entry or not.
      * @return bool True if this BOM entry is a part associated BOM entry, false otherwise.
      */
@@ -255,7 +294,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
         return $this->part instanceof Part;
     }
 
-    #[Assert\Callback]
+    #[Assert\Callback(groups: ['Default', 'project_bom'])]
     public function validate(ExecutionContextInterface $context, $payload): void
     {
         //Round quantity to whole numbers, if the part is not a decimal part
@@ -284,6 +323,25 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
             $context->buildViolation('project.bom_entry.mountnames_quantity_mismatch')
                 ->atPath('mountnames')
                 ->addViolation();
+        }
+
+        //Planned builds reserved stock of this entry's part for this project, which must stay the same until they are
+        //built or cancelled (otherwise the reserved stock would be blocked for a part or project that does not use it)
+        foreach ($this->reservations as $reservation) {
+            if ($reservation->getPartLot()->getPart() !== $this->part) {
+                $context->buildViolation('project.bom_entry.part_has_reservations')
+                    ->atPath('part')
+                    ->addViolation();
+                break;
+            }
+        }
+        foreach ($this->reservations as $reservation) {
+            if ($reservation->getPlannedBuild()->getProject() !== $this->project) {
+                $context->buildViolation('project.bom_entry.project_has_reservations')
+                    ->atPath('project')
+                    ->addViolation();
+                break;
+            }
         }
 
         //Prices are only allowed on non-part BOM entries

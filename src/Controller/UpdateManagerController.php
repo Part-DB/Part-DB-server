@@ -144,24 +144,23 @@ class UpdateManagerController extends AbstractController
     }
 
     /**
-     * AJAX endpoint to refresh version information.
+     * Clear the cached version information, so that the next page load fetches fresh data from GitHub.
      */
     #[Route('/refresh', name: 'admin_update_manager_refresh', methods: ['POST'])]
-    public function refresh(Request $request): JsonResponse
+    public function refresh(Request $request): Response
     {
         $this->denyAccessUnlessGranted('@system.show_updates');
 
         // Validate CSRF token
         if (!$this->isCsrfTokenValid('update_manager_refresh', $request->request->get('_token'))) {
-            return $this->json(['error' => 'Invalid CSRF token'], Response::HTTP_FORBIDDEN);
+            $this->addFlash('error', 'Invalid CSRF token.');
+            return $this->redirectToRoute('admin_update_manager');
         }
 
         $this->updateChecker->refreshVersionInfo();
 
-        return $this->json([
-            'success' => true,
-            'status' => $this->updateChecker->getUpdateStatus(),
-        ]);
+        //Redirect back to the overview page (Turbo requires form submissions to redirect), which then shows the fresh data
+        return $this->redirectToRoute('admin_update_manager');
     }
 
     /**

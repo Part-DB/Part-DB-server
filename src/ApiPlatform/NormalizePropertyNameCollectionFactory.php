@@ -36,9 +36,9 @@ use function Symfony\Component\String\u;
  * the getters too...
  */
 #[AsDecorator('api_platform.metadata.property.name_collection_factory')]
-class NormalizePropertyNameCollectionFactory implements PropertyNameCollectionFactoryInterface
+readonly class NormalizePropertyNameCollectionFactory implements PropertyNameCollectionFactoryInterface
 {
-    public function __construct(private readonly PropertyNameCollectionFactoryInterface $decorated)
+    public function __construct(private PropertyNameCollectionFactoryInterface $decorated)
     {
     }
 
@@ -64,11 +64,9 @@ class NormalizePropertyNameCollectionFactory implements PropertyNameCollectionFa
             if (str_contains($property, '_')) {
                 $camelized = u($property)->camel()->toString();
 
-                //If the camelized version exists, remove it from the collection
-                $index = array_search($camelized, $properties, true);
-                if ($index !== false) {
-                    unset($properties[$index]);
-                }
+                //If the camelized version exists, remove it from the collection. Compare case-insensitively, as
+                //accessors like setManufacturerProductURL() yield names that differ from the camelized one only in case
+                $properties = array_filter($properties, static fn (string $name) => strcasecmp($name, $camelized) !== 0);
             }
         }
 

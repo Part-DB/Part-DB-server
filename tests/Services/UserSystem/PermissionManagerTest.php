@@ -335,4 +335,60 @@ final class PermissionManagerTest extends WebTestCase
         $this->assertTrue($this->service->hasAnyPermissionSetToAllowInherited($user));
 
     }
+
+    public function testAlsoSetReferencesAreValid(): void
+    {
+        foreach ($this->service->getPermissionStructure()['perms'] as $perm_key => $permission) {
+            foreach ($permission['operations'] as $op_key => $op) {
+                foreach ((array) ($op['alsoSet'] ?? []) as $set_also) {
+                    [$set_perm, $set_op] = str_contains((string) $set_also, '.') ? explode('.', (string) $set_also) : [$perm_key, $set_also];
+
+                    $this->assertTrue($this->service->isValidOperation($set_perm, $set_op),
+                        sprintf('alsoSet of %s.%s references the non-existing operation %s.%s', $perm_key, $op_key, $set_perm, $set_op));
+                    $this->assertFalse($set_perm === $perm_key && $set_op === $op_key,
+                        sprintf('alsoSet of %s.%s references itself', $perm_key, $op_key));
+                }
+            }
+        }
+    }
+
+    public function testGroupDeleteAlsoSetsEdit(): void
+    {
+        $user = new User();
+        $this->service->setPermission($user, 'groups', 'delete', true);
+        $this->service->ensureCorrectSetOperations($user);
+
+        $this->assertTrue($this->service->dontInherit($user, 'groups', 'read'));
+        $this->assertTrue($this->service->dontInherit($user, 'groups', 'edit'));
+    }
+
+    public function testIsDangerousOperation(): void
+    {
+        //Directly marked operations
+        $this->assertTrue($this->service->isDangerousOperation('users', 'edit_permissions'));
+        $this->assertTrue($this->service->isDangerousOperation('users', 'set_password'));
+        $this->assertTrue($this->service->isDangerousOperation('users', 'impersonate'));
+        $this->assertTrue($this->service->isDangerousOperation('groups', 'edit_permissions'));
+        $this->assertTrue($this->service->isDangerousOperation('labels', 'use_twig'));
+        $this->assertTrue($this->service->isDangerousOperation('system', 'delete_logs'));
+        $this->assertTrue($this->service->isDangerousOperation('system', 'manage_updates'));
+
+        //Operations implying a dangerous operation via alsoSet
+        $this->assertTrue($this->service->isDangerousOperation('users', 'revert_element'));
+        $this->assertTrue($this->service->isDangerousOperation('groups', 'revert_element'));
+
+        //Harmless operations
+        $this->assertFalse($this->service->isDangerousOperation('users', 'read'));
+        $this->assertFalse($this->service->isDangerousOperation('parts', 'edit'));
+        $this->assertFalse($this->service->isDangerousOperation('parts', 'revert_element'));
+        $this->assertFalse($this->service->isDangerousOperation('system', 'manage_oauth_clients'));
+        $this->assertFalse($this->service->isDangerousOperation('system', 'show_logs'));
+        $this->assertFalse($this->service->isDangerousOperation('system', 'show_updates'));
+    }
+
+    public function testIsDangerousOperationInvalid(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->service->isDangerousOperation('invalid', 'invalid');
+    }
 }

@@ -24,12 +24,14 @@ namespace App\DataTables\Filters\Constraints;
 
 use Doctrine\ORM\QueryBuilder;
 
-class ChoiceConstraint extends AbstractConstraint
+class ChoiceConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
+    use NormalizationHelperTrait;
+
     final public const ALLOWED_OPERATOR_VALUES = ['ANY', 'NONE'];
 
     /**
-     * @var string[]|int[] The values to compare to
+     * @var array<string|int|\BackedEnum> The values to compare to (enum cases for constraints with an enum class)
      */
     protected array $value = [];
 
@@ -39,7 +41,7 @@ class ChoiceConstraint extends AbstractConstraint
     protected string $operator = "";
 
     /**
-     * @return string[]|int[]
+     * @return array<string|int|\BackedEnum>
      */
     public function getValue(): array
     {
@@ -47,9 +49,9 @@ class ChoiceConstraint extends AbstractConstraint
     }
 
     /**
-     * @param  string[]|int[]  $value
+     * @param  array<string|int|\BackedEnum>  $value
      */
-    public function setValue(array $value): ChoiceConstraint
+    public function setValue(array $value): self
     {
         $this->value = $value;
         return $this;
@@ -60,13 +62,56 @@ class ChoiceConstraint extends AbstractConstraint
         return $this->operator;
     }
 
-    public function setOperator(string $operator): ChoiceConstraint
+    public function setOperator(string $operator): self
     {
         $this->operator = $operator;
         return $this;
     }
 
 
+
+    /**
+     * Returns the class of the enum, whose cases are the values of this constraint, or null if the values are strings
+     * or integers. The normalized form of the constraint contains the backing values of the cases.
+     * @return class-string<\BackedEnum>|null
+     */
+    protected function getEnumClass(): ?string
+    {
+        return null;
+    }
+
+    public function toNormalized(): array
+    {
+        return [
+            'operator' => $this->operator,
+            'value' => array_values(array_map(static fn($value) => $value instanceof \BackedEnum ? $value->value : $value, $this->value)),
+        ];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
+        $values = $data['value'] ?? [];
+        if (!is_array($values)) {
+            throw new \InvalidArgumentException('The value of a normalized choice constraint must be a list!');
+        }
+
+        $enumClass = $this->getEnumClass();
+        $result = [];
+        foreach ($values as $value) {
+            if (!is_string($value) && !is_int($value)) {
+                throw new \InvalidArgumentException('The values of a normalized choice constraint must be strings or integers!');
+            }
+            if ($enumClass !== null) {
+                $value = $enumClass::tryFrom($value)
+                    ?? throw new \InvalidArgumentException(sprintf('"%s" is no value of the enum %s!', $value, $enumClass));
+            }
+            $result[] = $value;
+        }
+
+        $this->operator = $operator;
+        $this->value = $result;
+    }
 
     public function isEnabled(): bool
     {

@@ -26,7 +26,7 @@ for everybody.
 If you want to test Part-DB without installing it, you can use [this](https://demo.part-db.de/) Heroku instance.
 (Or this link for the [German Version](https://demo.part-db.de/de/)).
 
-You can log in with username: *user* and password: *user*.
+You can log in with username: *user* and password: *partdb-demo*.
 
 Every change to the master branch gets automatically deployed, so it represents the current development progress and
 may not be completely stable. Please mind, that the free Heroku instance is used, so it can take some time when loading
@@ -63,9 +63,11 @@ for the first time.
   prices for parts
 * Retrieve part information from arbitrary shop websites, using either conventional data extraction from structured metadata, or AI based data extraction. 
 A browser plugin allows to quickly submit parts from any website to your Part-DB instance, and even allows to circumvent anti-bot measures on shop websites.
+* Allow to create parts from datasheets using AI based data extraction, by uploading a PDF datasheet to Part-DB and let the AI extract the relevant information.
 * API to access Part-DB from other applications/scripts
 * [Integration with KiCad](https://docs.part-db.de/usage/eda_integration.html): Use Part-DB as the central datasource for your
   KiCad and see available parts from Part-DB directly inside KiCad.
+* MCP Server for letting AI agents and chats access your Part-DB instance to allow them to answer questions about your inventory
 
 With these features, Part-DB is useful to hobbyists, who want to keep track of their private electronic parts inventory,
 or maker spaces, where many users should have (controlled) access to the shared inventory.

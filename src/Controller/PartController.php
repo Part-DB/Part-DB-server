@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
+use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\LogDataTable;
 use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Parts\Category;
@@ -32,15 +33,19 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Exceptions\StockConflictException;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
 use App\Exceptions\AttachmentDownloadException;
 use App\Form\Part\PartBaseType;
 use App\Form\Part\PartLotType;
 use App\Services\Attachments\AttachmentSubmitHandler;
+use App\Services\Attachments\GeneratedImageAttachmentHelper;
 use App\Services\Attachments\PartPreviewGenerator;
 use App\Services\EntityMergers\Mergers\PartMerger;
 use App\Services\InfoProviderSystem\PartInfoRetriever;
+use App\Services\InfoProviderSystem\Providers\AIDocumentProvider;
+use App\Services\InfoProviderSystem\UploadedDocumentAttachmentHelper;
 use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\HistoryHelper;
@@ -55,16 +60,21 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Omines\DataTablesBundle\DataTableFactory;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpClient\Exception\ClientException;
+use Symfony\Component\HttpClient\Exception\ServerException;
+use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
@@ -72,6 +82,8 @@ use function Symfony\Component\Translation\t;
 #[Route(path: '/part')]
 final class PartController extends AbstractController
 {
+    use SafeRedirectTrait;
+
     public function __construct(
         private readonly PricedetailHelper $pricedetailHelper,
         private readonly PartPreviewGenerator $partPreviewGenerator,
@@ -131,13 +143,24 @@ final class PartController extends AbstractController
 
         // Build the add-lot form for the INFO page modal (only when not in time-travel mode)
         $addLotForm = null;
-        if ($timeTravel_timestamp === null && $this->isGranted('edit', $part)) {
+        $moveNewLotForm = null;
+        if ($timeTravel_timestamp === null) {
             $newLot = new PartLot();
             $newLot->setPart($part);
-            $addLotForm = $this->createForm(PartLotType::class, $newLot, [
-                'measurement_unit' => $part->getPartUnit(),
-                'action' => $this->generateUrl('part_lot_add', ['id' => $part->getID()]),
-            ]);
+            if ($this->isGranted('edit', $part)) {
+                $addLotForm = $this->createForm(PartLotType::class, $newLot, [
+                    'measurement_unit' => $part->getPartUnit(),
+                    'action' => $this->generateUrl('part_lot_add', ['id' => $part->getID()]),
+                ]);
+            }
+
+            if ($this->isGranted('create', $newLot) && $this->isGranted('move', $newLot)) {
+                $moveNewLotForm = $this->createForm(PartLotType::class, $newLot, [
+                    'measurement_unit' => $part->getPartUnit(),
+                    //CSRF is already covered by the outer withdraw/move form's token
+                    'csrf_protection' => false,
+                ]);
+            }
         }
 
         return $this->render(
@@ -153,6 +176,7 @@ final class PartController extends AbstractController
                 'withdraw_add_helper' => $withdrawAddHelper,
                 'highlightLotId' => $request->query->getInt('highlightLot', 0),
                 'add_lot_form' => $addLotForm,
+                'move_new_lot_form' => $moveNewLotForm,
             ]
         );
     }
@@ -206,6 +230,96 @@ final class PartController extends AbstractController
         ]);
     }
 
+    #[Route(path: '/{id}/generate_image', name: 'part_generate_image', methods: ['POST'])]
+    public function generateImage(Part $part, Request $request, GeneratedImageAttachmentHelper $helper): Response
+    {
+        $this->denyAccessUnlessGranted('edit', $part);
+
+        if (!$this->isCsrfTokenValid('generate_image' . $part->getID(), $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
+        $ajax = $request->isXmlHttpRequest();
+
+        $svg = (string) $request->request->get('svg', '');
+        //Basic guard: the payload must look like an SVG image (it is sanitized again on storage)
+        if ($svg === '' || !str_contains($svg, '<svg')) {
+            return $this->generateImageResult($part, false, 'part.generate_image.flash.invalid', $ajax);
+        }
+
+        $name = trim((string) $request->request->get('name', ''));
+        $setAsPreview = $request->request->getBoolean('preview', true);
+        $overwrite = $request->request->getBoolean('overwrite', false);
+
+        //Guard the persistence so a storage/validation failure shows a flash instead of a 500.
+        try {
+            $helper->attachSvgToPart($part, $svg, $name !== '' ? $name : 'Generated image', $setAsPreview, $overwrite);
+            $this->commentHelper->setMessage('Generated component image');
+            $this->em->flush();
+        } catch (\Throwable) {
+            return $this->generateImageResult($part, false, 'part.generate_image.flash.invalid', $ajax);
+        }
+
+        return $this->generateImageResult($part, true, 'part.generate_image.flash.success', $ajax);
+    }
+
+    /**
+     * Writes the KiCad/EDA fields (symbol, footprint, reference prefix) of a part. Used by the bulk
+     * image generator to assign EDA settings to a whole assortment at once.
+     */
+    #[Route(path: '/{id}/set_eda', name: 'part_set_eda', methods: ['POST'])]
+    public function setEda(Part $part, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('edit', $part);
+
+        if (!$this->isCsrfTokenValid('set_eda' . $part->getID(), $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token');
+        }
+
+        $eda = $part->getEdaInfo();
+        if ($request->request->has('kicad_symbol')) {
+            $eda->setKicadSymbol(trim((string) $request->request->get('kicad_symbol')) ?: null);
+        }
+        if ($request->request->has('reference_prefix')) {
+            $eda->setReferencePrefix(trim((string) $request->request->get('reference_prefix')) ?: null);
+        }
+        if ($request->request->has('kicad_footprint')) {
+            $eda->setKicadFootprint(trim((string) $request->request->get('kicad_footprint')) ?: null);
+        }
+
+        $ajax = $request->isXmlHttpRequest();
+        try {
+            $this->commentHelper->setMessage('Bulk EDA settings');
+            $this->em->flush();
+        } catch (\Throwable) {
+            return $ajax
+                ? $this->json(['success' => false], Response::HTTP_UNPROCESSABLE_ENTITY)
+                : $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+        }
+
+        return $ajax
+            ? $this->json(['success' => true])
+            : $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+    }
+
+    /**
+     * Returns the outcome of a generate-image request as JSON (for the modal/AJAX flow) or as a
+     * flash + redirect (for a normal form submit).
+     */
+    private function generateImageResult(Part $part, bool $success, string $messageKey, bool $ajax): Response
+    {
+        if ($ajax) {
+            return $this->json([
+                'success' => $success,
+                'message' => $this->translator->trans($messageKey),
+            ], $success ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $this->addFlash($success ? 'success' : 'error', $messageKey);
+
+        return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+    }
+
     #[Route(path: '/{id}/bulk-import-complete/{jobId}', name: 'part_bulk_import_complete', methods: ['POST'])]
     public function markBulkImportComplete(Part $part, int $jobId, Request $request): Response
     {
@@ -256,6 +370,12 @@ final class PartController extends AbstractController
         $this->denyAccessUnlessGranted('delete', $part);
 
         if ($this->isCsrfTokenValid('delete' . $part->getID(), $request->request->get('_token'))) {
+            //A part with lots that still have active reservations for planned builds must not be deleted
+            if ($part->hasReservations()) {
+                $this->addFlash('error', 'part.delete.blocked_by_reservations');
+
+                return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+            }
 
             $this->commentHelper->setMessage($request->request->get('log_comment', null));
 
@@ -342,7 +462,8 @@ final class PartController extends AbstractController
     }
 
     #[Route('/from_info_provider/{providerKey}/{providerId}/create', name: 'info_providers_create_part', requirements: ['providerId' => '.+'])]
-    public function createFromInfoProvider(Request $request, string $providerKey, string $providerId, PartInfoRetriever $infoRetriever): Response
+    public function createFromInfoProvider(Request $request, string $providerKey, string $providerId, PartInfoRetriever $infoRetriever,
+        UploadedDocumentAttachmentHelper $uploadedDocumentAttachmentHelper, LoggerInterface $exceptionLogger): Response
     {
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
 
@@ -351,12 +472,23 @@ final class PartController extends AbstractController
         $skip_delegation = $request->query->getBoolean('skip_delegation', false);
         $submitted_page_token = $request->query->getString('submitted_page_token');
 
-        $dto = $infoRetriever->getDetails($providerKey, $providerId, [
-            InfoProviderInterface::OPTION_NO_CACHE => $no_cache,
-            InfoProviderInterface::OPTION_SKIP_DELEGATION => $skip_delegation,
-            InfoProviderInterface::OPTION_SUBMITTED_PAGE_TOKEN => $submitted_page_token,
-        ]);
+        try {
+            $dto = $infoRetriever->getDetails($providerKey, $providerId, [
+                InfoProviderInterface::OPTION_NO_CACHE => $no_cache,
+                InfoProviderInterface::OPTION_SKIP_DELEGATION => $skip_delegation,
+                InfoProviderInterface::OPTION_SUBMITTED_PAGE_TOKEN => $submitted_page_token,
+            ]);
+        } catch (ClientException|ServerException|TransportException $e) {
+            return $this->handleInfoProviderException($e, $request, $exceptionLogger);
+        }
         $new_part = $infoRetriever->dtoToPart($dto);
+
+        //A part created from an uploaded file gets this file as attachment. The provider ID is the token of the file,
+        //so the attachment is added again when the form is submitted, and its file is only stored on saving.
+        if ($providerKey === AIDocumentProvider::PROVIDER_KEY
+            && $uploadedDocumentAttachmentHelper->attachToPart($new_part, $providerId) === null) {
+            $this->addFlash('warning', t('info_providers.from_file.not_attached'));
+        }
 
         if ($new_part->getCategory() === null || $new_part->getCategory()->getID() === null) {
             $this->addFlash('warning', t("part.create_from_info_provider.no_category_yet"));
@@ -384,6 +516,36 @@ final class PartController extends AbstractController
         ]);
     }
 
+    /**
+     * Shows a meaningful error message, when the info provider could not be reached or returned an error,
+     * and redirects the user back to the page they came from (or the info provider search).
+     */
+    private function handleInfoProviderException(ClientException|ServerException|TransportException $e, Request $request,
+        LoggerInterface $exceptionLogger): RedirectResponse
+    {
+        $exceptionLogger->error('Error while retrieving part details from info provider: ' . $e->getMessage(), ['exception' => $e]);
+
+        if ($e instanceof ServerException) {
+            $this->addFlash('error', t('info_providers.error.server_exception', [
+                '%status%' => $e->getResponse()->getStatusCode(),
+                '%host%' => parse_url((string) $e->getResponse()->getInfo('url'), PHP_URL_HOST) ?? '',
+            ]));
+        } elseif ($e instanceof ClientException) {
+            $this->addFlash('error', t('info_providers.search.error.client_exception'));
+            $this->addFlash('error', $e->getMessage());
+        } else {
+            $this->addFlash('error', t('info_providers.search.error.transport_exception'));
+        }
+
+        //Only redirect back to pages of this Part-DB instance, to prevent open redirects
+        $referer = $request->headers->get('referer');
+        if (is_string($referer) && str_starts_with($referer, $request->getSchemeAndHttpHost() . '/')) {
+            return $this->redirect($referer);
+        }
+
+        return $this->redirectToRoute('info_providers_search');
+    }
+
     #[Route('/{target}/merge/{other}', name: 'part_merge')]
     public function merge(Request $request, Part $target, Part $other, PartMerger $partMerger): Response
     {
@@ -409,7 +571,8 @@ final class PartController extends AbstractController
         string $providerKey,
         string $providerId,
         PartInfoRetriever $infoRetriever,
-        PartMerger $partMerger
+        PartMerger $partMerger,
+        LoggerInterface $exceptionLogger,
     ): Response {
         $this->denyAccessUnlessGranted('edit', $part);
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
@@ -420,7 +583,11 @@ final class PartController extends AbstractController
         //Save the old name of the target part for the template
         $old_name = $part->getName();
 
-        $dto = $infoRetriever->getDetails($providerKey, $providerId, [InfoProviderInterface::OPTION_NO_CACHE => $no_cache]);
+        try {
+            $dto = $infoRetriever->getDetails($providerKey, $providerId, [InfoProviderInterface::OPTION_NO_CACHE => $no_cache]);
+        } catch (ClientException|ServerException|TransportException $e) {
+            return $this->handleInfoProviderException($e, $request, $exceptionLogger);
+        }
         $provider_part = $infoRetriever->dtoToPart($dto);
 
         $part = $partMerger->merge($part, $provider_part);
@@ -462,11 +629,34 @@ final class PartController extends AbstractController
 
         $new_part = $data;
 
+        //Snapshot the part lots before the form (whose partLots CollectionType allows deleting rows) mutates
+        //the collection, so we can detect afterward whether a lot with active reservations was removed.
+        $partLotsBeforeSubmit = $new_part->getPartLots()->toArray();
+
         $form = $this->createForm(PartBaseType::class, $new_part, $form_options);
 
         $form->handleRequest($request);
 
+        //A part lot that still has active reservations for planned builds must not be removed via the
+        //part edit form's collection widget, as that would silently break the reservation invariant.
+        $blocked_by_reservations = false;
         if ($form->isSubmitted() && $form->isValid()) {
+            //When merging, the other part gets deleted, so it must not have any active reservations either
+            if ('merge' === $mode && ($merge_infos['other_part'] ?? null) instanceof Part && $merge_infos['other_part']->hasReservations()) {
+                $blocked_by_reservations = true;
+            }
+
+            foreach ($partLotsBeforeSubmit as $lot) {
+                if (!$new_part->getPartLots()->contains($lot) && !$lot->getReservations()->isEmpty()) {
+                    $blocked_by_reservations = true;
+                    break;
+                }
+            }
+        }
+
+        if ($blocked_by_reservations) {
+            $this->addFlash('error', 'part_lot.delete.blocked_by_reservations');
+        } elseif ($form->isSubmitted() && $form->isValid()) {
             //Upload passed files
             $attachments = $form['attachments'];
             foreach ($attachments as $attachment) {
@@ -479,6 +669,13 @@ final class PartController extends AbstractController
                         'error',
                         $this->translator->trans('attachment.download_failed') . ' ' . $attachmentDownloadException->getMessage()
                     );
+
+                    //An attachment, which has neither a file nor a URL (like one whose prepared file is not available
+                    //anymore), would be an empty entry, so it is not saved
+                    $failedAttachment = $attachment->getData();
+                    if (!$failedAttachment->hasInternal() && !$failedAttachment->hasExternal()) {
+                        $new_part->removeAttachment($failedAttachment);
+                    }
                 }
             }
 
@@ -503,28 +700,21 @@ final class PartController extends AbstractController
                 $this->addFlash('success', 'part.edited_flash');
             }
 
-            //If a redirect URL was given, redirect there
-            if ($request->query->get('_redirect')) {
-                return $this->redirect($request->query->get('_redirect'));
-            }
-
-            //Redirect to clone page if user wished that...
-            //@phpstan-ignore-next-line
-            if ('save_and_clone' === $form->getClickedButton()->getName()) {
-                return $this->redirectToRoute('part_clone', ['id' => $new_part->getID()]);
-            }
-            //@phpstan-ignore-next-line
-            if ('save_and_new' === $form->getClickedButton()->getName()) {
-                return $this->redirectToRoute('part_new');
-            }
-
-            // Check if we're in bulk import mode and preserve jobId
             $jobId = $request->query->get('jobId');
-            if ($jobId && isset($merge_infos['bulk_job'])) {
-                return $this->redirectToRoute('part_edit', ['id' => $new_part->getID(), 'jobId' => $jobId]);
-            }
+            //@phpstan-ignore-next-line
+            $clickedButton = $form->getClickedButton()->getName();
 
-            return $this->redirectToRoute('part_edit', ['id' => $new_part->getID()]);
+            [$fallbackRoute, $fallbackParams] = match (true) {
+                //Redirect to clone page if user wished that...
+                'save_and_clone' === $clickedButton => ['part_clone', ['id' => $new_part->getID()]],
+                'save_and_new' === $clickedButton => ['part_new', []],
+                // Check if we're in bulk import mode and preserve jobId
+                $jobId && isset($merge_infos['bulk_job']) => ['part_edit', ['id' => $new_part->getID(), 'jobId' => $jobId]],
+                default => ['part_edit', ['id' => $new_part->getID()]],
+            };
+
+            //If a redirect URL was given, redirect there, otherwise to the page determined above
+            return $this->safeRedirect($request->query->get('_redirect'), $fallbackRoute, $fallbackParams);
         }
 
         if ($form->isSubmitted() && !$form->isValid()) {
@@ -587,23 +777,30 @@ final class PartController extends AbstractController
             $timestamp = new DateTime($timestamp_str);
         }
 
-        $withdrawAddHelper->stocktake($partLot, $actualAmount, $comment, $timestamp);
-
         //Ensure that the timestamp is not in the future
         if ($timestamp !== null && $timestamp > new DateTime("+20min")) {
             throw new \LogicException("The timestamp must not be in the future!");
         }
 
-        //Save the changes to the DB
-        $em->flush();
+        //Like the other stock changes, with the lot locked and reloaded: otherwise the old amount in the log could be
+        //outdated, or a concurrent change of the lot could be overwritten. The changes are saved to the DB by this.
+        try {
+            $withdrawAddHelper->withLockedLots([$partLot], static function () use ($withdrawAddHelper, $partLot, $part, $actualAmount, $comment, $timestamp): void {
+                if ($partLot->getPart() !== $part) {
+                    throw new StockConflictException('The part lot was moved to another part in the meantime!');
+                }
+                $withdrawAddHelper->stocktake($partLot, $actualAmount, $comment, $timestamp);
+            });
+        } catch (StockConflictException) {
+            //The lot was deleted or moved in the meantime
+            $this->addFlash('error', 'part.withdraw.stock_changed');
+
+            return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
+        }
         $this->addFlash('success', 'part.withdraw.success');
 
-        //If a redirect was passed, then redirect there
-        if ($request->request->get('_redirect')) {
-            return $this->redirect($request->request->get('_redirect'));
-        }
-        //Otherwise just redirect to the part page
-        return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+        //If a (local) redirect was passed, then redirect there, otherwise just redirect to the part page
+        return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
     }
 
     #[Route(path: '/{id}/add_withdraw', name: 'part_add_withdraw', methods: ['POST'])]
@@ -622,7 +819,7 @@ final class PartController extends AbstractController
 
             //Try to determine the target lot (used for move actions), if the parameter is existing
             $targetId = $request->request->get('target_id', null);
-            $targetLot = $targetId ? $em->find(PartLot::class, $targetId) : null;
+            $targetLot = ($targetId && $targetId !== 'new') ? $em->find(PartLot::class, $targetId) : null;
             if ($targetLot && $targetLot->getPart() !== $part) {
                 throw new \RuntimeException("The target partlot does not belong to the part!");
             }
@@ -651,32 +848,73 @@ final class PartController extends AbstractController
                 goto err;
             }
 
+            //The stock change runs in a transaction, with the affected lots locked and reloaded: otherwise stock that is
+            //reserved for a planned build at the same time could still be withdrawn or moved away.
+            //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
+            //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it).
+            //If an error is returned, nothing is saved.
             try {
-                switch ($action) {
-                    case "withdraw":
-                    case "remove":
-                        $this->denyAccessUnlessGranted('withdraw', $partLot);
-                        $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                        break;
-                    case "add":
-                        $this->denyAccessUnlessGranted('add', $partLot);
-                        $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
-                        break;
-                    case "move":
-                        $this->denyAccessUnlessGranted('move', $partLot);
-                        $this->denyAccessUnlessGranted('move', $targetLot);
-                        $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                        break;
-                    default:
-                        throw new \RuntimeException("Unknown action!");
-                }
-            } catch (AccessDeniedException) {
-                $this->addFlash('error', t('part.withdraw.access_denied'));
+                $error = $withdrawAddHelper->tryWithLockedLots(array_filter([$partLot, $targetLot]),
+                    function () use ($withdrawAddHelper, $em, $request, $part, $partLot, &$targetLot, $targetId, $action, $amount, $comment, $timestamp, $delete_lot_if_empty): string|TranslatableInterface|null {
+                        //Stock that is reserved for planned builds can not be withdrawn or moved away
+                        $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
+                        if (in_array($action, ['withdraw', 'remove', 'move'], true) && $amount_to_take > $partLot->getWithdrawableAmount()) {
+                            return 'part.withdraw.not_enough_available';
+                        }
+
+                        try {
+                            switch ($action) {
+                                case "withdraw":
+                                case "remove":
+                                    $this->denyAccessUnlessGranted('withdraw', $partLot);
+                                    $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                    break;
+                                case "add":
+                                    $this->denyAccessUnlessGranted('add', $partLot);
+                                    $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
+                                    break;
+                                case "move":
+                                    $this->denyAccessUnlessGranted('move', $partLot);
+                                    if ($targetId === 'new') {
+                                        $targetLot = new PartLot();
+                                        $targetLot->setPart($part);
+                                        $this->denyAccessUnlessGranted('create', $targetLot);
+
+                                        $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
+                                            'measurement_unit' => $part->getPartUnit(),
+                                            //CSRF is already covered by the outer withdraw/move form's token
+                                            'csrf_protection' => false,
+                                        ]);
+                                        $newLotForm->handleRequest($request);
+                                        if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
+                                            return 'part.created_flash.invalid';
+                                        }
+
+                                        $em->persist($targetLot);
+                                    } else {
+                                        $this->denyAccessUnlessGranted('move', $targetLot);
+                                    }
+                                    $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                    break;
+                                default:
+                                    throw new \RuntimeException("Unknown action!");
+                            }
+                        } catch (AccessDeniedException) {
+                            return t('part.withdraw.access_denied');
+                        }
+
+                        return null;
+                    });
+            } catch (StockConflictException) {
+                //E.g. one of the lots was deleted, or its stock reserved, by a concurrent request
+                $error = 'part.withdraw.stock_changed';
+            }
+
+            if ($error !== null) {
+                $this->addFlash('error', $error);
                 goto err;
             }
 
-            //Save the changes to the DB
-            $em->flush();
             $this->addFlash('success', 'part.withdraw.success');
 
         } else {
@@ -684,11 +922,7 @@ final class PartController extends AbstractController
         }
 
         err:
-        //If a redirect was passed, then redirect there
-        if ($request->request->get('_redirect')) {
-            return $this->redirect($request->request->get('_redirect'));
-        }
-        //Otherwise just redirect to the part page
-        return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+        //If a (local) redirect was passed, then redirect there, otherwise just redirect to the part page
+        return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
     }
 }

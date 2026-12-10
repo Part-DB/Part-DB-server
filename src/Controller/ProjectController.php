@@ -23,14 +23,22 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\DataTables\ProjectBomEntriesDataTable;
+use App\Controller\Helpers\SafeRedirectTrait;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
+use App\Exceptions\PlanningStockConflictException;
+use App\Exceptions\StockConflictException;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Form\ProjectSystem\BOMEntryEditType;
+use App\Form\ProjectSystem\PlanProjectType;
 use App\Form\ProjectSystem\ProjectAddPartsType;
 use App\Form\ProjectSystem\ProjectBuildType;
+use App\Helpers\Projects\PlanProjectRequest;
 use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
 use App\Services\ProjectSystem\ProjectBuildHelper;
+use App\Services\ProjectSystem\ProjectPlanningHelper;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -46,18 +54,26 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use App\Helpers\FilenameSanatizer;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\Serializer\SerializerInterface;
+use App\Services\ImportExportSystem\ProjectBomExporter;
+use App\Services\LogSystem\EventCommentHelper;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 
 use function Symfony\Component\Translation\t;
 
 #[Route(path: '/project')]
 class ProjectController extends AbstractController
 {
+    use SafeRedirectTrait;
+
     public function __construct(private readonly DataTableFactory $dataTableFactory)
     {
     }
 
     #[Route(path: '/{id}/info', name: 'project_info', requirements: ['id' => '\d+'])]
-    public function info(Project $project, Request $request, ProjectBuildHelper $buildHelper, TableSettings $tableSettings): Response
+    public function info(Project $project, Request $request, ProjectBuildHelper $buildHelper, ProjectPlanningHelper $planningHelper, TableSettings $tableSettings): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
 
@@ -73,10 +89,83 @@ class ProjectController extends AbstractController
 
         return $this->render('projects/info/info.html.twig', [
             'buildHelper' => $buildHelper,
+            'planningHelper' => $planningHelper,
             'datatable' => $table,
             'project' => $project,
             'number_of_builds' => $number_of_builds,
         ]);
+    }
+
+    #[Route(path: '/{id}/bom/{bomEntry}/edit', name: 'project_bom_entry_edit', requirements: ['id' => '\d+', 'bomEntry' => '\d+'])]
+    public function editBOMEntry(
+        #[MapEntity(id: 'id')] Project $project,
+        #[MapEntity(mapping: ['bomEntry' => 'id'])] ProjectBOMEntry $bomEntry,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        EventCommentHelper $commentHelper,
+    ): Response {
+        if ($bomEntry->getProject()?->getId() !== $project->getId()) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyAccessUnlessGranted('edit', $bomEntry);
+
+
+        $form = $this->createForm(BOMEntryEditType::class, [
+            'bom_entry' => $bomEntry,
+        ]);
+
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $commentHelper->setMessage($form->get('log_comment')->getData());
+            $entityManager->flush();
+            $this->addFlash('success', 'entity.edit_flash');
+
+            return $this->redirectToRoute('project_info', ['id' => $project->getId()]);
+        }
+
+        if ($form->isSubmitted()) {
+            $this->addFlash('error', 'entity.edit_flash.invalid');
+        }
+
+        return $this->render('projects/edit_bom_entry.html.twig', [
+            'project' => $project,
+            'bom_entry' => $bomEntry,
+            'form' => $form,
+        ]);
+    }
+
+    #[Route(path: '/{id}/bom/{bomEntry}', name: 'project_bom_entry_delete', requirements: ['id' => '\d+', 'bomEntry' => '\d+'], methods: ['DELETE'])]
+    public function deleteBOMEntry(
+        #[MapEntity(id: 'id')] Project $project,
+        #[MapEntity(mapping: ['bomEntry' => 'id'])] ProjectBOMEntry $bomEntry,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        EventCommentHelper $commentHelper,
+    ): Response {
+        if ($bomEntry->getProject()?->getId() !== $project->getId()) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyAccessUnlessGranted('delete', $bomEntry);
+
+        if ($this->isCsrfTokenValid('delete' . $bomEntry->getId(), $request->request->get('_token'))) {
+            //A BOM entry that still has reservations for planned builds must not be deleted, as that would
+            //silently break the "Total = Available + Reserved" invariant.
+            if (!$bomEntry->getReservations()->isEmpty()) {
+                $this->addFlash('error', 'project.bom_entry.delete.blocked_by_reservations');
+
+                return $this->redirectToRoute('project_info', ['id' => $project->getId()]);
+            }
+
+            $commentHelper->setMessage($request->request->get('log_comment'));
+            $entityManager->remove($bomEntry);
+            $entityManager->flush();
+            $this->addFlash('success', 'attachment_type.deleted');
+        }
+
+        return $this->redirectToRoute('project_info', ['id' => $project->getId()]);
     }
 
     #[Route(path: '/{id}/build', name: 'project_build', requirements: ['id' => '\d+'])]
@@ -98,22 +187,28 @@ class ProjectController extends AbstractController
             if ($form->isValid()) {
                 //Ensure that the user can withdraw stock from all parts
                 $this->denyAccessUnlessGranted('@parts_stock.withdraw');
+                //Ensure that the user is allowed to perform every single stock operation of this build
+                $this->denyAccessUnlessBuildAllowed($projectBuildRequest);
 
-                //We have to do a flush already here, so that the newly created partLot gets an ID and can be logged to DB later.
-                $entityManager->flush();
-                $buildHelper->doBuild($projectBuildRequest);
-                $entityManager->flush();
+                //Locked against concurrent requests, nothing is saved if the build is refused
+                try {
+                    $error = $buildHelper->doBuildAndSave($projectBuildRequest);
+                } catch (StockConflictException) {
+                    //Not enough stock available anymore
+                    $error = 'project.build.flash.stock_changed';
+                }
+
+                if ($error !== null) {
+                    //Nothing was saved, so discard the unsaved changes too
+                    $entityManager->clear();
+                    $this->addFlash('error', $error);
+
+                    return $this->redirectToRoute('project_build', ['id' => $project->getID(), 'n' => $number_of_builds]);
+                }
+
                 $this->addFlash('success', 'project.build.flash.success');
 
-                return $this->redirect(
-                    $request->get(
-                        '_redirect',
-                        $this->generateUrl(
-                            'project_info',
-                            ['id' => $project->getID()]
-                        )
-                    )
-                );
+                return $this->safeRedirect($request->get('_redirect'), 'project_info', ['id' => $project->getID()]);
             }
 
             $this->addFlash('error', 'project.build.flash.invalid_input');
@@ -126,6 +221,262 @@ class ProjectController extends AbstractController
             'number_of_builds' => $number_of_builds,
             'form' => $form,
         ]);
+    }
+
+    #[Route(path: '/{id}/plan', name: 'project_plan', requirements: ['id' => '\d+'])]
+    public function plan(Project $project, Request $request, ProjectPlanningHelper $planningHelper): Response
+    {
+        $this->denyAccessUnlessGranted('read', $project);
+        $this->denyAccessUnlessGranted('@planned_builds.create');
+        //The planning page shows the parts and their stock (and the planned build pages require this permission too)
+        $this->denyAccessUnlessGranted('@parts.read');
+
+        //If no number of builds is given (or it is invalid), just assume 1
+        $number_of_builds = $request->query->getInt('n', 1);
+        if ($number_of_builds < 1) {
+            $number_of_builds = 1;
+        }
+        //The number of builds is stored in a 32 bit integer column, so do not allow absurd values
+        $number_of_builds = min($number_of_builds, PlanProjectRequest::MAX_NUMBER_OF_BUILDS);
+
+        //Only lots the user may reserve from get a default amount: the fields of the other lots are disabled, so the
+        //user could not clear them
+        $planProjectRequest = new PlanProjectRequest($project, $number_of_builds,
+            fn (PartLot $lot): bool => $this->isGranted('reserve', $lot));
+        $form = $this->createForm(PlanProjectType::class, $planProjectRequest);
+
+        $form->handleRequest($request);
+        if ($form->isSubmitted()) {
+            if ($form->isValid()) {
+                //Ensure that the user can reserve stock for all parts
+                $this->denyAccessUnlessGranted('@parts_stock.reserve');
+                //The global permission is not enough, as part lots can be owned by other users. Disabled form
+                //fields do not prevent a reservation either, as they keep their (prefilled) default values.
+                $this->denyAccessUnlessPlanAllowed($planProjectRequest);
+
+                try {
+                    $plannedBuild = $planningHelper->createAndSavePlan($planProjectRequest);
+                    $this->addFlash('success', 'planned_build.plan.flash.success');
+
+                    return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
+                } catch (PlanningStockConflictException) {
+                    //Somebody else reserved or withdrew the stock in the meantime
+                    $this->addFlash('error', 'planned_build.plan.flash.stock_conflict');
+                }
+            } else {
+                $this->addFlash('error', 'planned_build.plan.flash.invalid_input');
+            }
+        }
+
+        return $this->render('projects/plan/plan.html.twig', [
+            'planningHelper' => $planningHelper,
+            'project' => $project,
+            'plan_request' => $planProjectRequest,
+            'number_of_builds' => $number_of_builds,
+            'form' => $form,
+        ]);
+    }
+
+    /**
+     * Returns whether any BOM entry of the given project still has reservations for planned builds. Such entries
+     * must not be removed (see deleteBOMEntry()), so the BOM can not be replaced as a whole either.
+     */
+    private function hasReservedBomEntries(Project $project): bool
+    {
+        foreach ($project->getBomEntries() as $bomEntry) {
+            if (!$bomEntry->getReservations()->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks that the user may reserve stock from every lot the plan request will reserve from (lots can be owned
+     * by other users, and disabled form fields keep their prefilled default values).
+     */
+    private function denyAccessUnlessPlanAllowed(PlanProjectRequest $planRequest): void
+    {
+        foreach ($planRequest->getPartGroups() as $group) {
+            foreach ($planRequest->getPartLotsForPart($group['part']) as $lot) {
+                if ($planRequest->getLotReservationAmount($lot) > 0) {
+                    $this->denyAccessUnlessGranted('reserve', $lot);
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks the permissions for every stock operation the build request will perform. The global @parts_stock
+     * permissions are not enough, as part lots can be owned by other users. Disabled form fields do not prevent
+     * the operations either, as they keep their (prefilled) default values.
+     */
+    private function denyAccessUnlessBuildAllowed(ProjectBuildRequest $buildRequest): void
+    {
+        foreach ($buildRequest->getPartBomEntries() as $bomEntry) {
+            foreach ($buildRequest->getPartLotsForBOMEntry($bomEntry) as $lot) {
+                if ($buildRequest->getLotWithdrawAmount($lot) > 0) {
+                    $this->denyAccessUnlessGranted('withdraw', $lot);
+                }
+            }
+        }
+
+        if ($buildRequest->getAddBuildsToBuildsPart()) {
+            $buildsPartLot = $buildRequest->getBuildsPartLot();
+            if (!$buildsPartLot instanceof PartLot) {
+                throw $this->createAccessDeniedException('No part lot to add the builds to was given!');
+            }
+
+            $this->denyAccessUnlessGranted('add', $buildsPartLot);
+
+            //Creating a new lot on the builds part requires the permission to edit that part
+            if ($buildsPartLot->getID() === null) {
+                $this->denyAccessUnlessGranted('edit', $buildsPartLot->getPart());
+            }
+        }
+    }
+
+    #[Route(
+        path: '/{id}/bom/export',
+        name: 'project_bom_export',
+        requirements: ['id' => '\d+'],
+        methods: ['POST']
+    )]
+    public function exportBOM(
+        Project $project,
+        Request $request,
+        ProjectBomExporter $projectBomExporter,
+        SerializerInterface $serializer,
+    ): Response {
+        $this->denyAccessUnlessGranted('read', $project);
+
+        /*
+         * First run the normal BOM DataTable callback. This applies exactly the
+         * same project restriction, search criteria and active column ordering
+         * as the displayed table.
+         *
+         * We only use its hidden ID column. Rendered cell contents are discarded.
+         */
+        $table = $this->dataTableFactory->createFromType(
+            ProjectBomEntriesDataTable::class,
+            ['project' => $project],
+        );
+
+        $request->request->set('_dt', $table->getName());
+        /*
+         * Export every row matching the current search/filter.
+         * Ignore the page currently displayed in the browser.
+         */
+        $request->request->set('start', 0);
+        $request->request->set('length', -1);
+
+        $table->handleRequest($request);
+
+        if (!$table->isCallback()) {
+            throw new \RuntimeException(
+                'The BOM export request was not recognised as a DataTable callback.'
+            );
+        }
+
+        $tableResponse = $table->getResponse();
+
+        /** @var array{
+         *     data?: list<array<string, mixed>>
+         * } $payload
+         */
+        $payload = json_decode(
+            $tableResponse->getContent() ?: '{}',
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        /*
+         * The DataTable already contains a hidden ID column. Collect those IDs in
+         * their returned order. That order is the currently selected table order.
+         */
+        $orderedIds = [];
+
+        foreach ($payload['data'] ?? [] as $tableRow) {
+            $id = filter_var(
+                $tableRow['id'] ?? null,
+                FILTER_VALIDATE_INT,
+            );
+
+            if ($id !== false) {
+                $orderedIds[] = $id;
+            }
+        }
+
+        $columns = array_values(
+            array_filter(
+                $request->request->all('exportColumns'),
+                static fn(mixed $column): bool => is_string($column),
+            )
+        );
+
+        $labels = array_values(
+            array_filter(
+                $request->request->all('exportLabels'),
+                static fn(mixed $label): bool => is_string($label),
+            )
+        );
+
+        if ($columns === []) {
+            throw new \InvalidArgumentException(
+                'No columns were specified for BOM export.'
+            );
+        }
+
+        /*
+         * Reload raw entities from Doctrine. The exporter verifies that every
+         * entry belongs to this project and restores the DataTable's ID order.
+         */
+        $entries = $projectBomExporter->getOrderedEntries(
+            $project,
+            $orderedIds,
+        );
+
+        $rows = [];
+
+        foreach ($entries as $entry) {
+            $rows[] = $projectBomExporter->createRow(
+                $entry,
+                $columns,
+                $labels,
+            );
+        }
+
+        $csv = $serializer->serialize($rows, 'csv', [
+            'as_collection' => true,
+            'csv_delimiter' => ';',
+        ]);
+
+        $filename = FilenameSanatizer::sanitizeFilename(
+            sprintf(
+                'project_%s_bom.csv',
+                $project->getName(),
+            )
+        );
+
+        $response = new Response($csv);
+
+        $response->headers->set(
+            'Content-Type',
+            'text/csv; charset=UTF-8',
+        );
+
+        $response->headers->set(
+            'Content-Disposition',
+            $response->headers->makeDisposition(
+                ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+                $filename,
+                'project_bom.csv',
+            )
+        );
+
+        return $response;
     }
 
     #[Route(path: '/{id}/import_bom', name: 'project_import_bom', requirements: ['id' => '\d+'])]
@@ -172,6 +523,12 @@ class ProjectController extends AbstractController
 
             //Clear existing BOM entries if requested
             if ($form->get('clear_existing_bom')->getData()) {
+                if ($this->hasReservedBomEntries($project)) {
+                    $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
+
+                    return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
+                }
+
                 $project->getBomEntries()->clear();
                 $entityManager->flush();
             }
@@ -197,7 +554,7 @@ class ProjectController extends AbstractController
                 ]);
 
                 // Validate the project entries
-                $errors = $validator->validateProperty($project, 'bom_entries');
+                $errors = $validator->validateProperty($project, 'bom_entries', ['project_bom']);
 
                 // If no validation errors occurred, save the changes and redirect to edit page
                 if (count($errors) === 0) {
@@ -344,6 +701,12 @@ class ProjectController extends AbstractController
 
                 // Clear existing BOM entries if requested
                 if ($clear_existing) {
+                    if ($this->hasReservedBomEntries($project)) {
+                        $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
+
+                        return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
+                    }
+
                     $existing_count = $project->getBomEntries()->count();
                     $logger->info('Clearing existing BOM entries', [
                         'existing_count' => $existing_count,
@@ -437,7 +800,7 @@ class ProjectController extends AbstractController
                 }
 
                 // Validate the project entries (includes collection constraints)
-                $errors = $validator->validateProperty($project, 'bom_entries');
+                $errors = $validator->validateProperty($project, 'bom_entries', ['project_bom']);
 
                 // If no validation errors occurred, save and redirect
                 if (count($errors) === 0) {
@@ -461,7 +824,7 @@ class ProjectController extends AbstractController
                         'invalid_value' => $error->getInvalidValue(),
                     ]);
                     //And show as flash message
-                    $this->addFlash('error', $error->getMessage(),);
+                    $this->addFlash('error', $error->getMessage());
                 }
 
             } catch (\UnexpectedValueException | SyntaxError $e) {
@@ -537,12 +900,8 @@ class ProjectController extends AbstractController
             $entityManager->flush();
 
 
-            //If a redirect query parameter is set, redirect to this page
-            if ($request->query->get('_redirect')) {
-                return $this->redirect($request->query->get('_redirect'));
-            }
-            //Otherwise just show the project info page
-            return $this->redirectToRoute('project_info', ['id' => $target_project->getID()]);
+            //If a (local) redirect query parameter is set, redirect to this page, otherwise just show the project info page
+            return $this->safeRedirect($request->query->get('_redirect'), 'project_info', ['id' => $target_project->getID()]);
         }
 
         return $this->render('projects/add_parts.html.twig', [

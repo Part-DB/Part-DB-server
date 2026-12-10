@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Base\AbstractStructuralDBElement;
+use App\Entity\AlternativeNames\AbstractAlternativeName;
 use App\Helpers\Trees\StructuralDBElementIterator;
 use App\Helpers\Trees\TreeViewNode;
 use RecursiveIteratorIterator;
@@ -39,6 +40,9 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
      * This is used to prevent creating multiple entities for the same path.
      */
     private array $new_entity_cache = [];
+
+    /** @var int The maximum depth of a subtree, before getSubtree() throws an error */
+    private const SUBTREE_DEPTH_LIMIT = 50;
 
     /**
      * Finds all nodes for the given parent node, ordered by name in a natural sort way
@@ -70,6 +74,64 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
     public function findRootNodes(): array
     {
         return $this->findNodesForParent(null);
+    }
+
+    public function countRootNodes(): int
+    {
+        return $this->count(['parent' => null]);
+    }
+
+    /**
+     * Returns the given element and all its descendants, depth-first, with the children of each element ordered by
+     * name (like getChildren()). The subtree is loaded with one query per tree level.
+     * @phpstan-param TEntityClass $element
+     * @return AbstractStructuralDBElement[]
+     * @phpstan-return list<TEntityClass>
+     */
+    public function getSubtree(AbstractStructuralDBElement $element): array
+    {
+        //parent ID => children
+        $children_of = [];
+        $seen = [$element->getID() => true];
+        $level = [$element];
+        $depth = 0;
+        while ($level !== []) {
+            if (++$depth > self::SUBTREE_DEPTH_LIMIT) {
+                throw new \RuntimeException('Recursion limit reached!');
+            }
+
+            $next_level = [];
+            foreach (array_chunk($level, 1000) as $chunk) {
+                $qb = $this->createQueryBuilder('e')
+                    ->where('e.parent IN (:parents)')
+                    ->setParameter('parents', $chunk)
+                    ->orderBy('e.name', 'ASC');
+                //@phpstan-ignore-next-line [parent is only defined by the sub classes]
+                $children = $qb->getQuery()->getResult();
+                foreach ($children as $child) {
+                    //Stop at loops in the tree
+                    if (isset($seen[$child->getID()])) {
+                        continue;
+                    }
+                    $seen[$child->getID()] = true;
+                    $children_of[$child->getParent()->getID()][] = $child;
+                    $next_level[] = $child;
+                }
+            }
+            $level = $next_level;
+        }
+
+        $elements = [];
+        $stack = [$element];
+        while ($stack !== []) {
+            $current = array_pop($stack);
+            $elements[] = $current;
+            foreach (array_reverse($children_of[$current->getID()] ?? []) as $child) {
+                $stack[] = $child;
+            }
+        }
+
+        return $elements;
     }
 
     /**
@@ -231,13 +293,10 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
             return $result[0];
         }
 
-        //If we have no result, try to find the element by alternative names
-        $qb = $this->createQueryBuilder('e');
-        //Use lowercase conversion to be case-insensitive
-        $qb->where($qb->expr()->like('LOWER(e.alternative_names)', 'LOWER(:name)'));
-        $qb->setParameter('name', '%'.$name.',%');
-
-        $result = $qb->getQuery()->getResult();
+        //If we have no result, try to find the element by alternative names.
+        // We use a subquery via the concrete XxxAlternativeName class (resolved from metadata) to avoid a DQL join
+        // from the MappedSuperclass perspective, which PHPStan cannot verify statically.
+        $result = $this->findByAlternativeName($name);
 
         if (count($result) >= 1) {
             return $result[0];
@@ -253,6 +312,51 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
 
         //If we find nothing, return null
         return null;
+    }
+
+    /**
+     * Looks up elements of this repository's entity class whose alternative name matches $name (case-insensitive).
+     * Returns the ORM result array (may be empty).
+     *
+     * Uses a DQL subquery via the concrete XxxAlternativeName class resolved from metadata, which lets PHPStan
+     * verify the outer query while the subquery entity class is a runtime string (skipped by PHPStan's DQL checker).
+     *
+     * @return AbstractStructuralDBElement[]
+     */
+    private function findByAlternativeName(string $name): array
+    {
+        $em = $this->getEntityManager();
+        $entityClass = $this->getEntityName();
+
+        // Resolve which XxxAlternativeName subclass maps to this structural entity class
+        $altNameClass = null;
+        $altMeta = $em->getClassMetadata(AbstractAlternativeName::class);
+        foreach ($altMeta->discriminatorMap as $altClass) {
+            $altClassMeta = $em->getClassMetadata($altClass);
+            if ($altClassMeta->hasAssociation('element')
+                && $altClassMeta->getAssociationTargetClass('element') === $entityClass) {
+                $altNameClass = $altClass;
+                break;
+            }
+        }
+
+        if ($altNameClass === null) {
+            return [];
+        }
+
+        // The entity class is a string variable — PHPStan's DQL analyzer skips variable-class queries,
+        // so the IDENTITY(an.element) join is verified only at runtime where the concrete class IS mapped.
+        $subDql = $em->createQueryBuilder()
+            ->select('IDENTITY(an.element)')
+            ->from($altNameClass, 'an')
+            ->where('LOWER(an.name) LIKE LOWER(:name)')
+            ->getDQL();
+
+        $qb = $this->createQueryBuilder('e');
+        $qb->where($qb->expr()->in('e.id', $subDql));
+        $qb->setParameter('name', $name);
+
+        return $qb->getQuery()->getResult();
     }
 
     /**
@@ -278,7 +382,7 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
             $entity->setName($name);
 
             //Set the found name to the alternative names, so the entity can be easily renamed later
-            $entity->setAlternativeNames($name);
+            $entity->setAlternativeNames([$name]);
 
             $this->setNewEntityToCache($entity);
         }

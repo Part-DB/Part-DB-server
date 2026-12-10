@@ -57,6 +57,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Settings\LabelSystem\PrintAgentSettings;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -65,7 +66,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class LabelController extends AbstractController
 {
     public function __construct(protected LabelGenerator $labelGenerator, protected EntityManagerInterface $em, protected ElementTypeNameGenerator $elementTypeNameGenerator, protected RangeParser $rangeParser, protected TranslatorInterface $translator,
-        private readonly ValidatorInterface $validator
+        private readonly ValidatorInterface $validator,
+        private readonly PrintAgentSettings $printAgentSettings,
     )
     {
     }
@@ -176,6 +178,12 @@ class LabelController extends AbstractController
 
             $target_id = (string) $form->get('target_id')->getData();
             $targets = $this->findObjects($form_options->getSupportedElement(), $target_id);
+
+            //Check that we have read access to the targets
+            foreach ($targets as $target) {
+                $this->denyAccessUnlessGranted('read', $target);
+            }
+
             if ($targets !== []) {
                 try {
                     $pdf_data = $this->labelGenerator->generateLabel($form_options, $targets);
@@ -203,6 +211,21 @@ class LabelController extends AbstractController
             'filename' => $filename,
             'profile' => $profile,
         ]);
+    }
+
+    /**
+     * Connects this browser to a local print agent (stored in the browser only, see docs/usage/labels.md).
+     */
+    #[Route(path: '/agent', name: 'label_agent')]
+    public function agent(): Response
+    {
+        if (!$this->printAgentSettings->localPrintAgentEnabled) {
+            throw $this->createNotFoundException('The print agent feature is not enabled on this instance.');
+        }
+
+        $this->denyAccessUnlessGranted('@labels.create_labels');
+
+        return $this->render('label_system/agent.html.twig');
     }
 
     protected function getLabelName(AbstractDBElement $element, ?LabelProfile $profile = null): string

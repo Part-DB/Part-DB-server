@@ -30,9 +30,15 @@
     <span class="{{ class }}">{{ _self.bool_icon(value) }} {{ _self.boolean(value) }}</span>
 {% endmacro %}
 
-{% macro string_to_tags(string, class="badge bg-info") %}
-    {% for tag in string|split(',') %}
-        <a href="{{ path('part_list_tags', {'tag': tag | trim}) }}" class="{{ class }}" >{{ tag | trim }}</a>
+{# Renders the given tag entities as badges, in their color or in default_class if they have no color. If link is false, plain badges without a link to the tag's part list are rendered.
+   Unsaved tags (e.g. restored by time travel in the part history) have no ID yet, so they are linked by their name instead #}
+{% macro tags_to_badges(tags, default_class="bg-info", link=true) %}
+    {% for tag in tags %}
+        {% if link %}
+            <a href="{{ tag.id is not null ? path('part_list_tag', {'id': tag.id}) : path('part_list_tags', {'tag': tag.name}) }}" class="badge {{ tag.badgeClass(default_class) }}" >{{ tag.name }}</a>
+        {% else %}
+            <span class="badge {{ tag.badgeClass(default_class) }}">{{ tag.name }}</span>
+        {% endif %}
     {% endfor %}
 {% endmacro %}
 
@@ -95,37 +101,15 @@
     {% endif %}
 {% endmacro %}
 
-{% macro entity_icon(entity_or_type, classes = "", style = "") %}
-    {% set map = {
-        "attachment_type": ["fa-solid fa-file-alt", "attachment_type.label"],
-        "category": ["fa-solid fa-tags", "category.label"],
-        "currency": ["fa-solid fa-coins", "currency.label"],
-        "device": ["fa-solid fa-archive", "project.label"],
-        "footprint": ["fa-solid fa-microchip", "footprint.label"],
-        "group": ["fa-solid fa-users", "group.label"],
-        "label_profile": ["fa-solid fa-qrcode", "label_profile.label"],
-        "manufacturer": ["fa-solid fa-industry", "manufacturer.label"],
-        "measurement_unit": ["fa-solid fa-balance-scale", "measurement_unit.label"],
-        "storelocation": ["fa-solid fa-cube", "storelocation.label"],
-        "supplier": ["fa-solid fa-truck", "supplier.label"],
-        "user": ["fa-solid fa-user", "user.label"],
-    } %}
+{# entity_or_class can be an entity or an entity class name #}
+{% macro entity_icon(entity_or_class, classes = "", style = "") %}
+    {% set icon = entity_icon_class(entity_or_class) %}
 
-    {% if entity_or_type is entity %}
-        {% set type = entity_type(entity_or_type) %}
+    {% if icon is not null %}
+        <i class="fa-fw fa-solid {{ icon }} {{ classes }}" style="{{ style }}" title="{{ type_label(entity_or_class) }}"></i>
     {% else %}
-        {% set type = entity_or_type %}
+        <i class="fa-fw fa-solid fa-question {{ classes }}" style="{{ style }}"></i>
     {% endif %}
-
-    {% if type is not null and map[type] is defined %}
-        {% set icon = map[type][0] %}
-        {% set label = map[type][1] %}
-    {% else %}
-        {% set icon = "fa-solid fa-question" %}
-        {% set label = "Unknown type " ~ type %}
-    {% endif %}
-
-    <i class="fa-fw {{ icon }} {{ classes }}" style="{{ style }}" title="{{ label | trans }}"></i>
 {% endmacro %}
 
 {% macro breadcrumb_entity_link(entity, link_type = "list_parts", icon = "") %}

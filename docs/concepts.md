@@ -30,6 +30,19 @@ A part entity has many fields, which can be used to describe it better. Most of 
 * **Tags**: The list of tags this part belongs to. Tags can be used to group parts logically (similar to the category),
   but tags are much less strict and formal (they don't have to be defined beforehand) and you can assign multiple tags to
   a part. When clicking on a tag, a list with all parts which have the same tag, is shown.
+  Parts with the same tag share it: a tag which is entered for the first time is created automatically, and tags are
+  compared without regard to upper and lower case, so `SMD` and `smd` are the same tag. Under *Tools → Edit → Tags*
+  a tag can be renamed for all its parts at once, given a color it is shown with, or grouped below another tag like the
+  other data structures (see below). A tag without a color of its own takes the color of the tag above it. Unlike for
+  the other data structures, a tag name has to be unique across all tags, as tags are still assigned by their names:
+  in the API, the import and the export, the tags of a part are a comma-separated list of their names.
+  A tag which is created by entering it at a part is deleted automatically, when no part uses it anymore. Tags which are
+  created otherwise (e.g. under *Tools → Edit → Tags*) are kept, even if no part uses them. This can be changed for every
+  tag with the option *Delete automatically when unused* in its edit page, e.g. to keep a tag with a color or a
+  description, or to clean up a tag created by hand. A tag which has sub-tags is never deleted automatically.
+  Tags which are marked as *not selectable* (e.g. a tag only used to group other tags) can not be newly assigned to
+  parts: they are shown as disabled in the suggestions of the tag input, and entering their name (or assigning it via the
+  API or the import) is rejected. Parts which already have such a tag keep it.
 * **Min Instock**: *Not fully implemented yet*. Parts where the total instock is below this value will show up for
   ordering.
 * **Footprint**: See there. Useful especially for electronic parts, which have one of the common electronic footprints (
@@ -209,6 +222,22 @@ the picture (which improves performance).
 Attachment types define logical groups of attachments. For example, you could define an attachment group "Datasheets"
 where all datasheets of Parts, Footprints, etc. belong in, "Pictures" for preview images and more.
 You can define file type restrictions, and which file types and extensions are allowed for files with that attachment type.
+
+## Project System
+
+A project is a concept that defines combinations of multiple parts via a bill of materials (BOM).
+In the typical (electronic) context of Part-DB, it would mostly be used for printed circuit board assemblies (PCBAs).
+It can also contain basic metadata, attachments, and parameters, to describe the project in more detail.
+
+Additionally, projects themselves can be *instantiated*, i.e. made into a "builds part", which can then be referenced in another project's BOM.
+Like other entities, projects are hierarchical, so not only PCBAs, but complete products can be built from the ground up.
+It is a powerful tool to structure your builds and organize the production process.
+
+### Building
+
+A project can be *built*, which means that the quantities of the parts that are listed in the BOM are withdrawn from the stocks you have.
+A project which has an associated builds part will have its stocks automatically increased accordingly.
+It represents the process of physically assembling the parts into a whole.
 
 ## User System
 

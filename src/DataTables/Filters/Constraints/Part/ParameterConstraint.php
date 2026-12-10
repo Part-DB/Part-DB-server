@@ -23,12 +23,16 @@ declare(strict_types=1);
 namespace App\DataTables\Filters\Constraints\Part;
 
 use App\DataTables\Filters\Constraints\AbstractConstraint;
+use App\DataTables\Filters\Constraints\NormalizationHelperTrait;
+use App\DataTables\Filters\Constraints\SerializableConstraintInterface;
 use App\DataTables\Filters\Constraints\TextConstraint;
 use App\Entity\Parameters\PartParameter;
 use Doctrine\ORM\QueryBuilder;
 
-class ParameterConstraint extends AbstractConstraint
+class ParameterConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
+    use NormalizationHelperTrait;
+
     protected string $name = '';
 
     protected string $symbol = '';
@@ -55,6 +59,43 @@ class ParameterConstraint extends AbstractConstraint
     public function isEnabled(): bool
     {
         return true;
+    }
+
+    public function toNormalized(): array
+    {
+        return [
+            'name' => $this->name,
+            'symbol' => $this->symbol,
+            'unit' => $this->unit,
+            'value_text' => $this->value_text->isEnabled() ? $this->value_text->toNormalized() : null,
+            'value' => $this->value->isEnabled() ? $this->value->toNormalized() : null,
+        ];
+    }
+
+    public function fromNormalized(array $data): void
+    {
+        $name = self::readNormalizedString($data, 'name') ?? '';
+        $symbol = self::readNormalizedString($data, 'symbol') ?? '';
+        $unit = self::readNormalizedString($data, 'unit') ?? '';
+
+        //Restore the values into new constraints first, so that nothing is changed if one of them is invalid
+        $value_text = new TextConstraint($this->alias . '.value_text');
+        $value = new ParameterValueConstraint($this->alias);
+        foreach (['value_text' => $value_text, 'value' => $value] as $key => $constraint) {
+            $constraintData = $data[$key] ?? null;
+            if ($constraintData !== null && !is_array($constraintData)) {
+                throw new \InvalidArgumentException(sprintf('The value "%s" of the normalized constraint must be an array!', $key));
+            }
+            if ($constraintData !== null) {
+                $constraint->fromNormalized($constraintData);
+            }
+        }
+
+        $this->name = $name;
+        $this->symbol = $symbol;
+        $this->unit = $unit;
+        $this->value_text = $value_text;
+        $this->value = $value;
     }
 
     public function apply(QueryBuilder $queryBuilder): void
@@ -104,7 +145,7 @@ class ParameterConstraint extends AbstractConstraint
         return $this->name;
     }
 
-    public function setName(string $name): ParameterConstraint
+    public function setName(string $name): self
     {
         $this->name = $name;
         return $this;
@@ -115,7 +156,7 @@ class ParameterConstraint extends AbstractConstraint
         return $this->symbol;
     }
 
-    public function setSymbol(string $symbol): ParameterConstraint
+    public function setSymbol(string $symbol): self
     {
         $this->symbol = $symbol;
         return $this;
@@ -126,7 +167,7 @@ class ParameterConstraint extends AbstractConstraint
         return $this->unit;
     }
 
-    public function setUnit(string $unit): ParameterConstraint
+    public function setUnit(string $unit): self
     {
         $this->unit = $unit;
         return $this;

@@ -25,22 +25,10 @@ namespace App\Services\Attachments;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\AttachmentType;
-use App\Entity\Attachments\AttachmentTypeAttachment;
 use App\Entity\Attachments\AttachmentUpload;
-use App\Entity\Attachments\CategoryAttachment;
-use App\Entity\Attachments\CurrencyAttachment;
-use App\Entity\Attachments\LabelAttachment;
-use App\Entity\Attachments\PartCustomStateAttachment;
-use App\Entity\Attachments\ProjectAttachment;
-use App\Entity\Attachments\FootprintAttachment;
-use App\Entity\Attachments\GroupAttachment;
-use App\Entity\Attachments\ManufacturerAttachment;
-use App\Entity\Attachments\MeasurementUnitAttachment;
-use App\Entity\Attachments\PartAttachment;
-use App\Entity\Attachments\StorageLocationAttachment;
-use App\Entity\Attachments\SupplierAttachment;
-use App\Entity\Attachments\UserAttachment;
 use App\Exceptions\AttachmentDownloadException;
+use App\Services\EntitySystem\EntityConfigRegistry;
+use App\Services\InfoProviderSystem\UploadedDocumentStorage;
 use App\Settings\SystemSettings\AttachmentsSettings;
 use Hshn\Base64EncodedFile\HttpFoundation\File\Base64EncodedFile;
 use Hshn\Base64EncodedFile\HttpFoundation\File\UploadedBase64EncodedFile;
@@ -60,16 +48,13 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class AttachmentSubmitHandler
 {
-    /**
-     * @var array<string, string> The mapping used to determine which folder will be used for an attachment type
-     */
-    protected array $folder_mapping;
-
     private ?int $max_upload_size_bytes = null;
 
-    protected const BLACKLISTED_EXTENSIONS = ['php', 'phtml', 'php3', 'ph3', 'php4', 'ph4', 'php5', 'ph5', 'phtm', 'sh',
-        'asp', 'cgi', 'py', 'pl', 'exe', 'aspx', 'js', 'mjs', 'jsp', 'css', 'jar', 'html', 'htm', 'shtm', 'shtml', 'htaccess',
-        'htpasswd', 'phar', 'phps', ''];
+    protected const BLACKLISTED_EXTENSIONS = ['php', 'phtml', 'php2', 'php3', 'ph3', 'php4', 'ph4', 'php5', 'ph5', 'php6', 'php7', 'php8', 'phtm', 'pht', 'phpt', 'pgif', 'inc', 'sh',
+        'asp', 'cgi', 'py', 'pl', 'rb', 'lua', 'cfm', 'cfml', 'cfc', 'exe', 'aspx', 'js', 'mjs', 'jsp', 'css', 'jar', 'war', 'ear', 'class',
+        'html', 'htm', 'xhtml', 'xhtm', 'xht', 'shtm', 'shtml', 'htaccess', 'htpasswd', 'phar', 'phps',
+        'bat', 'cmd', 'ps1', 'vbs', 'vbe', 'hta', 'wsf', 'com', 'scr', 'msi', 'dll',
+        'svgz', 'xsl', 'xslt', 'xml', 'xsd', 'rdf', 'mht', 'mhtml', 'wasm', 'webmanifest', 'appcache', ''];
 
     public function __construct(
         protected AttachmentPathResolver $pathResolver,
@@ -78,28 +63,12 @@ class AttachmentSubmitHandler
         protected FileTypeFilterTools $filterTools,
         protected AttachmentsSettings $settings,
         protected readonly SVGSanitizer $SVGSanitizer,
+        private readonly UploadedDocumentStorage $uploadedDocumentStorage,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
         #[Autowire(env: "bool:ALLOW_ATTACHMENT_DOWNLOADS_FROM_LOCALNETWORK")]
         private readonly bool $allow_local_network_downloads = false,
     )
     {
-        //The mapping used to determine which folder will be used for an attachment type
-        $this->folder_mapping = [
-            PartAttachment::class => 'part',
-            PartCustomStateAttachment::class => 'part_custom_state',
-            AttachmentTypeAttachment::class => 'attachment_type',
-            CategoryAttachment::class => 'category',
-            CurrencyAttachment::class => 'currency',
-            ProjectAttachment::class => 'project',
-            FootprintAttachment::class => 'footprint',
-            GroupAttachment::class => 'group',
-            ManufacturerAttachment::class => 'manufacturer',
-            MeasurementUnitAttachment::class => 'measurement_unit',
-            StorageLocationAttachment::class => 'storelocation',
-            SupplierAttachment::class => 'supplier',
-            UserAttachment::class => 'user',
-            LabelAttachment::class => 'label_profile',
-        ];
-
         if (!$this->allow_local_network_downloads) {
             $this->httpClient = new NoPrivateNetworkHttpClient($this->httpClient);
         }
@@ -123,6 +92,29 @@ class AttachmentSubmitHandler
     }
 
     /**
+     * Normalizes the given extension to the form it will have on disk (lowercase ASCII, only [a-z0-9_] chars).
+     */
+    protected function normalizeExtension(string $extension): string
+    {
+        return (string) transliterator_transliterate(
+            'Any-Latin; Latin-ASCII; [^A-Za-z0-9_] remove; Lower()',
+            $extension
+        );
+    }
+
+    /**
+     * Returns the extension under which a file with the given extension can be safely stored.
+     * The blacklist is checked against the normalized extension, as this is what ends up on disk. Otherwise, extensions
+     * like "p-hp" or "php " would pass the check and become "php" during filename generation.
+     */
+    protected function getSafeExtension(string $extension): string
+    {
+        $extension = $this->normalizeExtension($extension);
+
+        return in_array($extension, self::BLACKLISTED_EXTENSIONS, true) ? 'txt' : $extension;
+    }
+
+    /**
      * Generates a filename for the given attachment and extension.
      * The filename contains a random id, so every time this function is called you get a unique name.
      *
@@ -133,11 +125,7 @@ class AttachmentSubmitHandler
      */
     public function generateAttachmentFilename(Attachment $attachment, string $extension): string
     {
-        //Normalize extension
-        $extension = transliterator_transliterate(
-            'Any-Latin; Latin-ASCII; [^A-Za-z0-9_] remove; Lower()',
-            $extension
-        );
+        $extension = $this->normalizeExtension($extension);
 
         //Use the (sanatized) attachment name as a filename part
         $safeName = transliterator_transliterate(
@@ -168,26 +156,8 @@ class AttachmentSubmitHandler
             throw new InvalidArgumentException('The given attachment is not assigned to an element! An element is needed to generate a path!');
         }
 
-        //Determine the folder prefix for the given attachment class:
-        $prefix = null;
-        //Check if we can use the class name dire
-        if (isset($this->folder_mapping[$attachment::class])) {
-            $prefix = $this->folder_mapping[$attachment::class];
-        } else {
-            //If not, check for instance of:
-            foreach ($this->folder_mapping as $class => $folder) {
-                /** @var string $class */
-                if ($attachment instanceof $class) {
-                    $prefix = $folder;
-                    break;
-                }
-            }
-        }
-
-        //Ensure the given attachment class is known to mapping
-        if (!$prefix) {
-            throw new InvalidArgumentException('The given attachment class is not known! The passed class was: '.$attachment::class);
-        }
+        $prefix = $this->entityConfigRegistry->findConfigByAttachmentClass($attachment::class)?->getAttachmentFolder()
+            ?? throw new InvalidArgumentException('The given attachment class is not known! The passed class was: '.$attachment::class);
 
         //Build path
         return
@@ -217,14 +187,36 @@ class AttachmentSubmitHandler
 
         //If no file was uploaded, but we have base64 encoded data, create a file from it
         if (!$file && $upload->data !== null) {
+            if (strlen($upload->data) > $this->getMaximumUserConfiguredUploadSize() * 4 / 3) { //Base64 encoding increases the size of the data by 4/3, so we have to check for that
+                throw new RuntimeException(
+                    sprintf(
+                        'The given base64 data is too big! Maximum size is %.1f MB!',
+                        $this->getMaximumUserConfiguredUploadSize() / 1000 / 1000
+                    ));
+            }
+
             $file = new UploadedBase64EncodedFile(new Base64EncodedFile($upload->data), $upload->filename ?? 'base64');
         }
 
-        //By default we assume a public upload
-        $secure_attachment = $upload->private ?? false;
+        //If a file uploaded to create a part from is referenced, load it now (it is not loaded earlier, as it can be big)
+        if (!$file && $upload->data === null && $upload->uploadedDocumentToken !== null) {
+            $file = $this->createFileFromUploadedDocument($upload->uploadedDocumentToken, $upload->filename ?? 'file');
+        }
+
+        //If no privacy was explicitly requested, keep the current state of the attachment (public for new attachments)
+        $secure_attachment = $upload->private ?? $attachment->isSecure();
 
         //When a file is given then upload it, otherwise check if we need to download the URL
         if ($file instanceof UploadedFile) {
+            //Check the file size, to avoid uploading too big files.
+            //The file is not necessarily validated as it can also come from an Base64 source
+            if ($file->getSize() > $this->getMaximumUserConfiguredUploadSize()) {
+                throw new RuntimeException(
+                    sprintf(
+                        'The uploaded file is too big! Maximum size is %.1f MB!',
+                        $this->getMaximumUserConfiguredUploadSize() / 1000 / 1000
+                    ));
+            }
 
             $this->upload($attachment, $file, $secure_attachment);
         } elseif ($upload->downloadUrl && $attachment->hasExternal()) {
@@ -277,11 +269,10 @@ class AttachmentSubmitHandler
             return $attachment;
         }
         $filename = basename($old_path);
-        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-
+        $ext = pathinfo($filename, PATHINFO_EXTENSION);
 
         //Check if the extension is blacklisted and replace the file extension with txt if needed
-        if(in_array($ext, self::BLACKLISTED_EXTENSIONS, true)) {
+        if (in_array($this->normalizeExtension($ext), self::BLACKLISTED_EXTENSIONS, true)) {
             $new_path = $this->generateAttachmentPath($attachment, $attachment->isSecure())
                 .DIRECTORY_SEPARATOR.$this->generateAttachmentFilename($attachment, 'txt');
 
@@ -399,9 +390,30 @@ class AttachmentSubmitHandler
             //Open a temporary file in the attachment folder
             $fs->mkdir($attachment_folder);
             $fileHandler = fopen($tmp_path, 'wb');
+
+            $bytesDownloaded = 0;
+            $maxSize = $this->getMaximumUserConfiguredUploadSize(); //We use the maximum user configured size here, PHPs limits dont apply
+
             //Write the downloaded data to file
             foreach ($this->httpClient->stream($response) as $chunk) {
-                fwrite($fileHandler, $chunk->getContent());
+                $content = $chunk->getContent();
+                $bytesDownloaded += strlen($content);
+
+                //Ensure the size does not get too large to avoid filling up the disk easily.
+                //If the file is too big, cancel the download and delete the temporary file.
+                if ($bytesDownloaded > $maxSize) {
+                    $response->cancel();
+                    fclose($fileHandler);
+                    unlink($tmp_path); //Delete the temporary file, because it is too big
+
+                    throw new AttachmentDownloadException(
+                        sprintf(
+                            'The downloaded file is too big! Maximum size is %.1f MB!',
+                            $maxSize / 1000 / 1000
+                        ));
+                }
+
+                fwrite($fileHandler, $content);
             }
             fclose($fileHandler);
 
@@ -435,8 +447,11 @@ class AttachmentSubmitHandler
                 $new_ext = $this->mimeTypes->getExtensions($this->mimeTypes->guessMimeType($tmp_path))[0] ?? 'tmp';
             }
 
+            // Use a safe extension immediately so the file never lands on disk with a dangerous extension (TOCTOU prevention)
+            $safeExt = $this->getSafeExtension($new_ext);
+
             //Rename the file to its new name and save path to attachment entity
-            $new_path = $attachment_folder.DIRECTORY_SEPARATOR.$this->generateAttachmentFilename($attachment, $new_ext);
+            $new_path = $attachment_folder.DIRECTORY_SEPARATOR.$this->generateAttachmentFilename($attachment, $safeExt);
             $fs->rename($tmp_path, $new_path);
 
             //Make our file path relative to %BASE%
@@ -461,10 +476,13 @@ class AttachmentSubmitHandler
      */
     protected function upload(Attachment $attachment, UploadedFile $file, bool $secureAttachment): Attachment
     {
+        // Use a safe extension immediately so the file never lands on disk with a dangerous extension (TOCTOU prevention)
+        $safeExt = $this->getSafeExtension($file->getClientOriginalExtension());
+
         //Move our temporary attachment to its final location
         $file_path = $file->move(
             $this->generateAttachmentPath($attachment, $secureAttachment),
-            $this->generateAttachmentFilename($attachment, $file->getClientOriginalExtension())
+            $this->generateAttachmentFilename($attachment, $safeExt)
         )->getRealPath();
 
         //Make our file path relative to %BASE%
@@ -477,6 +495,27 @@ class AttachmentSubmitHandler
         $attachment->setFilename($file->getClientOriginalName());
 
         return $attachment;
+    }
+
+    /**
+     * Creates a temporary copy of the file a user uploaded to create a part from.
+     * @throws AttachmentDownloadException If the file is not available (anymore)
+     */
+    private function createFileFromUploadedDocument(string $token, string $filename): UploadedFile
+    {
+        $path = $this->uploadedDocumentStorage->retrieveFilePath($token)
+            ?? throw new AttachmentDownloadException('The uploaded file is not available anymore. Please upload it again.');
+
+        //A copy, as the stored file must stay unchanged (the same upload can be used for another part)
+        $tmpPath = tempnam(sys_get_temp_dir(), 'partdb_uploaded_document');
+        if ($tmpPath === false) {
+            throw new RuntimeException('Could not create a temporary file for the uploaded file!');
+        }
+        (new Filesystem())->copy($path, $tmpPath, true);
+
+        //Test mode, as the file was not uploaded in this request (is_uploaded_file() would reject it). It is moved
+        //away by upload(), so no temporary file is left over.
+        return new UploadedFile($tmpPath, $filename, null, null, true);
     }
 
     /**
@@ -505,10 +544,10 @@ class AttachmentSubmitHandler
     }
 
     /*
-     * Returns the maximum allowed upload size in bytes.
+     * Returns the maximum effective upload size in bytes.
      * This is the minimum value of Part-DB max_file_size, and php.ini's post_max_size and upload_max_filesize.
      */
-    public function getMaximumAllowedUploadSize(): int
+    public function getMaximumEffectiveUploadSize(): int
     {
         if ($this->max_upload_size_bytes) {
             return $this->max_upload_size_bytes;
@@ -521,6 +560,15 @@ class AttachmentSubmitHandler
         );
 
         return $this->max_upload_size_bytes;
+    }
+
+    /**
+     * Returns the maximum user configured upload size in bytes.
+     * @return int
+     */
+   public function getMaximumUserConfiguredUploadSize(): int
+    {
+        return $this->parseFileSizeString($this->settings->maxFileSize);
     }
 
     /**
@@ -538,8 +586,8 @@ class AttachmentSubmitHandler
         //Resolve the path to the file
         $path = $this->pathResolver->placeholderToRealPath($attachment->getInternalPath());
 
-        //Check if the file exists
-        if (!file_exists($path)) {
+        //Check if the file exists (path can be null when the placeholder is invalid)
+        if ($path === null || !file_exists($path)) {
             return $attachment;
         }
 

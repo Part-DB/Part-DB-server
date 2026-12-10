@@ -26,12 +26,13 @@ namespace App\Services\InfoProviderSystem\Providers;
 
 use App\Exceptions\ProviderIDNotSupportedException;
 use App\Helpers\RandomizeUseragentHttpClient;
-use App\Services\AI\AIPlatformRegistry;
+use App\Services\InfoProviderSystem\AIPartInfoExtractor;
 use App\Services\InfoProviderSystem\SubmittedPageStorage;
 use App\Services\InfoProviderSystem\CreateFromUrlHelper;
 use App\Services\InfoProviderSystem\DTOJsonSchemaConverter;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
-use App\Settings\InfoProviderSystem\AIExtractorSettings;
+use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
+use App\Settings\InfoProviderSystem\AIWebExtractorSettings;
 use Jkphl\Micrometa;
 use League\HTMLToMarkdown\HtmlConverter;
 use Psr\Cache\CacheItemPoolInterface;
@@ -40,7 +41,6 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\UriResolver;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
-use Symfony\Component\Intl\Languages;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function Symfony\Component\String\u;
@@ -50,14 +50,16 @@ final class AIWebProvider implements InfoProviderInterface
 {
     use FixAndValidateUrlTrait;
 
+    public const PROVIDER_KEY = 'ai_web';
+
     private const DISTRIBUTOR_NAME = 'Website';
 
     private readonly HttpClientInterface $httpClient;
 
     public function __construct(
         HttpClientInterface $httpClient,
-        private readonly AIExtractorSettings $settings,
-        private readonly AIPlatformRegistry $AIPlatformRegistry,
+        private readonly AIWebExtractorSettings $settings,
+        private readonly AIPartInfoExtractor $extractor,
         private readonly DTOJsonSchemaConverter $jsonSchemaConverter,
         private readonly CacheItemPoolInterface $partInfoCache,
         private readonly CreateFromUrlHelper $createFromUrlHelper,
@@ -71,25 +73,29 @@ final class AIWebProvider implements InfoProviderInterface
         );
     }
 
-    public function getProviderInfo(): array
+    public function getProviderInfo(): ProviderInfoDTO
     {
-        return [
-            'name' => 'AI Web Extractor',
-            'description' => 'Extract part info from any URL using LLM',
-            //'url' => 'https://openrouter.ai',
-            'disabled_help' => 'Configure AI settings',
-            'settings_class' => AIExtractorSettings::class,
-        ];
-    }
-
-    public function getProviderKey(): string
-    {
-        return 'ai_web';
+        return new ProviderInfoDTO(
+            key: self::PROVIDER_KEY,
+            name: 'AI Web Extractor',
+            description: 'Extract part info from any URL using LLM',
+            disabledHelp: 'Configure AI settings',
+            settingsClass: AIWebExtractorSettings::class,
+            capabilities: [
+                ProviderCapabilities::BASIC,
+                ProviderCapabilities::PICTURE,
+                ProviderCapabilities::DATASHEET,
+                ProviderCapabilities::PRICE,
+                ProviderCapabilities::PARAMETERS,
+            ],
+            expensive: true,
+            slow: true,
+        );
     }
 
     public function isActive(): bool
     {
-        return $this->settings->platform !== null && $this->settings->model !== null && $this->settings->model !== '';
+        return $this->settings->isConfigured();
     }
 
     public function searchByKeyword(string $keyword, array $options = []): array
@@ -166,7 +172,7 @@ final class AIWebProvider implements InfoProviderInterface
         $llmResponse = $this->callLLM($markdown, $url, $structuredData);
 
         // Build and return PartDetailDTO
-        $result = $this->jsonSchemaConverter->jsonToDTO($llmResponse, $this->getProviderKey(), $url, $url, self::DISTRIBUTOR_NAME);
+        $result = $this->jsonSchemaConverter->jsonToDTO($llmResponse, self::PROVIDER_KEY, $url, $url, self::DISTRIBUTOR_NAME);
 
         // Cache the result for future use, to improve performance and reduce costs.
         $cacheItem->set($result);
@@ -256,17 +262,6 @@ final class AIWebProvider implements InfoProviderInterface
         return $converter->convert($htmlToConvert);
     }
 
-    public function getCapabilities(): array
-    {
-        return [
-            ProviderCapabilities::BASIC,
-            ProviderCapabilities::PICTURE,
-            ProviderCapabilities::DATASHEET,
-            ProviderCapabilities::PRICE,
-            ProviderCapabilities::PARAMETERS,
-        ];
-    }
-
     private function callLLM(string $htmlContent, string $url, ?string $structuredData = null): array
     {
         $input = new MessageBag(
@@ -279,25 +274,7 @@ final class AIWebProvider implements InfoProviderInterface
              Enrich it with the actual website data:\n\n".$structuredData));
         }
 
-        try {
-            $aiPlatform = $this->AIPlatformRegistry->getPlatform($this->settings->platform ?? throw new \RuntimeException('No AI platform selected') );
-
-            // AI inference can take much longer than PHP's default max_execution_time (typically 30s).
-            // The HTTP client timeout already enforces the configured limit; disable PHP's constraint here.
-            set_time_limit(0);
-
-            //'openai/gpt-5-mini'
-            $result = $aiPlatform->invoke($this->settings->model ?? throw new \RuntimeException('No model selected'), $input, [
-                'response_format' => [
-                    'type' => 'json_schema',
-                    'json_schema' => $this->jsonSchemaConverter->getJSONSchema(),
-                ]
-            ]);
-        } catch (\Throwable $e) {
-            throw new \RuntimeException('LLM invocation failed: '.$e->getMessage(), previous: $e);
-        }
-
-        return $result->getResult()->getContent();
+        return $this->extractor->extract($input, $this->settings);
     }
 
     private function buildSystemPrompt(): string
@@ -307,29 +284,19 @@ You are an expert at extracting electronic component information from web pages.
 Focus on the main content of the page, such as product descriptions, specifications, and tables. Ignore navigation menus, footers, and sidebars.
 
 Rules:
-- manufacturing_status: Use "active", "obsolete", "nrfnd" (not recommended for new designs), "discontinued", or null
+- manufacturing_status: Use "active", "obsolete", "nrfnd" (not recommended for new designs), "discontinued", or "unknown"
 - parameters: Extract technical specs like voltage, current, temperature, etc. and put them into the fields according to the JSON schema. Include units if available.
 - prices: Extract pricing tiers with minimum_quantity, price, and currency code
 - URLs must be absolute (include https://...)
-- If information is not found, use null
+- If information is not found, use an empty string for texts and null for numbers
 - Try to avoid duplicating parameters, if the same parameter is mentioned multiple times, or if it is already used in another field.
 - Include only the 1 to 3 most relevant images, such as the main product image or important diagrams. Ignore decorative images, logos, or icons.
 - Extract GTIN / EAN if available, as it can be useful for matching parts across different sources, even if the part number is different.
-- Include detailed product description into notes field, as it can contain important information that doesn't fit into other fields, such as features, applications, or unique selling points.
+- Include detailed product description into notes field, as it can contain important information that doesn't fit into other fields, such as features, applications, or unique selling points. The notes field can be formatted with Markdown (e.g. lists, tables, bold text).
 
 PROMPT;
 
-        if ($this->settings->outputLanguage === null) {
-            $tmp .= "\n\nProvide the response in the same language of the webpage.";
-        } else {
-            $tmp .= "\n\nThe response must be in ". Languages::getName($this->settings->outputLanguage, 'en') ." language. Translate texts if needed.";
-        }
-
-        if ($this->settings->additionalInstructions) {
-            $tmp .= "\n\nAdditional instructions:\n" . $this->settings->additionalInstructions;
-        }
-
-        return $tmp;
+        return $this->extractor->withConfiguredInstructions($tmp, 'webpage', $this->settings);
     }
 
 }

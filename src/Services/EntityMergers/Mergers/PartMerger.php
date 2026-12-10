@@ -109,6 +109,63 @@ class PartMerger implements EntityMergerInterface
             && $t->getTypeTranslationKey() === $o->getTypeTranslationKey();
     }
 
+    /**
+     * Merges the project BOM entries of the other part into the target part, so the usage of the other part
+     * in projects is not lost.
+     * If a project does not use the target part yet, the existing entry is simply re-pointed to the target part
+     * (instead of deleting it and creating a new one for the target part - this also means we never introduce a
+     * new, unpersisted entity here, so we don't need to cascade-persist anything).
+     * If a project already uses the target part, the quantity/name/mountnames/comment/price of the other part's
+     * entry are merged into that existing entry, and the now-redundant other entry is removed from the project.
+     */
+    private function mergeProjectBomEntries(Part $target, Part $other): void
+    {
+        foreach ($other->getProjectBomEntries()->toArray() as $entry) {
+            $project = $entry->getProject();
+
+            //Check if the target part is already used in the same project
+            $existing = null;
+            foreach ($target->getProjectBomEntries() as $targetEntry) {
+                if ($targetEntry->getProject() === $project) {
+                    $existing = $targetEntry;
+                    break;
+                }
+            }
+
+            if ($existing !== null) {
+                //Merge the quantity, name, mountnames, comment and price into the existing entry
+                $existing->setQuantity($existing->getQuantity() + $entry->getQuantity());
+                $this->useCallback(function (?string $tn, ?string $on): ?string {
+                    if ($tn === null || trim($tn) === '') {
+                        return $on;
+                    }
+                    if ($on === null || trim($on) === '') {
+                        return $tn;
+                    }
+                    if ($this->areStringsEqual($tn, $on)) {
+                        return $tn;
+                    }
+                    return trim($tn) . ' / ' . trim($on);
+                }, $existing, $entry, 'name');
+                $this->mergeTags($existing, $entry, 'mountnames');
+                $this->mergeTextWithSeparator($existing, $entry, 'comment');
+                //Prices are only set on non-part BOM entries, but merge them defensively too, in case that ever changes
+                $this->useOtherValueIfNotNull($existing, $entry, 'price');
+                $this->useOtherValueIfNotNull($existing, $entry, 'price_currency');
+                //The other entry is now redundant, so remove it from its project
+                $project?->removeBomEntry($entry);
+            } else {
+                //No entry for this project yet, so just re-point this entry to the target part
+                $target->addProjectBomEntry($entry);
+            }
+
+            //Detach it from the other part's in-memory collection in any case, so that the part-deletion listener
+            //(which unlinks/renames the entries still on the removed part) does not touch an entry that has
+            //already been re-pointed to the target part or merged away.
+            $other->removeProjectBomEntry($entry);
+        }
+    }
+
     private function mergeCollectionFields(Part $target, Part $other, array $context): void
     {
         /********************************************************************************
@@ -119,6 +176,9 @@ class PartMerger implements EntityMergerInterface
         $this->mergeCollections($target, $other, 'partLots');
         $this->mergeAttachments($target, $other);
         $this->mergeParameters($target, $other);
+
+        // Merge the project BOM entries, so the usage of the other part in projects is not lost.
+        $this->mergeProjectBomEntries($target, $other);
 
         //Merge the associations
         $this->mergeCollections($target, $other, 'associated_parts_as_owner', $this->comparePartAssociations(...));
@@ -152,16 +212,30 @@ class PartMerger implements EntityMergerInterface
                 if (empty($t->getSupplierProductUrl(false)) && !empty($o->getSupplierProductUrl(false))) {
                     $t->setSupplierProductUrl($o->getSupplierProductUrl(false));
                 }
+                // The available amount is volatile information, so unlike the other fields the newer value wins here.
+                // A value of null means that the stock is unknown, which must not overwrite a known one, and an
+                // older value (e.g. from a part which has not been updated for a while) must not overwrite a newer one.
+                $other_stock_time = $o->getAvailableAmountUpdatedAt();
+                $target_stock_time = $t->getAvailableAmountUpdatedAt();
+                if ($o->getAvailableAmount() !== null && $other_stock_time !== null
+                    && ($target_stock_time === null || $other_stock_time >= $target_stock_time)) {
+                    $t->setAvailableAmount($o->getAvailableAmount(), $other_stock_time);
+                }
                 // Merge price details: add new ones, update empty ones, keep existing non-empty ones
+                // A price tier is identified by its quantity alone, because that is what makes it unique
+                // within an orderdetail (see the UniqueEntity constraint on Pricedetail). Taking the currency
+                // into account as well would add a second tier for the same quantity whenever a provider
+                // quotes in another currency than the one stored, and the part could not be saved afterwards.
                 foreach ($o->getPricedetails() as $otherPrice) {
                     $found = false;
                     foreach ($t->getPricedetails() as $targetPrice) {
-                        if ($targetPrice->getMinDiscountQuantity() === $otherPrice->getMinDiscountQuantity()
-                            && $targetPrice->getCurrency() === $otherPrice->getCurrency()) {
+                        if ($targetPrice->getMinDiscountQuantity() === $otherPrice->getMinDiscountQuantity()) {
                             // Only update price if the existing one is zero/empty (most logical)
                             if ($targetPrice->getPrice()->isZero()) {
                                 $targetPrice->setPrice($otherPrice->getPrice());
                                 $targetPrice->setPriceRelatedQuantity($otherPrice->getPriceRelatedQuantity());
+                                // The amount is meaningless without the currency it was quoted in
+                                $targetPrice->setCurrency($otherPrice->getCurrency());
                             }
                             $found = true;
                             break;

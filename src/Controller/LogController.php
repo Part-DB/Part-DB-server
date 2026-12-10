@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\DataTables\Filters\LogFilter;
+use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\LogDataTable;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
@@ -30,8 +31,10 @@ use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Exceptions\ActiveReservationsException;
 use App\Form\Filters\LogFilterType;
 use App\Repository\DBElementRepository;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\EventUndoHelper;
 use App\Services\LogSystem\EventUndoMode;
 use App\Services\LogSystem\LogEntryExtraFormatter;
@@ -47,14 +50,20 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[Route(path: '/log')]
 class LogController extends AbstractController
 {
+    use SafeRedirectTrait;
+
     protected DBElementRepository $dbRepository;
 
-    public function __construct(protected EntityManagerInterface $entityManager, protected TimeTravel $timeTravel)
-    {
+    public function __construct(
+        protected EntityManagerInterface $entityManager,
+        protected TimeTravel $timeTravel,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
+    ) {
         $this->dbRepository = $entityManager->getRepository(AbstractDBElement::class);
     }
 
@@ -125,6 +134,7 @@ class LogController extends AbstractController
 
 
     #[Route(path: '/undo', name: 'log_undo', methods: ['POST'])]
+    #[IsCsrfTokenValid('log_undo', '_token')]
     public function undoRevertLog(Request $request, EventUndoHelper $eventUndoHelper): RedirectResponse
     {
         $mode = EventUndoMode::UNDO;
@@ -150,17 +160,21 @@ class LogController extends AbstractController
         $eventUndoHelper->setMode($mode);
         $eventUndoHelper->setUndoneEvent($log_element);
 
-        if (EventUndoMode::UNDO === $mode) {
-            $this->undoLog($log_element);
-        } else {
-            $this->revertLog($log_element);
+        try {
+            if (EventUndoMode::UNDO === $mode) {
+                $this->undoLog($log_element);
+            } else {
+                $this->revertLog($log_element);
+            }
+        } catch (ActiveReservationsException) {
+            //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for. Nothing
+            //was saved then.
+            $this->addFlash('error', 'log.undo.blocked_by_reservations');
         }
 
         $eventUndoHelper->clearUndoneEvent();
 
-        $redirect = $request->request->get('redirect_back');
-
-        return $this->redirect($redirect);
+        return $this->safeRedirect($request->request->get('redirect_back'), 'log_view');
     }
 
     protected function revertLog(AbstractLogEntry $logEntry): void
@@ -193,7 +207,7 @@ class LogController extends AbstractController
                 $element_class = $log_element->getTargetClass();
                 $element_id = $log_element->getTargetID();
             } else {
-                $element_class = $log_element->getDeletedElementClass();
+                $element_class = $log_element->getDeletedElementClass($this->entityConfigRegistry);
                 $element_id = $log_element->getDeletedElementID();
             }
 

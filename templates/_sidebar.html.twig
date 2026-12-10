@@ -2,8 +2,11 @@
 
 
 <div class="nav flex-column">
+    {# Iterate over all configured items, so that each panel keeps its id (and with it the data source saved in the browser) #}
     {% for item in settings_instance('sidebar').items %}
-        {{ tree.treeview_sidebar('sidebar-panel-' ~ loop.index, item.value) }}
-        <div class="mb-2"></div>
+        {% if sidebar_item_visible(item) %}
+            {{ tree.treeview_sidebar('sidebar-panel-' ~ loop.index, item.value) }}
+            <div class="mb-2"></div>
+        {% endif %}
     {% endfor %}
 </div>

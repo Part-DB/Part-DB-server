@@ -77,6 +77,16 @@
       data-locale="{{ app.request.locale|default("en")|slice(0,2) }}"
       data-keybindings-special-characters="{{ settings_instance('keybindings').enableSpecialCharacters ? 'true' : 'false' }}">
 
+{# Apply the persisted sidebar state before anything is rendered, so that a hidden sidebar does not flash up on page load.
+   The class lives on the <html> element, so it survives Turbo navigations (which only swap the body). #}
+<script nonce="{{ csp_nonce('script') }}" data-turbo-eval="false">
+    try {
+        if (localStorage.getItem('hide_sidebar') === 'true') {
+            document.documentElement.classList.add('sidebar-hidden');
+        }
+    } catch (e) {}
+</script>
+
 {# Listen for the special  #}
 {% if is_granted("@tools.label_scanner") %}
 <form class="d-none" {{ stimulus_controller('helpers/scan_special_char') }} action="{{ path("scan_dialog") }}" data-turbo-frame="content">
@@ -85,6 +95,9 @@
 {% endif %}
 
 {% block body %}
+    {# Users who are not allowed to see any of the sidebar panels (e.g. an anonymous user without permissions) get no sidebar #}
+    {% set show_sidebar = sidebar_items() is not empty %}
+
     <header>
         <turbo-frame id="navbar-frame" target="content" data-turbo-action="advance">
             {% include "_navbar.html.twig" %}
@@ -96,6 +109,7 @@
             <div class="row">
                 {% include "_toast_container.html.twig" %}
 
+                {% if show_sidebar %}
                 <div class="collapse d-md-block" id="sidebar-container">
                     <nav  class="fixed-sidebar col-md-3 col-lg-2 bg-body" id="fixed-sidebar">
                         <turbo-frame id="sidebar" target="content" data-turbo-action="advance" data-turbo-permanent>
@@ -104,9 +118,10 @@
                         <noscript><b>{% trans %}vendor.base.javascript_hint{% endtrans %}</b></noscript>
                     </nav>
                 </div>
+                {% endif %}
 
-                <div class="col-md-9 col-lg-10 offset-md-3 offset-lg-2 ps-0" id="main">
-                    <div class="container-fluid me-0 pe-0" id="content-container">
+                <div class="{{ show_sidebar ? 'col-md-9 col-lg-10 offset-md-3 offset-lg-2 ps-0' : 'col-12 ps-0' }}" id="main">
+                    <div class="{{ show_sidebar ? 'container-fluid me-0 pe-0' : 'container-lg' }} " id="content-container">
                         <turbo-frame id="content" data-turbo-action="advance">
                             {# Here will be the real content be injected#}
 
@@ -131,12 +146,6 @@
     <button id="back-to-top" class="btn btn-primary back-to-top btn-sm" role="button" title="{% trans %}back_to_top{% endtrans %}"
         {{ stimulus_controller('common/back_to_top') }} {{ stimulus_action('common/back_to_top', 'backToTop') }}>
         <i class="fas fa-angle-up fa-fw"></i>
-    </button>
-
-    {# Must be outside of the sidebar or it will be hidden too #}
-    <button class="btn btn-outline-secondary btn-sm p-0 d-md-block d-none" type="button" id="sidebar-toggle-button" title="{% trans %}sidebar.big.toggle{% endtrans %}"
-        {{ stimulus_controller('common/hide_sidebar') }} {{ stimulus_action('common/hide_sidebar', 'toggleSidebar') }} style="--fa-width: 10px;">
-        <i class="fas fa-angle-left"></i>
     </button>
 
 {% endblock %}

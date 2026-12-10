@@ -2,6 +2,9 @@
 ARG BASE_IMAGE=debian:bookworm-slim
 ARG PHP_VERSION=8.4
 ARG NODE_VERSION=22
+# Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
+# pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
+ARG POSTGRES_CLIENT_VERSION=18
 # Node.js build stage for building frontend assets
 # Use native platform for build stage as it's platform-independent
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS node-builder
@@ -37,7 +40,7 @@ COPY src ./src
 COPY translations ./translations
 COPY public ./public
 COPY assets ./assets
-COPY webpack.config.js ./
+COPY webpack.config.mjs ./
 
 # Generate autoloader
 RUN composer dump-autoload
@@ -64,6 +67,7 @@ RUN yarn cache clean && rm -rf node_modules/
 # Base stage for PHP
 FROM ${BASE_IMAGE} AS base
 ARG PHP_VERSION
+ARG POSTGRES_CLIENT_VERSION
 ARG TARGETARCH
 
 # Use BuildKit cache mounts for apt in base stage
@@ -76,9 +80,10 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       curl \
       zip \
       mariadb-client \
-      postgresql-client \
     && curl -sSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg  \
     && sh -c 'echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list' \
+    && curl -sSLo /usr/share/keyrings/postgresql.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && sh -c 'echo "deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -sc)-pgdg main" > /etc/apt/sources.list.d/pgdg.list' \
     && apt-get update && apt-get upgrade -y \
     && apt-get install -y \
       apache2 \
@@ -98,6 +103,12 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       php${PHP_VERSION}-pgsql \
       gpg \
       sudo \
+    && if apt-cache show postgresql-client-${POSTGRES_CLIENT_VERSION} > /dev/null 2>&1; then \
+         apt-get -y install postgresql-client-${POSTGRES_CLIENT_VERSION}; \
+       else \
+         echo "postgresql-client-${POSTGRES_CLIENT_VERSION} not available for this architecture, falling back to distro postgresql-client"; \
+         apt-get -y install postgresql-client; \
+       fi \
     && apt-get -y autoremove && apt-get clean autoclean && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/www/html \
     && chown -R www-data:www-data /var/www/html \
@@ -170,6 +181,7 @@ EOF
 COPY <<EOF /etc/php/${PHP_VERSION}/fpm/conf.d/partdb.ini
 upload_max_filesize=256M
 post_max_size=300M
+max_input_vars=8000
 ;opcache.preload_user=www-data
 ;opcache.preload=/var/www/html/config/preload.php
 log_limit=8096
@@ -193,7 +205,7 @@ RUN a2dissite 000-default.conf && \
     a2enmod proxy_fcgi setenvif && \
     a2enconf php${PHP_VERSION}-fpm && \
     a2enconf docker-php && \
-    a2enmod rewrite headers
+    a2enmod rewrite headers filter deflate brotli
 
 # Install composer and yarn dependencies for Part-DB
 USER www-data
@@ -210,6 +222,15 @@ ENV APP_ENV=docker
 ENV DATABASE_URL="sqlite:///%kernel.project_dir%/uploads/app.db"
 
 USER root
+
+# Marker file, so that bin/console can detect that it runs inside the Part-DB docker image (e.g. to warn about sudo without -E)
+RUN touch /etc/partdb-docker
+
+# Do not reset the environment when using sudo, so that "sudo -u www-data php bin/console" behaves like "sudo -E" and keeps
+# the container env vars (APP_ENV, DATABASE_URL, etc.). Only root can use sudo in the container, so this is not a security issue.
+RUN echo 'Defaults !env_reset' > /etc/sudoers.d/partdb-keep-env && \
+    chmod 0440 /etc/sudoers.d/partdb-keep-env && \
+    visudo -cf /etc/sudoers.d/partdb-keep-env
 
 # Replace the php version placeholder in the entry point, with our php version
 RUN sed -i "s/PHP_VERSION/${PHP_VERSION}/g" ./.docker/partdb-entrypoint.sh

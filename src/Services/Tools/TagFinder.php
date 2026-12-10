@@ -22,12 +22,12 @@ declare(strict_types=1);
 
 namespace App\Services\Tools;
 
-use App\Entity\Parts\Part;
+use App\Entity\Parts\Tag;
+use App\Repository\Parts\TagRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 use function mb_strlen;
-use function array_slice;
 
 /**
  * A service related for searching for tags. Mostly useful for autocomplete reasons.
@@ -44,13 +44,11 @@ class TagFinder
      * @param string $keyword The keyword the tag must begin with
      * @param array  $options Some options specifying the search behavior. See configureOptions for possible options.
      *
-     * @return string[] an array containing the tags that match the given keyword
+     * @return list<array{name: string, selectable: bool}> the tags that match the given keyword, with the information
+     *         if they can be assigned to parts
      */
     public function searchTags(string $keyword, array $options = []): array
     {
-        $results = [];
-        $keyword_regex = '/^'.preg_quote($keyword, '/').'/';
-
         $resolver = new OptionsResolver();
         $this->configureOptions($resolver);
 
@@ -61,33 +59,30 @@ class TagFinder
             return [];
         }
 
-        //Build a query to get all
-        $qb = $this->em->createQueryBuilder();
+        /** @var TagRepository $repo */
+        $repo = $this->em->getRepository(Tag::class);
 
-        $qb->select('p.tags')
-            ->from(Part::class, 'p')
-            ->where('ILIKE(p.tags, ?1) = TRUE')
-            ->setMaxResults($options['query_limit'])
-            //->orderBy('RAND()')
-            ->setParameter(1, '%'.$keyword.'%');
+        return $repo->findTagsStartingWith($keyword, $options['return_limit']);
+    }
 
-        $possible_tags = $qb->getQuery()->getArrayResult();
+    /**
+     * Returns all tags, ordered by name.
+     *
+     * @param int $limit The maximum number of returned tags
+     *
+     * @return list<array{name: string, selectable: bool}>
+     */
+    public function listTags(int $limit = 500): array
+    {
+        /** @var TagRepository $repo */
+        $repo = $this->em->getRepository(Tag::class);
 
-        //Iterate over each possible tags (which are comma separated) and extract tags which match our keyword
-        foreach ($possible_tags as $tags) {
-            $tags = explode(',', (string) $tags['tags']);
-            $results = array_merge($results, preg_grep($keyword_regex, $tags));
-        }
-
-        $results = array_unique($results);
-        //Limit the returned tag count to specified value.
-        return array_slice($results, 0, $options['return_limit']);
+        return $repo->findTagsStartingWith('', $limit);
     }
 
     protected function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'query_limit' => 75,
             'return_limit' => 75,
             'min_keyword_length' => 2,
         ]);

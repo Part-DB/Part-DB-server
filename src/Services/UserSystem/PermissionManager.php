@@ -30,6 +30,7 @@ use InvalidArgumentException;
 use Symfony\Component\Config\ConfigCache;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\Resource\FileResource;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -46,7 +47,12 @@ class PermissionManager
     /**
      * PermissionResolver constructor.
      */
-    public function __construct(protected readonly bool $kernel_debug_enabled, string $kernel_cache_dir)
+    public function __construct(
+        #[Autowire('%kernel.debug%')]
+        protected readonly bool $kernel_debug_enabled,
+        #[Autowire('%kernel.cache_dir%')]
+        string $kernel_cache_dir,
+    )
     {
         $cache_dir = $kernel_cache_dir;
         //Here the cached structure will be saved.
@@ -309,6 +315,43 @@ class PermissionManager
             }
             $this->setPermission($perm_holder, $permission, $op_key, $new_value);
         }
+    }
+
+    /**
+     * Checks if the given operation is marked as dangerous, meaning that it allows a user to gain full control over the
+     * system (e.g. by escalating its own privileges). An operation is also considered dangerous, if it implies
+     * (via alsoSet, recursively) a dangerous operation.
+     */
+    public function isDangerousOperation(string $permission, string $operation): bool
+    {
+        if (!$this->isValidOperation($permission, $operation)) {
+            throw new InvalidArgumentException(sprintf('The permission/operation combination "%s.%s" is not valid!', $permission, $operation));
+        }
+
+        //Do a graph traversal over the alsoSet dependencies
+        $visited = [];
+        $stack = [[$permission, $operation]];
+        while ($stack !== []) {
+            [$perm, $op] = array_pop($stack);
+            if (isset($visited[$perm.'.'.$op])) {
+                continue;
+            }
+            $visited[$perm.'.'.$op] = true;
+
+            $op_def = $this->permission_structure['perms'][$perm]['operations'][$op] ?? null;
+            if ($op_def === null) {
+                continue;
+            }
+            if ($op_def['dangerous'] ?? false) {
+                return true;
+            }
+
+            foreach ((array) ($op_def['alsoSet'] ?? []) as $set_also) {
+                $stack[] = str_contains((string) $set_also, '.') ? explode('.', (string) $set_also, 2) : [$perm, $set_also];
+            }
+        }
+
+        return false;
     }
 
     /**

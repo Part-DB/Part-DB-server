@@ -17,10 +17,12 @@
     {{ _self.datatable(dt, 'elements/datatables/log', state_save_tag) }}
 {% endmacro %}
 
-{% macro partsDatatableWithForm(datatable, state_save_tag = 'parts') %}
+{# If fixed_order is true, the order of the datatable settings takes precedence over the order saved in the browser #}
+{% macro partsDatatableWithForm(datatable, state_save_tag = 'parts', fixed_order = false) %}
     <form method="post" action="{{ path("table_action") }}"
           {# The app.request.baseUrl here is important or it wont work behind a reverse proxy with subfolder #}
             {{ stimulus_controller('elements/datatables/parts', {"stateSaveTag": state_save_tag}) }} data-dt-settings='{{ datatable_settings(datatable)|escape('html_attr') }}' data-dt-url="{{ uri_without_host(app.request) }}"
+            {% if fixed_order %}data-dt-fixed-order="true"{% endif %}
             {{ stimulus_action('elements/datatables/parts', 'confirmDeletionAtSubmit') }}  data-delete-title="{% trans %}part_list.action.delete-title{% endtrans %}"
           data-delete-message="{% trans %}part_list.action.delete-message{% endtrans %}">
         <input type="hidden" name="_token" value="{{ csrf_token('table_action') }}">
@@ -71,12 +73,17 @@
                     <optgroup label="{% trans %}part_list.action.action.export{% endtrans %}">
                         <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_json" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_json{% endtrans %}</option>
                         <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_csv" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_csv{% endtrans %}</option>
+                        <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_csv_escaped" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_csv_escaped{% endtrans %}</option>
                         <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_yaml" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_yaml{% endtrans %}</option>
                         <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_xml" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_xml{% endtrans %}</option>
                         <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_xlsx" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_xlsx{% endtrans %}</option>
                     </optgroup>
                     <optgroup label="{% trans %}part_list.action.action.info_provider{% endtrans %}">
                         <option {% if not is_granted('@info_providers.create_parts') %}disabled{% endif %} value="bulk_info_provider_import" data-url="{{  path('bulk_info_provider_step1')}}" data-turbo="false">{% trans %}part_list.action.bulk_info_provider_import{% endtrans %}</option>
+                        <option {% if not is_granted('@info_providers.create_parts') %}disabled{% endif %} value="bulk_info_provider_refresh" data-url="{{  path('bulk_info_provider_refresh')}}" data-turbo="false">{% trans %}part_list.action.bulk_info_provider_refresh{% endtrans %}</option>
+                    </optgroup>
+                    <optgroup label="{% trans %}part_list.action.group.images{% endtrans %}">
+                        <option {% if not is_granted('@tools.component_image_generator') %}disabled{% endif %} value="generate_images" data-turbo="false">{% trans %}part_list.action.generate_images{% endtrans %}</option>
                     </optgroup>
                 </select>
 

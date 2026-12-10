@@ -25,18 +25,15 @@ namespace App\Services\Trees;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
-use App\Entity\Parts\Category;
-use App\Entity\Parts\Footprint;
-use App\Entity\Parts\Manufacturer;
-use App\Entity\Parts\StorageLocation;
-use App\Entity\Parts\Supplier;
 use App\Entity\ProjectSystem\Project;
+use App\Exceptions\EntityNotSupportedException;
 use App\Helpers\Trees\TreeViewNode;
 use App\Helpers\Trees\TreeViewNodeIterator;
 use App\Repository\NamedDBElementRepository;
 use App\Services\Cache\ElementCacheTagGenerator;
 use App\Services\Cache\UserCacheKeyGenerator;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Settings\BehaviorSettings\SidebarSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -67,7 +64,8 @@ class TreeViewGenerator
         protected TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $router,
         private readonly SidebarSettings $sidebarSettings,
-        private readonly ElementTypeNameGenerator $elementTypeNameGenerator
+        private readonly ElementTypeNameGenerator $elementTypeNameGenerator,
+        private readonly EntityConfigRegistry $entityConfigRegistry,
     ) {
         $this->rootNodeEnabled = $this->sidebarSettings->rootNodeEnabled;
         $this->rootNodeExpandedByDefault = $this->sidebarSettings->rootNodeExpanded;
@@ -170,7 +168,9 @@ class TreeViewGenerator
 
             if ($href_type !== '' && null !== $item->getId()) {
                 $entity = $this->em->find($class, $item->getId());
-                $item->setHref($this->urlGenerator->getURL($entity, $href_type));
+                if ($entity !== null) {
+                    $item->setHref($this->urlGenerator->getURL($entity, $href_type));
+                }
             }
 
             //Translate text if text starts with $$
@@ -193,22 +193,15 @@ class TreeViewGenerator
     protected function entityClassToRootNodeHref(string $class): ?string
     {
         //If the root node should redirect to the new entity page, we return the URL for the new entity.
-        if ($this->sidebarSettings->rootNodeRedirectsToNewEntity) {
-            return match ($class) {
-                Category::class => $this->router->generate('category_new'),
-                StorageLocation::class => $this->router->generate('store_location_new'),
-                Footprint::class => $this->router->generate('footprint_new'),
-                Manufacturer::class => $this->router->generate('manufacturer_new'),
-                Supplier::class => $this->router->generate('supplier_new'),
-                Project::class => $this->router->generate('project_new'),
-                default => null,
-            };
+        if ($this->sidebarSettings->rootNodeRedirectsToNewEntity || $class === Project::class) {
+            try {
+                return $this->urlGenerator->createURL($class);
+            } catch (EntityNotSupportedException) {
+                return null;
+            }
         }
 
-        return match ($class) {
-            Project::class => $this->router->generate('project_new'),
-            default => $this->router->generate('parts_show_all')
-        };
+        return $this->router->generate('parts_show_all');
     }
 
     protected function entityClassToRootNodeString(string $class): string
@@ -218,16 +211,100 @@ class TreeViewGenerator
 
     protected function entityClassToRootNodeIcon(string $class): ?string
     {
-        $icon = "fa-fw fa-treeview fa-solid ";
-        return match ($class) {
-            Category::class => $icon.'fa-tags',
-            StorageLocation::class => $icon.'fa-cube',
-            Footprint::class => $icon.'fa-microchip',
-            Manufacturer::class => $icon.'fa-industry',
-            Supplier::class => $icon.'fa-truck',
-            Project::class => $icon.'fa-archive',
-            default => null,
-        };
+        $icon = $this->entityConfigRegistry->hasConfig($class) ? $this->entityConfigRegistry->getConfig($class)->getIcon() : null;
+
+        return $icon !== null ? 'fa-fw fa-treeview fa-solid '.$icon : null;
+    }
+
+    /**
+     * Like {@see getTreeView()} but groups top-level entity nodes alphabetically by first letter.
+     * Head nodes prepended by the newEdit mode (New-entity link, separator) are preserved as-is.
+     *
+     * @param  string  $class
+     * @param  AbstractStructuralDBElement|null  $parent
+     * @param  string  $mode
+     * @param  AbstractDBElement|null  $selectedElement
+     * @param  int  $topLevelThreshold  Minimum number of top-level entity nodes required before
+     *                                   grouping is applied. 0 means always group.
+     * @return TreeViewNode[]
+     */
+    public function getTreeViewGrouped(
+        string $class,
+        ?AbstractStructuralDBElement $parent = null,
+        string $mode = 'list_parts',
+        ?AbstractDBElement $selectedElement = null,
+        int $topLevelThreshold = 0,
+    ): array {
+        $tree = $this->getTreeView($class, $parent, $mode, $selectedElement);
+
+        // Head nodes (e.g. "New entity" link + separator) have no entity ID and are prepended by
+        // getTreeViewUncached before the entity nodes. Keep them in place and only group the rest.
+        $head = [];
+        $entityNodes = [];
+        $headDone = false;
+        foreach ($tree as $node) {
+            if (!$headDone && $node->getId() === null) {
+                $head[] = $node;
+            } else {
+                $headDone = true;
+                $entityNodes[] = $node;
+            }
+        }
+
+        // Skip grouping when the top-level count is at or below the threshold
+        if ($topLevelThreshold > 0 && count($entityNodes) <= $topLevelThreshold) {
+            return $tree;
+        }
+
+        return array_merge($head, $this->applyAlphabeticalGrouping($entityNodes, 1));
+    }
+
+    /**
+     * Groups nodes by their first letter when the count exceeds the threshold.
+     * Applied recursively so deep sub-trees with many children also get grouped.
+     *
+     * @param  TreeViewNode[]  $nodes
+     * @return TreeViewNode[]
+     */
+    public function applyAlphabeticalGrouping(array $nodes, int $threshold): array
+    {
+        // Recurse into children first so deep levels are also grouped
+        foreach ($nodes as $node) {
+            $children = $node->getNodes();
+            if ($children !== null && count($children) > $threshold) {
+                $node->setNodes($this->applyAlphabeticalGrouping($children, $threshold));
+            }
+        }
+
+        if (count($nodes) <= $threshold) {
+            return $nodes;
+        }
+
+        // Build letter buckets
+        $groups = [];
+        foreach ($nodes as $node) {
+            $text = $node->getText();
+            if ($text === '') {
+                continue;
+            }
+            $firstChar = mb_strtoupper(mb_substr($text, 0, 1));
+            // Non-letter characters (numbers, symbols) go under "#"
+            if (!ctype_alpha($firstChar)) {
+                $firstChar = '#';
+            }
+            $groups[$firstChar][] = $node;
+        }
+
+        ksort($groups);
+
+        $result = [];
+        foreach ($groups as $letter => $letterNodes) {
+            $groupNode = new TreeViewNode($letter, null, $letterNodes);
+            $groupNode->addTag((string) count($letterNodes));
+            $result[] = $groupNode;
+        }
+
+        return $result;
     }
 
     /**

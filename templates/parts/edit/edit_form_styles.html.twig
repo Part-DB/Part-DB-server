@@ -83,6 +83,9 @@
         {% if form.eda_visibility is defined %}
         <td class="text-center">{{ form_widget(form.eda_visibility) }}</td>
         {% endif %}
+        {% if form.eda_symbol_visibility is defined %}
+        <td class="text-center">{{ form_widget(form.eda_symbol_visibility) }}</td>
+        {% endif %}
         <td>
             <button type="button" class="btn btn-danger btn-sm order_btn_delete position-relative {% if form.parent.vars.allow_delete is defined and  not form.parent.vars.allow_delete %}disabled{% endif %}"
                     {{ collection.delete_btn() }} title="{% trans %}orderdetail.delete{% endtrans %}">
@@ -161,7 +164,16 @@
             {# @var \App\Entity\Attachments\Attachment attach #}
 
             {% if attach is not null %}
-                {% if not attach.hasInternal() and attach.external %}
+                {% if not attach.hasInternal() and attach.upload is not null and attach.upload.uploadedDocumentToken is not null %}
+                    {# A file prepared by the server (the file the part is created from), which is stored on saving #}
+                    <div class="mt-2">
+                        <div class="badge bg-info" title="{{ attach.upload.filename }}">
+                            <i class="fas fa-fw {{ ext_to_fa_icon(attach.upload.filename|split('.')|last) }}"></i> {{ attach.upload.filename|u.truncate(25, ' ...') }}
+                        </div>
+                        <br>
+                        <small class="text-muted">{% trans %}attachment.uploaded_document.pending{% endtrans %}</small>
+                    </div>
+                {% elseif not attach.hasInternal() and attach.external %}
                     <div class="mt-2">
                         <span class="badge bg-primary">
                             <i class="fas fa-fw fa-globe"></i> {% trans %}attachment.external_only{% endtrans %}
@@ -186,8 +198,9 @@
                         </div>
                     {% endif %}
 
-                    {% if attach.secure and not is_granted('show_private', attach) %}
-                        {# Leave blank #}
+                    {% if attach.secure and (not is_granted('show_private', attach) or attach.id is null) %}
+                        {# Leave blank: either the user is not allowed to see private attachments, or the attachment
+                           (e.g. from a cloned part) has not been saved yet, so no view URL can be generated for it #}
                     {% elseif attach.picture %}
                         <a href="{{ entity_url(attach, 'file_view') }}" rel="noopener" target="_blank" data-turbo="false">
                             <img class="img-fluid img-thumbnail thumbnail-sm" src="{{ attachment_thumbnail(attach, 'thumbnail_md') }}" alt="{% trans %}attachment.preview.alt{% endtrans %}" />

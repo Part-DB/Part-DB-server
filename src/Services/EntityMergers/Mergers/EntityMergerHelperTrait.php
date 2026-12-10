@@ -245,10 +245,25 @@ trait EntityMergerHelperTrait
      */
     protected function mergeAttachments(AttachmentContainingDBElement $target, AttachmentContainingDBElement $other): object
     {
-        return $this->mergeCollections($target, $other, 'attachments', fn(Attachment $t, Attachment $o): bool => $t->getName() === $o->getName()
-            && $t->getAttachmentType() === $o->getAttachmentType()
-            && $t->getExternalPath() === $o->getExternalPath()
-            && $t->getInternalPath() === $o->getInternalPath());
+        return $this->mergeCollections($target, $other, 'attachments', function (Attachment $t, Attachment $o) {
+            //Name and attachment type are the identity of an attachment, because that is what makes it unique
+            //on an element (see the UniqueEntityIgnoringOrphans constraint on Attachment). Whatever else the
+            //two differ in, a second attachment under the same name and type cannot be stored, so comparing
+            //the path as well would only produce an element which can no longer be saved.
+            if ($t->getName() !== $o->getName() || $t->getAttachmentType() !== $o->getAttachmentType()) {
+                return false;
+            }
+
+            //An external source is authoritative, so an updated URL for the same file is taken over. Some
+            //providers issue a fresh signed or tracking URL on every request (e.g. TrustedParts), and a
+            //stale or expired link should not linger just because the URL happened to differ from the
+            //previous import. Generated internal paths are ignored here.
+            if ($o->hasExternal() && $t->getExternalPath() !== $o->getExternalPath()) {
+                $t->setURL($o->getExternalPath());
+            }
+
+            return true;
+        });
     }
 
     /**
@@ -259,14 +274,34 @@ trait EntityMergerHelperTrait
      */
     protected function mergeParameters(AbstractStructuralDBElement|Part $target, AbstractStructuralDBElement|Part $other): object
     {
-        return $this->mergeCollections($target, $other, 'parameters', fn(AbstractParameter $t, AbstractParameter $o): bool => $t->getName() === $o->getName()
-            && $t->getSymbol() === $o->getSymbol()
-            && $t->getUnit() === $o->getUnit()
-            && $t->getValueMax() === $o->getValueMax()
-            && $t->getValueMin() === $o->getValueMin()
-            && $t->getValueTypical() === $o->getValueTypical()
-            && $t->getValueText() === $o->getValueText()
-            && $t->getGroup() === $o->getGroup());
+        return $this->mergeCollections($target, $other, 'parameters', function (AbstractParameter $t, AbstractParameter $o): bool {
+            //A parameter is identified by its name and group, because that is what makes it unique on an
+            //element (see the UniqueEntityIgnoringOrphans constraint on AbstractParameter). Comparing the
+            //values as well would add a second parameter of the same name and group as soon as a provider
+            //reports a different value for it, and the element could not be saved afterwards.
+            if ($t->getName() !== $o->getName() || $t->getGroup() !== $o->getGroup()) {
+                return false;
+            }
+
+            //The values of the target win, as everywhere else in the merge, but a value it does not have
+            //yet is taken from the other side.
+            if ($t->getValueText() === '') {
+                $t->setValueText($o->getValueText());
+            }
+            foreach (['ValueTypical', 'ValueMin', 'ValueMax'] as $value) {
+                if ($t->{'get'.$value}() === null) {
+                    $t->{'set'.$value}($o->{'get'.$value}());
+                }
+            }
+            if ($t->getUnit() === '') {
+                $t->setUnit($o->getUnit());
+            }
+            if ($t->getSymbol() === '') {
+                $t->setSymbol($o->getSymbol());
+            }
+
+            return true;
+        });
     }
 
     /**
@@ -309,6 +344,15 @@ trait EntityMergerHelperTrait
                 }
                 if (trim($o) === '') {
                     return trim($t);
+                }
+
+                //If the target already contains the other text (after case-folding and trimming), do not append
+                //again. This prevents repeated info-provider updates from accumulating copies when the user has
+                //edited the field (e.g. "My LM358" + "LM358" → "My LM358 / LM358" → "My LM358 / LM358 / LM358").
+                $t_norm = (string) u($t)->trim()->folded();
+                $o_norm = (string) u($o)->trim()->folded();
+                if (str_contains($t_norm, $o_norm)) {
+                    return $t;
                 }
 
                 return trim($t) . $separator . trim($o);

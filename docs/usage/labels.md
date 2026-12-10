@@ -17,6 +17,84 @@ the content (or write HTML code).
 Using the "Label placeholder" menu in the editor, you can insert placeholders for the data of the parts.
 It will be replaced by the concrete data when the label is generated.
 
+## Barcode size and placement
+
+If a barcode type is selected, the barcode is shown next to the label content: By default, 2D barcodes (like QR codes)
+are placed left of the text and 1D barcodes below it, and their size depends on the label size.
+
+The size of the barcode can be set with the **Barcode size** option in mm (the edge length for 2D barcodes, the width
+for 1D barcodes). If a size is set, the text is placed directly next to the barcode (and 1D barcodes are placed at the
+bottom of the label). Leave the option empty to keep the default layout.
+
+To place the barcode freely, use the "Barcode" button of the editor. It inserts a placeholder image, which is replaced by
+the barcode of the selected barcode type when the label is generated. You can position it like any other image with the
+image toolbar (e.g. inline with the text, or right-aligned with the text wrapping around it). If the barcode is placed
+this way, the default layout is not used. Placed 1D barcodes show their content as text below them, like in the default
+layout. The size is still set by the **Barcode size** option (or determined automatically, if it is empty); resizing the
+placeholder image in the editor has no effect.
+
+The button is only available if a barcode type is selected. Setting the barcode type to none removes the placeholders from
+the content, so they have to be inserted again if a barcode type is selected later.
+
+In Twig mode (or when writing HTML by hand), you can place the barcode with an image with the `partdb-barcode` class:
+`<img class="partdb-barcode" style="float: right;">`.
+
+The `[[BARCODE_QR]]`, `[[BARCODE_C128]]`, etc. placeholders continue to work as before and are independent of these options.
+
+## Part image
+
+For labels of parts and part lots, the "Part image" button of the editor inserts a placeholder for the main image of the
+part (the same image as shown in the parts table, e.g. the master picture of the part or of its footprint). For part lots,
+the image of the part is used.
+
+The placeholder can be resized and positioned like any other image. When the label is generated, the image is centered in
+the placeholder and scaled so that its larger dimension fits. If the part has no image (or the image is only stored as
+external URL, which can not be embedded in the label, or is too large to be processed, i.e. more than 25 megapixels), the
+placeholder stays empty, so the layout of the label does not change.
+
+In Twig mode (or when writing HTML by hand), you can use an image with the `partdb-part-image` class and its size in px:
+`<img class="partdb-part-image" style="width: 80px; height: 60px;">`.
+
+## Printing with a print agent
+
+Label PDFs printed through the browser's print dialog are often scaled by the printer driver, which blurs barcodes on
+small labels. A *print agent* is a small program running on your computer that prints the label directly on a label
+printer at the printer's native resolution. Part-DB does not ship an agent; one example is
+[pdb-print](https://github.com/francisrath/pdb-print) (Brother QL and P-touch, Zebra, ESC/POS and
+Bluetooth label printers).
+
+{: .note }
+The print-agent feature is **disabled by default**. An administrator must enable it first under
+**System → Settings → Misc → Local print agent → Enable local print agent** before it becomes available to users.
+
+To connect a browser, open the connection link from your agent's settings and click "Connect" (or open
+"Tools -> Print agent"). The connection is stored in this browser only (local storage), not on the server.
+Afterwards a "Print" button appears next to "Download" in the label generator for saved label profiles, and a "Print"
+item under each profile in the label menus of parts, part lots and storage locations. Printing always uses the saved
+label profile; unsaved changes in the label generator are not printed.
+
+### Agent contract
+
+The connection link has the form `<Part-DB URL>/label/agent#url=<agent URL>&key=<pairing key>`, where the pairing key
+is a hex string. The fragment is never sent to the Part-DB server.
+
+When printing, Part-DB opens the following URL in a new window:
+
+```
+<agent URL>/v1/handoff?src=<Part-DB origin>&type=<part|part_lot|storelocation>&ids=<ids>&profile=<label profile id>&ts=<unix time>&sig=<signature>
+```
+
+`ids` uses the label generator's range syntax without spaces or empty entries (e.g. `1,2,5-10`). `sig` is the lowercase
+hex HMAC-SHA256 of `src`, `type`, `ids`, `profile` and `ts` joined by newlines (`\n`). The HMAC key is the UTF-8 bytes of
+the pairing key string as given in the connection link (lowercase, not hex-decoded). An agent should print without asking
+only if `sig` is valid, `ts` is recent (pdb-print: ±2 minutes) and the `sig` hasn't been used before, and it should compare
+`src` with the Part-DB URL it is configured for by scheme, host and port. Otherwise, and when `sig` is missing because the
+browser has no WebCrypto support (Part-DB served over plain HTTP from another host), the agent should ask the user to
+confirm. The agent then fetches the label PDF itself with an API token via `POST /api/labels/generate` and prints it.
+
+Anyone who can run JavaScript on your Part-DB pages could read the pairing key from local storage and ask your agent to
+print labels; it gives no access to Part-DB data.
+
 ## Label placeholders
 
 A placeholder has the format `[[PLACEHOLDER]]` and will be filled with the concrete data by Part-DB.
@@ -47,6 +125,7 @@ You can use the "Placeholders" dropdown in the content editor, to automatically 
 | `[[FOOTPRINT]]`         | The name of the footprint (without path)        | DIP-32                      |
 | `[[FOOTPRINT_FULL]]`    | The full path of the footprint                  | Bedrahtet->DIP->DIP-32      |
 | `[[MASS]]`              | The mass of the part                            | 123.4 g                     |
+| `[[MIN_STOCK]]`         | The minimum stock of the part                   | 10                          |
 | `[[MPN]]`               | The manufacturer product number                 | BC547ACT                    |
 | `[[TAGS]]`              | The tags of the part                            | SMD, Tag1                   |
 | `[[M_STATUS]]`          | The manufacturing status of the part            | Active                      |
@@ -241,7 +320,7 @@ certain data:
 | Function name                            | Description                                                                                                                                                 |
 |------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `placeholder(placeholder, element)`      | Get the value of a placeholder of an element                                                                                                                |
-| `entity_type(element)`                   | Get the type of an entity as string                                                                                                                         |
+| `entity_type(element)`                   | Get the type of an entity as string (e.g. `part`, `part_lot`, `category`). For historical reasons, storage locations return `storelocation` and projects return `device` |
 | `entity_url(element, type)`              | Get the URL to a specific entity type page (e.g. `info`, `edit`, etc.)                                                                                      |
 | `barcode_svg(content, type)`             | Generate a barcode SVG from the content and type (e.g. `QRCODE`, `CODE128` etc.). A svg string is returned, which you need to data uri encode to inline it. |
 | `associated_parts(element)`              | Get the associated parts of an element like a storagelocation, footprint, etc. Only the directly associated parts are returned                              |
@@ -250,6 +329,7 @@ certain data:
 | `associated_parts_count_r(element)`      | Get the count of associated parts of an element like a storagelocation, footprint, including all sub-entities recursively (e.g. sub-locations)              |
 | `type_label(element)`                     | Get the name of the type of an element (e.g. "Part", "Storage location", etc.)                                                                              |
 | `type_label_p(element)`                    | Get the name of the type of an element in plural form (e.g. "Parts", "Storage locations", etc.)                                                              |
+| `debug_vars()`                            | Debug helper: lists all variables currently available in the template (and their type), so you can drop `{% raw %}{{ debug_vars() }}{% endraw %}` anywhere in your template while writing it to see what you have access to |
 
 ### Filters
 

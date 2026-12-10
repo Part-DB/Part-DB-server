@@ -24,25 +24,13 @@ namespace App\Form\Filters;
 
 use App\DataTables\Filters\AttachmentFilter;
 use App\Entity\Attachments\AttachmentType;
-use App\Entity\Attachments\AttachmentTypeAttachment;
-use App\Entity\Attachments\CategoryAttachment;
-use App\Entity\Attachments\CurrencyAttachment;
-use App\Entity\Attachments\ProjectAttachment;
-use App\Entity\Attachments\FootprintAttachment;
-use App\Entity\Attachments\GroupAttachment;
-use App\Entity\Attachments\LabelAttachment;
-use App\Entity\Attachments\PartAttachment;
-use App\Entity\Attachments\StorageLocationAttachment;
-use App\Entity\Attachments\SupplierAttachment;
-use App\Entity\Attachments\UserAttachment;
-use App\Entity\Parts\Manufacturer;
-use App\Entity\Parts\MeasurementUnit;
 use App\Form\Filters\Constraints\BooleanConstraintType;
 use App\Form\Filters\Constraints\DateTimeConstraintType;
 use App\Form\Filters\Constraints\InstanceOfConstraintType;
 use App\Form\Filters\Constraints\NumberConstraintType;
 use App\Form\Filters\Constraints\StructuralEntityConstraintType;
 use App\Form\Filters\Constraints\TextConstraintType;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ResetType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -51,6 +39,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class AttachmentFilterType extends AbstractType
 {
+    public function __construct(private readonly EntityConfigRegistry $entityConfigRegistry)
+    {
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
@@ -72,23 +64,16 @@ class AttachmentFilterType extends AbstractType
             'label' => 'attachment.edit.name',
         ]);
 
+        $targetTypeChoices = [];
+        foreach ($this->entityConfigRegistry->getAllConfigs() as $config) {
+            if ($config->getAttachmentClass() !== null) {
+                $targetTypeChoices[$config->getElementType()->getDefaultLabelKey()] = $config->getAttachmentClass();
+            }
+        }
+
         $builder->add('targetType', InstanceOfConstraintType::class, [
             'label' => 'attachment.table.element_type',
-            'choices' => [
-                'part.label' => PartAttachment::class,
-                'attachment_type.label' => AttachmentTypeAttachment::class,
-                'category.label' => CategoryAttachment::class,
-                'currency.label' => CurrencyAttachment::class,
-                'project.label' => ProjectAttachment::class,
-                'footprint.label' => FootprintAttachment::class,
-                'group.label' => GroupAttachment::class,
-                'label_profile.label' => LabelAttachment::class,
-                'manufacturer.label' => Manufacturer::class,
-                'measurement_unit.label' => MeasurementUnit::class,
-                'storelocation.label' => StorageLocationAttachment::class,
-                'supplier.label' => SupplierAttachment::class,
-                'user.label' => UserAttachment::class,
-            ]
+            'choices' => $targetTypeChoices,
         ]);
 
         $builder->add('attachmentType', StructuralEntityConstraintType::class, [

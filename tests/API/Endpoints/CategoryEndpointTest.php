@@ -73,4 +73,14 @@ final class CategoryEndpointTest extends CrudEndpointTestCase
     {
         $this->_testDeleteItem(5);
     }
+
+    public function testDeletingACategoryWithChildrenIsRejected(): void
+    {
+        //"Node 1.1" is the parent of "Node 1.1.1"
+        self::createAuthenticatedClient()->request('DELETE', $this->getItemPath(4));
+        self::assertResponseStatusCodeSame(409);
+
+        self::createAuthenticatedClient()->request('GET', $this->getItemPath(7));
+        self::assertJsonContains(['name' => 'Node 1.1.1', 'parent' => $this->getItemPath(4)]);
+    }
 }

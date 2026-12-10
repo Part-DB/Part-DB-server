@@ -47,7 +47,6 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\OpenApi\Model\Operation;
-use Doctrine\Common\Collections\Criteria;
 use App\Entity\Attachments\Attachment;
 use App\Repository\LabelProfileRepository;
 use App\EntityListeners\TreeCacheInvalidationListener;
@@ -55,8 +54,13 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\Common\Collections\ArrayCollection;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\LabelAttachment;
+use App\Entity\Attribute\AdminCrud;
+use App\Entity\Attribute\EntityConfig;
+use App\Form\AdminPages\LabelProfileAdminForm;
+use App\Services\AdminPages\Extension\LabelProfileAdminExtension;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -64,17 +68,19 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * @extends AttachmentContainingDBElement<LabelAttachment>
  */
+#[EntityConfig(routeBase: 'label_profile', icon: 'fa-qrcode')]
+#[AdminCrud(formClass: LabelProfileAdminForm::class, treeAlphaGroupingThreshold: 0, extensionClass: LabelProfileAdminExtension::class)]
 #[ApiResource(
     operations: [
         new Get(
+            openapi: new Operation(summary: 'Get a label profile by ID'),
             normalizationContext: ['groups' => ['label_profile:read', 'simple']],
-            security: "is_granted('read', object)",
-            openapi: new Operation(summary: 'Get a label profile by ID')
+            security: "is_granted('read', object)"
         ),
         new GetCollection(
+            openapi: new Operation(summary: 'List all available label profiles'),
             normalizationContext: ['groups' => ['label_profile:read', 'simple']],
-            security: "is_granted('@labels.create_labels')",
-            openapi: new Operation(summary: 'List all available label profiles')
+            security: "is_granted('@labels.create_labels')"
         ),
     ],
     paginationEnabled: false,
@@ -89,8 +95,8 @@ class LabelProfile extends AttachmentContainingDBElement
     /**
      * @var Collection<int, LabelAttachment>
      */
-    #[ORM\OneToMany(mappedBy: 'element', targetEntity: LabelAttachment::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['name' => Criteria::ASC])]
+    #[ORM\OneToMany(targetEntity: LabelAttachment::class, mappedBy: 'element', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $attachments;
 
     #[ORM\ManyToOne(targetEntity: LabelAttachment::class)]

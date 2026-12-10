@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem;
 
-use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,9 +16,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * DTO and the local part match. This checks also for alternative names of the manufacturer and the part name (as alternative
  * for the MPN).
  */
-final class ExistingPartFinder
+final readonly class ExistingPartFinder
 {
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em)
     {
 
     }
@@ -47,6 +46,7 @@ final class ExistingPartFinder
         $qb = $this->em->getRepository(Part::class)->createQueryBuilder('part');
         $qb->select('part')
             ->leftJoin('part.manufacturer', 'manufacturer')
+            ->leftJoin('manufacturer.alternative_names', 'manufacturer_altname')
             ->Orwhere($qb->expr()->andX(
                 'part.providerReference.provider_key = :providerKey',
                 'part.providerReference.provider_id = :providerId',
@@ -56,11 +56,11 @@ final class ExistingPartFinder
             ->OrWhere(
                 $qb->expr()->andX(
                     $qb->expr()->orX(
-                    "ILIKE(manufacturer.name, :manufacturerName) = TRUE",
-                        "ILIKE(manufacturer.alternative_names, :manufacturerAltNames) = TRUE",
+                        "ILIKE(manufacturer.name, :manufacturerName) = TRUE",
+                        "ILIKE(manufacturer_altname.name, :manufacturerName) = TRUE",
                     ),
                     $qb->expr()->orX(
-                    "ILIKE(part.manufacturer_product_number, :mpn) = TRUE",
+                        "ILIKE(part.manufacturer_product_number, :mpn) = TRUE",
                         "ILIKE(part.name, :mpn) = TRUE",
                     )
                 )
@@ -71,7 +71,6 @@ final class ExistingPartFinder
         $qb->setParameter('providerId', $dto->provider_id);
 
         $qb->setParameter('manufacturerName', $dto->manufacturer);
-        $qb->setParameter('manufacturerAltNames', '%'.$dto->manufacturer.'%');
         $qb->setParameter('mpn', $dto->mpn);
 
         return $qb->getQuery()->getResult();

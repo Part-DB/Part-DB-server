@@ -30,11 +30,10 @@ use App\Services\InfoProviderSystem\CreateFromUrlHelper;
 use App\Services\InfoProviderSystem\DTOs\ParameterDTO;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
+use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
-use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
-use App\Services\InfoProviderSystem\PartInfoRetriever;
-use App\Services\InfoProviderSystem\ProviderRegistry;
 use App\Settings\InfoProviderSystem\GenericWebProviderSettings;
+use Brick\Schema\Interfaces\AggregateOffer;
 use Brick\Schema\Interfaces\BreadcrumbList;
 use Brick\Schema\Interfaces\ImageObject;
 use Brick\Schema\Interfaces\Product;
@@ -53,6 +52,7 @@ class GenericWebProvider implements InfoProviderInterface
     use FixAndValidateUrlTrait;
 
     public const DISTRIBUTOR_NAME = 'Website';
+    public const PROVIDER_KEY = 'generic_web';
 
     private readonly HttpClientInterface $httpClient;
 
@@ -69,20 +69,21 @@ class GenericWebProvider implements InfoProviderInterface
         );
     }
 
-    public function getProviderInfo(): array
+    public function getProviderInfo(): ProviderInfoDTO
     {
-        return [
-            'name' => 'Generic Web URL',
-            'description' => 'Tries to extract a part from a given product webpage URL using common metadata standards like JSON-LD and OpenGraph.',
-            //'url' => 'https://example.com',
-            'disabled_help' => 'Enable in settings to use this provider',
-            'settings_class' => GenericWebProviderSettings::class,
-        ];
-    }
-
-    public function getProviderKey(): string
-    {
-        return 'generic_web';
+        return new ProviderInfoDTO(
+            key: self::PROVIDER_KEY,
+            name: 'Generic Web URL',
+            description: 'Tries to extract a part from a given product webpage URL using common metadata standards like JSON-LD and OpenGraph.',
+            disabledHelp: 'Enable in settings to use this provider',
+            settingsClass: GenericWebProviderSettings::class,
+            capabilities: [
+                ProviderCapabilities::BASIC,
+                ProviderCapabilities::PICTURE,
+                ProviderCapabilities::PRICE,
+                ProviderCapabilities::GTIN,
+            ],
+        );
     }
 
     public function isActive(): bool
@@ -169,7 +170,7 @@ class GenericWebProvider implements InfoProviderInterface
                     price: $offer->price->toString(),
                     currency_iso_code: $offer->priceCurrency?->toString()
                 )];
-            } else { //Check for nested offers (like IKEA does it)
+            } elseif ($offer instanceof AggregateOffer) { //Check for nested offers (like IKEA does it)
                 $offer2 = $offer->offers->getFirstValue();
                 if ($offer2 !== null && $offer2->price->toString() !== null) {
                     $prices = [
@@ -227,7 +228,7 @@ class GenericWebProvider implements InfoProviderInterface
         }
 
         return new PartDetailDTO(
-            provider_key: $this->getProviderKey(),
+            provider_key: self::PROVIDER_KEY,
             provider_id: $url,
             name: $product->name?->toString() ?? $product->alternateName?->toString() ?? $product->mpn?->toString() ?? 'Unknown Name',
             description: $this->getMetaContent($dom, 'og:description') ?? $this->getMetaContent($dom, 'description') ?? '',
@@ -284,6 +285,70 @@ class GenericWebProvider implements InfoProviderInterface
     }
 
 
+    /**
+     * Fixes up JSON-LD script tags, which the schema reader would otherwise fail to JSON-decode:
+     * - Script tags without content are removed. infineon.com seems to do this
+     * - Raw control characters (like line breaks) inside string literals are escaped. eckstein-shop.de does this
+     * (see issue #1595)
+     * @param  string  $html
+     * @return string
+     */
+    private static function sanitizeJsonLdScripts(string $html): string
+    {
+        return preg_replace_callback(
+            '#(<script\b[^>]*\btype\s*=\s*(["\']?)application/ld\+json\2[^>]*>)(.*?)(</script>)#is',
+            static function (array $matches): string {
+                $json = $matches[3];
+                if (trim($json) === '') {
+                    return '';
+                }
+
+                if (!self::isValidJson($json)) {
+                    $fixed = self::escapeControlCharsInJsonStrings($json);
+                    if (self::isValidJson($fixed)) {
+                        $json = $fixed;
+                    }
+                }
+
+                return $matches[1].$json.$matches[4];
+            },
+            $html
+        ) ?? $html;
+    }
+
+    private static function isValidJson(string $json): bool
+    {
+        try {
+            json_decode($json, flags: JSON_THROW_ON_ERROR);
+            return true;
+        } catch (\JsonException) {
+            return false;
+        }
+    }
+
+    /**
+     * Escapes raw control characters (which are not allowed in JSON) inside JSON string literals.
+     * @param  string  $json
+     * @return string
+     */
+    private static function escapeControlCharsInJsonStrings(string $json): string
+    {
+        return preg_replace_callback(
+            '#"(?:[^"\\\\]|\\\\.)*"#s',
+            static fn(array $matches): string => preg_replace_callback(
+                '#[\x00-\x1F]#',
+                static fn(array $char): string => match ($char[0]) {
+                    "\n" => '\n',
+                    "\r" => '\r',
+                    "\t" => '\t',
+                    default => sprintf('\u%04x', ord($char[0])),
+                },
+                $matches[0]
+            ) ?? $matches[0],
+            $json
+        ) ?? $json;
+    }
+
     public function getDetails(string $id, array $options = []): PartDetailDTO
     {
         $url = $this->fixAndValidateURL($id);
@@ -328,7 +393,7 @@ class GenericWebProvider implements InfoProviderInterface
 
 
         $schemaReader = SchemaReader::forAllFormats();
-        $things = $schemaReader->readHtml($content, $canonicalURL);
+        $things = $schemaReader->readHtml(self::sanitizeJsonLdScripts($content), $canonicalURL);
 
         //Try to find a breadcrumb schema to extract the category
         $categoryBreadCrumbs = null;
@@ -376,7 +441,7 @@ class GenericWebProvider implements InfoProviderInterface
         )];
 
         return new PartDetailDTO(
-            provider_key: $this->getProviderKey(),
+            provider_key: self::PROVIDER_KEY,
             provider_id: $canonicalURL,
             name: $this->getMetaContent($dom, 'og:title') ?? $pageTitle,
             description: $this->getMetaContent($dom, 'og:description') ?? $this->getMetaContent($dom, 'description') ?? '',
@@ -387,13 +452,4 @@ class GenericWebProvider implements InfoProviderInterface
         );
     }
 
-    public function getCapabilities(): array
-    {
-        return [
-            ProviderCapabilities::BASIC,
-            ProviderCapabilities::PICTURE,
-            ProviderCapabilities::PRICE,
-            ProviderCapabilities::GTIN,
-        ];
-    }
 }

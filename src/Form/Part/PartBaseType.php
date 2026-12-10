@@ -40,6 +40,7 @@ use App\Form\Type\MasterPictureAttachmentType;
 use App\Form\Type\RichTextEditorType;
 use App\Form\Type\SIUnitType;
 use App\Form\Type\StructuralEntityType;
+use App\Form\Type\TagsType;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\LogSystem\EventCommentNeededHelper;
 use App\Services\LogSystem\EventCommentType;
@@ -57,13 +58,11 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class PartBaseType extends AbstractType
 {
     public function __construct(
         protected Security $security,
-        protected UrlGeneratorInterface $urlGenerator,
         protected EventCommentNeededHelper $event_comment_needed_helper,
         protected IpnSuggestSettings $ipnSuggestSettings,
         private readonly LocalizationSettings $localizationSettings,
@@ -172,15 +171,9 @@ class PartBaseType extends AbstractType
                 'allow_add' => $this->security->isGranted('@footprints.create'),
                 'disable_not_selectable' => true,
             ])
-            ->add('tags', TextType::class, [
-                'required' => false,
+            ->add('tags', TagsType::class, [
+                'disable_unselectable' => true,
                 'label' => 'part.edit.tags',
-                'empty_data' => '',
-                'attr' => [
-                    'class' => 'tagsinput',
-                    'data-controller' => 'elements--tagsinput',
-                    'data-autocomplete' => $this->urlGenerator->generate('typeahead_tags', ['query' => '__QUERY__']),
-                ],
             ]);
 
         //Manufacturer section
@@ -281,6 +274,9 @@ class PartBaseType extends AbstractType
             'label' => false,
             'entry_options' => [
                 'data_class' => PartAttachment::class,
+                //Some provider files are only reachable from a browser and can never be downloaded by the server,
+                //so they must not be pre-selected for download (see FileDTO::$downloadable)
+                'non_downloadable_urls' => $dto?->getNonDownloadableFileUrls() ?? [],
             ],
             'by_reference' => false,
         ]);

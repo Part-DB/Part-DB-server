@@ -25,10 +25,13 @@ namespace App\Settings\InfoProviderSystem;
 
 use Jbtronics\SettingsBundle\Settings\EmbeddedSettings;
 use Jbtronics\SettingsBundle\Settings\Settings;
-use Jbtronics\SettingsBundle\Settings\SettingsParameter;
 use Jbtronics\SettingsBundle\Settings\SettingsTrait;
 use Symfony\Component\Translation\TranslatableMessage as TM;
 
+/**
+ * The settings of the individual info providers are intentionally not embedded here, as they are edited on their own
+ * settings pages (linked from the system settings page).
+ */
 #[Settings(label: new TM("settings.ips"))]
 class InfoProviderSettings
 {
@@ -39,47 +42,4 @@ class InfoProviderSettings
 
     #[EmbeddedSettings]
     public ?BrowserPluginSettings $browserPlugin = null;
-
-    #[EmbeddedSettings]
-    public ?GenericWebProviderSettings $genericWebProvider = null;
-
-    #[EmbeddedSettings]
-    public ?AIExtractorSettings $aiExtractor = null;
-
-    #[EmbeddedSettings]
-    public ?DigikeySettings $digikey = null;
-
-    #[EmbeddedSettings]
-    public ?MouserSettings $mouser = null;
-
-    #[EmbeddedSettings]
-    public ?TMESettings $tme = null;
-
-    #[EmbeddedSettings]
-    public ?Element14Settings $element14 = null;
-
-    #[EmbeddedSettings]
-    public ?OctopartSettings $octopartSettings = null;
-
-    #[EmbeddedSettings]
-    public ?LCSCSettings $lcsc = null;
-
-    #[EmbeddedSettings]
-    public ?OEMSecretsSettings $oemsecrets = null;
-
-    #[EmbeddedSettings]
-    public ?ReicheltSettings $reichelt = null;
-
-    #[EmbeddedSettings]
-    public ?PollinSettings $pollin = null;
-
-    #[EmbeddedSettings]
-    public ?BuerklinSettings $buerklin = null;
-
-    #[EmbeddedSettings]
-    public ?ConradSettings $conrad = null;
-
-    #[EmbeddedSettings]
-    public ?CanopySettings $canopy = null;
-
 }

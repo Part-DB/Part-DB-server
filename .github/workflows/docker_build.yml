@@ -14,6 +14,10 @@ on:
       - 'v*.*.*'
       - 'v*.*.*-**'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 jobs:
   build:
     strategy:
@@ -64,6 +68,13 @@ jobs:
           flavor: |
             latest=false
 
+      -
+        # Needed to run 32-bit ARM (armv7) binaries on the aarch64 runner
+        name: Set up QEMU
+        if: matrix.platform == 'linux/arm/v7'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
       -
         name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

@@ -1,0 +1,69 @@
+## OAuth2 authorization server used for API/MCP app auto-provisioning (see docs/api/authentication.md).
+#
+# Uses the bundle's own Doctrine persistence (its Client/AccessToken/RefreshToken/AuthorizationCode
+# entities, tables prefixed "oauth2_") rather than custom entities/repositories, so upstream bundle
+# upgrades keep this working without us having to touch repository code every time (as happened going
+# from league/oauth2-server 8.5 to 9.2). OAuth-issued tokens are therefore a distinct credential type
+# from App\Entity\UserSystem\ApiToken (Personal Access Tokens) - see App\Security\OAuth\OAuthBearerAuthenticator
+# for how incoming requests are routed to the right validator, and role_prefix below for how OAuth scopes
+# end up granting the exact same ROLE_API_* roles the existing permission system (config/permissions.yaml)
+# already understands.
+league_oauth2_server:
+    authorization_server:
+        private_key: '%kernel.project_dir%/uploads/oauth_private.key'
+        private_key_passphrase: null
+        encryption_key: '%env(OAUTH2_ENCRYPTION_KEY)%'
+        encryption_key_type: 'defuse'
+        access_token_ttl: 'PT1H'
+        refresh_token_ttl: 'P30D'
+        auth_code_ttl: 'PT10M'
+        # Only Authorization Code (+ PKCE) and Refresh Token are supported - no client secrets, no
+        # password grant, no implicit grant, no device code.
+        enable_client_credentials_grant: false
+        enable_password_grant: false
+        enable_implicit_grant: false
+        enable_device_code_grant: false
+        enable_auth_code_grant: true
+        enable_refresh_token_grant: true
+        require_code_challenge_for_public_clients: true
+        revoke_refresh_tokens: true
+
+    resource_server:
+        public_key: '%kernel.project_dir%/uploads/oauth_public.key'
+    scopes:
+        # Scopes map 1:1 onto the existing App\Entity\UserSystem\ApiTokenLevel enum names. Combined with
+        # role_prefix below, an OAuth token scoped "edit" ends up with role ROLE_API_EDIT - the exact same
+        # role App\Entity\UserSystem\ApiTokenLevel::EDIT grants a Personal Access Token, so
+        # config/permissions.yaml's apiTokenRole mappings apply unchanged to both credential types (see
+        # App\Services\UserSystem\VoterHelper for the permission-ceiling check both types go through).
+        available: ['read_only', 'edit', 'admin', 'full']
+        # Scopes a client gets if it is registered without any (RFC 7591 self-registration or admin/CLI).
+        # Must match ApiTokenLevel::advertisedScopes() (WWW-Authenticate header, scopes_supported): clients
+        # like Gemini register without a scope but then request every advertised scope at /oauth/authorize,
+        # and the bundle only checks the client's allowed scopes at the token exchange - after the user
+        # already approved the consent screen - so anything less makes the connection fail with
+        # invalid_scope. This grants no extra access: the consent screen and
+        # App\EventListener\OAuth\OAuthScopeResolveListener narrow the token to the level the user picks.
+        default: ['read_only', 'edit']
+    persistence:
+        doctrine:
+            table_prefix: 'oauth2_'
+    client:
+        allow_plaintext_secrets: false
+    # Roles end up as ROLE_API_<SCOPE>, e.g. ROLE_API_READ_ONLY - see the "scopes" comment above.
+    role_prefix: 'ROLE_API_'
+
+when@test:
+    # NOTE: the league/oauth2-server-bundle recipe (>=1.2) defaults tests to in-memory persistence, but we
+    # can't use that here: App\Services\OAuth\OAuthClientAdminManager and App\Services\OAuth\ConnectedAppManager
+    # run raw DQL against the bundle's own Model\AccessToken/Model\Client/Model\RefreshToken classes (see the
+    # top-of-file comment on why we rely on the bundle's Doctrine persistence). In-memory persistence skips
+    # registering those classes' Doctrine mapping entirely, so those DQL queries fail with a "class not found
+    # in the chain configured namespaces" MappingException. The oauth2_* tables already exist in the test DB
+    # via migrations, so real Doctrine persistence works fine here.
+    services:
+        # Use the lowest bcrypt cost to speed up client secret hashing in tests.
+        league.oauth2_server.password_hasher:
+            class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+            arguments:
+                $cost: 4 # Lowest possible value for bcrypt

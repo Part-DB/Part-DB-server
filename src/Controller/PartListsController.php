@@ -23,8 +23,10 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\DataTables\ErrorDataTable;
+use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\Filters\PartFilter;
 use App\DataTables\Filters\PartSearchFilter;
+use App\DataTables\Filters\PartSearchSort;
 use App\DataTables\PartsDataTable;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
@@ -32,33 +34,43 @@ use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\Parts\Tag;
+use App\Entity\UserSystem\CustomView;
 use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\PartFilterType;
+use App\Services\Parts\PartFilterRestorer;
 use App\Services\Parts\PartsTableActionHandler;
-use App\Services\Trees\NodesListBuilder;
 use App\Settings\BehaviorSettings\SidebarSettings;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
+use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
 
 class PartListsController extends AbstractController
 {
+    use SafeRedirectTrait;
+
+    /**
+     * @param  \Closure(): PartFilter  $partFilterFactory Creates a new PartFilter
+     */
     public function __construct(private readonly EntityManagerInterface $entityManager,
-        private readonly NodesListBuilder $nodesListBuilder,
+        #[AutowireServiceClosure(PartFilter::class)]
+        private readonly \Closure $partFilterFactory,
         private readonly DataTableFactory $dataTableFactory,
         private readonly TranslatorInterface $translator,
         private readonly TableSettings $tableSettings,
         private readonly SidebarSettings $sidebarSettings,
+        private readonly PartFilterRestorer $partFilterRestorer,
     )
     {
     }
@@ -86,7 +98,7 @@ class PartListsController extends AbstractController
         if (!$this->isCsrfTokenValid('table_action', $request->request->get('_token'))) {
             $this->addFlash('error', 'csfr_invalid');
 
-            return $this->redirect($redirect);
+            return $this->safeRedirect($redirect, 'parts_show_all');
         }
 
         if (null === $action || null === $ids) {
@@ -121,11 +133,7 @@ class PartListsController extends AbstractController
         }
 
         //If the action handler returned a response, we use it, otherwise we redirect back to the previous page.
-        if ($redirectResponse !== null) {
-            return $redirectResponse;
-        }
-
-        return $this->redirect($redirect);
+        return $redirectResponse ?? $this->safeRedirect($redirect, 'parts_show_all');
     }
 
     /**
@@ -153,14 +161,17 @@ class PartListsController extends AbstractController
      * @param  callable|null  $form_changer  A function that is called with the form object as parameter. This function can be used to customize the form
      * @param  array  $additonal_template_vars  Any additional template variables that should be passed to the template
      * @param  array  $additional_table_vars Any additional variables that should be passed to the table creation
+     * @param  bool  $saveable_as_view Whether the filter of the list can be saved as a custom view
+     * @param  CustomView|null  $current_view The custom view, which is shown, if any. Its filter can be updated from the list.
      */
-    protected function showListWithFilter(Request $request, string $template, ?callable $filter_changer = null, ?callable $form_changer = null, array $additonal_template_vars = [], array $additional_table_vars = []): Response
+    protected function showListWithFilter(Request $request, string $template, ?callable $filter_changer = null, ?callable $form_changer = null, array $additonal_template_vars = [], array $additional_table_vars = [],
+        bool $saveable_as_view = true, ?CustomView $current_view = null): Response
     {
         $this->denyAccessUnlessGranted('@parts.read');
 
         $formRequest = clone $request;
         $formRequest->setMethod('GET');
-        $filter = new PartFilter($this->nodesListBuilder);
+        $filter = ($this->partFilterFactory)();
         if($filter_changer !== null){
             $filter_changer($filter);
         }
@@ -203,7 +214,61 @@ class PartListsController extends AbstractController
         return $this->render($template, array_merge([
             'datatable' => $table,
             'filterForm' => $filterForm?->createView(),
+            'custom_view_save' => $saveable_as_view ? $this->getCustomViewSaveData($filter, $table, $current_view) : null,
         ], $additonal_template_vars));
+    }
+
+    /**
+     * Returns the data for the form to save the filter of the list as a custom view, or null if the user can not save it.
+     * @return array{filter: string, columns: array<string, string>, view: CustomView|null}|null
+     */
+    private function getCustomViewSaveData(PartFilter $filter, DataTable $table, ?CustomView $current_view): ?array
+    {
+        $canUpdate = $current_view instanceof CustomView && $this->isGranted('edit', $current_view);
+        if (!$canUpdate && !$this->isGranted('create', CustomView::class)) {
+            return null;
+        }
+
+        return [
+            'filter' => json_encode($filter->toNormalized(), JSON_THROW_ON_ERROR),
+            'columns' => PartsDataTable::getSortableColumns($table),
+            'view' => $canUpdate ? $current_view : null,
+        ];
+    }
+
+    #[Route(path: '/view/{id}/parts', name: 'part_list_custom_view')]
+    public function showCustomView(CustomView $view, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('read', $view);
+
+        //Only report the problems on the page itself, not on the requests of the table
+        $report = $request->getMethod() !== 'POST';
+        //The filter form replaces the filter of the view. It is not submitted, if the user cleared all filters, so the
+        //filter of the view must not be applied then.
+        $replaced = $request->query->getBoolean('replace_view_filter');
+
+        return $this->showListWithFilter($request,
+            'parts/lists/custom_view_list.html.twig',
+            function (PartFilter $filter) use ($view, $report, $replaced) {
+                if ($replaced) {
+                    return;
+                }
+
+                try {
+                    $failed = $this->partFilterRestorer->restore($filter, $view->getFilter());
+                } catch (\InvalidArgumentException) {
+                    $failed = ['*'];
+                }
+
+                if ($report && $failed !== []) {
+                    $this->addFlash('warning', 'custom_view.open.incomplete');
+                }
+            },
+            null,
+            ['view' => $view],
+            ['order' => $view->getTableOrder()],
+            current_view: $view
+        );
     }
 
     #[Route(path: '/category/{id}/parts', name: 'part_list_category')]
@@ -301,47 +366,52 @@ class PartListsController extends AbstractController
     {
         $tag = trim($tag);
 
+        return $this->showTagList($tag, $this->entityManager->getRepository(Tag::class)->findOneByName($tag), $request);
+    }
+
+    #[Route(path: '/tag/{id}/parts', name: 'part_list_tag', requirements: ['id' => '\d+'])]
+    public function showTagById(Tag $tag, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('@tags.read');
+
+        return $this->showTagList($tag->getName(), $tag, $request);
+    }
+
+    /**
+     * Shows the parts with the tag of the given name. The tag entity is null, if no tag of that name exists.
+     */
+    private function showTagList(string $name, ?Tag $tagEntity, Request $request): Response
+    {
+        //Like for the other data structures, the parts of the tags below this tag are shown too, if configured
+        $names = [$name];
+        if ($tagEntity !== null && $this->sidebarSettings->dataStructureNodesTableIncludeChildren) {
+            $names = $this->entityManager->getRepository(Tag::class)->getSubtreeNames($tagEntity);
+        }
+
         return $this->showListWithFilter($request,
             'parts/lists/tags_list.html.twig',
-            function (PartFilter $filter) use ($tag) {
-                $filter->tags->setOperator('ANY')->setValue($tag);
+            function (PartFilter $filter) use ($names) {
+                $filter->tags->setOperator('ANY')->setValue(implode(Tag::SEPARATOR, $names));
             }, function (FormInterface $filterForm) {
                 $this->disableFormFieldAfterCreation($filterForm->get('tags')->get('value'));
             }, [
-                'tag' => $tag,
+                'tag' => $name,
+                'entity' => $tagEntity,
             ]
         );
-    }
-
-    private function searchRequestToFilter(Request $request): PartSearchFilter
-    {
-        $filter = new PartSearchFilter($request->query->get('keyword', ''));
-
-        //As an unchecked checkbox is not set in the query, the default value for all bools have to be false (which is the default argument value)!
-        $filter->setName($request->query->getBoolean('name'));
-        $filter->setDbId($request->query->getBoolean('dbid'));
-        $filter->setCategory($request->query->getBoolean('category'));
-        $filter->setDescription($request->query->getBoolean('description'));
-        $filter->setMpn($request->query->getBoolean('mpn'));
-        $filter->setTags($request->query->getBoolean('tags'));
-        $filter->setStorelocation($request->query->getBoolean('storelocation'));
-        $filter->setComment($request->query->getBoolean('comment'));
-        $filter->setIPN($request->query->getBoolean('ipn'));
-        $filter->setOrdernr($request->query->getBoolean('ordernr'));
-        $filter->setSupplier($request->query->getBoolean('supplier'));
-        $filter->setManufacturer($request->query->getBoolean('manufacturer'));
-        $filter->setFootprint($request->query->getBoolean('footprint'));
-
-
-        $filter->setRegex($request->query->getBoolean('regex'));
-
-        return $filter;
     }
 
     #[Route(path: '/parts/search', name: 'parts_search')]
     public function showSearch(Request $request, DataTableFactory $dataTable): Response
     {
-        $searchFilter = $this->searchRequestToFilter($request);
+        $searchFilter = PartSearchFilter::fromRequest($request);
+
+        //If an ordering was chosen in the quick search, show the table sorted by the matching column (if there is one)
+        $order = null;
+        $order_column = PartSearchSort::fromRequest($request)?->getTableColumn();
+        if ($order_column !== null) {
+            $order = [$order_column, PartSearchSort::directionFromRequest($request) === \SortDirection::Descending ? DataTable::SORT_DESCENDING : DataTable::SORT_ASCENDING];
+        }
 
         return $this->showListWithFilter($request,
             'parts/lists/search_list.html.twig',
@@ -353,7 +423,10 @@ class PartListsController extends AbstractController
             ],
             [
                 'search' => $searchFilter,
-            ]
+                'order' => $order,
+            ],
+            //The custom views do not contain the keyword of the search
+            saveable_as_view: false
         );
     }
 

@@ -4,6 +4,15 @@
     Nice try! But you are not allowed to do this!<br>
     <code>{{ exception.message }}</code>
     <br> <small>If you think you should have access to this ressource, contact the adminstrator.</small>
+{% endblock %}
 
-
+{% block further_actions %}
+    {% if impersonation_active() %}
+        <p class="help_text">
+            You are currently impersonating another user.
+            <a href="{{ impersonation_exit_path() }}">Stop impersonation</a> to return to your original account.
+        </p>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
 {% endblock %}

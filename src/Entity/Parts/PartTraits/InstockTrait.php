@@ -22,13 +22,13 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts\PartTraits;
 
-use Doctrine\Common\Collections\Criteria;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\PartLot;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Annotation\Groups;
+use SortDirection;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -42,8 +42,8 @@ trait InstockTrait
      */
     #[Assert\Valid]
     #[Groups(['extended', 'full', 'import', 'part:read', 'part:write'])]
-    #[ORM\OneToMany(mappedBy: 'part', targetEntity: PartLot::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['amount' => Criteria::DESC])]
+    #[ORM\OneToMany(targetEntity: PartLot::class, mappedBy: 'part', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['amount' => SortDirection::Descending])]
     protected Collection $partLots;
 
     /**
@@ -226,6 +226,83 @@ trait InstockTrait
         }
 
         return round($sum);
+    }
+
+    /**
+     * Returns the summed amount that is currently reserved for planned builds (over all part lots).
+     * Part Lots that have unknown value or are expired, are not used for this value (counted as 0), mirroring
+     * getAmountSum().
+     */
+    public function getReservedAmountSum(): float
+    {
+        $sum = 0.0;
+        foreach ($this->getPartLots() as $lot) {
+            if ($lot->isInstockUnknown() || ($lot->isExpired() ?? false)) {
+                continue;
+            }
+
+            $sum += $lot->getReservedAmount();
+        }
+
+        if ($this->useFloatAmount()) {
+            return round($sum, PartLot::AMOUNT_PRECISION);
+        }
+
+        return round($sum);
+    }
+
+    /**
+     * Whether any lot of this part still has reservations for planned builds. Such a part (and its lots) must
+     * not be deleted, as that would silently break the reservations.
+     */
+    public function hasReservations(): bool
+    {
+        foreach ($this->getPartLots() as $lot) {
+            if (!$lot->getReservations()->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Returns the summed amount of this part that is not reserved for any planned build, i.e. the amount
+     * that could actually be withdrawn or used to build a project right now. Part lots that have unknown value or are
+     * expired are not used (like in getAmountSum()). A lot whose stock was reduced below what is reserved on it (e.g. by
+     * a stocktake) counts as 0: it has nothing to offer, but must not reduce what the other lots can provide.
+     */
+    public function getAvailableAmountSum(): float
+    {
+        $sum = 0.0;
+        foreach ($this->getPartLots() as $lot) {
+            if ($lot->isInstockUnknown() || ($lot->isExpired() ?? false)) {
+                continue;
+            }
+
+            $sum += $lot->getWithdrawableAmount();
+        }
+
+        if ($this->useFloatAmount()) {
+            return round($sum, PartLot::AMOUNT_PRECISION);
+        }
+
+        return round($sum);
+    }
+
+    /**
+     * Returns true, if the stock of at least one (usable) part lot was reduced below what is reserved on it for planned
+     * builds (e.g. by a stocktake), so that not all planned builds can be served from it anymore.
+     */
+    public function hasOverCommittedLots(): bool
+    {
+        foreach ($this->getPartLots() as $lot) {
+            if (!$lot->isInstockUnknown() && !($lot->isExpired() ?? false) && $lot->getAvailableAmount() < 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -23,10 +23,11 @@ declare(strict_types=1);
 namespace App\Services\ImportExportSystem;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Helpers\FilenameSanatizer;
-use App\Serializer\APIPlatform\SkippableItemNormalizer;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use InvalidArgumentException;
 use Symfony\Component\Serializer\Exception\CircularReferenceException;
@@ -37,8 +38,8 @@ use ReflectionException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\Serializer\Encoder\CsvEncoder;
 use Symfony\Component\Serializer\SerializerInterface;
-use function Symfony\Component\String\u;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Writer\Xls;
@@ -47,10 +48,12 @@ use PhpOffice\PhpSpreadsheet\Writer\Xls;
  * Use this class to export an entity to multiple file formats.
  * @see \App\Tests\Services\ImportExportSystem\EntityExporterTest
  */
-class EntityExporter
+final readonly class EntityExporter
 {
-    public function __construct(protected SerializerInterface $serializer)
-    {
+    public function __construct(
+        #[Autowire(service: 'serializer.import_export')]
+        protected SerializerInterface $serializer,
+    ) {
     }
 
     protected function configureOptions(OptionsResolver $resolver): void
@@ -60,6 +63,11 @@ class EntityExporter
 
         $resolver->setDefault('csv_delimiter', ';');
         $resolver->setAllowedTypes('csv_delimiter', 'string');
+
+        //Prefix values starting with formula characters (=, +, -, @, ...) with a ' in CSV exports, so that spreadsheet
+        //software does not evaluate them as formulas. This changes the data, so it is optional.
+        $resolver->setDefault('csv_escape_formulas', false);
+        $resolver->setAllowedTypes('csv_escape_formulas', 'bool');
 
         $resolver->setDefault('level', 'extended');
         $resolver->setAllowedValues('level', ['simple', 'extended', 'full']);
@@ -110,10 +118,9 @@ class EntityExporter
                 'groups' => $groups,
                 'as_collection' => true,
                 'csv_delimiter' => $options['csv_delimiter'],
+                CsvEncoder::ESCAPE_FORMULAS_KEY => $options['csv_escape_formulas'],
                 'xml_root_node_name' => 'PartDBExport',
                 'partdb_export' => true,
-                    //Skip the item normalizer, so that we dont get IRIs in the output
-                SkippableItemNormalizer::DISABLE_ITEM_NORMALIZER => true,
                     //Handle circular references
                 AbstractNormalizer::CIRCULAR_REFERENCE_HANDLER => $this->handleCircularReference(...),
             ]
@@ -157,7 +164,6 @@ class EntityExporter
                 'as_collection' => true,
                 'csv_delimiter' => $options['csv_delimiter'],
                 'partdb_export' => true,
-                SkippableItemNormalizer::DISABLE_ITEM_NORMALIZER => true,
                 AbstractNormalizer::CIRCULAR_REFERENCE_HANDLER => $this->handleCircularReference(...),
             ]
         );
@@ -179,7 +185,11 @@ class EntityExporter
 
             foreach ($columns as $column) {
                 $cellCoordinate = Coordinate::stringFromColumnIndex($colIndex) . $rowIndex;
-                $worksheet->setCellValue($cellCoordinate, $column);
+                if (is_numeric(trim($column, '"'))) { // Check if the column value is numeric after trimming quotes, as values are surrounded by quotes in CSV
+                    $worksheet->setCellValueExplicit($cellCoordinate, $column, DataType::TYPE_NUMERIC);
+                } else {
+                    $worksheet->setCellValueExplicit($cellCoordinate, $column, DataType::TYPE_STRING);
+                }
                 $colIndex++;
             }
             $rowIndex++;
@@ -213,10 +223,14 @@ class EntityExporter
      */
     public function exportEntityFromRequest(AbstractNamedDBElement|array $entities, Request $request): Response
     {
+        $format = $request->get('format') ?? 'json';
+
         $options = [
-            'format' => $request->get('format') ?? 'json',
+            //csv_escaped is a CSV export with escaped formulas, which can be safely opened in spreadsheet software
+            'format' => $format === 'csv_escaped' ? 'csv' : $format,
             'level' => $request->get('level') ?? 'extended',
             'include_children' => $request->request->getBoolean('include_children'),
+            'csv_escape_formulas' => $format === 'csv_escaped',
         ];
 
         if (!is_array($entities)) {
@@ -268,7 +282,7 @@ class EntityExporter
 
             //Remove percent for fallback
             $fallback = str_replace("%", "_", $filename);
-            
+
             // Create the disposition of the file
             $disposition = $response->headers->makeDisposition(
                 ResponseHeaderBag::DISPOSITION_ATTACHMENT,

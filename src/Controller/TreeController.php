@@ -30,6 +30,9 @@ use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Services\Trees\CustomViewTreeBuilder;
+use App\Services\Trees\PlannedBuildTreeBuilder;
+use App\Entity\Parts\Tag;
 use App\Services\Trees\ToolsTreeBuilder;
 use App\Services\Trees\TreeViewGenerator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,7 +45,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(path: '/tree')]
 class TreeController extends AbstractController
 {
-    public function __construct(protected TreeViewGenerator $treeGenerator)
+    public function __construct(
+        protected TreeViewGenerator $treeGenerator,
+        protected PlannedBuildTreeBuilder $plannedBuildTreeBuilder,
+    )
     {
     }
 
@@ -52,6 +58,16 @@ class TreeController extends AbstractController
         $tree = $builder->getTree();
 
         return new JsonResponse($tree);
+    }
+
+    #[Route(path: '/custom_views', name: 'tree_custom_views')]
+    public function customViewTree(CustomViewTreeBuilder $builder): JsonResponse
+    {
+        if (!$this->isGranted('@parts.read')) {
+            return new JsonResponse("Access denied", Response::HTTP_FORBIDDEN);
+        }
+
+        return new JsonResponse($builder->getTree());
     }
 
     #[Route(path: '/category/{id}', name: 'tree_category')]
@@ -118,14 +134,33 @@ class TreeController extends AbstractController
         return new JsonResponse($tree);
     }
 
+    #[Route(path: '/tag/{id}', name: 'tree_tag')]
+    #[Route(path: '/tags', name: 'tree_tag_root')]
+    public function tagTree(#[MapEntity(id: 'id')] ?Tag $tag = null): JsonResponse
+    {
+        if ($this->isGranted('@parts.read') && $this->isGranted('@tags.read')) {
+            $tree = $this->treeGenerator->getTreeView(Tag::class, $tag, 'list_parts_root');
+        } else {
+            return new JsonResponse("Access denied", Response::HTTP_FORBIDDEN);
+        }
+
+        return new JsonResponse($tree);
+    }
+
     #[Route(path: '/device/{id}', name: 'tree_device')]
     #[Route(path: '/devices', name: 'tree_device_root')]
     public function deviceTree(#[MapEntity(id: 'id')] ?Project $device = null): JsonResponse
     {
-        if ($this->isGranted('@projects.read')) {
-            $tree = $this->treeGenerator->getTreeView(Project::class, $device, 'devices');
-        } else {
+        if (!$this->isGranted('@projects.read')) {
             return new JsonResponse("Access denied", Response::HTTP_FORBIDDEN);
+        }
+
+        $tree = $this->treeGenerator->getTreeView(Project::class, $device, 'devices');
+
+        //Only append the "Planned Builds" branch on the root fetch of the tree, not on a lazy-loaded
+        //sub-branch fetch for a specific project's children. It checks its own permissions.
+        if (null === $device) {
+            $tree = array_merge($tree, $this->plannedBuildTreeBuilder->getTree());
         }
 
         return new JsonResponse($tree);

@@ -22,39 +22,31 @@ declare(strict_types=1);
  */
 namespace App\Twig;
 
-use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
-use App\Entity\Parts\PartCustomState;
-use App\Entity\ProjectSystem\Project;
-use App\Entity\LabelSystem\LabelProfile;
-use App\Entity\Parts\Category;
-use App\Entity\Parts\Footprint;
-use App\Entity\Parts\Manufacturer;
-use App\Entity\Parts\MeasurementUnit;
-use App\Entity\Parts\Part;
-use App\Entity\Parts\StorageLocation;
-use App\Entity\Parts\Supplier;
-use App\Entity\PriceInformations\Currency;
-use App\Entity\UserSystem\Group;
-use App\Entity\UserSystem\User;
 use App\Exceptions\EntityNotSupportedException;
+use App\Services\AdminPages\AdminCrudRegistry;
 use App\Services\ElementTypeNameGenerator;
+use App\Services\ElementTypes;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Services\Trees\TreeViewGenerator;
+use Doctrine\Common\Util\ClassUtils;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Attribute\AsTwigTest;
 use Twig\DeprecatedCallableInfo;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
-use Twig\TwigTest;
 
 /**
  * @see \App\Tests\Twig\EntityExtensionTest
  */
 final readonly class EntityExtension
 {
-    public function __construct(private EntityURLGenerator $entityURLGenerator, private TreeViewGenerator $treeBuilder, private ElementTypeNameGenerator $nameGenerator)
-    {
+    public function __construct(
+        private EntityURLGenerator $entityURLGenerator,
+        private TreeViewGenerator $treeBuilder,
+        private ElementTypeNameGenerator $nameGenerator,
+        private AdminCrudRegistry $adminCrudRegistry,
+        private EntityConfigRegistry $entityConfigRegistry,
+    ) {
     }
 
     /**
@@ -68,35 +60,39 @@ final readonly class EntityExtension
 
 
     /**
-     * Returns a string representation of the given entity
+     * Returns a string representation of the type of the given entity (the value of its ElementTypes case),
+     * or null if the entity has no element type.
      */
     #[AsTwigFunction("entity_type")]
     public function entityType(object $entity): ?string
     {
-        $map = [
-            Part::class => 'part',
-            Footprint::class => 'footprint',
-            StorageLocation::class => 'storelocation',
-            Manufacturer::class => 'manufacturer',
-            Category::class => 'category',
-            Project::class => 'device',
-            Attachment::class => 'attachment',
-            Supplier::class => 'supplier',
-            User::class => 'user',
-            Group::class => 'group',
-            Currency::class => 'currency',
-            MeasurementUnit::class => 'measurement_unit',
-            LabelProfile::class => 'label_profile',
-            PartCustomState::class => 'part_custom_state',
-        ];
-
-        foreach ($map as $class => $type) {
-            if ($entity instanceof $class) {
-                return $type;
-            }
+        try {
+            $type = ElementTypes::fromClass($entity);
+        } catch (EntityNotSupportedException) {
+            return null;
         }
 
-        return null;
+        //Legacy names, kept so that existing (user-defined) label templates keep working
+        return match ($type) {
+            ElementTypes::STORAGE_LOCATION => 'storelocation',
+            ElementTypes::PROJECT => 'device',
+            default => $type->value,
+        };
+    }
+
+    /**
+     * Returns the Font Awesome icon class (e.g. "fa-tag") defined in #[EntityConfig] for the given entity (or entity class),
+     * or null if none is defined.
+     */
+    #[AsTwigFunction("entity_icon_class")]
+    public function entityIconClass(object|string $entity): ?string
+    {
+        $class = is_string($entity) ? $entity : ClassUtils::getClass($entity);
+        if (!$this->entityConfigRegistry->hasConfig($class)) {
+            return null;
+        }
+
+        return $this->entityConfigRegistry->getConfig($class)->getIcon();
     }
 
     /**
@@ -130,6 +126,33 @@ final readonly class EntityExtension
     public function treeData(AbstractDBElement $element, string $type = 'newEdit'): string
     {
         $tree = $this->treeBuilder->getTreeView($element::class, null, $type, $element);
+
+        return json_encode($tree, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Like tree_data() but applies alphabetical grouping when the entity's #[AdminCrud] attribute
+     * has a non-zero treeAlphaGroupingThreshold. Intended for the admin-page sidebar tree.
+     */
+    /**
+     * Like tree_data() but applies alphabetical grouping when the entity's #[AdminCrud] attribute
+     * has a non-zero treeAlphaGroupingThreshold and the top-level node count exceeds it.
+     * Intended for the admin-page sidebar tree.
+     */
+    #[AsTwigFunction("admin_tree_data")]
+    public function adminTreeData(AbstractDBElement $element, string $type = 'newEdit'): string
+    {
+        $class = $element::class;
+        $threshold = 0;
+        if ($this->adminCrudRegistry->hasConfig($class)) {
+            $threshold = $this->adminCrudRegistry->getConfig($class)->getTreeAlphaGroupingThreshold();
+        }
+
+        if ($threshold > 0) {
+            $tree = $this->treeBuilder->getTreeViewGrouped($class, null, $type, $element, $threshold);
+        } else {
+            $tree = $this->treeBuilder->getTreeView($class, null, $type, $element);
+        }
 
         return json_encode($tree, JSON_THROW_ON_ERROR);
     }

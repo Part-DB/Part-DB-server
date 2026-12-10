@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Form\Filters;
 
 use App\DataTables\Filters\LogFilter;
+use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\LogLevel;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
@@ -41,6 +42,7 @@ use App\Form\Filters\Constraints\EnumConstraintType;
 use App\Form\Filters\Constraints\InstanceOfConstraintType;
 use App\Form\Filters\Constraints\NumberConstraintType;
 use App\Form\Filters\Constraints\UserEntityConstraintType;
+use App\Form\Filters\Constraints\UuidConstraintType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ResetType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -131,6 +133,10 @@ class LogFilterType extends AbstractType
                 LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB => 'bulk_info_provider_import_job.label',
                 LogTargetType::BULK_INFO_PROVIDER_IMPORT_JOB_PART => 'bulk_info_provider_import_job_part.label',
                 LogTargetType::PART_CUSTOM_STATE => 'part_custom_state.label',
+                LogTargetType::PLANNED_BUILD => 'planned_build.label',
+                LogTargetType::PART_LOT_RESERVATION => 'part_lot_reservation.label',
+                LogTargetType::TAG => 'tag.label',
+                LogTargetType::CUSTOM_VIEW => 'custom_view.label',
             },
         ]);
 
@@ -138,6 +144,16 @@ class LogFilterType extends AbstractType
             'label' => 'log.target_id',
             'min' => 1,
             'step' => 1,
+        ]);
+
+        $builder->add('accessMethod', EnumConstraintType::class, [
+            'label' => 'log.access_method',
+            'enum_class' => AccessMethod::class,
+            'choice_label' => static fn(AccessMethod $m): AccessMethod => $m,
+        ]);
+
+        $builder->add('requestId', UuidConstraintType::class, [
+            'label' => 'log.request_id',
         ]);
 
         $builder->add('submit', SubmitType::class, [

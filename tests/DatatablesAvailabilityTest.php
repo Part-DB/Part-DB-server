@@ -87,13 +87,18 @@ final class DatatablesAvailabilityTest extends WebTestCase
         yield ['/manufacturer/1/parts'];
         yield ['/store_location/1/parts'];
         yield ['/supplier/1/parts'];
+        yield ['/tag/1/parts'];
         yield ['/parts/by_tag/Test'];
+        //A tag with tags below it, whose parts are included
+        yield ['/parts/by_tag/Node%201'];
         yield ['/parts/search?keyword=test'];
         yield ['/parts'];
 
         yield ['/log/'];
 
         yield ['/attachment/list'];
+
+        yield ['/planned_build'];
 
         //Test using filters
         yield ['/category/1/parts?part_filter%5Bname%5D%5Boperator%5D=%3D&part_filter%5Bname%5D%5Bvalue%5D=BC547&part_filter%5Bcategory%5D%5Boperator%5D=INCLUDING_CHILDREN&part_filter%5Btags%5D%5Boperator%5D=ANY&part_filter%5Btags%5D%5Bvalue%5D=Test&part_filter%5Bsubmit%5D='];
@@ -102,6 +107,10 @@ final class DatatablesAvailabilityTest extends WebTestCase
         yield ['/parts?part_filter%5BamountSum%5D%5Boperator%5D=>&part_filter%5BamountSum%5D%5Bvalue1%5D=1&part_filter%5Bsubmit%5D='];
         //Less than desired filter:
         yield ['/parts?part_filter%5BlessThanDesired%5D%5Bvalue%5D=true&part_filter%5Bsubmit%5D='];
+        //Negated filters on to-many relations (use a subquery, see #578)
+        yield ['/parts?part_filter%5Bproject%5D%5Boperator%5D=%21%3D&part_filter%5Bproject%5D%5Bvalue%5D=1&part_filter%5Bsubmit%5D='];
+        yield ['/parts?part_filter%5Bstorelocation%5D%5Boperator%5D=EXCLUDING_CHILDREN&part_filter%5Bstorelocation%5D%5Bvalue%5D=1&part_filter%5Bsupplier%5D%5Boperator%5D=%21%3D&part_filter%5Bsupplier%5D%5Bvalue%5D=1&part_filter%5Bsubmit%5D='];
+        yield ['/parts?part_filter%5BattachmentType%5D%5Boperator%5D=EXCLUDING_CHILDREN&part_filter%5BattachmentType%5D%5Bvalue%5D=1&part_filter%5BlotOwner%5D%5Boperator%5D=%21%3D&part_filter%5BlotOwner%5D%5Bvalue%5D=4&part_filter%5Bsubmit%5D='];
 
         //Test regex search
         yield ['/parts/search?category=1&comment=1&description=1&ipn=1&keyword=test&mpn=1&name=1&ordernr=1&regex=1&storelocation=1&tags=1'];

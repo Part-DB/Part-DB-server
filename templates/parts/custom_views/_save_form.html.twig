@@ -1,0 +1,81 @@
+{# The form to save the filter of the current part list as a custom view. Rendered as an item of the list accordion. #}
+{% set custom_view_class = 'App\\Entity\\UserSystem\\CustomView' %}
+{% set current_view = custom_view_save.view %}
+
+<div class="accordion-item">
+    <div class="accordion-header">
+        <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#customViewSaveCollapse" aria-expanded="false" aria-controls="customViewSaveCollapse">
+            <i class="fa-solid fa-eye fa-fw"></i> {% trans %}custom_view.save.title{% endtrans %}
+        </button>
+    </div>
+    <div id="customViewSaveCollapse" class="accordion-collapse collapse" data-bs-parent="#listAccordion">
+        <div class="accordion-body">
+            <p class="text-muted">{% trans %}custom_view.save.description{% endtrans %}</p>
+
+            <form method="post" action="{{ path('custom_view_save') }}" {{ stimulus_controller('elements/custom_view_save') }}>
+                <input type="hidden" name="_token" value="{{ csrf_token('custom_view_save') }}">
+                <input type="hidden" name="_redirect" value="{{ app.request.requestUri }}">
+                <input type="hidden" name="filter" value="{{ custom_view_save.filter }}">
+
+                <div class="row mb-2">
+                    <label class="{{ col_label }} col-form-label" for="custom_view_sort_column">{% trans %}custom_view.sort_column{% endtrans %}</label>
+                    <div class="{{ col_input }}">
+                        <div class="input-group">
+                            <select name="sort_column" id="custom_view_sort_column" class="form-select" data-controller="elements--select"
+                                    {{ stimulus_target('elements/custom_view_save', 'column') }} {{ stimulus_action('elements/custom_view_save', 'userChose', 'change') }}>
+                                <option value="">{% trans %}custom_view.sort_column.default{% endtrans %}</option>
+                                {% for name, label in custom_view_save.columns %}
+                                    <option value="{{ name }}" {% if current_view and current_view.sortColumn == name %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="sort_direction" class="form-select" aria-label="{% trans %}custom_view.sort_direction{% endtrans %}"
+                                    {{ stimulus_target('elements/custom_view_save', 'direction') }} {{ stimulus_action('elements/custom_view_save', 'userChose', 'change') }}>
+                                <option value="asc">{% trans %}custom_view.sort_direction.asc{% endtrans %}</option>
+                                <option value="desc" {% if current_view and current_view.sortDirection == 'desc' %}selected{% endif %}>{% trans %}custom_view.sort_direction.desc{% endtrans %}</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                {% if current_view %}
+                    <div class="row mb-3">
+                        <div class="{{ col_input }} {{ offset_label }}">
+                            <button type="submit" name="update" value="{{ current_view.id }}" class="btn btn-primary" formnovalidate>
+                                <i class="fa-solid fa-floppy-disk fa-fw"></i> {{ 'custom_view.update'|trans({'%name%': current_view.name}) }}
+                            </button>
+                            <div class="form-text">{% trans %}custom_view.update.help{% endtrans %}</div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if is_granted('create', custom_view_class) %}
+                    {% if current_view %}<hr>{% endif %}
+                    <div class="row mb-2">
+                        <label class="{{ col_label }} col-form-label required" for="custom_view_name">{% trans %}custom_view.name{% endtrans %}</label>
+                        <div class="{{ col_input }}">
+                            <input type="text" name="name" id="custom_view_name" class="form-control" required maxlength="255">
+                        </div>
+                    </div>
+                    {% if is_granted('share', custom_view_class) %}
+                        <div class="row mb-2">
+                            <div class="{{ col_input }} {{ offset_label }}">
+                                <div class="form-check">
+                                    <input type="checkbox" name="shared" value="1" class="form-check-input" id="custom_view_shared">
+                                    <label class="form-check-label" for="custom_view_shared">{% trans %}custom_view.shared{% endtrans %}</label>
+                                </div>
+                                <div class="form-text">{% trans %}custom_view.shared.help{% endtrans %}</div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    <div class="row mb-2">
+                        <div class="{{ col_input }} {{ offset_label }}">
+                            <button type="submit" class="btn {{ current_view ? 'btn-outline-primary' : 'btn-primary' }}">
+                                <i class="fa-solid fa-plus fa-fw"></i> {% trans %}custom_view.save{% endtrans %}
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>

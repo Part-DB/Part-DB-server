@@ -25,9 +25,8 @@ namespace App\Twig;
 
 use Twig\Attribute\AsTwigFunction;
 use App\Services\System\UpdateAvailableFacade;
+use App\Services\System\UpdateChecker;
 use Symfony\Bundle\SecurityBundle\Security;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
 
 /**
  * Twig extension for update-related functions.
@@ -35,7 +34,7 @@ use Twig\TwigFunction;
 final readonly class UpdateExtension
 {
     public function __construct(private UpdateAvailableFacade $updateAvailableManager,
-        private Security $security)
+        private Security $security, private UpdateChecker $updateChecker)
     {
 
     }
@@ -70,5 +69,15 @@ final readonly class UpdateExtension
     public function getLatestVersionUrl(): string
     {
         return $this->updateAvailableManager->getLatestVersionUrl();
+    }
+
+    /**
+     * Check if the given version (e.g. "2.21.2" or "v2.21.2") is newer than the currently installed version.
+     * Uses a proper semantic version comparison (unlike comparing the version strings directly).
+     */
+    #[AsTwigFunction(name: 'is_newer_than_current_version')]
+    public function isNewerThanCurrentVersion(string $version): bool
+    {
+        return $this->updateChecker->isNewerVersionThanCurrent($version);
     }
 }

@@ -1,0 +1,18 @@
+{% extends "main_card.html.twig" %}
+
+{% block title %}{% trans %}custom_view.edit.title{% endtrans %}: {{ view.name }}{% endblock %}
+
+{% block card_title %}
+    <i class="fa-solid fa-eye fa-fw" aria-hidden="true"></i>
+    {% trans %}custom_view.edit.title{% endtrans %}: {{ view.name }}
+{% endblock %}
+
+{% block card_content %}
+    <p class="text-muted">{% trans %}custom_view.edit.filter_hint{% endtrans %}</p>
+
+    {{ form(form) }}
+
+    <a href="{{ path('part_list_custom_view', {'id': view.id}) }}">{% trans %}custom_view.edit.open{% endtrans %}</a>
+    &middot;
+    <a href="{{ path('custom_view_list') }}">{% trans %}custom_view.edit.back{% endtrans %}</a>
+{% endblock %}

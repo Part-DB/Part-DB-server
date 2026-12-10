@@ -44,11 +44,13 @@ use App\Doctrine\Helpers\FieldHelper;
 use App\Entity\Parts\ManufacturingStatus;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\Tag;
 use App\Entity\ProjectSystem\Project;
 use App\Services\EntityURLGenerator;
 use App\Services\Formatters\AmountFormatter;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORM\SearchCriteriaProvider;
@@ -64,13 +66,13 @@ final readonly class PartsDataTable implements DataTableTypeInterface
     public const LENGTH_MENU = [[10, 25, 50, 100, 250, 500, -1], [10, 25, 50, 100, 250, 500, "All"]];
 
     public function __construct(
-        private readonly EntityURLGenerator $urlGenerator,
-        private readonly TranslatorInterface $translator,
-        private readonly AmountFormatter $amountFormatter,
-        private readonly PartDataTableHelper $partDataTableHelper,
-        private readonly Security $security,
-        private readonly ColumnSortHelper $csh,
-        private readonly TableSettings $tableSettings,
+        private EntityURLGenerator $urlGenerator,
+        private TranslatorInterface $translator,
+        private AmountFormatter $amountFormatter,
+        private PartDataTableHelper $partDataTableHelper,
+        private Security $security,
+        private ColumnSortHelper $csh,
+        private TableSettings $tableSettings,
     ) {
     }
 
@@ -78,11 +80,14 @@ final readonly class PartsDataTable implements DataTableTypeInterface
     {
         $optionsResolver->setDefaults([
             'filter' => null,
-            'search' => null
+            'search' => null,
+            //The initial ordering of the table as [column name, direction], null orders by the name
+            'order' => null,
         ]);
 
         $optionsResolver->setAllowedTypes('filter', [PartFilter::class, 'null']);
         $optionsResolver->setAllowedTypes('search', [PartSearchFilter::class, 'null']);
+        $optionsResolver->setAllowedTypes('order', ['array', 'null']);
     }
 
     public function configure(DataTable $dataTable, array $options): void
@@ -174,6 +179,39 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderAmount($context),
                 'orderField' => 'amountSum'
             ])
+            ->add('reserved_amount', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.reserved_amount'),
+                //Reserved amount is spread over the part lots' reservations, so it can not be sorted by in the database
+                'orderable' => false,
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderReservedAmount($context),
+            ])
+            ->add('available_amount', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.available_amount'),
+                'orderable' => false,
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderAvailableAmount($context),
+            ])
+            ->add('supplier_available_amount', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.supplier_available_amount'),
+                //The stock is not stored in a way we could sort by (it is spread over the orderdetails), so this
+                //column is purely informational
+                'orderable' => false,
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderSupplierAvailableAmount($context),
+            ])
+            ->add('supplier', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.supplier'),
+                //A part can have many suppliers, so we sort by the first one (see storelocation above). The leading
+                //expression keeps the parts without any supplier at the end, regardless of the sort direction and
+                //of how the DBMS orders NULLs (the direction is only appended to the last expression).
+                'orderField' => 'CASE WHEN MIN(_suppliers.name) IS NULL THEN 1 ELSE 0 END, NATSORT(MIN(_suppliers.name))',
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderSuppliers($context),
+            ])
+            ->add('supplier_part_number', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.table.supplier_part_number'),
+                //Same as for the supplier column. Empty supplier part numbers are treated like missing ones.
+                'orderField' => 'CASE WHEN MIN(NULLIF(_orderdetails.supplierpartnr, \'\')) IS NULL THEN 1 ELSE 0 END, '
+                    . 'NATSORT(MIN(NULLIF(_orderdetails.supplierpartnr, \'\')))',
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderSupplierPartNumbers($context),
+            ])
             ->add('minamount', TextColumn::class, [
                 'label' => $this->translator->trans('part.table.minamount'),
                 'data' => fn(Part $context, $value): string => $this->amountFormatter->format(
@@ -207,18 +245,11 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                     return $tmp;
                 }
             ])
-            ->add('partCustomState', TextColumn::class, [
+            ->add('partCustomState', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.table.partCustomState'),
                 'orderField' => 'NATSORT(_partCustomState.name)',
-                'data' => function(Part $context): string {
-                    $partCustomState = $context->getPartCustomState();
-
-                    if ($partCustomState === null) {
-                        return '';
-                    }
-
-                    return $partCustomState->getName();
-                }
+                'data' => fn(Part $context): string
+                    => $this->partDataTableHelper->renderPartCustomState($context->getPartCustomState()),
             ])
             ->add('addedDate', LocaleDateTimeColumn::class, [
                 'label' => $this->translator->trans('part.table.addedDate'),
@@ -257,9 +288,19 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('tags', TagsColumn::class, [
                 'label' => $this->translator->trans('part.table.tags'),
+                'data' => static fn(Part $context) => $context->getSortedTagEntities(),
+                //Sorted by the first tag name in a subquery: joining the tags would repeat the rows counted by other
+                //filters (like the number of lots), and change their results.
+                //The first tag is the one without a naturally smaller tag, like the first badge shown (MIN() would
+                //compare the names binary instead, e.g. "a10" before "a2"). MIN() only picks one of naturally equal names.
+                'orderField' => 'CASE WHEN EXISTS (SELECT _tagSort1 FROM '.Tag::class.' _tagSort1 WHERE _tagSort1 MEMBER OF part.tagEntities) THEN 0 ELSE 1 END, '
+                    .'NATSORT((SELECT MIN(_tagSort2.name) FROM '.Tag::class.' _tagSort2 WHERE _tagSort2 MEMBER OF part.tagEntities '
+                    .'AND NOT EXISTS (SELECT _tagSort3 FROM '.Tag::class.' _tagSort3 WHERE _tagSort3 MEMBER OF part.tagEntities '
+                    .'AND NATSORT(_tagSort3.name) < NATSORT(_tagSort2.name))))',
             ])
             ->add('attachments', PartAttachmentsColumn::class, [
                 'label' => $this->translator->trans('part.table.attachments'),
+                'orderable' => false,
             ])
             ->add('eda_reference', TextColumn::class, [
                 'label' => $this->translator->trans('part.table.eda_reference'),
@@ -275,12 +316,14 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'label' => $this->translator->trans('part.table.eda_status'),
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderEdaStatus($context),
                 'className' => 'text-center',
+                'orderable' => false,
             ]);
 
         //Add a column to list the projects where the part is used, when the user has the permission to see the projects
         if ($this->security->isGranted('read', Project::class)) {
             $this->csh->add('projects', HTMLColumn::class, [
                 'label' => $this->translator->trans('project.labelp'),
+                'orderable' => false,
                 'data' => function (Part $context): string {
                     //Only show the first 5 projects names
                     $projects = $context->getProjects();
@@ -308,6 +351,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         $this->csh
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
+                'orderable' => false,
                 'href' => fn($value, Part $context) => $this->urlGenerator->editURL($context),
                 'disabled' => fn($value, Part $context) => !$this->security->isGranted('edit', $context),
                 'title' => $this->translator->trans('part.table.edit.title'),
@@ -317,10 +361,17 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         $this->csh->applyVisibilityAndConfigureColumns($dataTable, $this->tableSettings->partsDefaultColumns,
             "TABLE_PARTS_DEFAULT_COLUMNS");
 
-        $dataTable->addOrderBy('name')
+        [$order_column, $order_direction] = $options['order'] ?? ['name', DataTable::SORT_ASCENDING];
+        //The order may come from a stored custom view, whose column was removed or can not be sorted by anymore
+        if (!isset(self::getSortableColumns($dataTable)[$order_column])) {
+            [$order_column, $order_direction] = ['name', DataTable::SORT_ASCENDING];
+        }
+
+        $dataTable->addOrderBy($order_column, $order_direction)
             ->createAdapter(TwoStepORMAdapter::class, [
                 'filter_query' => $this->getFilterQuery(...),
                 'detail_query' => $this->getDetailQuery(...),
+                'post_detail_query' => $this->fetchCollections(...),
                 'entity' => Part::class,
                 'hydrate' => AbstractQuery::HYDRATE_OBJECT,
                 //Use the simple total query, as we just want to get the total number of parts without any conditions
@@ -334,6 +385,23 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 ],
                 'query_modifier' => $this->addJoins(...),
             ]);
+    }
+
+    /**
+     * Returns the columns of the given parts table, by which it can be sorted, as an array of their names to their labels.
+     * @return array<string, string>
+     */
+    public static function getSortableColumns(DataTable $dataTable): array
+    {
+        $columns = [];
+        foreach ($dataTable->getColumns() as $column) {
+            if ($column->isOrderable()) {
+                $label = trim(strip_tags($column->getLabel()));
+                $columns[$column->getName()] = $label !== '' ? $label : $column->getName();
+            }
+        }
+
+        return $columns;
     }
 
 
@@ -362,7 +430,9 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         /*
          * In this query we take the IDs which were filtered, paginated and sorted in the filter query, and fetch the
          * full entities.
-         * We can do complex fetch joins, as we do not need to filter or sort here (which would kill the performance).
+         * We fetch join the to-one associations here and a single collection (the part lots), as these do not cause
+         * a cartesian product of result rows.
+         * The other to-many associations (collections) are loaded afterward in separate queries by fetchCollections().
          * The only condition should be for the IDs.
          * It is important that elements are ordered the same way, as the IDs are passed, or ordering will be wrong.
          *
@@ -377,45 +447,28 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ->addSelect('partCustomState')
             ->addSelect('master_picture_attachment')
             ->addSelect('footprint_attachment')
+            ->addSelect('built_project')
             ->addSelect('partLots')
-            ->addSelect('orderdetails')
-            ->addSelect('attachments')
             ->addSelect('storelocations')
-            ->addSelect('projectBomEntries')
             ->from(Part::class, 'part')
+
+            //Do not join any other to-many associations here: Every additional to-many join multiplies the number of
+            //result rows, which all have to be hydrated by doctrine, even if they contain no new data.
+            //Also do not group by anything: Grouping by an entity groups by all of its columns, which is expensive
+            //and with fetch-joined collections would cut off their elements (issue #190).
+
             ->leftJoin('part.category', 'category')
             ->leftJoin('part.master_picture_attachment', 'master_picture_attachment')
-            ->leftJoin('part.partLots', 'partLots')
-            ->leftJoin('partLots.storage_location', 'storelocations')
             ->leftJoin('part.footprint', 'footprint')
             ->leftJoin('footprint.master_picture_attachment', 'footprint_attachment')
             ->leftJoin('part.manufacturer', 'manufacturer')
-            ->leftJoin('part.orderdetails', 'orderdetails')
-            ->leftJoin('orderdetails.supplier', 'suppliers')
-            ->leftJoin('part.attachments', 'attachments')
             ->leftJoin('part.partUnit', 'partUnit')
             ->leftJoin('part.partCustomState', 'partCustomState')
-            ->leftJoin('part.parameters', 'parameters')
-            ->leftJoin('part.project_bom_entries', 'projectBomEntries')
+            ->leftJoin('part.built_project', 'built_project')
+            ->leftJoin('part.partLots', 'partLots')
+            ->leftJoin('partLots.storage_location', 'storelocations')
             ->where('part.id IN (:ids)')
             ->setParameter('ids', $ids)
-
-            //We have to group by all elements, or only the first sub elements of an association is fetched! (caused issue #190)
-            ->addGroupBy('part')
-            ->addGroupBy('partLots')
-            ->addGroupBy('category')
-            ->addGroupBy('master_picture_attachment')
-            ->addGroupBy('storelocations')
-            ->addGroupBy('footprint')
-            ->addGroupBy('footprint_attachment')
-            ->addGroupBy('manufacturer')
-            ->addGroupBy('orderdetails')
-            ->addGroupBy('suppliers')
-            ->addGroupBy('attachments')
-            ->addGroupBy('partUnit')
-            ->addGroupBy('partCustomState')
-            ->addGroupBy('parameters')
-            ->addGroupBy('projectBomEntries')
 
             ->setHint(Query::HINT_READ_ONLY, true)
             ->setHint(Query::HINT_FORCE_PARTIAL_LOAD, false)
@@ -423,6 +476,45 @@ final readonly class PartsDataTable implements DataTableTypeInterface
 
         //Get the results in the same order as the IDs were passed
         FieldHelper::addOrderByFieldParam($builder, 'part.id', 'ids');
+    }
+
+    /**
+     * Loads the remaining collections of the parts fetched by the detail query, with one query per collection.
+     * As the parts are already managed by the entity manager, doctrine hydrates the fetch joined collections into the
+     * existing part objects and marks them as initialized, so no lazy loading is needed later while rendering.
+     * This is much cheaper than fetch joining all collections in the detail query, where the number of result rows
+     * would be the product of the collection sizes.
+     * @param  Part[]  $parts
+     */
+    private function fetchCollections(EntityManagerInterface $em, array $parts): void
+    {
+        //The collections to load, with the to-one associations of their elements, which should be fetched too
+        $collections = [
+            'orderdetails' => ['orderdetails.supplier'],
+            'attachments' => [],
+            //The parent is needed for the color, which a tag inherits
+            'tagEntities' => ['tagEntities.parent'],
+            //The build_part of a project is the inverse side of a one-to-one, which doctrine would otherwise load with
+            //an extra query for every project
+            'project_bom_entries' => ['project_bom_entries.project', '_sub0.build_part'],
+        ];
+
+        foreach ($collections as $collection => $subJoins) {
+            $qb = $em->createQueryBuilder()
+                ->select('PARTIAL part.{id}', $collection)
+                ->from(Part::class, 'part')
+                ->leftJoin('part.'.$collection, $collection)
+                ->where('part IN (:parts)')
+                ->setParameter('parts', $parts);
+
+            foreach ($subJoins as $i => $subJoin) {
+                $qb->addSelect('_sub'.$i)->leftJoin($subJoin, '_sub'.$i);
+            }
+
+            $qb->getQuery()
+                ->setHint(Query::HINT_READ_ONLY, true)
+                ->getResult();
+        }
     }
 
     /**
