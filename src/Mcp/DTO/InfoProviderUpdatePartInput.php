@@ -54,6 +54,13 @@ readonly class InfoProviderUpdatePartInput
          * have changed. Use this to review what an automated run is about to do.
          */
         public bool $dry_run = false,
+
+        /**
+         * @var bool If true, the name and description the part already has are kept, and the ones of the provider
+         * are only used if they are empty. By default the provider's text is appended to them, if it differs.
+         * Use this for parts whose name and description are maintained by hand.
+         */
+        public bool $keep_existing_text = false,
     ) {
     }
 }

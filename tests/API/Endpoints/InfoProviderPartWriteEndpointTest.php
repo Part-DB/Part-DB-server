@@ -171,6 +171,61 @@ final class InfoProviderPartWriteEndpointTest extends AuthenticatedApiTestCase
             ->getManufacturerProductNumber());
     }
 
+    public function testUpdateAppendsTheProviderTextByDefault(): void
+    {
+        $part_id = $this->createPartWithOwnText('My element', '');
+
+        static::createAuthenticatedClient()->request('POST', self::UPDATE_URL, ['json' => [
+            'part_id' => $part_id,
+        ]]);
+        self::assertResponseIsSuccessful();
+
+        $part = $this->entityManager()->find(Part::class, $part_id);
+        self::assertSame('My element / Test Element', $part->getName());
+        self::assertSame('fd', $part->getDescription());
+    }
+
+    public function testUpdateCanKeepTheExistingText(): void
+    {
+        $part_id = $this->createPartWithOwnText('My element', '');
+
+        $response = static::createAuthenticatedClient()->request('POST', self::UPDATE_URL, ['json' => [
+            'part_id' => $part_id,
+            'keep_existing_text' => true,
+        ]]);
+        self::assertResponseIsSuccessful();
+
+        //The name is kept, but the empty description is filled
+        $changed_fields = array_column($this->decode($response->getContent())['changes'], 'field');
+        self::assertNotContains('name', $changed_fields);
+        self::assertContains('description', $changed_fields);
+
+        $part = $this->entityManager()->find(Part::class, $part_id);
+        self::assertSame('My element', $part->getName());
+        self::assertSame('fd', $part->getDescription());
+    }
+
+    /**
+     * Creates a part from the test provider and gives it a name and description of its own.
+     */
+    private function createPartWithOwnText(string $name, string $description): int
+    {
+        $created = $this->decode(static::createAuthenticatedClient()->request('POST', self::CREATE_URL, ['json' => [
+            'provider_key' => 'test',
+            'provider_id' => 'element1',
+            'category_id' => $this->anyCategoryId(),
+        ]])->getContent());
+
+        $em = $this->entityManager();
+        $part = $em->find(Part::class, $created['part_id']);
+        $part->setName($name);
+        $part->setDescription($description);
+        $em->flush();
+        $em->clear();
+
+        return $created['part_id'];
+    }
+
     public function testUpdateDryRunWritesNothing(): void
     {
         $client = static::createAuthenticatedClient();

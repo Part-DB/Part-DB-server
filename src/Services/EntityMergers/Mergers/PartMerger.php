@@ -37,6 +37,14 @@ use App\Entity\PriceInformations\Orderdetail;
  */
 class PartMerger implements EntityMergerInterface
 {
+    /**
+     * Context option: if true, a name and description the target part already has are kept as they are, and the
+     * ones of the other part are only used to fill them if they are empty (instead of being appended to them).
+     * Useful for automated updates from info providers, which run again and again on parts whose name and
+     * description the users maintain themselves.
+     */
+    public const CONTEXT_KEEP_EXISTING_TEXT = 'keep_existing_text';
+
 
     use EntityMergerHelperTrait;
 
@@ -52,8 +60,13 @@ class PartMerger implements EntityMergerInterface
         }
 
         //Merge basic fields
-        $this->mergeTextWithSeparator($target, $other, 'name');
-        $this->mergeTextWithSeparator($target, $other, 'description');
+        if ($context[self::CONTEXT_KEEP_EXISTING_TEXT] ?? false) {
+            $this->useOtherTextIfEmpty($target, $other, 'name');
+            $this->useOtherTextIfEmpty($target, $other, 'description');
+        } else {
+            $this->mergeTextWithSeparator($target, $other, 'name');
+            $this->mergeTextWithSeparator($target, $other, 'description');
+        }
         $this->mergeComment($target, $other);
         $this->useOtherValueIfNotEmtpy($target, $other, 'manufacturer_product_url');
         $this->useOtherValueIfNotEmtpy($target, $other, 'manufacturer_product_number');
@@ -258,5 +271,16 @@ class PartMerger implements EntityMergerInterface
                 $pricedetail->setOrderdetail($orderdetail);
             }
         }
+    }
+
+    /**
+     * Keeps the text of the target entity and only uses the text of the other entity, if the target has none.
+     */
+    private function useOtherTextIfEmpty(Part $target, Part $other, string $field): void
+    {
+        $this->useCallback(
+            static fn(string $t, string $o): string => trim($t) === '' ? trim($o) : $t,
+            $target, $other, $field
+        );
     }
 }
