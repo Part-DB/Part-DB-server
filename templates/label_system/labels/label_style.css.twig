@@ -208,6 +208,27 @@ img.image_resized {
     text-align: right;
 }
 
+/* Tables of the label editor are wrapped in a figure. Without this, dompdf applies its default figure margins
+   (1em 40px), which moves the table away from the left and top edge of the label. Like in the label editor,
+   tables are centered and have no margin above (or below) when they are the first (or last) element. */
+figure.table {
+    margin: 0.9em auto;
+}
+
+/* The figure is a block that takes the full width, so the table itself has to be centered in it */
+figure.table > table {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+figure.table:first-child {
+    margin-top: 0;
+}
+
+figure.table:last-child {
+    margin-bottom: 0;
+}
+
 /**************************************
  Grid system token from simplegrid.io
 
