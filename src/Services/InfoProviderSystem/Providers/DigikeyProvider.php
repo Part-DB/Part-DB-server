@@ -47,8 +47,6 @@ class DigikeyProvider implements InfoProviderInterface
 
     private const VENDOR_NAME = 'DigiKey';
 
-    private readonly HttpClientInterface $digikeyClient;
-
     /**
      * A list of parameter IDs, that are always assumed as text only and will never be converted to a numerical value.
      * This allows to fix issues like #682, where the "Supplier Device Package" was parsed as a numerical value.
@@ -58,11 +56,18 @@ class DigikeyProvider implements InfoProviderInterface
         39246, //Package / Case
     ];
 
-    public function __construct(HttpClientInterface $httpClient, private readonly OAuthTokenManager $authTokenManager,
+    public function __construct(private readonly HttpClientInterface $httpClient, private readonly OAuthTokenManager $authTokenManager,
         private readonly DigikeySettings $settings)
     {
-        //Create the HTTP client with some default options
-        $this->digikeyClient = $httpClient->withOptions([
+    }
+
+    /**
+     * Returns the HTTP client with the DigiKey default options. It is created on each use (not in the constructor), so
+     * changed settings apply without a restart in worker mode.
+     */
+    private function digikeyClient(): HttpClientInterface
+    {
+        return $this->httpClient->withOptions([
             "base_uri" => self::BASE_URI,
             "headers" => [
                 "X-DIGIKEY-Client-Id" => $this->settings->clientId,
@@ -113,9 +118,9 @@ class DigikeyProvider implements InfoProviderInterface
             ],
         ];
 
-        //$response = $this->digikeyClient->request('POST', '/Search/v3/Products/Keyword', [
+        //$response = $this->digikeyClient()->request('POST', '/Search/v3/Products/Keyword', [
         try {
-            $response = $this->digikeyClient->request('POST', '/products/v4/search/keyword', [
+            $response = $this->digikeyClient()->request('POST', '/products/v4/search/keyword', [
                 'json' => $request,
                 'auth_bearer' => $this->authTokenManager->getAlwaysValidTokenString(self::OAUTH_APP_NAME)
             ]);
@@ -158,7 +163,7 @@ class DigikeyProvider implements InfoProviderInterface
     public function getDetails(string $id, array $options = []): PartDetailDTO
     {
         try {
-            $response = $this->digikeyClient->request('GET', '/products/v4/search/' . rawurlencode($id) . '/productdetails', [
+            $response = $this->digikeyClient()->request('GET', '/products/v4/search/' . rawurlencode($id) . '/productdetails', [
                 'auth_bearer' => $this->authTokenManager->getAlwaysValidTokenString(self::OAUTH_APP_NAME)
             ]);
         } catch (\InvalidArgumentException $exception) {
@@ -309,7 +314,7 @@ class DigikeyProvider implements InfoProviderInterface
         $datasheets = [];
         $images = [];
 
-        $response = $this->digikeyClient->request('GET', '/products/v4/search/' . rawurlencode($id) . '/media', [
+        $response = $this->digikeyClient()->request('GET', '/products/v4/search/' . rawurlencode($id) . '/media', [
             'auth_bearer' => $this->authTokenManager->getAlwaysValidTokenString(self::OAUTH_APP_NAME)
         ]);
 

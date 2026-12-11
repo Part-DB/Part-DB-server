@@ -24,6 +24,8 @@ framework:
             info_provider.cache:
                 adapter: cache.app
 
+            # The settings change at runtime, so they can't use cache.system: without APCu its PHP files adapter is
+            # append-only and keeps values in memory, which a long-running worker (FrankenPHP, RoadRunner) never reloads.
             cache.settings:
-                adapter: cache.system
+                adapter: cache.app
                 tags: true

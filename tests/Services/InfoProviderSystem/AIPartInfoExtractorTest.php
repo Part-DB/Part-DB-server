@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\Services\InfoProviderSystem;
 
 use App\Services\AI\AIPlatformRegistry;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use App\Services\AI\AIPlatforms;
 use App\Services\InfoProviderSystem\DTOJsonSchemaConverter;
 use App\Services\InfoProviderSystem\AIPartInfoExtractor;
@@ -130,7 +131,7 @@ final class AIPartInfoExtractorTest extends TestCase
                 return true;
             }
         });
-        $registry = new AIPlatformRegistry($settingsManager, [AIPlatforms::OPENROUTER->toServiceTagName() => $platform]);
+        $registry = new AIPlatformRegistry($settingsManager, new ServiceLocator([AIPlatforms::OPENROUTER->toServiceTagName() => static fn() => $platform]));
 
         return new AIPartInfoExtractor($registry, new DTOJsonSchemaConverter());
     }

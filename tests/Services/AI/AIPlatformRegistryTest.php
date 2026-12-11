@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace App\Tests\Services\AI;
 
 use App\Services\AI\AIPlatformRegistry;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use App\Services\AI\AIPlatforms;
 use App\Services\AI\AIPlatformSettingsInterface;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
@@ -54,8 +55,8 @@ class AIPlatformRegistryTest extends TestCase
             [AIPlatforms::LMSTUDIO->toSettingsClass(), $lmSettings],
         ]);
 
-        $platforms = new \ArrayIterator([
-            AIPlatforms::OPENROUTER->toServiceTagName() => $platformMock,
+        $platforms = new ServiceLocator([
+            AIPlatforms::OPENROUTER->toServiceTagName() => static fn() => $platformMock,
         ]);
 
         $registry = new AIPlatformRegistry($settingsManager, $platforms);
@@ -83,8 +84,8 @@ class AIPlatformRegistryTest extends TestCase
             [AIPlatforms::LMSTUDIO->toSettingsClass(), $this->createMock(AIPlatformSettingsInterface::class)],
         ]);
 
-        $platforms = new \ArrayIterator([
-            AIPlatforms::OPENROUTER->toServiceTagName() => $platformMock,
+        $platforms = new ServiceLocator([
+            AIPlatforms::OPENROUTER->toServiceTagName() => static fn() => $platformMock,
             // lmstudio not registered
         ]);
 
@@ -95,5 +96,31 @@ class AIPlatformRegistryTest extends TestCase
         $this->assertArrayHasKey(AIPlatforms::OPENROUTER->value, $enabled);
         $this->assertSame($platformMock, $enabled[AIPlatforms::OPENROUTER->value]);
     }
-}
 
+    public function testEnabledStateFollowsSettingsChanges(): void
+    {
+        //In worker mode the registry lives across requests, so a setting changed later must still be seen
+        $platformMock = $this->createMock(PlatformInterface::class);
+
+        $enabled = false;
+        $openRouterSettings = $this->createMock(AIPlatformSettingsInterface::class);
+        $openRouterSettings->method('isAIPlatformEnabled')->willReturnCallback(static function () use (&$enabled): bool {
+            return $enabled;
+        });
+
+        $settingsManager = $this->createMock(SettingsManagerInterface::class);
+        $settingsManager->method('get')->willReturn($openRouterSettings);
+
+        $registry = new AIPlatformRegistry($settingsManager, new ServiceLocator([
+            AIPlatforms::OPENROUTER->toServiceTagName() => static fn() => $platformMock,
+        ]));
+
+        $this->assertFalse($registry->isEnabled(AIPlatforms::OPENROUTER));
+        $this->assertSame([], $registry->getEnabledPlatforms());
+
+        $enabled = true;
+
+        $this->assertTrue($registry->isEnabled(AIPlatforms::OPENROUTER));
+        $this->assertSame($platformMock, $registry->getPlatform(AIPlatforms::OPENROUTER));
+    }
+}

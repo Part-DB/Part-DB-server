@@ -25,6 +25,7 @@ namespace App\Tests\Services\InfoProviderSystem\Providers;
 
 use App\Exceptions\ProviderIDNotSupportedException;
 use App\Services\AI\AIPlatformRegistry;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use App\Services\AI\AIPlatforms;
 use App\Services\InfoProviderSystem\AIPartInfoExtractor;
 use App\Services\InfoProviderSystem\DTOJsonSchemaConverter;
@@ -99,7 +100,7 @@ final class AIDocumentProviderTest extends TestCase
                 return true;
             }
         });
-        $registry = new AIPlatformRegistry($settingsManager, [AIPlatforms::OPENROUTER->toServiceTagName() => $platform]);
+        $registry = new AIPlatformRegistry($settingsManager, new ServiceLocator([AIPlatforms::OPENROUTER->toServiceTagName() => static fn() => $platform]));
 
         $settings = SettingsTestHelper::createSettingsDummy(AIFileExtractorSettings::class);
         $settings->platform = AIPlatforms::OPENROUTER;

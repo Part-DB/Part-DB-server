@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Services\UserSystem\TFA;
 
+use App\Settings\SystemSettings\CustomizationSettings;
 use Scheb\TwoFactorBundle\Model\Google\TwoFactorInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Google\GoogleAuthenticatorInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
@@ -35,7 +36,8 @@ readonly class DecoratedGoogleAuthenticator implements GoogleAuthenticatorInterf
     public function __construct(
         #[AutowireDecorated]
         private GoogleAuthenticatorInterface $inner,
-        private RequestStack $requestStack)
+        private RequestStack $requestStack,
+        private CustomizationSettings $customizationSettings)
     {
 
     }
@@ -61,6 +63,11 @@ readonly class DecoratedGoogleAuthenticator implements GoogleAuthenticatorInterf
 
         //Domain must be url encoded
         $domain = urlencode($domain);
+
+        //Replace $$INSTANCE_NAME$$ (the issuer, see scheb_2fa.yaml) with the current instance name. It is read here and not
+        //in the config, so a changed name applies without a restart in worker mode. The otpauth URI encodes the issuer
+        //like rawurlencode() in both the label and the query.
+        $qr_content = str_replace(rawurlencode('$$INSTANCE_NAME$$'), rawurlencode($this->customizationSettings->instanceName), $qr_content);
 
         return str_replace(urlencode('$$DOMAIN$$'), $domain, $qr_content);
     }

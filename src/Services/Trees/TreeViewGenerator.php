@@ -52,9 +52,6 @@ use function count;
 class TreeViewGenerator
 {
 
-    private readonly bool $rootNodeExpandedByDefault;
-    private readonly bool $rootNodeEnabled;
-
     public function __construct(
         protected EntityURLGenerator $urlGenerator,
         protected EntityManagerInterface $em,
@@ -67,8 +64,6 @@ class TreeViewGenerator
         private readonly ElementTypeNameGenerator $elementTypeNameGenerator,
         private readonly EntityConfigRegistry $entityConfigRegistry,
     ) {
-        $this->rootNodeEnabled = $this->sidebarSettings->rootNodeEnabled;
-        $this->rootNodeExpandedByDefault = $this->sidebarSettings->rootNodeExpanded;
     }
 
     /**
@@ -179,9 +174,9 @@ class TreeViewGenerator
             }
         }
 
-        if (($mode === 'list_parts_root' || $mode === 'devices') && $this->rootNodeEnabled) {
+        if (($mode === 'list_parts_root' || $mode === 'devices') && $this->sidebarSettings->rootNodeEnabled) {
             $root_node = new TreeViewNode($this->entityClassToRootNodeString($class), $this->entityClassToRootNodeHref($class), $generic);
-            $root_node->setExpanded($this->rootNodeExpandedByDefault);
+            $root_node->setExpanded($this->sidebarSettings->rootNodeExpanded);
             $root_node->setIcon($this->entityClassToRootNodeIcon($class));
 
             $generic = [$root_node];

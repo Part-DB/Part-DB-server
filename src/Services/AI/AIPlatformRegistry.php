@@ -24,53 +24,36 @@ declare(strict_types=1);
 namespace App\Services\AI;
 
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
+use Psr\Container\ContainerInterface;
 use Symfony\AI\Platform\PlatformInterface;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
+/**
+ * Gives access to the AI platforms that are enabled in the settings.
+ *
+ * Whether a platform is enabled is checked on every call, and the platforms are fetched from the container only when
+ * they are needed. The platform services are not shared (see SettingsDependentServicesPass), so each one is built with
+ * the current settings (endpoint, API key, timeout), also in worker mode where this service lives across requests.
+ */
 final readonly class AIPlatformRegistry
 {
     /**
-     * All registered platforms, indexed by their service tag name (e.g. "openrouter", "lmstudio")
-     * @var array<string, PlatformInterface> $allPlatforms
+     * @param ContainerInterface $platforms The platforms, indexed by their service tag name (e.g. "openrouter", "lmstudio")
      */
-    private array $allPlatforms;
-
-    /**
-     * All registered platforms, indexed by their AIPlatforms enum value (e.g. AIPlatforms::OPENROUTER->value)
-     * @var array<string, PlatformInterface> $enabledPlatforms
-     */
-    private array $enabledPlatforms;
-
     public function __construct(
-        SettingsManagerInterface $settingsManager,
-        #[AutowireIterator(tag: 'ai.platform', indexAttribute: 'name')]
-        iterable $platforms,
+        private SettingsManagerInterface $settingsManager,
+        #[AutowireLocator(services: 'ai.platform', indexAttribute: 'name')]
+        private ContainerInterface $platforms,
     ) {
-        $this->allPlatforms = iterator_to_array($platforms);
-
-        //Check which platforms are active based on the settings and store them in $activePlatforms
-        $tmp = [];
-        foreach (AIPlatforms::cases() as $platform) {
-            if (isset($this->allPlatforms[$platform->toServiceTagName()])) {
-                //Check if the platform is active by calling its isActive() on the settings class
-                $settings = $settingsManager->get($platform->toSettingsClass());
-                if (!$settings->isAIPlatformEnabled()) {
-                    continue;
-                }
-
-                $tmp[$platform->value] = $this->allPlatforms[$platform->toServiceTagName()];
-            }
-        }
-        $this->enabledPlatforms = $tmp;
     }
 
     public function getPlatform(AIPlatforms $platform): PlatformInterface
     {
-        if (!isset($this->enabledPlatforms[$platform->value])) {
+        if (!$this->isEnabled($platform)) {
             throw new \InvalidArgumentException(sprintf('AI platform "%s" is not active or does not exist.', $platform->name));
         }
 
-        return $this->enabledPlatforms[$platform->value];
+        return $this->platforms->get($platform->toServiceTagName());
     }
 
     /**
@@ -80,7 +63,12 @@ final readonly class AIPlatformRegistry
      */
     public function isEnabled(AIPlatforms $platform): bool
     {
-        return isset($this->enabledPlatforms[$platform->value]);
+        if (!$this->platforms->has($platform->toServiceTagName())) {
+            return false;
+        }
+
+        //Check if the platform is active by calling its isActive() on the settings class
+        return $this->settingsManager->get($platform->toSettingsClass())->isAIPlatformEnabled();
     }
 
     /**
@@ -89,6 +77,13 @@ final readonly class AIPlatformRegistry
      */
     public function getEnabledPlatforms(): array
     {
-        return $this->enabledPlatforms;
+        $enabled = [];
+        foreach (AIPlatforms::cases() as $platform) {
+            if ($this->isEnabled($platform)) {
+                $enabled[$platform->value] = $this->platforms->get($platform->toServiceTagName());
+            }
+        }
+
+        return $enabled;
     }
 }

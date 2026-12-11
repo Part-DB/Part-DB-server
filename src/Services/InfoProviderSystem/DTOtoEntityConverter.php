@@ -55,11 +55,8 @@ final class DTOtoEntityConverter
     private const TYPE_DATASHEETS_NAME = 'Datasheet';
     private const TYPE_IMAGE_NAME = 'Image';
 
-    private readonly string $base_currency;
-
-    public function __construct(private readonly EntityManagerInterface $em, LocalizationSettings $localizationSettings)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly LocalizationSettings $localizationSettings)
     {
-        $this->base_currency = $localizationSettings->baseCurrency;
     }
 
     /**
@@ -325,7 +322,7 @@ final class DTOtoEntityConverter
     private function getCurrency(string $iso_code): ?Currency
     {
         //Check if the currency is the base currency (then we can just return null)
-        if ($iso_code === $this->base_currency) {
+        if ($iso_code === $this->localizationSettings->baseCurrency) {
             return null;
         }
 

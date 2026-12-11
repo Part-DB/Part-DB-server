@@ -27,6 +27,7 @@ use App\Entity\Attachments\Attachment;
 use App\Entity\Parts\Part;
 use App\Entity\UserSystem\User;
 use App\Services\AI\AIPlatformRegistry;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use App\Services\Attachments\AttachmentPathResolver;
 use App\Services\AI\AIPlatforms;
 use App\Services\InfoProviderSystem\AIPartInfoExtractor;
@@ -133,7 +134,7 @@ final class InfoProviderFromFileTest extends WebTestCase
         });
 
         static::getContainer()->set(AIPartInfoExtractor::class, new AIPartInfoExtractor(
-            new AIPlatformRegistry($settingsManager, [AIPlatforms::OPENROUTER->toServiceTagName() => $platform]),
+            new AIPlatformRegistry($settingsManager, new ServiceLocator([AIPlatforms::OPENROUTER->toServiceTagName() => static fn() => $platform])),
             new DTOJsonSchemaConverter()));
     }
 
