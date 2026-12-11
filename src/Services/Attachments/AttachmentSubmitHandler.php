@@ -48,8 +48,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class AttachmentSubmitHandler
 {
-    private ?int $max_upload_size_bytes = null;
-
     protected const BLACKLISTED_EXTENSIONS = ['php', 'phtml', 'php2', 'php3', 'ph3', 'php4', 'ph4', 'php5', 'ph5', 'php6', 'php7', 'php8', 'phtm', 'pht', 'phpt', 'pgif', 'inc', 'sh',
         'asp', 'cgi', 'py', 'pl', 'rb', 'lua', 'cfm', 'cfml', 'cfc', 'exe', 'aspx', 'js', 'mjs', 'jsp', 'css', 'jar', 'war', 'ear', 'class',
         'html', 'htm', 'xhtml', 'xhtm', 'xht', 'shtm', 'shtml', 'htaccess', 'htpasswd', 'phar', 'phps',
@@ -549,17 +547,12 @@ class AttachmentSubmitHandler
      */
     public function getMaximumEffectiveUploadSize(): int
     {
-        if ($this->max_upload_size_bytes) {
-            return $this->max_upload_size_bytes;
-        }
-
-        $this->max_upload_size_bytes = min(
+        //Not cached in this service: the setting can change while this service lives on (worker mode)
+        return min(
             $this->parseFileSizeString(ini_get('post_max_size')),
             $this->parseFileSizeString(ini_get('upload_max_filesize')),
             $this->parseFileSizeString($this->settings->maxFileSize)
         );
-
-        return $this->max_upload_size_bytes;
     }
 
     /**

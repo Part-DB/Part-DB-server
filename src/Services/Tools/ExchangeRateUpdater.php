@@ -29,11 +29,19 @@ use Brick\Math\RoundingMode;
 use Exchanger\Exception\UnsupportedCurrencyPairException;
 use Exchanger\Exception\UnsupportedExchangeQueryException;
 use Swap\Swap;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 class ExchangeRateUpdater
 {
-    public function __construct(private readonly LocalizationSettings $localizationSettings, private readonly Swap $swap)
-    {
+    /**
+     * @param \Closure(): Swap $swapFactory Returns a new Swap instance. Swap is not a shared service (see
+     *        SettingsDependentServicesPass), so each one is built with the current API keys from the settings.
+     */
+    public function __construct(
+        private readonly LocalizationSettings $localizationSettings,
+        #[AutowireServiceClosure('florianv_swap.swap')]
+        private readonly \Closure $swapFactory,
+    ) {
     }
 
     /**
@@ -41,13 +49,15 @@ class ExchangeRateUpdater
      */
     public function update(Currency $currency): Currency
     {
+        $swap = ($this->swapFactory)();
+
         try {
             //Try it in the direction QUOTE/BASE first, as most providers provide rates in this direction
-            $rate = $this->swap->latest($currency->getIsoCode().'/'.$this->localizationSettings->baseCurrency);
+            $rate = $swap->latest($currency->getIsoCode().'/'.$this->localizationSettings->baseCurrency);
             $effective_rate = BigDecimal::fromFloatShortest($rate->getValue());
         } catch (UnsupportedCurrencyPairException|UnsupportedExchangeQueryException $exception) {
             //Otherwise try to get it inverse and calculate it ourselfes, from the format "BASE/QUOTE"
-            $rate = $this->swap->latest($this->localizationSettings->baseCurrency.'/'.$currency->getIsoCode());
+            $rate = $swap->latest($this->localizationSettings->baseCurrency.'/'.$currency->getIsoCode());
             //The rate says how many quote units are worth one base unit
             //So we need to invert it to get the exchange rate
 

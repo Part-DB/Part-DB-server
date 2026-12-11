@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\DependencyInjection\AIPlatformContractPass;
+use App\DependencyInjection\SettingsDependentServicesPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
@@ -34,5 +35,6 @@ class Kernel extends BaseKernel
     protected function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new AIPlatformContractPass());
+        $container->addCompilerPass(new SettingsDependentServicesPass());
     }
 }

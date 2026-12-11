@@ -41,12 +41,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class KiCadHelper
 {
 
-    /** @var int The maximum level of the shown categories. 0 Means only the top level categories are shown. -1 means only a single one containing */
-    private int $category_depth;
-
-    /** @var bool Whether to resolve actual datasheet PDF URLs (true) or use Part-DB page links (false) */
-    private bool $datasheetAsPdf;
-
     public function __construct(
         private NodesListBuilder $nodesListBuilder,
         private TagAwareCacheInterface $kicadCache,
@@ -57,8 +51,23 @@ final readonly class KiCadHelper
         private TranslatorInterface $translator,
         private KiCadEDASettings $kiCadEDASettings,
     ) {
-        $this->category_depth = $kiCadEDASettings->categoryDepth;
-        $this->datasheetAsPdf = $kiCadEDASettings->datasheetAsPdf ?? true;
+    }
+
+    /**
+     * The maximum level of the shown categories. 0 Means only the top level categories are shown. -1 means only a single one containing.
+     * Read on each use (not in the constructor), so a settings change applies without a restart in worker mode.
+     */
+    private function categoryDepth(): int
+    {
+        return $this->kiCadEDASettings->categoryDepth;
+    }
+
+    /**
+     * Whether to resolve actual datasheet PDF URLs (true) or use Part-DB page links (false)
+     */
+    private function datasheetAsPdf(): bool
+    {
+        return $this->kiCadEDASettings->datasheetAsPdf ?? true;
     }
 
     /**
@@ -70,7 +79,7 @@ final readonly class KiCadHelper
      */
     public function getCategories(): array
     {
-        return $this->kicadCache->get('kicad_categories_' . $this->category_depth, function (ItemInterface $item) {
+        return $this->kicadCache->get('kicad_categories_' . $this->categoryDepth(), function (ItemInterface $item) {
             //Invalidate the cache on category changes
             $secure_class_name = $this->tagGenerator->getElementTypeCacheTag(Category::class);
             $item->tag($secure_class_name);
@@ -80,7 +89,7 @@ final readonly class KiCadHelper
             $item->tag($secure_class_name);
 
             //If the category depth is smaller than 0, create only one dummy category
-            if ($this->category_depth < 0) {
+            if ($this->categoryDepth() < 0) {
                 return [
                     [
                         'id' => '0',
@@ -101,14 +110,14 @@ final readonly class KiCadHelper
                 }
 
                 //Skip categories with a depth greater than the configured one
-                if ($category->getLevel() > $this->category_depth) {
+                if ($category->getLevel() > $this->categoryDepth()) {
                     continue;
                 }
 
                 //Ensure that the category contains parts
                 //For the last level, we need to use a recursive query, otherwise we can use a simple query
                 /** @var Category $category */
-                $parts_count = $category->getLevel() >= $this->category_depth ? $repo->getPartsCountRecursive($category) : $repo->getPartsCount($category);
+                $parts_count = $category->getLevel() >= $this->categoryDepth() ? $repo->getPartsCountRecursive($category) : $repo->getPartsCount($category);
 
                 if ($parts_count < 1) {
                     continue;
@@ -147,7 +156,7 @@ final readonly class KiCadHelper
     {
         // Settings fingerprint keeps cached responses from surviving settings changes
         // (tag-based invalidation only fires on part/category/footprint edits)
-        $cacheKey = 'kicad_category_parts_'.($category?->getID() ?? 0) . '_' . $this->category_depth
+        $cacheKey = 'kicad_category_parts_'.($category?->getID() ?? 0) . '_' . $this->categoryDepth()
             . '_' . $this->edaSettingsFingerprint();
         return $this->kicadCache->get($cacheKey,
             function (ItemInterface $item) use ($category) {
@@ -158,14 +167,14 @@ final readonly class KiCadHelper
                     $this->tagGenerator->getElementTypeCacheTag(Footprint::class)
                 ]);
 
-                if ($this->category_depth >= 0) {
+                if ($this->categoryDepth() >= 0) {
                     //Ensure that the category is set
                     if ($category === null) {
                         throw new NotFoundHttpException('Category must be set, if category_depth is greater than 1!');
                     }
 
                     $category_repo = $this->em->getRepository(Category::class);
-                    if ($category->getLevel() >= $this->category_depth) {
+                    if ($category->getLevel() >= $this->categoryDepth()) {
                         //Get all parts for the category and its children
                         $parts = $category_repo->getPartsRecursive($category);
                     } else {
@@ -277,7 +286,7 @@ final readonly class KiCadHelper
         );
 
         //Try to find an actual datasheet attachment (configurable: PDF URL vs Part-DB page link)
-        if ($this->datasheetAsPdf) {
+        if ($this->datasheetAsPdf()) {
             $datasheetUrl = $this->findDatasheetUrl($part);
             $result["fields"]["datasheet"] = $this->createField($datasheetUrl ?? $partUrl);
         } else {
@@ -426,7 +435,7 @@ final readonly class KiCadHelper
     private function edaSettingsFingerprint(): string
     {
         return hash("xxh3", json_encode([
-            $this->datasheetAsPdf,
+            $this->datasheetAsPdf(),
             $this->kiCadEDASettings->defaultOrderdetailsVisibility,
             $this->kiCadEDASettings->defaultParameterVisibility,
             $this->kiCadEDASettings->defaultParameterSymbolVisibility,
@@ -533,7 +542,7 @@ final readonly class KiCadHelper
 
         //Check if there is any part in this category, which should be visible
         $category_repo = $this->em->getRepository(Category::class);
-        if ($category->getLevel() >= $this->category_depth) {
+        if ($category->getLevel() >= $this->categoryDepth()) {
             //Get all parts for the category and its children
             $parts = $category_repo->getPartsRecursive($category);
         } else {

@@ -4,7 +4,7 @@ scheb_two_factor:
     google:
         enabled: true                   # If Google Authenticator should be enabled, default false
         server_name: '$$DOMAIN$$'       # This field is replaced by the domain name of the server in DecoratedGoogleAuthenticator
-        issuer: '%partdb.title%'        # Issuer name used in QR code
+        issuer: '$$INSTANCE_NAME$$'     # Issuer name used in QR code. Replaced by the instance name in DecoratedGoogleAuthenticator
         digits: 6                       # Number of digits in authentication code
         leeway: 5                       # Acceptable time drift in seconds
         template: security/2fa_form.html.twig

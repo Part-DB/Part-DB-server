@@ -46,24 +46,28 @@ services:
 
     app.http_client.ai_ollama:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
+        shared: false # timeout comes from the settings, see SettingsDependentServicesPass
         factory: ['@http_client', 'withOptions']
         arguments:
             - { timeout: '%env(int:settings:ai_ollama:timeout)%' }
 
     app.http_client.ai_lmstudio:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
+        shared: false # timeout comes from the settings, see SettingsDependentServicesPass
         factory: ['@http_client', 'withOptions']
         arguments:
             - { timeout: '%env(int:settings:ai_lmstudio:timeout)%' }
 
     app.http_client.ai_openrouter:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
+        shared: false # timeout comes from the settings, see SettingsDependentServicesPass
         factory: ['@http_client', 'withOptions']
         arguments:
             - { timeout: '%env(int:settings:ai_openrouter:timeout)%' }
 
     app.http_client.ai_generic:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
+        shared: false # timeout comes from the settings, see SettingsDependentServicesPass
         factory: ['@http_client', 'withOptions']
         arguments:
             - { timeout: '%env(int:settings:ai_generic:timeout)%' }
