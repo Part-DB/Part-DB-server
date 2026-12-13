@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Parameters;
 
+use ApiPlatform\Metadata\ApiProperty;
 use Doctrine\Common\Collections\Collection;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -96,6 +97,14 @@ trait ParametersTrait
      * @return array<string, array<int, AbstractParameter>>
      * @phpstan-return array<string, array<int, T>>
      */
+    #[ApiProperty(schema: [
+        'type' => 'object',
+        'additionalProperties' => [
+            'type' => 'array',
+            'items' => ['type' => 'object'],
+        ],
+        'readOnly' => true,
+    ])]
     public function getGroupedParameters(): array
     {
         $tmp = [];
