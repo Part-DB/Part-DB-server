@@ -18,12 +18,26 @@
         {{ parent() }}
         <div>
             {% if entity.id is not null and is_granted('CAN_SWITCH_USER', entity) %}
-                <a href="{{ impersonation_path(entity) }}" data-turbo="false" class="btn btn-outline-warning"
-                   {{ stimulus_controller('elements/link_confirm', {title: 'user.impersonate.confirm.title'|trans, message: 'user.impersonate.confirm.message'|trans}) }}
-                >{% trans %}user.impersonate.btn{% endtrans %}</a>
+                {# The impersonation form itself is rendered outside of the main form (see after_form block), as forms can not be nested #}
+                <button type="submit" form="impersonate-form" class="btn btn-outline-warning"
+                        {{ stimulus_controller('elements/link_confirm', {title: 'user.impersonate.confirm.title'|trans, message: 'user.impersonate.confirm.message'|trans}) }}
+                >{% trans %}user.impersonate.btn{% endtrans %}</button>
             {% endif %}
         </div>
     </div>
+{% endblock %}
+
+{% block after_form %}
+    {% if entity.id is not null and is_granted('CAN_SWITCH_USER', entity) %}
+        {% set impersonate = impersonation_form(entity.userIdentifier, path('homepage')) %}
+        {% if impersonate.action %}
+            <form id="impersonate-form" method="post" action="{{ impersonate.action }}" data-turbo="false" data-turbo-frame="_top">
+                {% for name, value in impersonate.fields %}
+                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                {% endfor %}
+            </form>
+        {% endif %}
+    {% endif %}
 {% endblock %}
 
 {% block additional_controls %}

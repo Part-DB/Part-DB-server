@@ -10,7 +10,7 @@
     {% if impersonation_active() %}
         <p class="help_text">
             You are currently impersonating another user.
-            <a href="{{ impersonation_exit_path() }}">Stop impersonation</a> to return to your original account.
+            {{ impersonation_exit_button('Stop impersonation', null, {'class': 'btn btn-link p-0 align-baseline'}, {'data-turbo': 'false', 'data-turbo-frame': '_top', 'class': 'd-inline'}) }} to return to your original account.
         </p>
     {% else %}
         {{ parent() }}

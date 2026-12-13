@@ -25,7 +25,11 @@ security:
             entry_point: App\Security\AuthenticationEntryPoint
 
             # Enable user impersonation
-            switch_user: { role: CAN_SWITCH_USER }
+            # Impersonation is only possible via POST requests to a dedicated route, which are protected by a CSRF token
+            switch_user:
+                role: CAN_SWITCH_USER
+                path: switch_user
+                enable_csrf: true
 
             custom_authenticators:
                 - App\Security\ApiTokenAuthenticator

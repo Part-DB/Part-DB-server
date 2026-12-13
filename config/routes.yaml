@@ -18,6 +18,11 @@ csp_report:
     methods: [POST]
     defaults: { _controller: nelmio_security.csp_reporter_controller::indexAction }
 
+# Endpoint for user impersonation (handled by the switch_user listener of the security firewall)
+switch_user:
+    path: /switch-user
+    methods: [POST]
+
 mcp:
     resource: .
     type: mcp

@@ -45,9 +45,7 @@ use Twig\Attribute\AsTwigFilter;
 use Twig\Attribute\AsTwigFunction;
 use App\Entity\UserSystem\User;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * @see \App\Tests\Twig\UserExtensionTest
@@ -56,8 +54,7 @@ final readonly class UserExtension
 {
 
     public function __construct(
-        private Security $security,
-        private UrlGeneratorInterface $urlGenerator)
+        private Security $security)
     {
     }
 
@@ -85,16 +82,6 @@ final readonly class UserExtension
     public function isImpersonationActive(): bool
     {
         return $this->security->isGranted('IS_IMPERSONATOR');
-    }
-
-    #[AsTwigFunction(name: 'impersonation_path')]
-    public function getImpersonationPath(User $user, string $route_name = 'homepage'): string
-    {
-        if (! $this->security->isGranted('CAN_SWITCH_USER', $user)) {
-            throw new AccessDeniedException('You are not allowed to impersonate this user!');
-        }
-
-        return $this->urlGenerator->generate($route_name, ['_switch_user' => $user->getUsername()]);
     }
 
     /**

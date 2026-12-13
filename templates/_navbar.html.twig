@@ -161,9 +161,7 @@
                             <li role="separator" class="dropdown-divider"></li>
 
                             {% if impersonation_active() %}
-                                <a class="dropdown-item" href="{{ impersonation_exit_path() }}" data-turbo="false" data-turbo-frame="_top">
-                                    <i class="fa fa-turn-up fa-fw" aria-hidden="true"></i> {% trans %}user.stop_impersonation{% endtrans %}
-                                </a>
+                                {{ impersonation_exit_button('user.stop_impersonation'|trans, path('homepage'), {'class': 'dropdown-item'}, {'data-turbo': 'false', 'data-turbo-frame': '_top'}) }}
                             {% endif %}
 
                             <a class="dropdown-item" href="{{ path('logout') }}" data-turbo="false" data-turbo-frame="_top">

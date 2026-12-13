@@ -157,6 +157,8 @@
                                 {{ form_row(form.reset) }}
                                 {{ form_end(form) }}
 
+                                {% block after_form %}{% endblock %}
+
 
                                 {# Only include on existing parts #}
                                 {% if entity.id %}
