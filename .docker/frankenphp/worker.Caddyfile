@@ -1,3 +1,6 @@
 worker {
 	file ./public/index.php
+	# Restart the workers (and so reinitialize the Symfony kernel) when this file is modified by Part-DB
+	# (see App\Services\System\FrankenPHPServerRestarter), e.g. after the system settings were changed
+	watch ./var/frankenphp/frankenphp_restart.trigger
 }

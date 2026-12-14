@@ -74,6 +74,10 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 			php bin/console doctrine:migrations:migrate --no-interaction
 		fi
 	fi
+
+	# Create the file watched by FrankenPHP (see worker.Caddyfile), which is rewritten to restart the workers
+	mkdir -p var/frankenphp
+	touch var/frankenphp/frankenphp_restart.trigger
 fi
 
 exec docker-php-entrypoint "$@"

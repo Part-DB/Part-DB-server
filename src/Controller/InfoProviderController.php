@@ -44,6 +44,7 @@ use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
 use App\Settings\InfoProviderSystem\AIFileExtractorSettings;
 use App\Settings\InfoProviderSystem\InfoProviderGeneralSettings;
 use Jbtronics\SettingsBundle\Form\SettingsFormFactoryInterface;
+use App\Services\System\FrankenPHPServerRestarter;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -71,6 +72,7 @@ class InfoProviderController extends  AbstractController
         private readonly SettingsManagerInterface $settingsManager,
         private readonly SettingsFormFactoryInterface $settingsFormFactory,
         private readonly SubmittedPageStorage $browserHtmlStorage,
+        private readonly FrankenPHPServerRestarter $frankenPHPServerRestarter,
     )
     {
 
@@ -113,6 +115,7 @@ class InfoProviderController extends  AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->settingsManager->mergeTemporaryCopy($settings);
             $this->settingsManager->save($settings);
+            $this->frankenPHPServerRestarter->requestRestart();
 
             $this->addFlash('success', t('settings.flash.saved'));
         }

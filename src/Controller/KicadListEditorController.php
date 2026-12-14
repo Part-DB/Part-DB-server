@@ -25,6 +25,7 @@ namespace App\Controller;
 use App\Form\Settings\KicadListEditorType;
 use App\Settings\MiscSettings\KiCadEDASettings;
 use App\Services\EDA\KicadListFileManager;
+use App\Services\System\FrankenPHPServerRestarter;
 use Jbtronics\SettingsBundle\Exception\SettingsNotValidException;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use RuntimeException;
@@ -39,6 +40,7 @@ final class KicadListEditorController extends AbstractController
 {
     public function __construct(
         private readonly SettingsManagerInterface $settingsManager,
+        private readonly FrankenPHPServerRestarter $frankenPHPServerRestarter,
     ) {
     }
 
@@ -69,6 +71,7 @@ final class KicadListEditorController extends AbstractController
                 $settings->useCustomList = (bool) $data['useCustomList'];
                 $this->settingsManager->mergeTemporaryCopy($settings);
                 $this->settingsManager->save($settings);
+                $this->frankenPHPServerRestarter->requestRestart();
                 $this->addFlash('success', t('settings.flash.saved'));
 
                 return $this->redirectToRoute('settings_kicad_lists');
