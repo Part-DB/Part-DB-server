@@ -17238,5 +17238,29 @@ Buerklin-API-Authentication-Server:
         <target>Ansichten mit allen Benutzern teilen</target>
       </segment>
     </unit>
+    <unit id="iuoX0wd" name="part_list.action.group.attachments">
+      <segment state="translated">
+        <source>part_list.action.group.attachments</source>
+        <target>Anhänge</target>
+      </segment>
+    </unit>
+    <unit id="EFG1h6t" name="part_list.action.download_external_attachments">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments</source>
+        <target>Externe Anhänge herunterladen</target>
+      </segment>
+    </unit>
+    <unit id="UtvjlF9" name="part_list.action.download_external_attachments.all_types">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.all_types</source>
+        <target>Alle Anhangstypen</target>
+      </segment>
+    </unit>
+    <unit id="uFQ_7sd" name="part_list.action.download_external_attachments.error">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.error</source>
+        <target>Anhang "%attachment%" konnte nicht heruntergeladen werden: %message%</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
