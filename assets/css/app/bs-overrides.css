@@ -128,3 +128,49 @@ del {
 .toggle-password-button {
     top: 0.7rem !important;
 }
+
+/*******************************************
+ * Contextual table rows in dark mode
+ * Bootstrap's .table-primary, .table-info, ... use fixed light background colors, also in dark mode. Text that has its
+ * own color (links, muted text, badges) is then hardly readable on these rows (e.g. favorite or "needs review" parts
+ * in the parts tables). In dark mode use the subtle background colors of the color mode instead.
+ *******************************************/
+[data-bs-theme="dark"] :is(.table-primary, .table-secondary, .table-success, .table-info, .table-warning, .table-danger) {
+    --bs-table-color: var(--bs-body-color);
+    --bs-table-striped-color: var(--bs-body-color);
+    --bs-table-active-color: var(--bs-body-color);
+    --bs-table-hover-color: var(--bs-body-color);
+    --bs-table-striped-bg: rgba(var(--bs-emphasis-color-rgb), 0.05);
+    --bs-table-active-bg: rgba(var(--bs-emphasis-color-rgb), 0.1);
+    --bs-table-hover-bg: rgba(var(--bs-emphasis-color-rgb), 0.075);
+}
+
+[data-bs-theme="dark"] .table-primary {
+    --bs-table-bg: var(--bs-primary-bg-subtle);
+    --bs-table-border-color: var(--bs-primary-border-subtle);
+}
+
+[data-bs-theme="dark"] .table-secondary {
+    --bs-table-bg: var(--bs-secondary-bg-subtle);
+    --bs-table-border-color: var(--bs-secondary-border-subtle);
+}
+
+[data-bs-theme="dark"] .table-success {
+    --bs-table-bg: var(--bs-success-bg-subtle);
+    --bs-table-border-color: var(--bs-success-border-subtle);
+}
+
+[data-bs-theme="dark"] .table-info {
+    --bs-table-bg: var(--bs-info-bg-subtle);
+    --bs-table-border-color: var(--bs-info-border-subtle);
+}
+
+[data-bs-theme="dark"] .table-warning {
+    --bs-table-bg: var(--bs-warning-bg-subtle);
+    --bs-table-border-color: var(--bs-warning-border-subtle);
+}
+
+[data-bs-theme="dark"] .table-danger {
+    --bs-table-bg: var(--bs-danger-bg-subtle);
+    --bs-table-border-color: var(--bs-danger-border-subtle);
+}
