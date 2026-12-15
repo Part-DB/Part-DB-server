@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Controller;
 
+use App\Entity\Attachments\AttachmentType;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\LabelSystem\LabelProfile;
@@ -83,6 +84,18 @@ class SelectAPIController extends AbstractController
     public function locations(): Response
     {
         return $this->getResponseForClass(StorageLocation::class, true);
+    }
+
+    #[Route(path: '/attachment_type', name: 'select_attachment_type')]
+    public function attachmentType(): Response
+    {
+        $this->denyAccessUnlessGranted('read', new AttachmentType());
+
+        $json = $this->buildJSONStructure($this->nodesListBuilder->typeToNodesList(AttachmentType::class));
+        //The empty option selects attachments of all types
+        $this->addEmptyNode($json, 'part_list.action.download_external_attachments.all_types');
+
+        return $this->json($json);
     }
 
     #[Route(path: '/export_level', name: 'select_export_level')]
