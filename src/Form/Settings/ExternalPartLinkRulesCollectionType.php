@@ -24,6 +24,7 @@ namespace App\Form\Settings;
 
 use App\Services\Parts\ExternalLinks\ExternalPartLinkIcon;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkSourceType;
+use App\Services\Parts\ExternalLinks\ExternalPartLinkTarget;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkTemplateValidator;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -37,8 +38,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Ordered list of external part link definition rows.
- * Model data: array<int, array{name, source_type, source, icon, open_new_tab, enabled}> (as stored in settings)
- * View data: same shape, but with sourceType/icon as enum instances (as expected by the row's EnumType fields)
+ * Model data: array<int, array{name, target, source_type, source, icon, open_new_tab, enabled}> (as stored in settings)
+ * View data: same shape, but with target/sourceType/icon as enum instances (as expected by the row's EnumType fields)
  */
 class ExternalPartLinkRulesCollectionType extends AbstractType
 {
@@ -56,9 +57,12 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
 
             $sourceType = ExternalPartLinkSourceType::tryFrom((string) ($row['source_type'] ?? ''));
             $icon = ExternalPartLinkIcon::tryFrom((string) ($row['icon'] ?? ''));
+            //Rows saved before links for projects existed have no target and are meant for parts
+            $target = ExternalPartLinkTarget::tryFrom((string) ($row['target'] ?? ''));
 
             $out[] = [
                 'name' => (string) ($row['name'] ?? ''),
+                'target' => $target ?? ExternalPartLinkTarget::PART,
                 'sourceType' => $sourceType ?? ExternalPartLinkSourceType::TEMPLATE,
                 'source' => (string) ($row['source'] ?? ''),
                 'icon' => $icon ?? ExternalPartLinkIcon::EXTERNAL_LINK,
@@ -82,14 +86,17 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
             $icon = $row['icon'] ?? null;
             $name = $row['name'] ?? null;
             $source = $row['source'] ?? null;
+            $target = $row['target'] ?? ExternalPartLinkTarget::PART;
 
             if (!$sourceType instanceof ExternalPartLinkSourceType || !$icon instanceof ExternalPartLinkIcon
+                || !$target instanceof ExternalPartLinkTarget
                 || !is_string($name) || $name === '' || !is_string($source) || $source === '') {
                 continue;
             }
 
             $out[] = [
                 'name' => $name,
+                'target' => $target->value,
                 'source_type' => $sourceType->value,
                 'source' => $source,
                 'icon' => $icon->value,
@@ -131,7 +138,9 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
                     continue;
                 }
 
-                $error = $this->validateTemplate((string) ($row['source'] ?? ''));
+                $target = $row['target'] ?? null;
+                $error = $this->validateTemplate((string) ($row['source'] ?? ''),
+                    $target instanceof ExternalPartLinkTarget ? $target : ExternalPartLinkTarget::PART);
                 if ($error !== null && $form->has((string) $idx) && $form->get((string) $idx)->has('source')) {
                     $form->get((string) $idx)->get('source')->addError(new FormError($error));
                 }
@@ -142,12 +151,14 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
     /**
      * Returns a translated error message if $template is invalid, or null if it's fine.
      */
-    private function validateTemplate(string $template): ?string
+    private function validateTemplate(string $template, ExternalPartLinkTarget $target): ?string
     {
-        $unknownPlaceholder = ExternalPartLinkTemplateValidator::findUnknownPlaceholder($template);
+        $unknownPlaceholder = ExternalPartLinkTemplateValidator::findUnknownPlaceholder($template, $target);
         if ($unknownPlaceholder !== null) {
             return $this->translator->trans(
-                'settings.external_part_links.rules.unknown_placeholder',
+                $target === ExternalPartLinkTarget::PROJECT
+                    ? 'settings.external_part_links.rules.unknown_project_placeholder'
+                    : 'settings.external_part_links.rules.unknown_placeholder',
                 ['%placeholder%' => $unknownPlaceholder],
                 'validators'
             );

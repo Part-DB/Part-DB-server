@@ -24,6 +24,7 @@ namespace App\Form\Settings;
 
 use App\Services\Parts\ExternalLinks\ExternalPartLinkIcon;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkSourceType;
+use App\Services\Parts\ExternalLinks\ExternalPartLinkTarget;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -50,6 +51,15 @@ class ExternalPartLinkRuleType extends AbstractType
                 'constraints' => [new Assert\NotBlank()],
                 'row_attr' => ['class' => 'mb-0'],
                 'attr' => ['class' => 'form-control-sm', 'aria-label' => $t->trans('external_part_link.name')],
+            ])
+            ->add('target', EnumType::class, [
+                'class' => ExternalPartLinkTarget::class,
+                'label' => false,
+                'required' => true,
+                'choice_label' => fn (ExternalPartLinkTarget $choice) => $choice->toTranslationKey(),
+                'constraints' => [new Assert\NotNull()],
+                'row_attr' => ['class' => 'mb-0'],
+                'attr' => ['class' => 'form-select-sm', 'aria-label' => $t->trans('external_part_link.target')],
             ])
             ->add('sourceType', EnumType::class, [
                 'class' => ExternalPartLinkSourceType::class,

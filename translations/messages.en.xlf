@@ -16763,13 +16763,13 @@ Buerklin-API Authentication server:
     <unit id="G9i5NMy" name="settings.external_part_links">
       <segment state="translated">
         <source>settings.external_part_links</source>
-        <target>External part links</target>
+        <target>External links</target>
       </segment>
     </unit>
     <unit id=".iW8w38" name="settings.external_part_links.help">
       <segment state="translated">
         <source>settings.external_part_links.help</source>
-        <target>Define quick links to external services, shown on the part detail page. A link's URL is either computed from a template with placeholders, or read directly from one of the part's parameters.</target>
+        <target>Define quick links to external services, shown on the detail page of parts or projects. A link's URL is either computed from a template with placeholders, or read directly from one of the element's parameters.</target>
       </segment>
     </unit>
     <unit id="YZnItr6" name="settings.external_part_links.links">
@@ -16781,13 +16781,13 @@ Buerklin-API Authentication server:
     <unit id="07OwrPf" name="settings.external_part_links.links.help">
       <segment state="translated">
         <source>settings.external_part_links.links.help</source>
-        <target>A link is only shown on a part if its source fully resolves to a valid, allowed URL for that part.</target>
+        <target>A link is only shown on a part or project if its source fully resolves to a valid, allowed URL for that element.</target>
       </segment>
     </unit>
     <unit id="uTYu64n" name="settings.external_part_links.rules.placeholders_hint">
       <segment state="translated">
         <source>settings.external_part_links.rules.placeholders_hint</source>
-        <target>Supported template placeholders: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Only http and https URLs are allowed.</target>
+        <target>Supported template placeholders for parts: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. For projects: {ipn}, {name}, {id}. Only http and https URLs are allowed.</target>
       </segment>
     </unit>
     <unit id="7tGNrSr" name="external_part_link.name">
@@ -17274,6 +17274,24 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>perm.custom_views.share</source>
         <target>Share views with all users</target>
+      </segment>
+    </unit>
+    <unit id="020zEn2" name="external_part_link.target">
+      <segment state="translated">
+        <source>external_part_link.target</source>
+        <target>Shown on</target>
+      </segment>
+    </unit>
+    <unit id=".C_sC_2" name="external_part_link.target.part">
+      <segment state="translated">
+        <source>external_part_link.target.part</source>
+        <target>Parts</target>
+      </segment>
+    </unit>
+    <unit id="8yDHEX_" name="external_part_link.target.project">
+      <segment state="translated">
+        <source>external_part_link.target.project</source>
+        <target>Projects</target>
       </segment>
     </unit>
   </file>

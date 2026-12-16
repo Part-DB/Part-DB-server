@@ -349,5 +349,17 @@
         <target>A tag name must not contain a comma, as tags are separated by commas.</target>
       </segment>
     </unit>
+    <unit id="2PpfFAy" name="project.ipn.must_be_unique">
+      <segment state="translated">
+        <source>project.ipn.must_be_unique</source>
+        <target>The internal part number must be unique. {{ value }} is already used by another project!</target>
+      </segment>
+    </unit>
+    <unit id="rEauFWv" name="settings.external_part_links.rules.unknown_project_placeholder">
+      <segment state="translated">
+        <source>settings.external_part_links.rules.unknown_project_placeholder</source>
+        <target>Unknown placeholder "{%placeholder%}". Links for projects only support {ipn}, {name} and {id}.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

@@ -32,18 +32,21 @@ namespace App\Services\Parts\ExternalLinks;
  */
 final class ExternalPartLinkTemplateValidator
 {
-    /** @var string[] The only placeholders a URL template may use. Kept in sync with ExternalPartLinkResolver. */
+    /**
+     * @var string[] The only placeholders a URL template for parts may use. Kept in sync with ExternalPartLinkResolver.
+     * Projects only support a subset of them, see ExternalPartLinkTarget::allowedPlaceholders().
+     */
     public const ALLOWED_PLACEHOLDERS = ['mpn', 'manufacturer', 'ipn', 'name', 'category', 'footprint', 'id'];
 
     /**
      * Returns the unknown placeholder name if $template uses one, or null if all placeholders
-     * (if any) are allowed.
+     * (if any) are allowed for the given kind of element.
      */
-    public static function findUnknownPlaceholder(string $template): ?string
+    public static function findUnknownPlaceholder(string $template, ExternalPartLinkTarget $target = ExternalPartLinkTarget::PART): ?string
     {
         if (preg_match_all('/\{([^}]+)}/', $template, $matches) > 0) {
             foreach (array_unique($matches[1]) as $placeholder) {
-                if (!in_array($placeholder, self::ALLOWED_PLACEHOLDERS, true)) {
+                if (!in_array($placeholder, $target->allowedPlaceholders(), true)) {
                     return $placeholder;
                 }
             }
@@ -74,9 +77,9 @@ final class ExternalPartLinkTemplateValidator
      * validation callback). Returns null if $template is fine, or one of 'unknown_placeholder' /
      * 'invalid_template' identifying which check failed.
      */
-    public static function validate(string $template): ?string
+    public static function validate(string $template, ExternalPartLinkTarget $target = ExternalPartLinkTarget::PART): ?string
     {
-        if (self::findUnknownPlaceholder($template) !== null) {
+        if (self::findUnknownPlaceholder($template, $target) !== null) {
             return 'unknown_placeholder';
         }
 

@@ -349,5 +349,17 @@
         <target>Ein Tag-Name darf kein Komma enthalten, da Tags durch Kommas getrennt werden.</target>
       </segment>
     </unit>
+    <unit id="2PpfFAy" name="project.ipn.must_be_unique">
+      <segment state="translated">
+        <source>project.ipn.must_be_unique</source>
+        <target>Die Internal Part Number (IPN) muss einzigartig sein. Der Wert {{ value }} wird bereits von einem anderen Projekt benutzt!</target>
+      </segment>
+    </unit>
+    <unit id="rEauFWv" name="settings.external_part_links.rules.unknown_project_placeholder">
+      <segment state="translated">
+        <source>settings.external_part_links.rules.unknown_project_placeholder</source>
+        <target>Unbekannter Platzhalter „{%placeholder%}". Links für Projekte unterstützen nur {ipn}, {name} und {id}.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

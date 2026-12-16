@@ -62,6 +62,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use SortDirection;
 use InvalidArgumentException;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -75,6 +76,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[AdminCrud(formClass: ProjectAdminForm::class, showAlternativeNames: false, extensionClass: ProjectAdminExtension::class)]
 #[ORM\Entity(repositoryClass: DeviceRepository::class)]
 #[ORM\Table(name: 'projects')]
+#[UniqueEntity(fields: ['ipn'], message: 'project.ipn.must_be_unique', ignoreNull: true)]
 #[ApiResource(
     operations: [
         new Get(security: 'is_granted("read", object)'),
@@ -115,8 +117,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     ],
 )]
 #[ApiFilter(PropertyFilter::class)]
-#[ApiFilter(LikeFilter::class, properties: ["name", "comment"])]
-#[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified'])]
+#[ApiFilter(LikeFilter::class, properties: ["name", "comment", "ipn"])]
+#[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'ipn', 'addedDate', 'lastModified'])]
 class Project extends AbstractStructuralDBElement
 {
     /**
@@ -174,6 +176,14 @@ class Project extends AbstractStructuralDBElement
     #[Groups(['simple', 'extended', 'full', 'project:read', 'project:write'])]
     #[ORM\Column(type: Types::TEXT)]
     protected string $description = '';
+
+    /**
+     * @var string|null The internal part number of this project (e.g. the article number of the assembly in an ERP system)
+     */
+    #[Assert\Length(max: 100)]
+    #[Groups(['extended', 'full', 'import', 'project:read', 'project:write'])]
+    #[ORM\Column(type: Types::STRING, length: 100, unique: true, nullable: true)]
+    protected ?string $ipn = null;
 
     /**
      * @var Collection<int, ProjectAttachment>
@@ -344,6 +354,24 @@ class Project extends AbstractStructuralDBElement
     public function setDescription(string $description): self
     {
         $this->description = $description;
+        return $this;
+    }
+
+    /**
+     * Returns the internal part number (IPN) of this project, or null if it has none.
+     */
+    public function getIpn(): ?string
+    {
+        return $this->ipn;
+    }
+
+    /**
+     * Sets the internal part number (IPN) of this project. An empty value removes the IPN.
+     */
+    public function setIpn(?string $ipn): self
+    {
+        $ipn = $ipn !== null ? trim($ipn) : null;
+        $this->ipn = $ipn === '' ? null : $ipn;
         return $this;
     }
 
