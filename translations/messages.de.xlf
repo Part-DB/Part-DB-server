@@ -10982,7 +10982,7 @@ Bitte beachten Sie, dass Sie sich nicht als deaktivierter Benutzer ausgeben kön
     <unit id="SUD8H3b" name="settings.behavior.table.parts_default_columns.help">
       <segment state="translated">
         <source>settings.behavior.table.parts_default_columns.help</source>
-        <target>Die Spalten, die standardmäßig in Bauteiltabellen angezeigt werden sollen. Die Reihenfolge der Elemente kann per Drag &amp; Drop geändert werden.</target>
+        <target>Die Spalten, die standardmäßig in Bauteiltabellen angezeigt werden sollen. Die Reihenfolge der Elemente kann per Drag &amp; Drop geändert werden. Wenn die Standardspalten geändert werden, wird die im Browser gespeicherte Spaltenauswahl jedes Benutzers zurückgesetzt.</target>
       </segment>
     </unit>
     <unit id="hazr_g5" name="settings.ips.oemsecrets">
@@ -17272,6 +17272,18 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>perm.custom_views.share</source>
         <target>Ansichten mit allen Benutzern teilen</target>
+      </segment>
+    </unit>
+    <unit id="a8hNlsH" name="settings.behavior.table.bom_default_columns">
+      <segment state="translated">
+        <source>settings.behavior.table.bom_default_columns</source>
+        <target>Standardmäßige Spalten für Stücklisten</target>
+      </segment>
+    </unit>
+    <unit id="0O8JQ1e" name="settings.behavior.table.bom_default_columns.help">
+      <segment state="translated">
+        <source>settings.behavior.table.bom_default_columns.help</source>
+        <target>Die Spalten, die standardmäßig in der Stückliste (BOM) eines Projekts angezeigt werden sollen. Wenn die Standardspalten geändert werden, wird die im Browser gespeicherte Spaltenauswahl jedes Benutzers zurückgesetzt, damit alle die neuen Standardspalten sehen.</target>
       </segment>
     </unit>
   </file>

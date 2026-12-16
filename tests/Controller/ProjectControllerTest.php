@@ -15,6 +15,8 @@ use App\Exceptions\StockConflictException;
 use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\ImportExportSystem\BOMImporter;
 use App\Services\ProjectSystem\ProjectBuildHelper;
+use App\Settings\BehaviorSettings\BomTableColumns;
+use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\Column\AbstractColumn;
 use Omines\DataTablesBundle\DataTableFactory;
@@ -238,6 +240,30 @@ final class ProjectControllerTest extends WebTestCase
 
         //The browsers save the ordering of the table by the column index, so the column must come after the sortable ones
         $this->assertSame(['lastModified', 'comment', 'edit'], array_slice($names, -3));
+    }
+
+    public function testTheDefaultColumnsOfTheBOMFollowTheTableSettings(): void
+    {
+        $project = $this->createProject('BOM default columns test');
+        $this->entityManager->flush();
+
+        $factory = self::getContainer()->get(DataTableFactory::class);
+        $visibleColumns = static fn (array $columns): array => array_values(array_map(
+            static fn (AbstractColumn $column): string => $column->getName(),
+            array_filter($columns, static fn (AbstractColumn $column): bool => $column->isVisible() && $column->getName() !== 'picture' && $column->getName() !== 'edit')
+        ));
+
+        $defaultTable = $factory->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);
+        $this->assertSame(['quantity', 'partId', 'name', 'description', 'category', 'footprint', 'manufacturer', 'manufacturing_status', 'mountnames'],
+            $visibleColumns($defaultTable->getColumns()));
+
+        $tableSettings = self::getContainer()->get(TableSettings::class);
+        $tableSettings->bomDefaultColumns = [BomTableColumns::NAME, BomTableColumns::IPN, BomTableColumns::QUANTITY];
+
+        $configuredTable = $factory->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);
+        //The order of the columns stays the same, as the browsers save the ordering of the table by the column index
+        $this->assertSame(['quantity', 'name', 'ipn'], $visibleColumns($configuredTable->getColumns()));
+        $this->assertSame(array_keys($defaultTable->getColumns()), array_keys($configuredTable->getColumns()));
     }
 
     public function testExportBOMIgnoresPagination(): void
