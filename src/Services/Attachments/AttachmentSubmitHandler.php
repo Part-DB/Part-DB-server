@@ -37,6 +37,8 @@ use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use const DIRECTORY_SEPARATOR;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Mime\MimeTypesInterface;
@@ -357,6 +359,7 @@ class AttachmentSubmitHandler
         $fs = new Filesystem();
         $attachment_folder = $this->generateAttachmentPath($attachment, $secureAttachment);
         $tmp_path = $attachment_folder.DIRECTORY_SEPARATOR.$this->generateAttachmentFilename($attachment, 'tmp');
+        $fileHandler = null;
 
         try {
             $opts = [
@@ -389,7 +392,11 @@ class AttachmentSubmitHandler
 
             //Open a temporary file in the attachment folder
             $fs->mkdir($attachment_folder);
-            $fileHandler = fopen($tmp_path, 'wb');
+            $fileHandler = @fopen($tmp_path, 'wb');
+            if ($fileHandler === false) {
+                $fileHandler = null;
+                throw new IOException(sprintf('Failed to open "%s" for writing.', $tmp_path), path: $tmp_path);
+            }
 
             $bytesDownloaded = 0;
             $maxSize = $this->getMaximumUserConfiguredUploadSize(); //We use the maximum user configured size here, PHPs limits dont apply
@@ -413,9 +420,13 @@ class AttachmentSubmitHandler
                         ));
                 }
 
-                fwrite($fileHandler, $content);
+                //Writing fails e.g. if the disk is full, then the file would be incomplete
+                if (@fwrite($fileHandler, $content) !== strlen($content)) {
+                    throw new IOException(sprintf('Failed to write to "%s".', $tmp_path), path: $tmp_path);
+                }
             }
             fclose($fileHandler);
+            $fileHandler = null;
 
             //File download should be finished here, so determine the new filename and extension
             $headers = $response->getHeaders();
@@ -459,10 +470,29 @@ class AttachmentSubmitHandler
             //Save the path to the attachment
             $attachment->setInternalPath($new_path);
         } catch (TransportExceptionInterface $exception) {
-            throw new AttachmentDownloadException('Transport error: '.$exception->getMessage());
+            $this->cleanUpFailedDownload($fileHandler, $tmp_path);
+            throw new AttachmentDownloadException('Transport error: '.$exception->getMessage(), previous: $exception);
+        } catch (IOExceptionInterface $exception) {
+            //The file could not be stored (e.g. the folder is not writable or the disk is full)
+            $this->cleanUpFailedDownload($fileHandler, $tmp_path);
+            throw new AttachmentDownloadException('Storage error: '.$exception->getMessage(), previous: $exception);
         }
 
         return $attachment;
+    }
+
+    /**
+     * Closes the file handle and deletes the temporary file of a failed download, so no partial file is left behind.
+     * @param resource|null $fileHandler
+     */
+    private function cleanUpFailedDownload(mixed $fileHandler, string $tmp_path): void
+    {
+        if (is_resource($fileHandler)) {
+            fclose($fileHandler);
+        }
+        if (is_file($tmp_path)) {
+            @unlink($tmp_path);
+        }
     }
 
     /**

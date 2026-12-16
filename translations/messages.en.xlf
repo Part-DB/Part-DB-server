@@ -14042,6 +14042,30 @@ Buerklin-API Authentication server:
         <target>Generate component images</target>
       </segment>
     </unit>
+    <unit id="iuoX0wd" name="part_list.action.group.attachments">
+      <segment state="translated">
+        <source>part_list.action.group.attachments</source>
+        <target>Attachments</target>
+      </segment>
+    </unit>
+    <unit id="EFG1h6t" name="part_list.action.download_external_attachments">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments</source>
+        <target>Download external attachments</target>
+      </segment>
+    </unit>
+    <unit id="UtvjlF9" name="part_list.action.download_external_attachments.all_types">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.all_types</source>
+        <target>All attachment types</target>
+      </segment>
+    </unit>
+    <unit id="uFQ_7sd" name="part_list.action.download_external_attachments.error">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.error</source>
+        <target>Attachment "%attachment%" could not be downloaded: %message%</target>
+      </segment>
+    </unit>
     <unit id="9rk9901" name="tools.value_calc.explanation">
       <segment state="translated">
         <source>tools.value_calc.explanation</source>
