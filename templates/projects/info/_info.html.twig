@@ -20,6 +20,13 @@
                     {% endif %}
                 </h3>
                 <h6 class="text-muted w-fit" title="{% trans %}description.label{% endtrans %}"><span>{{ project.description|format_markdown(true) }}</span></h6>
+                {% if project.ipn is not empty %}
+                    <h6 id="project-info-ipn" class="text-muted w-fit" title="{% trans %}part.edit.ipn{% endtrans %}">
+                        <span class="visually-hidden">{% trans %}part.edit.ipn{% endtrans %}</span>
+                        <i class="fas fa-barcode fa-fw"></i>
+                        {% trans %}part.table.ipn{% endtrans %}: <span class="user-select-all">{{ project.ipn }}</span>
+                    </h6>
+                {% endif %}
                 {% if project.buildPart %}
                     <h6>{% trans %}project.edit.associated_build_part{% endtrans %}:</h6>
                     <a href="{{ entity_url(project.buildPart) }}">{{ project.buildPart.name }}</a>
