@@ -69,4 +69,50 @@ final class ExternalPartLinkTemplateValidatorTest extends TestCase
     {
         self::assertSame('invalid_template', ExternalPartLinkTemplateValidator::validate('/relative/{mpn}'));
     }
+
+    public function testAnAdditionalSchemeIsOnlyAcceptedIfItIsAllowed(): void
+    {
+        $template = 'myerp:%3Citem%3E{ipn}%3Cshow%3E?client=main';
+
+        self::assertSame('invalid_template', ExternalPartLinkTemplateValidator::validate($template));
+        self::assertNull(ExternalPartLinkTemplateValidator::validate($template, additionalSchemes: ['myerp']));
+        self::assertSame('invalid_template', ExternalPartLinkTemplateValidator::validate($template, additionalSchemes: ['myapp']));
+    }
+
+    public function testAdditionalSchemesAreCaseInsensitive(): void
+    {
+        self::assertTrue(ExternalPartLinkTemplateValidator::isAllowedUrl('MyErp:%3Citem%3E101109.100', ['myerp']));
+    }
+
+    public function testForbiddenSchemesAreRejectedEvenIfTheyAreListed(): void
+    {
+        foreach (['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'vbscript:x'] as $url) {
+            self::assertFalse(ExternalPartLinkTemplateValidator::isAllowedUrl($url, ['javascript', 'data', 'file', 'vbscript']), $url);
+        }
+    }
+
+    public function testUrlsWithWhitespaceOrControlCharactersAreRejected(): void
+    {
+        //Browsers would ignore these characters, so they could hide a forbidden scheme
+        self::assertFalse(ExternalPartLinkTemplateValidator::isAllowedUrl("my\terp:x", ['myerp']));
+        self::assertFalse(ExternalPartLinkTemplateValidator::isAllowedUrl("myerp:x y", ['myerp']));
+        self::assertFalse(ExternalPartLinkTemplateValidator::isAllowedUrl("myerp:x\n", ['myerp']));
+        self::assertFalse(ExternalPartLinkTemplateValidator::isAllowedUrl(" myerp:x", ['myerp']));
+        self::assertFalse(ExternalPartLinkTemplateValidator::isAllowedUrl('myerp:', ['myerp']));
+    }
+
+    public function testParseUrlSchemes(): void
+    {
+        self::assertSame([], ExternalPartLinkTemplateValidator::parseUrlSchemes(null));
+        self::assertSame([], ExternalPartLinkTemplateValidator::parseUrlSchemes(''));
+        self::assertSame(['myerp', 'myapp'], ExternalPartLinkTemplateValidator::parseUrlSchemes(' MyErp , myapp,,myerp '));
+        //Invalid, forbidden and the always allowed schemes are left out
+        self::assertSame(['ms-word'], ExternalPartLinkTemplateValidator::parseUrlSchemes('javascript, 1abc, ms-word, https, data'));
+    }
+
+    public function testFindInvalidUrlSchemes(): void
+    {
+        self::assertSame([], ExternalPartLinkTemplateValidator::findInvalidUrlSchemes('myerp, myapp'));
+        self::assertSame(['JavaScript', '1abc', 'a b'], ExternalPartLinkTemplateValidator::findInvalidUrlSchemes('myerp, JavaScript, 1abc, a b'));
+    }
 }

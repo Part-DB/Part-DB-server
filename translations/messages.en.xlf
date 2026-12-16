@@ -16772,6 +16772,18 @@ Buerklin-API Authentication server:
         <target>Define quick links to external services, shown on the part detail page. A link's URL is either computed from a template with placeholders, or read directly from one of the part's parameters.</target>
       </segment>
     </unit>
+    <unit id="U060.z." name="settings.external_part_links.additional_url_schemes">
+      <segment state="translated">
+        <source>settings.external_part_links.additional_url_schemes</source>
+        <target>Additional URL schemes</target>
+      </segment>
+    </unit>
+    <unit id="Js79Z_5" name="settings.external_part_links.additional_url_schemes.help">
+      <segment state="translated">
+        <source>settings.external_part_links.additional_url_schemes.help</source>
+        <target>Comma separated list of URL schemes, which links may use besides http and https. For example myerp, to open an article in the client of an ERP system. Only add schemes of applications you trust. Schemes like javascript, data or file are never allowed.</target>
+      </segment>
+    </unit>
     <unit id="YZnItr6" name="settings.external_part_links.links">
       <segment state="translated">
         <source>settings.external_part_links.links</source>
@@ -16787,7 +16799,7 @@ Buerklin-API Authentication server:
     <unit id="uTYu64n" name="settings.external_part_links.rules.placeholders_hint">
       <segment state="translated">
         <source>settings.external_part_links.rules.placeholders_hint</source>
-        <target>Supported template placeholders: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Only http and https URLs are allowed.</target>
+        <target>Supported template placeholders: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Only http and https URLs, and URLs with one of the additional URL schemes, are allowed.</target>
       </segment>
     </unit>
     <unit id="7tGNrSr" name="external_part_link.name">

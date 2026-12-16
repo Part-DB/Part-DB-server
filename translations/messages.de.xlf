@@ -16770,6 +16770,18 @@ Buerklin-API-Authentication-Server:
         <target>Definieren Sie Schnelllinks zu externen Diensten, die auf der Bauteil-Detailseite angezeigt werden. Die URL eines Links wird entweder aus einer Vorlage mit Platzhaltern berechnet oder direkt aus einem der Bauteilparameter gelesen.</target>
       </segment>
     </unit>
+    <unit id="U060.z." name="settings.external_part_links.additional_url_schemes">
+      <segment state="translated">
+        <source>settings.external_part_links.additional_url_schemes</source>
+        <target>Zusätzliche URL-Schemata</target>
+      </segment>
+    </unit>
+    <unit id="Js79Z_5" name="settings.external_part_links.additional_url_schemes.help">
+      <segment state="translated">
+        <source>settings.external_part_links.additional_url_schemes.help</source>
+        <target>Kommagetrennte Liste von URL-Schemata, die Links außer http und https verwenden dürfen. Zum Beispiel myerp, um einen Artikel im Client eines ERP-Systems zu öffnen. Tragen Sie nur Schemata von Anwendungen ein, denen Sie vertrauen. Schemata wie javascript, data oder file sind nie erlaubt.</target>
+      </segment>
+    </unit>
     <unit id="YZnItr6" name="settings.external_part_links.links">
       <segment state="translated">
         <source>settings.external_part_links.links</source>
@@ -16785,7 +16797,7 @@ Buerklin-API-Authentication-Server:
     <unit id="uTYu64n" name="settings.external_part_links.rules.placeholders_hint">
       <segment state="translated">
         <source>settings.external_part_links.rules.placeholders_hint</source>
-        <target>Unterstützte Vorlagen-Platzhalter: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Nur http- und https-URLs sind erlaubt.</target>
+        <target>Unterstützte Vorlagen-Platzhalter: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Nur http- und https-URLs sowie URLs mit einem der zusätzlichen URL-Schemata sind erlaubt.</target>
       </segment>
     </unit>
     <unit id="7tGNrSr" name="external_part_link.name">
