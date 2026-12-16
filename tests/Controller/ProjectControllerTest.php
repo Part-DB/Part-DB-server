@@ -747,6 +747,35 @@ final class ProjectControllerTest extends WebTestCase
         $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
     }
 
+    public function testTheIpnOfTheProjectIsShownOnTheProjectAndWhereItsPartsAreUsed(): void
+    {
+        $project = $this->createProject('IPN test project');
+        $project->setIpn('68494651');
+
+        $part = new Part();
+        $part->setName('IPN test part');
+        $part->setCategory(
+            $this->entityManager->getRepository(Category::class)->findOneBy([])
+        );
+        $this->entityManager->persist($part);
+        $this->entitiesToRemove[] = $part;
+
+        $entry = $this->createBOMEntry($project, '', 'Q1', 1.0, '');
+        $entry->setPart($part);
+        $this->entityManager->flush();
+
+        $this->client->request('GET', sprintf('/en/project/%d/info', $project->getID()));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.card-header', '68494651');
+
+        //The projects tab of the part lists the IPN of every project using it
+        $crawler = $this->client->request('GET', sprintf('/en/part/%d/info', $part->getID()));
+        $this->assertResponseIsSuccessful();
+        $row = $crawler->filter('#projects table tbody tr')->first();
+        $this->assertStringContainsString('IPN test project', $row->text());
+        $this->assertStringContainsString('68494651', $row->text());
+    }
+
     private function createProject(string $name): Project
     {
         $project = new Project();
