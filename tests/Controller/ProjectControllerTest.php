@@ -776,6 +776,29 @@ final class ProjectControllerTest extends WebTestCase
         $this->assertStringContainsString('68494651', $row->text());
     }
 
+    public function testProjectsAreFoundByTheirIpnAndNameInThePartSearch(): void
+    {
+        $project = $this->createProject('Searchable assembly');
+        $project->setIpn('65469843');
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/en/parts/search?name=1&ipn=1&keyword=65469843');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('#search-projects tbody tr'));
+        $this->assertSelectorTextContains('#search-projects tbody tr', 'Searchable assembly');
+        $this->assertSelectorTextContains('#search-projects tbody tr', '65469843');
+
+        //Case-insensitive, by a part of the name
+        $crawler = $this->client->request('GET', '/en/parts/search?name=1&keyword=SEARCHABLE');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('#search-projects tbody tr'));
+
+        //Only in the enabled fields
+        $this->client->request('GET', '/en/parts/search?name=1&keyword=65469843');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('#search-projects');
+    }
+
     private function createProject(string $name): Project
     {
         $project = new Project();

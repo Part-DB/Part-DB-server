@@ -6969,6 +6969,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Searching parts with keyword &lt;b&gt;%keyword%&lt;/b&gt;</target>
       </segment>
     </unit>
+    <unit id="1au6Gpk" name="parts_list.search.projects">
+      <segment state="translated">
+        <source>parts_list.search.projects</source>
+        <target>Projects (%count%)</target>
+      </segment>
+    </unit>
     <unit id="4vomKLa" name="parts_list.search_options.caption">
       <segment state="translated">
         <source>parts_list.search_options.caption</source>
