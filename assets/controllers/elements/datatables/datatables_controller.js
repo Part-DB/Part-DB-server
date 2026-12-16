@@ -51,7 +51,10 @@ export default class extends Controller {
     static targets = ['dt'];
 
     static values = {
-        stateSaveTag: String
+        stateSaveTag: String,
+        //An identifier of the default columns configured by the administrator. A saved state, which was saved for other
+        //default columns, is discarded, as it refers to the columns by their position and would hide new default columns.
+        defaultColumns: String,
     };
 
     /** The datatable instance associated with this controller instance */
@@ -87,6 +90,10 @@ export default class extends Controller {
     }
 
     stateSaveCallback(settings, data) {
+        if (this.hasDefaultColumnsValue) {
+            data.defaultColumns = this.defaultColumnsValue;
+        }
+
         if (this.hasRequestedOrder()) {
             //Keep the ordering the user has chosen for the tables, instead of saving the one requested by the URL
             const saved_order = this._loadSavedState()?.order;
@@ -111,6 +118,11 @@ export default class extends Controller {
 
     stateLoadCallback() {
         const data = this._loadSavedState();
+
+        //The default columns were changed since the state was saved (or it was saved before they were tracked)
+        if (data && this.hasDefaultColumnsValue && data.defaultColumns !== this.defaultColumnsValue) {
+            return null;
+        }
 
         if (data) {
             //Do not save the start value (current page), as we want to always start at the first page on a page reload
