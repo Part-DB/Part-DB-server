@@ -63,6 +63,32 @@ final class PartControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(Response::HTTP_OK);
     }
 
+    public function testShowPartDisplaysIpnInMainInfo(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $part = $entityManager->getRepository(Part::class)->find(1);
+        if (!$part) {
+            $this->markTestSkipped('Test part with ID 1 not found in fixtures');
+        }
+
+        $part->setIpn('101109.100');
+        $entityManager->flush();
+
+        $client->request('GET', '/en/part/' . $part->getId());
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('#part-info-ipn', '101109.100');
+
+        $part->setIpn(null);
+        $entityManager->flush();
+
+        $client->request('GET', '/en/part/' . $part->getId());
+        $this->assertSelectorNotExists('#part-info-ipn');
+    }
+
     public function testShowPartWithTimestamp(): void
     {
         $client = static::createClient();
