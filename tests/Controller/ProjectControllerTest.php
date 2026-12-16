@@ -751,6 +751,7 @@ final class ProjectControllerTest extends WebTestCase
     {
         $project = $this->createProject('IPN test project');
         $project->setIpn('68494651');
+        $projectWithoutIpn = $this->createProject('Project without IPN');
 
         $part = new Part();
         $part->setName('IPN test part');
@@ -767,6 +768,7 @@ final class ProjectControllerTest extends WebTestCase
         $this->client->request('GET', sprintf('/en/project/%d/info', $project->getID()));
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.card-header', '68494651');
+        $this->assertSelectorTextContains('#project-info-ipn', '68494651');
 
         //The projects tab of the part lists the IPN of every project using it
         $crawler = $this->client->request('GET', sprintf('/en/part/%d/info', $part->getID()));
@@ -774,6 +776,11 @@ final class ProjectControllerTest extends WebTestCase
         $row = $crawler->filter('#projects table tbody tr')->first();
         $this->assertStringContainsString('IPN test project', $row->text());
         $this->assertStringContainsString('68494651', $row->text());
+
+        //Without an IPN there is no empty IPN line
+        $this->client->request('GET', sprintf('/en/project/%d/info', $projectWithoutIpn->getID()));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('#project-info-ipn');
     }
 
     public function testProjectsAreFoundByTheirIpnAndNameInThePartSearch(): void
