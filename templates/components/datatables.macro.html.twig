@@ -1,5 +1,6 @@
-{% macro datatable(datatable, controller = 'elements/datatables/datatables', state_save_tag = null) %}
-    <div {{ stimulus_controller(controller, {"stateSaveTag": state_save_tag}) }} data-dt-settings='{{ datatable_settings(datatable)|escape('html_attr') }}' data-dt-url="{{ uri_without_host(app.request) }}">
+{# default_columns: an identifier of the configured default columns, a saved state of the table is discarded when it changes #}
+{% macro datatable(datatable, controller = 'elements/datatables/datatables', state_save_tag = null, default_columns = null) %}
+    <div {{ stimulus_controller(controller, {"stateSaveTag": state_save_tag}|merge(default_columns is not null ? {"defaultColumns": default_columns} : {})) }} data-dt-settings='{{ datatable_settings(datatable)|escape('html_attr') }}' data-dt-url="{{ uri_without_host(app.request) }}">
         <div {{ stimulus_target(controller, 'dt') }}>
             <div class="card-body">
                 <div class="card">
@@ -18,10 +19,10 @@
 {% endmacro %}
 
 {# If fixed_order is true, the order of the datatable settings takes precedence over the order saved in the browser #}
-{% macro partsDatatableWithForm(datatable, state_save_tag = 'parts', fixed_order = false) %}
+{% macro partsDatatableWithForm(datatable, state_save_tag = 'parts', fixed_order = false, default_columns = null) %}
     <form method="post" action="{{ path("table_action") }}"
           {# The app.request.baseUrl here is important or it wont work behind a reverse proxy with subfolder #}
-            {{ stimulus_controller('elements/datatables/parts', {"stateSaveTag": state_save_tag}) }} data-dt-settings='{{ datatable_settings(datatable)|escape('html_attr') }}' data-dt-url="{{ uri_without_host(app.request) }}"
+            {{ stimulus_controller('elements/datatables/parts', {"stateSaveTag": state_save_tag}|merge(default_columns is not null ? {"defaultColumns": default_columns} : {})) }} data-dt-settings='{{ datatable_settings(datatable)|escape('html_attr') }}' data-dt-url="{{ uri_without_host(app.request) }}"
             {% if fixed_order %}data-dt-fixed-order="true"{% endif %}
             {{ stimulus_action('elements/datatables/parts', 'confirmDeletionAtSubmit') }}  data-delete-title="{% trans %}part_list.action.delete-title{% endtrans %}"
           data-delete-message="{% trans %}part_list.action.delete-message{% endtrans %}">

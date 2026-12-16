@@ -10971,7 +10971,7 @@ Please note, that you can not impersonate a disabled user. If you try you will g
     <unit id="SUD8H3b" name="settings.behavior.table.parts_default_columns.help">
       <segment state="translated">
         <source>settings.behavior.table.parts_default_columns.help</source>
-        <target>The columns to show by default in part tables. Order of items can be changed via drag &amp; drop.</target>
+        <target>The columns to show by default in part tables. Order of items can be changed via drag &amp; drop. When the default columns are changed, the column selection each user saved in their browser is reset.</target>
       </segment>
     </unit>
     <unit id="hazr_g5" name="settings.ips.oemsecrets">
@@ -17262,6 +17262,18 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>perm.custom_views.share</source>
         <target>Share views with all users</target>
+      </segment>
+    </unit>
+    <unit id="a8hNlsH" name="settings.behavior.table.bom_default_columns">
+      <segment state="translated">
+        <source>settings.behavior.table.bom_default_columns</source>
+        <target>Default columns for BOM tables</target>
+      </segment>
+    </unit>
+    <unit id="0O8JQ1e" name="settings.behavior.table.bom_default_columns.help">
+      <segment state="translated">
+        <source>settings.behavior.table.bom_default_columns.help</source>
+        <target>The columns to show by default in the BOM table of a project. When the default columns are changed, the column selection each user saved in their browser is reset, so everybody sees the new default columns.</target>
       </segment>
     </unit>
   </file>
