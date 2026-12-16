@@ -258,6 +258,13 @@ final class ProjectControllerTest extends WebTestCase
             $visibleColumns($defaultTable->getColumns()));
 
         $tableSettings = self::getContainer()->get(TableSettings::class);
+
+        //The browser discards a saved state of the table, which was saved for other default columns
+        $this->client->request('GET', sprintf('/en/project/%d/info', $project->getID()));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists(sprintf('[data-elements--datatables--datatables-state-save-tag-value="projects"][data-elements--datatables--datatables-default-columns-value="%s"]',
+            $tableSettings->getDefaultColumnsHash('bom')));
+
         $tableSettings->bomDefaultColumns = [BomTableColumns::NAME, BomTableColumns::IPN, BomTableColumns::QUANTITY];
 
         $configuredTable = $factory->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);

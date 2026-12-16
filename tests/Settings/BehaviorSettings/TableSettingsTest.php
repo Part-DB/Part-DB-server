@@ -30,24 +30,24 @@ use PHPUnit\Framework\TestCase;
 
 final class TableSettingsTest extends TestCase
 {
-    public function testTheStateKeyChangesWithTheDefaultColumns(): void
+    public function testTheHashChangesWithTheDefaultColumns(): void
     {
         /** @var TableSettings $settings */
         $settings = SettingsTestHelper::createSettingsDummy(TableSettings::class);
-        $bomKey = $settings->getDefaultColumnsStateKey('bom');
-        $partsKey = $settings->getDefaultColumnsStateKey('parts');
+        $bomKey = $settings->getDefaultColumnsHash('bom');
+        $partsKey = $settings->getDefaultColumnsHash('parts');
 
-        //The key is stable as long as the columns do not change
-        $this->assertSame($bomKey, $settings->getDefaultColumnsStateKey('bom'));
+        //The hash is stable as long as the columns do not change
+        $this->assertSame($bomKey, $settings->getDefaultColumnsHash('bom'));
 
         $settings->bomDefaultColumns = [...$settings->bomDefaultColumns, BomTableColumns::IPN];
-        $this->assertNotSame($bomKey, $settings->getDefaultColumnsStateKey('bom'));
+        $this->assertNotSame($bomKey, $settings->getDefaultColumnsHash('bom'));
         //The other table is not affected
-        $this->assertSame($partsKey, $settings->getDefaultColumnsStateKey('parts'));
+        $this->assertSame($partsKey, $settings->getDefaultColumnsHash('parts'));
 
-        //Only reordering the columns changes the key too, as the saved state refers to the columns by their position
+        //Only reordering the columns changes the hash too, as the saved state refers to the columns by their position
         $settings->partsDefaultColumns = array_reverse($settings->partsDefaultColumns);
-        $this->assertNotSame($partsKey, $settings->getDefaultColumnsStateKey('parts'));
+        $this->assertNotSame($partsKey, $settings->getDefaultColumnsHash('parts'));
     }
 
     public function testUnknownTableIsRejected(): void
@@ -55,7 +55,7 @@ final class TableSettingsTest extends TestCase
         /** @var TableSettings $settings */
         $settings = SettingsTestHelper::createSettingsDummy(TableSettings::class);
         $this->expectException(\InvalidArgumentException::class);
-        $settings->getDefaultColumnsStateKey('unknown');
+        $settings->getDefaultColumnsHash('unknown');
     }
 
     public function testBomDefaultColumnsCanBeSetViaEnv(): void

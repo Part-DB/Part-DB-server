@@ -136,13 +136,13 @@ class TableSettings
     }
 
     /**
-     * Returns an identifier of the configured default columns of the given table. The tables save their state (e.g. the
-     * visibility of the columns) in the browser under a key containing it, so a saved state is discarded when an
-     * administrator changes the default columns. As the saved state refers to the columns by their position, it would
-     * otherwise show the wrong columns, if the order of the columns changed, and hide the new default columns anyway.
+     * Returns an identifier of the configured default columns of the given table. The tables save it together with their
+     * state (e.g. the visibility of the columns) in the browser, and discard a state which was saved for other default
+     * columns. As the saved state refers to the columns by their position, it would otherwise show the wrong columns,
+     * if the order of the columns changed, and hide the new default columns anyway.
      * @param  string  $table Either "parts" or "bom"
      */
-    public function getDefaultColumnsStateKey(string $table): string
+    public function getDefaultColumnsHash(string $table): string
     {
         $columns = match ($table) {
             'parts' => $this->partsDefaultColumns,
