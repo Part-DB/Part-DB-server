@@ -35,6 +35,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\Parts\Tag;
+use App\Entity\ProjectSystem\Project;
 use App\Entity\UserSystem\CustomView;
 use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\PartFilterType;
@@ -413,6 +414,13 @@ class PartListsController extends AbstractController
             $order = [$order_column, PartSearchSort::directionFromRequest($request) === \SortDirection::Descending ? DataTable::SORT_DESCENDING : DataTable::SORT_ASCENDING];
         }
 
+        //Projects are not parts, but they can be found by their name and IPN, too.
+        $projects = [];
+        if (!$request->isMethod('POST') && $this->isGranted('@projects.read')) {
+            $projects = $this->entityManager->getRepository(Project::class)
+                ->findBySearchKeyword($searchFilter->getKeyword(), $searchFilter->isName(), $searchFilter->isIPN());
+        }
+
         return $this->showListWithFilter($request,
             'parts/lists/search_list.html.twig',
             null,
@@ -420,6 +428,7 @@ class PartListsController extends AbstractController
             [
                 'keyword' => $searchFilter->getKeyword(),
                 'searchFilter' => $searchFilter,
+                'projects' => $projects,
             ],
             [
                 'search' => $searchFilter,
