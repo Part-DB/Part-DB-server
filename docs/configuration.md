@@ -330,6 +330,9 @@ See the [information providers]({% link usage/information_provider_system.md %})
   there and set the retrieved API key in this environment variable.
 * `APP_ENV` (env only): This value should always be set to `prod` in normal use. Set it to `dev` to enable debug/development
   mode. (**You should not do this on a publicly accessible server, as it will leak sensitive information!**)
+* `EXTERNAL_LINKS_ADDITIONAL_URL_SCHEMES`: A comma separated list of URL schemes, which the external links of parts may
+  use besides `http` and `https`, e.g. `myerp` to open an article in the client of an ERP system. Schemes like `javascript`,
+  `data` or `file` are never allowed.
 * `BANNER`: You can configure the text that should be shown as the banner on the homepage. Useful especially for docker
   containers. In all other applications you can just change the `config/banner.md` file.
 * `DISABLE_YEAR2038_BUG_CHECK` (env only): If set to `1`, the year 2038 bug check is disabled on 32-bit systems, and dates after

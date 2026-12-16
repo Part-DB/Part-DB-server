@@ -325,10 +325,16 @@
         <target>Unbekannter Platzhalter „{%placeholder%}". Nur {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint} und {id} werden unterstützt.</target>
       </segment>
     </unit>
+    <unit id="_C0UHBW" name="settings.external_part_links.additional_url_schemes.invalid">
+      <segment state="translated">
+        <source>settings.external_part_links.additional_url_schemes.invalid</source>
+        <target>Dies sind keine gültigen oder erlaubten URL-Schemata: %schemes%. Schemata wie javascript, data oder file sind nie erlaubt.</target>
+      </segment>
+    </unit>
     <unit id="wHI1itr" name="settings.external_part_links.rules.invalid_template">
       <segment state="translated">
         <source>settings.external_part_links.rules.invalid_template</source>
-        <target>Dies ergibt keine gültige https-URL, wenn die Platzhalter ausgefüllt werden.</target>
+        <target>Dies ergibt keine gültige http- oder https-URL und keine URL mit einem der zusätzlichen URL-Schemata, wenn die Platzhalter ausgefüllt werden.</target>
       </segment>
     </unit>
     <unit id="_R2ZObw" name="validator.import.edit_permissions_required">
