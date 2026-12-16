@@ -85,6 +85,7 @@ final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
         $form->submit([
             [
                 'name' => 'Datasheet',
+                'target' => 'part',
                 'sourceType' => 'parameter',
                 'source' => 'Datasheet URL',
                 'icon' => 'file',
@@ -94,6 +95,7 @@ final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
         ]);
 
         $this->assertTrue($form->isSynchronized());
+        $this->assertTrue($form->isValid());
         $this->assertSame([[
             'name' => 'Datasheet',
             'target' => 'part',
