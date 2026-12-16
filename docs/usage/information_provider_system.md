@@ -612,3 +612,8 @@ Two things worth knowing when writing such a script:
 
 By default both operations bypass the result cache described above, since the point of an update is to get
 current data. Pass `no_cache: false` to allow a cached provider response.
+
+An update merges the provider's name and description into the part the same way the web interface does: if they
+differ from what the part has, they are appended to it (e.g. `My OpAmp / LM358DR`). For parts whose name and
+description you maintain by hand, pass `keep_existing_text: true` to an update: the part's own text is then kept,
+and the provider's text is only used to fill a name or description which is empty.

@@ -57,6 +57,28 @@ final class PartMergerTest extends KernelTestCase
         $this->merger = self::getContainer()->get(PartMerger::class);
     }
 
+    public function testMergeAppendsDifferingText(): void
+    {
+        $part1 = (new Part())->setName('My OpAmp')->setDescription('');
+        $part2 = (new Part())->setName('LM358')->setDescription('Dual OpAmp');
+
+        $merged = $this->merger->merge($part1, $part2);
+        $this->assertSame('My OpAmp / LM358', $merged->getName());
+        $this->assertSame('Dual OpAmp', $merged->getDescription());
+    }
+
+    public function testMergeKeepsExistingTextIfRequested(): void
+    {
+        $part1 = (new Part())->setName('My OpAmp')->setDescription('');
+        $part2 = (new Part())->setName('LM358')->setDescription('Dual OpAmp');
+
+        $merged = $this->merger->merge($part1, $part2, [PartMerger::CONTEXT_KEEP_EXISTING_TEXT => true]);
+        //The existing name is kept as it is...
+        $this->assertSame('My OpAmp', $merged->getName());
+        //...but an empty description is still filled
+        $this->assertSame('Dual OpAmp', $merged->getDescription());
+    }
+
     public function testMergeOfEntityRelations(): void
     {
         $category = new Category();
