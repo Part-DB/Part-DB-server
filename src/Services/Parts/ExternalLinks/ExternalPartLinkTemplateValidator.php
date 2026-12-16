@@ -36,6 +36,15 @@ final class ExternalPartLinkTemplateValidator
     public const ALLOWED_PLACEHOLDERS = ['mpn', 'manufacturer', 'ipn', 'name', 'category', 'footprint', 'id'];
 
     /**
+     * @var string[] URL schemes which are never allowed, even if an administrator lists them as additional schemes,
+     * as they can run code in the browser or access local files.
+     */
+    public const FORBIDDEN_URL_SCHEMES = ['javascript', 'vbscript', 'data', 'file', 'blob', 'filesystem', 'about'];
+
+    /** The syntax of a URL scheme (RFC 3986, section 3.1) */
+    private const URL_SCHEME_PATTERN = '[a-zA-Z][a-zA-Z0-9+.\-]*';
+
+    /**
      * Returns the unknown placeholder name if $template uses one, or null if all placeholders
      * (if any) are allowed.
      */
@@ -54,10 +63,11 @@ final class ExternalPartLinkTemplateValidator
 
     /**
      * Substitutes every placeholder in $template with a harmless sample value and checks that the
-     * result is a well-formed http or https URL. This only validates the template's static skeleton
+     * result is an allowed URL (see isAllowedUrl()). This only validates the template's static skeleton
      * (the parts outside of placeholders) - it cannot know a real part's values.
+     * @param  string[]  $additionalSchemes The URL schemes allowed besides http and https (see parseUrlSchemes())
      */
-    public static function resolvesToAllowedUrlWithSampleValues(string $template): bool
+    public static function resolvesToAllowedUrlWithSampleValues(string $template, array $additionalSchemes = []): bool
     {
         $sample = preg_replace_callback(
             '/\{([^}]+)}/',
@@ -65,22 +75,86 @@ final class ExternalPartLinkTemplateValidator
             $template
         );
 
-        return (str_starts_with($sample, 'https://') || str_starts_with($sample, 'http://'))
-            && filter_var($sample, FILTER_VALIDATE_URL) !== false;
+        return self::isAllowedUrl($sample, $additionalSchemes);
+    }
+
+    /**
+     * Checks whether $url may be used as the target of an external link: a well-formed http or https URL, or a URL
+     * with one of the additional schemes (e.g. to open an article in an ERP system, which registered its own scheme).
+     * Relative URLs, URLs containing whitespace or control characters, and the FORBIDDEN_URL_SCHEMES are rejected.
+     * @param  string[]  $additionalSchemes The URL schemes allowed besides http and https (see parseUrlSchemes())
+     */
+    public static function isAllowedUrl(string $url, array $additionalSchemes = []): bool
+    {
+        if (str_starts_with($url, 'https://') || str_starts_with($url, 'http://')) {
+            return filter_var($url, FILTER_VALIDATE_URL) !== false;
+        }
+
+        //Browsers ignore whitespace and control characters in a scheme, so they could hide a forbidden scheme
+        if (preg_match('/^(' . self::URL_SCHEME_PATTERN . '):[^\x00-\x20\x7F]+$/D', $url, $matches) !== 1) {
+            return false;
+        }
+
+        $scheme = strtolower($matches[1]);
+
+        return in_array($scheme, $additionalSchemes, true) && !in_array($scheme, self::FORBIDDEN_URL_SCHEMES, true);
+    }
+
+    /**
+     * Parses a comma separated list of URL schemes (as entered by an administrator) into the lowercase schemes,
+     * which may be allowed besides http and https. Invalid and forbidden schemes are left out.
+     * @return string[]
+     */
+    public static function parseUrlSchemes(?string $schemes): array
+    {
+        $result = [];
+        foreach (explode(',', (string) $schemes) as $scheme) {
+            $scheme = strtolower(trim($scheme));
+            if (preg_match('/^' . self::URL_SCHEME_PATTERN . '$/D', $scheme) === 1
+                && !in_array($scheme, self::FORBIDDEN_URL_SCHEMES, true)
+                && !in_array($scheme, ['http', 'https'], true)) {
+                $result[] = $scheme;
+            }
+        }
+
+        return array_values(array_unique($result));
+    }
+
+    /**
+     * Returns the entries of a comma separated list of URL schemes, which are not valid scheme names or which are
+     * forbidden (see FORBIDDEN_URL_SCHEMES).
+     * @return string[]
+     */
+    public static function findInvalidUrlSchemes(?string $schemes): array
+    {
+        $invalid = [];
+        foreach (explode(',', (string) $schemes) as $scheme) {
+            $scheme = trim($scheme);
+            if ($scheme === '') {
+                continue;
+            }
+            if (preg_match('/^' . self::URL_SCHEME_PATTERN . '$/D', $scheme) !== 1
+                || in_array(strtolower($scheme), self::FORBIDDEN_URL_SCHEMES, true)) {
+                $invalid[] = $scheme;
+            }
+        }
+
+        return $invalid;
     }
 
     /**
      * Convenience combined check used by callers that only need a yes/no answer (e.g. the API's
      * validation callback). Returns null if $template is fine, or one of 'unknown_placeholder' /
      * 'invalid_template' identifying which check failed.
+     * @param  string[]  $additionalSchemes The URL schemes allowed besides http and https (see parseUrlSchemes())
      */
-    public static function validate(string $template): ?string
+    public static function validate(string $template, array $additionalSchemes = []): ?string
     {
         if (self::findUnknownPlaceholder($template) !== null) {
             return 'unknown_placeholder';
         }
 
-        if (!self::resolvesToAllowedUrlWithSampleValues($template)) {
+        if (!self::resolvesToAllowedUrlWithSampleValues($template, $additionalSchemes)) {
             return 'invalid_template';
         }
 
