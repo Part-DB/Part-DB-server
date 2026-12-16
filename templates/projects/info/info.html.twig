@@ -18,6 +18,9 @@
         {{ helper.entity_icon(project, "me-1") }}
     {% endif %}
     {% trans %}project.info.title{% endtrans %}:&nbsp;<b>{{ project.name }}</b>
+    {% if project.ipn is not empty %}
+        <span class="float-end">{% trans %}part.edit.ipn{% endtrans %}: <i>{{ project.ipn }}</i></span>
+    {% endif %}
 {% endblock %}
 
 {% block card_content %}

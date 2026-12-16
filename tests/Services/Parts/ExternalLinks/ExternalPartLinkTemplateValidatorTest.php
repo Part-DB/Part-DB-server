@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\Parts\ExternalLinks;
 
+use App\Services\Parts\ExternalLinks\ExternalPartLinkTarget;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkTemplateValidator;
 use PHPUnit\Framework\TestCase;
 
@@ -53,6 +54,15 @@ final class ExternalPartLinkTemplateValidatorTest extends TestCase
         self::assertSame('unknown_placeholder', ExternalPartLinkTemplateValidator::validate('https://example.com/{part_id}'));
         self::assertSame('part_id', ExternalPartLinkTemplateValidator::findUnknownPlaceholder('https://example.com/{part_id}'));
         self::assertSame('mpn2', ExternalPartLinkTemplateValidator::findUnknownPlaceholder('https://example.com/{mpn2}'));
+    }
+
+    public function testProjectsOnlySupportTheirOwnPlaceholders(): void
+    {
+        self::assertNull(ExternalPartLinkTemplateValidator::validate('https://example.com/{ipn}/{name}/{id}', ExternalPartLinkTarget::PROJECT));
+        self::assertSame('mpn', ExternalPartLinkTemplateValidator::findUnknownPlaceholder('https://example.com/{mpn}', ExternalPartLinkTarget::PROJECT));
+        self::assertSame('unknown_placeholder', ExternalPartLinkTemplateValidator::validate('https://example.com/{category}', ExternalPartLinkTarget::PROJECT));
+        //The same template is fine for parts
+        self::assertNull(ExternalPartLinkTemplateValidator::validate('https://example.com/{mpn}'));
     }
 
     public function testHttpIsAccepted(): void

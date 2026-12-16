@@ -26,6 +26,7 @@ use App\Form\Settings\ExternalPartLinkRulesCollectionType;
 use App\Form\Settings\ExternalPartLinkRuleType;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkIcon;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkSourceType;
+use App\Services\Parts\ExternalLinks\ExternalPartLinkTarget;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\PreloadedExtension;
 use Symfony\Component\Form\Test\TypeTestCase;
@@ -73,6 +74,8 @@ final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
         $this->assertSame('Octopart Search', $form->get('0')->get('name')->getData());
         $this->assertSame(ExternalPartLinkSourceType::TEMPLATE, $form->get('0')->get('sourceType')->getData());
         $this->assertSame(ExternalPartLinkIcon::SEARCH, $form->get('0')->get('icon')->getData());
+        //Rows saved before links for projects existed have no target and are meant for parts
+        $this->assertSame(ExternalPartLinkTarget::PART, $form->get('0')->get('target')->getData());
     }
 
     public function testSubmitRoundTripsBackToModelData(): void
@@ -82,6 +85,7 @@ final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
         $form->submit([
             [
                 'name' => 'Datasheet',
+                'target' => 'part',
                 'sourceType' => 'parameter',
                 'source' => 'Datasheet URL',
                 'icon' => 'file',
@@ -91,13 +95,57 @@ final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
         ]);
 
         $this->assertTrue($form->isSynchronized());
+        $this->assertTrue($form->isValid());
         $this->assertSame([[
             'name' => 'Datasheet',
+            'target' => 'part',
             'source_type' => 'parameter',
             'source' => 'Datasheet URL',
             'icon' => 'file',
             'open_new_tab' => true,
             'enabled' => true,
         ]], $form->getData());
+    }
+
+    public function testProjectTargetIsSaved(): void
+    {
+        $form = $this->factory->create(ExternalPartLinkRulesCollectionType::class, []);
+
+        $form->submit([
+            [
+                'name' => 'ERP',
+                'target' => 'project',
+                'sourceType' => 'template',
+                'source' => 'https://erp.example.com/article/{ipn}',
+                'icon' => 'external-link',
+                'openNewTab' => true,
+                'enabled' => true,
+            ],
+        ]);
+
+        $this->assertTrue($form->isValid());
+        $this->assertSame('project', $form->getData()[0]['target']);
+    }
+
+    public function testPartOnlyPlaceholderIsRejectedForProjects(): void
+    {
+        $form = $this->factory->create(ExternalPartLinkRulesCollectionType::class, []);
+
+        $form->submit([
+            [
+                'name' => 'Octopart',
+                'target' => 'project',
+                'sourceType' => 'template',
+                'source' => 'https://octopart.com/search?q={mpn}',
+                'icon' => 'search',
+                'openNewTab' => true,
+                'enabled' => true,
+            ],
+        ]);
+
+        $this->assertFalse($form->isValid());
+        $errors = $form->get('0')->get('source')->getErrors();
+        $this->assertCount(1, $errors);
+        $this->assertSame('settings.external_part_links.rules.unknown_project_placeholder', $errors[0]->getMessage());
     }
 }

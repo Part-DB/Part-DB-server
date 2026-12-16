@@ -3,6 +3,7 @@
         {% form_theme child "form/vertical_bootstrap_layout.html.twig" %}
         <div class="row align-items-center">
             <div class="col">{{ form_row(child.name) }}</div>
+            <div class="col">{{ form_row(child.target) }}</div>
             <div class="col">{{ form_row(child.sourceType) }}</div>
             <div class="col">{{ form_row(child.source) }}</div>
             <div class="col">{{ form_row(child.icon) }}</div>
@@ -57,6 +58,7 @@
     </p>
     <div class="row">
         <div class="col text-center"><strong>{% trans %}external_part_link.name{% endtrans %}</strong></div>
+        <div class="col text-center"><strong>{% trans %}external_part_link.target{% endtrans %}</strong></div>
         <div class="col text-center"><strong>{% trans %}external_part_link.source_type{% endtrans %}</strong></div>
         <div class="col text-center"><strong>{% trans %}external_part_link.source{% endtrans %}</strong></div>
         <div class="col text-center"><strong>{% trans %}external_part_link.icon{% endtrans %}</strong></div>
