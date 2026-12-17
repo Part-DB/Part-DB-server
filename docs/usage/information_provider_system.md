@@ -406,6 +406,28 @@ The following env configuration options are available:
 * `PROVIDER_SPARKFUN_REQUEST_DELAY`: The minimum time in seconds between two requests to sparkfun.com (optional,
   default: `5`)
 
+### Rapid Electronics
+
+The Rapid Electronics provider retrieves product information from [rapidonline.com](https://www.rapidonline.com/).
+Rapid does not offer an API and renders its keyword search results in the browser, so **free text search is not
+supported**. You can look up a part by its Rapid order code (e.g. `62-3039`), by the exact manufacturer part number
+(e.g. `MF0W4FF1000A10`), or by pasting the URL of a product page. The provider returns the name, category,
+manufacturer, MPN, specifications (as parameters), product image, price breaks, stock level, weight, whether the
+product is discontinued, and datasheet links.
+
+Prices are in GBP and exclude VAT. Products sold in packs (e.g. "box of 1000") are priced per pack, which is noted in
+the part's comment. The data is read from the product pages (schema.org data and the data the page passes to the
+shop's scripts, with the HTML as fallback), so the provider could break at any time, and you use it at your own risk.
+Please check Rapid's terms and conditions regarding the use of their catalogue data.
+
+Like the other web scraping providers, it waits a configurable time between any two requests, and it sends no requests
+at all for one hour after the website has refused one (HTTP 403, 429 or 503).
+
+The following env configuration options are available:
+* `PROVIDER_RAPIDONLINE_ENABLED`: Set this to `1` to enable the Rapid Electronics provider
+* `PROVIDER_RAPIDONLINE_REQUEST_DELAY`: The minimum time in seconds between two requests to rapidonline.com (optional,
+  default: `5`)
+
 ### TrustedParts
 
 The TrustedParts provider uses the [TrustedParts.com Inventory API](https://www.trustedparts.com/en/docs/api/trustedparts-api)
