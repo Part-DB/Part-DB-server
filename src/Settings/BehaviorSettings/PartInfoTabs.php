@@ -37,6 +37,7 @@ enum PartInfoTabs: string implements TranslatableInterface
     case SPECIFICATIONS = "specifications";
     case ATTACHMENTS = "attachments";
     case SUPPLIERS = "suppliers";
+    case VALUE_HISTORY = "value_history";
     case ASSOCIATIONS = "associations";
     case HISTORY = "history";
     case PROJECTS = "projects";
@@ -51,6 +52,7 @@ enum PartInfoTabs: string implements TranslatableInterface
             self::SPECIFICATIONS => 'part.info.specifications',
             self::ATTACHMENTS => 'attachment.labelp',
             self::SUPPLIERS => 'vendor.partinfo.shopping_infos',
+            self::VALUE_HISTORY => 'part.value_history.title',
             self::ASSOCIATIONS => 'part.edit.tab.associations',
             self::HISTORY => 'vendor.partinfo.history',
             self::PROJECTS => 'project.labelp',
