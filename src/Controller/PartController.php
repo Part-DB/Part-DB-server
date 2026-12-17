@@ -39,6 +39,7 @@ use App\Entity\ProjectSystem\Project;
 use App\Exceptions\AttachmentDownloadException;
 use App\Form\Part\PartBaseType;
 use App\Form\Part\PartLotType;
+use App\Repository\PartValueHistoryRepository;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Services\Attachments\GeneratedImageAttachmentHelper;
 use App\Services\Attachments\PartPreviewGenerator;
@@ -55,6 +56,8 @@ use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\Parts\PricedetailHelper;
 use App\Services\ProjectSystem\ProjectBuildPartHelper;
 use App\Settings\BehaviorSettings\PartInfoSettings;
+use App\Settings\BehaviorSettings\ValueHistoryChartPosition;
+use App\Settings\BehaviorSettings\ValueHistorySettings;
 use App\Settings\MiscSettings\IpnSuggestSettings;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
@@ -110,6 +113,8 @@ final class PartController extends AbstractController
         DataTableFactory $dataTable,
         ParameterExtractor $parameterExtractor,
         PartLotWithdrawAddHelper $withdrawAddHelper,
+        PartValueHistoryRepository $valueHistoryRepository,
+        ValueHistorySettings $valueHistorySettings,
         ?string $timestamp = null
     ): Response {
         $this->denyAccessUnlessGranted('read', $part);
@@ -177,6 +182,7 @@ final class PartController extends AbstractController
                 'highlightLotId' => $request->query->getInt('highlightLot', 0),
                 'add_lot_form' => $addLotForm,
                 'move_new_lot_form' => $moveNewLotForm,
+                'value_history_position' => $this->getValueHistoryPosition($part, $valueHistorySettings, $valueHistoryRepository, $timeTravel_timestamp),
             ]
         );
     }
@@ -207,6 +213,26 @@ final class PartController extends AbstractController
 
         $this->addFlash('error', 'part.created_flash.invalid');
         return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
+    }
+
+    /**
+     * Returns where the value history chart is shown on the info page of the given part (see ValueHistoryChartPosition),
+     * or null if it is not shown. The value history is not reverted by the time travel, so it is only shown for the
+     * current state of the part.
+     */
+    private function getValueHistoryPosition(Part $part, ValueHistorySettings $settings, PartValueHistoryRepository $repository,
+        ?\DateTimeInterface $timeTravel): ?string
+    {
+        if ($timeTravel !== null || $settings->chartPosition === ValueHistoryChartPosition::HIDDEN || !$repository->hasHistory($part)) {
+            return null;
+        }
+
+        //Without orderdetails, there is no shopping information to show the chart in
+        if ($settings->chartPosition === ValueHistoryChartPosition::SUPPLIERS && !$part->getOrderdetails()->isEmpty()) {
+            return ValueHistoryChartPosition::SUPPLIERS->value;
+        }
+
+        return ValueHistoryChartPosition::TAB->value;
     }
 
     #[Route(path: '/{id}/edit', name: 'part_edit')]

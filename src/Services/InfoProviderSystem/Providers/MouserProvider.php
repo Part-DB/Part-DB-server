@@ -38,6 +38,7 @@ use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
 use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
+use App\Services\InfoProviderSystem\LeadTimeParser;
 use App\Settings\InfoProviderSystem\MouserSettings;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -72,6 +73,7 @@ class MouserProvider implements InfoProviderInterface
                 ProviderCapabilities::DATASHEET,
                 ProviderCapabilities::PRICE,
                 ProviderCapabilities::STOCK_LEVEL,
+                ProviderCapabilities::LEAD_TIME,
             ],
         );
     }
@@ -261,7 +263,8 @@ class MouserProvider implements InfoProviderInterface
                 datasheets: $this->parseDataSheets($product['DataSheetUrl'] ?? null,
                     $product['MouserPartNumber'] ?? null),
                 vendor_infos: $this->pricingToDTOs($product['PriceBreaks'] ?? [], $product['MouserPartNumber'],
-                    $product['ProductDetailUrl'], $this->parseAvailableAmount($product['AvailabilityInStock'] ?? null)),
+                    $product['ProductDetailUrl'], $this->parseAvailableAmount($product['AvailabilityInStock'] ?? null),
+                    LeadTimeParser::parseToDays(isset($product['LeadTime']) ? (string) $product['LeadTime'] : null, 'days')),
                 mass: $mass,
             );
         }
@@ -316,10 +319,12 @@ class MouserProvider implements InfoProviderInterface
      * @param  string  $order_number
      * @param  string  $product_url
      * @param  float|null  $available_amount The amount Mouser has in stock, or null if that is unknown
+     * @param  int|null  $lead_time_days The factory lead time in days Mouser states (field LeadTime, like "84 Days"),
+     * or null if that is unknown
      * @return PurchaseInfoDTO[]
      */
     private function pricingToDTOs(array $price_breaks, string $order_number, string $product_url,
-        ?float $available_amount = null): array
+        ?float $available_amount = null, ?int $lead_time_days = null): array
     {
         $prices = [];
 
@@ -334,7 +339,7 @@ class MouserProvider implements InfoProviderInterface
 
         return [
             new PurchaseInfoDTO(distributor_name: self::DISTRIBUTOR_NAME, order_number: $order_number, prices: $prices,
-                product_url: $product_url, available_amount: $available_amount)
+                product_url: $product_url, available_amount: $available_amount, lead_time_days: $lead_time_days)
         ];
     }
 
