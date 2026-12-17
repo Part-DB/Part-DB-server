@@ -312,7 +312,8 @@ final class RapidOnlineProviderTest extends TestCase
         $this->assertSame('Components -> Passives -> Resistors', $part->category);
         $this->assertSame(self::PRODUCT_URL, $part->provider_url);
         $this->assertSame('https://static.rapidonline.com/catalogueimages/product/62/30/s62-3039p01ws.jpg', $part->preview_image_url);
-        $this->assertSame(ManufacturingStatus::ACTIVE, $part->manufacturing_status);
+        //Being in stock does not tell whether the manufacturer still makes the part
+        $this->assertSame(ManufacturingStatus::NOT_SET, $part->manufacturing_status);
         //The weight is in grams
         $this->assertSame(302.95, $part->mass);
         $this->assertSame('Sold as a pack of 1000 pieces. The prices are per pack.', $part->notes);
@@ -433,14 +434,23 @@ final class RapidOnlineProviderTest extends TestCase
         $this->assertSame(ManufacturingStatus::DISCONTINUED, $part->manufacturing_status);
     }
 
-    public function testOutOfStockIsNotAStatus(): void
+    #[DataProvider('availabilityWithoutStatusProvider')]
+    public function testShopAvailabilityIsNotAManufacturingStatus(string $availability): void
     {
         $jsonLd = $this->jsonLdProduct();
-        $jsonLd['offers']['availability'] = 'https://schema.org/OutOfStock';
+        $jsonLd['offers']['availability'] = $availability;
 
         $part = $this->details($this->productPage(jsonLd: $jsonLd, shopData: null));
 
         $this->assertSame(ManufacturingStatus::NOT_SET, $part->manufacturing_status);
+    }
+
+    public static function availabilityWithoutStatusProvider(): \Generator
+    {
+        yield 'in stock' => ['https://schema.org/InStock'];
+        yield 'back order' => ['https://schema.org/BackOrder'];
+        yield 'limited availability' => ['https://schema.org/LimitedAvailability'];
+        yield 'out of stock' => ['https://schema.org/OutOfStock'];
     }
 
     public function testProductWithoutDatasheets(): void

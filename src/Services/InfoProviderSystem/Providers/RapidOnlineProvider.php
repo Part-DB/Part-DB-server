@@ -327,17 +327,18 @@ class RapidOnlineProvider implements InfoProviderInterface, URLHandlerInfoProvid
         return is_string($product['category'] ?? null) ? $this->decode($product['category']) : null;
     }
 
+    /**
+     * The shop does not tell whether the manufacturer still makes a part, and stock does not say anything about it
+     * (a part which is no longer produced can be in stock for a long time). So the only status we report is that
+     * the shop itself flags the product as discontinued. The stock level is part of the supplier data.
+     */
     private function getManufacturingStatus(array $shopData, array $offer): ManufacturingStatus
     {
-        if (($shopData['IsDiscontinued'] ?? false) === true) {
+        if (($shopData['IsDiscontinued'] ?? false) === true || ($offer['availability'] ?? null) === 'https://schema.org/Discontinued') {
             return ManufacturingStatus::DISCONTINUED;
         }
 
-        return match ($offer['availability'] ?? null) {
-            'https://schema.org/InStock', 'https://schema.org/BackOrder', 'https://schema.org/LimitedAvailability' => ManufacturingStatus::ACTIVE,
-            'https://schema.org/Discontinued' => ManufacturingStatus::DISCONTINUED,
-            default => ManufacturingStatus::NOT_SET,
-        };
+        return ManufacturingStatus::NOT_SET;
     }
 
     private function getNotes(array $shopData): ?string
