@@ -16406,6 +16406,30 @@ Buerklin-API Authentication server:
         <target>The minimum time in seconds between two requests to sparkfun.com (GraphQL endpoint and product pages). Requests which come too early are delayed, so a lookup can take a while. If the shop refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour. 0 disables the delay.</target>
       </segment>
     </unit>
+    <unit id="NBxwyFD" name="settings.ips.rapidonline">
+      <segment state="translated">
+        <source>settings.ips.rapidonline</source>
+        <target>Rapid Electronics</target>
+      </segment>
+    </unit>
+    <unit id="GS4lOHu" name="settings.ips.rapidonline.help">
+      <segment state="translated">
+        <source>settings.ips.rapidonline.help</source>
+        <target>Rapid Electronics offers no official API, so this info provider reads the product pages of rapidonline.com to extract info. Only lookups by Rapid order code (e.g. 62-3039) or exact manufacturer part number are supported, not free text search. It could break at any time, use it at your own risk.</target>
+      </segment>
+    </unit>
+    <unit id="dhfKTEY" name="settings.ips.rapidonline.requestDelay">
+      <segment state="translated">
+        <source>settings.ips.rapidonline.requestDelay</source>
+        <target>Delay between requests</target>
+      </segment>
+    </unit>
+    <unit id="8ynYI9E" name="settings.ips.rapidonline.requestDelay.help">
+      <segment state="translated">
+        <source>settings.ips.rapidonline.requestDelay.help</source>
+        <target>The minimum time in seconds between two requests to rapidonline.com. Requests which come too early are delayed, so a lookup can take a while. If the website refuses a request (HTTP 403, 429 or 503), the provider sends no requests at all for one hour. 0 disables the delay.</target>
+      </segment>
+    </unit>
     <unit id="zxX4Woh" name="settings.ips.bambulab">
       <segment state="translated">
         <source>settings.ips.bambulab</source>
