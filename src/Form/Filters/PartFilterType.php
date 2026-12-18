@@ -207,6 +207,15 @@ class PartFilterType extends AbstractType
             'label' => 'orderdetails.edit.obsolete'
         ]);
 
+        $builder->add('supplySecured', BooleanConstraintType::class, [
+            'label' => 'part.filter.supply_secured'
+        ]);
+
+        $builder->add('supplySecuredUntil', DateTimeConstraintType::class, [
+            'label' => 'supply_secured.until',
+            'input_type' => DateType::class,
+        ]);
+
         /*
          * Stocks tabs
          */
