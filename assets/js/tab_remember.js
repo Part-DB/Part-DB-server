@@ -32,6 +32,9 @@ class TabRememberHelper {
 
         document.addEventListener("turbo:frame-render", this.handleSymfonyValidationErrors.bind(this));
 
+        //Registered only once, as the document (and its listeners) is kept across turbo page visits
+        document.addEventListener('shown.bs.tab', this.onTabChange.bind(this));
+
         //Capture is important here, as invalid events normally does not bubble
         document.addEventListener("invalid", this.onInvalid.bind(this), {capture: true});
     }
@@ -124,9 +127,6 @@ class TabRememberHelper {
                 Tab.getOrCreateInstance(activeTab).show();
             }
         }
-
-        //Register listener for tab change
-        document.addEventListener('shown.bs.tab', this.onTabChange.bind(this));
     }
 
     /**
@@ -149,7 +149,9 @@ class TabRememberHelper {
         }
 
         if (history.replaceState) {
-            history.replaceState(null, null, tab_name)
+            //Keep the state of the history entry: turbo stores in it how to restore the page. Without it, turbo
+            //only changes the URL but not the page content, when the user navigates back to this entry.
+            history.replaceState(history.state, '', tab_name)
         } else {
             location.hash = tab_name
         }
