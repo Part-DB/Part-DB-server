@@ -52,5 +52,8 @@ final class ProjectController extends AbstractAdminController
         $this->assertContains('BOM', $texts);
         $hrefs = $links->each(static fn ($link): string => (string) $link->attr('href'));
         $this->assertContains('/en/project/1/info#bom-tab-pane', $hrefs);
+        //The view link must not show the last used tab (which might be the BOM) again
+        $this->assertContains('/en/project/1/info#info-tab-pane', $hrefs);
+        $this->assertNotContains('/en/project/1/info', $hrefs);
     }
 }

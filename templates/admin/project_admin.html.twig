@@ -3,7 +3,7 @@
 {# @var entity App\Entity\ProjectSystem\Project #}
 
 {% block edit_title %}
-    {% trans %}project.edit{% endtrans %}: <a href="{{ entity_url(entity) }}" title="{% trans %}project.edit.show{% endtrans %}">{{ entity.name }}</a>
+    {% trans %}project.edit{% endtrans %}: <a href="{{ path('project_info', {'id': entity.id}) }}#info-tab-pane" title="{% trans %}project.edit.show{% endtrans %}">{{ entity.name }}</a>
 {% endblock %}
 
 {% block new_title %}
@@ -17,7 +17,8 @@
 {% block quick_links %}
     <div class="btn-toolbar" style="display: inline-block;">
         <div class="btn-group">
-            <a class="btn btn-outline-secondary" href="{{ entity_url(entity) }}" title="{% trans %}project.edit.show{% endtrans %}">
+            {# The info tab is requested explicitly, as otherwise the last used tab (e.g. the BOM) is shown again #}
+            <a class="btn btn-outline-secondary" href="{{ path('project_info', {'id': entity.id}) }}#info-tab-pane" title="{% trans %}project.edit.show{% endtrans %}">
                 <i class="fas fa-eye fa-fw"></i> {% trans %}project.edit.show{% endtrans %}
             </a>
             {% if entity.id %}
