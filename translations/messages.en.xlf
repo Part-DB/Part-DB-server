@@ -13652,6 +13652,42 @@ Buerklin-API Authentication server:
         <target>Update to</target>
       </segment>
     </unit>
+    <unit id="DPIKESN" name="supply_secured.until">
+      <segment state="translated">
+        <source>supply_secured.until</source>
+        <target>Supply secured until</target>
+      </segment>
+    </unit>
+    <unit id="IVwfE.y" name="supply_secured.note">
+      <segment state="translated">
+        <source>supply_secured.note</source>
+        <target>Note on the secured supply</target>
+      </segment>
+    </unit>
+    <unit id="lWDf_zq" name="supply_secured.note.help">
+      <segment state="translated">
+        <source>supply_secured.note.help</source>
+        <target>Optional: what the date is based on, e.g. own stock or stock held by the manufacturing partner.</target>
+      </segment>
+    </unit>
+    <unit id="HAsh0Or" name="part.edit.supply_secured_until.help">
+      <segment state="translated">
+        <source>part.edit.supply_secured_until.help</source>
+        <target>Until when the demand for this [part] is covered for all [[project]] (e.g. by own stock). Estimate conservatively and check it regularly. Leave empty if the supply is not secured.</target>
+      </segment>
+    </unit>
+    <unit id="_e.0w9i" name="project.edit.supply_secured_until.help">
+      <segment state="translated">
+        <source>project.edit.supply_secured_until.help</source>
+        <target>Until when all [[part]] of this [project] are secured, e.g. by stock held by the manufacturing partner. Leave empty if the supply is not secured for the whole [project].</target>
+      </segment>
+    </unit>
+    <unit id="KXzXMW7" name="part.filter.supply_secured">
+      <segment state="translated">
+        <source>part.filter.supply_secured</source>
+        <target>Supply secured (date entered)</target>
+      </segment>
+    </unit>
     <unit id="XPhnMxn" name="part.gtin">
       <segment state="translated">
         <source>part.gtin</source>

@@ -13650,6 +13650,42 @@ Buerklin-API-Authentication-Server:
         <target>Update zu</target>
       </segment>
     </unit>
+    <unit id="DPIKESN" name="supply_secured.until">
+      <segment state="translated">
+        <source>supply_secured.until</source>
+        <target>Bestand gesichert bis</target>
+      </segment>
+    </unit>
+    <unit id="IVwfE.y" name="supply_secured.note">
+      <segment state="translated">
+        <source>supply_secured.note</source>
+        <target>Bemerkung zum gesicherten Bestand</target>
+      </segment>
+    </unit>
+    <unit id="lWDf_zq" name="supply_secured.note.help">
+      <segment state="translated">
+        <source>supply_secured.note.help</source>
+        <target>Optional: worauf das Datum beruht, z. B. eigenes Lager oder Bevorratung beim Bestücker.</target>
+      </segment>
+    </unit>
+    <unit id="HAsh0Or" name="part.edit.supply_secured_until.help">
+      <segment state="translated">
+        <source>part.edit.supply_secured_until.help</source>
+        <target>Bis wann der Bedarf an diesem [Part] für alle [[Project]] gedeckt ist (z. B. durch eigenes Lager). Konservativ schätzen und regelmäßig prüfen. Leer lassen, wenn der Bestand nicht gesichert ist.</target>
+      </segment>
+    </unit>
+    <unit id="_e.0w9i" name="project.edit.supply_secured_until.help">
+      <segment state="translated">
+        <source>project.edit.supply_secured_until.help</source>
+        <target>Bis wann alle [[Part]] dieses [Project] gesichert sind, z. B. durch Bevorratung beim Bestücker. Leer lassen, wenn der Bestand nicht für das ganze [Project] gesichert ist.</target>
+      </segment>
+    </unit>
+    <unit id="KXzXMW7" name="part.filter.supply_secured">
+      <segment state="translated">
+        <source>part.filter.supply_secured</source>
+        <target>Bestand gesichert (Datum eingetragen)</target>
+      </segment>
+    </unit>
     <unit id="XPhnMxn" name="part.gtin">
       <segment state="translated">
         <source>part.gtin</source>

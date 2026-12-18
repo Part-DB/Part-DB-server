@@ -55,6 +55,7 @@ use App\Form\AdminPages\ProjectAdminForm;
 use App\Services\AdminPages\Extension\ProjectAdminExtension;
 use App\Entity\AlternativeNames\ProjectAlternativeName;
 use App\Entity\Base\AbstractStructuralDBElement;
+use App\Entity\Base\SupplySecuredTrait;
 use App\Entity\Parameters\ProjectParameter;
 use App\Entity\Parts\Part;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -119,6 +120,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified'])]
 class Project extends AbstractStructuralDBElement
 {
+    use SupplySecuredTrait;
+
     /**
      * If the number of BOM entries exceed this limit, the project will be considered to be in "performance mode", which
      * means that certain operations will be limited in the name of performance.
