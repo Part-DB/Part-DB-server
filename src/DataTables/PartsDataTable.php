@@ -63,6 +63,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PartsDataTable implements DataTableTypeInterface
 {
+    /**
+     * DQL for the longest lead time (in days) stated by the not obsolete suppliers of a part, or NULL if there is none.
+     * Needs the orderdetails joined as _orderdetails and the query grouped by part.
+     */
+    private const SUPPLIERS_LEAD_TIME_DQL = 'NULLIF(MAX(CASE WHEN _orderdetails.obsolete = false '
+        . 'THEN COALESCE(_orderdetails.lead_time_days, -1) ELSE -1 END), -1)';
+
     public const LENGTH_MENU = [[10, 25, 50, 100, 250, 500, -1], [10, 25, 50, 100, 250, 500, "All"]];
 
     public function __construct(
@@ -197,6 +204,15 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'orderable' => false,
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderSupplierAvailableAmount($context),
             ])
+            ->add('manufacturerLeadTime', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.manufacturer_lead_time'),
+                //The entered lead time (in weeks) has priority over the longest lead time (in days) of the suppliers,
+                //which is what is shown. The leading expression keeps the parts without a lead time at the end.
+                'orderField' => 'CASE WHEN COALESCE(MAX(part.manufacturerLeadTimeWeeks), '.self::SUPPLIERS_LEAD_TIME_DQL.') IS NULL THEN 1 ELSE 0 END, '
+                    . 'CASE WHEN MAX(part.manufacturerLeadTimeWeeks) IS NOT NULL THEN MAX(part.manufacturerLeadTimeWeeks) * 7 '
+                    . 'ELSE '.self::SUPPLIERS_LEAD_TIME_DQL.' END',
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderManufacturerLeadTime($context),
+            ])
             ->add('supplier', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.table.supplier'),
                 //A part can have many suppliers, so we sort by the first one (see storelocation above). The leading
@@ -247,6 +263,11 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('lastModified', LocaleDateTimeColumn::class, [
                 'label' => $this->translator->trans('part.table.lastModified'),
+            ])
+            ->add('supplySecuredUntil', LocaleDateTimeColumn::class, [
+                'label' => $this->translator->trans('supply_secured.until'),
+                'timeFormat' => 'none',
+                'timezone' => 'UTC',
             ])
             ->add('needs_review', PrettyBoolColumn::class, [
                 'label' => $this->translator->trans('part.table.needsReview'),

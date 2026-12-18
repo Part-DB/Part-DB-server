@@ -31,6 +31,7 @@ use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
 use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
+use App\Services\InfoProviderSystem\LeadTimeParser;
 use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
 use App\Services\OAuth\OAuthTokenManager;
 use App\Settings\InfoProviderSystem\DigikeySettings;
@@ -92,6 +93,7 @@ class DigikeyProvider implements InfoProviderInterface
                 ProviderCapabilities::PRICE,
                 ProviderCapabilities::PARAMETERS,
                 ProviderCapabilities::STOCK_LEVEL,
+                ProviderCapabilities::LEAD_TIME,
             ],
         );
     }
@@ -204,7 +206,9 @@ class DigikeyProvider implements InfoProviderInterface
             datasheets: $media['datasheets'],
             images: $media['images'],
             parameters: $parameters,
-            vendor_infos: $this->pricingToDTOs($price_breaks, $id, $product['ProductUrl'], $available_amount),
+            vendor_infos: $this->pricingToDTOs($price_breaks, $id, $product['ProductUrl'], $available_amount,
+                //The manufacturer's lead time in weeks, given as a string like "16"
+                LeadTimeParser::parseToDays(isset($product['ManufacturerLeadWeeks']) ? (string) $product['ManufacturerLeadWeeks'] : null, 'weeks')),
         );
     }
 
@@ -282,10 +286,11 @@ class DigikeyProvider implements InfoProviderInterface
      * @param  string  $order_number
      * @param  string  $product_url
      * @param  float|null  $available_amount The amount Digikey has in stock, or null if that is unknown
+     * @param  int|null  $lead_time_days The manufacturer lead time in days, or null if that is unknown
      * @return PurchaseInfoDTO[]
      */
     private function pricingToDTOs(array $price_breaks, string $order_number, string $product_url,
-        ?float $available_amount = null): array
+        ?float $available_amount = null, ?int $lead_time_days = null): array
     {
         $prices = [];
 
@@ -295,7 +300,7 @@ class DigikeyProvider implements InfoProviderInterface
 
         return [
             new PurchaseInfoDTO(distributor_name: self::VENDOR_NAME, order_number: $order_number, prices: $prices,
-                product_url: $product_url, available_amount: $available_amount)
+                product_url: $product_url, available_amount: $available_amount, lead_time_days: $lead_time_days)
         ];
     }
 

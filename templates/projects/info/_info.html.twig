@@ -46,6 +46,14 @@
                 {{ helper.project_status_to_badge(project.status) }}
             </h6>
         </div>
+        {% if project.supplySecuredUntil %}
+            <div class="mt-1">
+                <h6>{{ helper.supply_secured_badge(project) }}</h6>
+                {% if project.supplySecuredNote is not empty %}
+                    <small class="text-muted" title="{% trans %}supply_secured.note{% endtrans %}">{{ project.supplySecuredNote }}</small>
+                {% endif %}
+            </div>
+        {% endif %}
         <div class="mt-1">
             <h6>
                 <span class="badge badge-primary bg-primary">
