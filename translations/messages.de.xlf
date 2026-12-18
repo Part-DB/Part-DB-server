@@ -91,6 +91,18 @@
         <target>Neue [Currency]</target>
       </segment>
     </unit>
+    <unit id="x3v144s" name="project.edit.show">
+      <segment state="translated">
+        <source>project.edit.show</source>
+        <target>Ansehen</target>
+      </segment>
+    </unit>
+    <unit id="SZUtnh1" name="project.edit.show_bom">
+      <segment state="translated">
+        <source>project.edit.show_bom</source>
+        <target>Stückliste</target>
+      </segment>
+    </unit>
     <unit id="pe43jlV" name="project.edit">
       <notes>
         <note category="state" priority="1">new</note>
