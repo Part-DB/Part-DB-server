@@ -248,6 +248,11 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ->add('lastModified', LocaleDateTimeColumn::class, [
                 'label' => $this->translator->trans('part.table.lastModified'),
             ])
+            ->add('supplySecuredUntil', LocaleDateTimeColumn::class, [
+                'label' => $this->translator->trans('supply_secured.until'),
+                'timeFormat' => 'none',
+                'timezone' => 'UTC',
+            ])
             ->add('needs_review', PrettyBoolColumn::class, [
                 'label' => $this->translator->trans('part.table.needsReview'),
             ])

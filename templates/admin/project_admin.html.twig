@@ -33,6 +33,8 @@
 {% block additional_controls %}
     {{ form_row(form.description) }}
     {{ form_row(form.status) }}
+    {{ form_row(form.supplySecuredUntil) }}
+    {{ form_row(form.supplySecuredNote) }}
     {% if entity.id %}
         <div class="mb-2 row">
             <label class="col-form-label {{ col_label }}">{% trans %}project.edit.associated_build_part{% endtrans %}</label>
