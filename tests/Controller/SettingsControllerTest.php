@@ -56,6 +56,30 @@ final class SettingsControllerTest extends WebTestCase
         $this->assertSelectorExists('[data-bs-target="#settings-form[infoProviders]-pane"]');
     }
 
+    public function testValueHistorySettingsCanBeSaved(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $crawler = $client->request('GET', '/en/settings');
+        $this->assertResponseIsSuccessful();
+        $form = $crawler->filter('[name="form[behavior][valueHistory][parameters]"]')->closest('form')->form();
+        $form['form[behavior][valueHistory][parameters]'] = "Voltage\nSupplier: *";
+        $form['form[behavior][valueHistory][priceQuantities]'] = '1, 100';
+        $form['form[behavior][valueHistory][chartPosition]'] = 'suppliers';
+        $client->submit($form);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('.is-invalid');
+
+        $client->request('GET', '/en/settings');
+        $this->assertSelectorTextContains('[name="form[behavior][valueHistory][parameters]"]', 'Supplier: *');
+        $this->assertSelectorExists('[name="form[behavior][valueHistory][priceQuantities]"][value="1, 100"]');
+        $this->assertSelectorExists('[name="form[behavior][valueHistory][chartPosition]"] option[value="suppliers"][selected]');
+        //The recorded and default metrics are checkboxes
+        $this->assertSelectorExists('[name="form[behavior][valueHistory][metrics][]"][value="parameter"]');
+        $this->assertSelectorExists('[name="form[behavior][valueHistory][defaultMetrics][]"][value="instock"]');
+    }
+
     public function testProviderSettingsPageLinksBackToSystemSettings(): void
     {
         $client = static::createClient();
