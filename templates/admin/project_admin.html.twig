@@ -3,7 +3,7 @@
 {# @var entity App\Entity\ProjectSystem\Project #}
 
 {% block edit_title %}
-    {% trans %}project.edit{% endtrans %}: {{ entity.name }}
+    {% trans %}project.edit{% endtrans %}: <a href="{{ entity_url(entity) }}" title="{% trans %}project.edit.show{% endtrans %}">{{ entity.name }}</a>
 {% endblock %}
 
 {% block new_title %}
@@ -17,9 +17,13 @@
 {% block quick_links %}
     <div class="btn-toolbar" style="display: inline-block;">
         <div class="btn-group">
-            <a class="btn btn-outline-secondary" href="{{ entity_url(entity) }}"><i class="fas fa-eye fa-fw"></i></a>
+            <a class="btn btn-outline-secondary" href="{{ entity_url(entity) }}" title="{% trans %}project.edit.show{% endtrans %}">
+                <i class="fas fa-eye fa-fw"></i> {% trans %}project.edit.show{% endtrans %}
+            </a>
             {% if entity.id %}
-                <a class="btn btn-outline-secondary" href="{{ path('project_info', {'id': entity.id}) }}#bom-tab-pane" title="BOM"><i class="fa-solid fa-list-check fa-fw"></i></a>
+                <a class="btn btn-outline-secondary" href="{{ path('project_info', {'id': entity.id}) }}#bom-tab-pane" title="{% trans %}project.edit.show_bom{% endtrans %}">
+                    <i class="fa-solid fa-list-check fa-fw"></i> {% trans %}project.edit.show_bom{% endtrans %}
+                </a>
             {% endif %}
         </div>
     </div>

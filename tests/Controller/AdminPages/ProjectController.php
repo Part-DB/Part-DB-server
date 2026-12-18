@@ -32,4 +32,25 @@ final class ProjectController extends AbstractAdminController
 {
     protected static string $base_path = '/en/project';
     protected static string $entity_class = Project::class;
+
+    /**
+     * The edit page must offer labeled links back to the project info page and its BOM.
+     */
+    public function testEditPageLinksToProjectInfo(): void
+    {
+        $client = static::createClient([], [
+            'PHP_AUTH_USER' => 'admin',
+            'PHP_AUTH_PW' => 'test',
+        ]);
+
+        $crawler = $client->request('GET', static::$base_path.'/1/edit');
+        $this->assertResponseIsSuccessful();
+
+        $links = $crawler->filter('a[href^="/en/project/1/info"]');
+        $texts = $links->each(static fn ($link): string => trim($link->text()));
+        $this->assertContains('View', $texts);
+        $this->assertContains('BOM', $texts);
+        $hrefs = $links->each(static fn ($link): string => (string) $link->attr('href'));
+        $this->assertContains('/en/project/1/info#bom-tab-pane', $hrefs);
+    }
 }
