@@ -35,6 +35,9 @@ class TabRememberHelper {
         //Registered only once, as the document (and its listeners) is kept across turbo page visits
         document.addEventListener('shown.bs.tab', this.onTabChange.bind(this));
 
+        //Turbo drops the anchor of links, which are followed inside a turbo frame (like the main content), so we remember it
+        document.addEventListener('turbo:click', this.onTurboClick.bind(this));
+
         //Capture is important here, as invalid events normally does not bubble
         document.addEventListener("invalid", this.onInvalid.bind(this), {capture: true});
     }
@@ -113,10 +116,13 @@ class TabRememberHelper {
     }
 
     onLoad(event) {
+        //Always consumed, so that it can not be applied to a later page
+        const clickedAnchor = this.consumeClickedAnchor();
+
         // Validation errors take precedence over the remembered tab after a full-page invalid form response.
         if (!this.revealFirstValidationError()) {
             //Determine which tab should be shown (use hash if specified, otherwise use localstorage)
-            const target = location.hash || localStorage.getItem('activeTab');
+            const target = location.hash || clickedAnchor || localStorage.getItem('activeTab');
             const activeTab = target ? this.findTabInvoker(target) : null;
 
             if (activeTab) {
@@ -127,6 +133,27 @@ class TabRememberHelper {
                 Tab.getOrCreateInstance(activeTab).show();
             }
         }
+    }
+
+    /**
+     * Remembers the anchor of a followed link (e.g. "#bom-tab-pane"), as turbo does not keep it in the URL, when the link
+     * is followed inside a turbo frame.
+     * @param {CustomEvent} event
+     */
+    onTurboClick(event) {
+        const url = new URL(event.detail.url, window.location.href);
+        this.clickedAnchor = url.hash.length > 1 ? {pathname: url.pathname, hash: url.hash} : null;
+    }
+
+    /**
+     * Returns the anchor of the link, that lead to the current page (if any). It is only returned once.
+     * @returns {string|null}
+     */
+    consumeClickedAnchor() {
+        const anchor = this.clickedAnchor;
+        this.clickedAnchor = null;
+
+        return anchor && anchor.pathname === window.location.pathname ? anchor.hash : null;
     }
 
     /**
