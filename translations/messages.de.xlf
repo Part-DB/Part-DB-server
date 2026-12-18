@@ -13686,6 +13686,66 @@ Buerklin-API-Authentication-Server:
         <target>Bestand gesichert (Datum eingetragen)</target>
       </segment>
     </unit>
+    <unit id="wm_xnSM" name="part.manufacturer_lead_time">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time</source>
+        <target>Hersteller-Lieferzeit</target>
+      </segment>
+    </unit>
+    <unit id="lACs1WL" name="part.manufacturer_lead_time.weeks">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks</source>
+        <target>Hersteller-Lieferzeit (Wochen)</target>
+      </segment>
+    </unit>
+    <unit id="pW4l3_N" name="part.edit.manufacturer_lead_time.help">
+      <segment state="translated">
+        <source>part.edit.manufacturer_lead_time.help</source>
+        <target>Lieferzeit ab Hersteller in Wochen, z. B. laut Angebot. Hat Vorrang vor den Lieferzeiten der Lieferanten. Leer lassen, dann gilt die längste Lieferzeit der Lieferanten.</target>
+      </segment>
+    </unit>
+    <unit id="zm6wDtQ" name="part.manufacturer_lead_time.note">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.note</source>
+        <target>Bemerkung zur Hersteller-Lieferzeit</target>
+      </segment>
+    </unit>
+    <unit id="0pR5BRA" name="part.edit.manufacturer_lead_time_note.help">
+      <segment state="translated">
+        <source>part.edit.manufacturer_lead_time_note.help</source>
+        <target>Optional: worauf die Lieferzeit beruht, z. B. Angebot des Herstellers.</target>
+      </segment>
+    </unit>
+    <unit id="p6jWGZw" name="part.manufacturer_lead_time.weeks_value">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks_value</source>
+        <target>%weeks% Wochen</target>
+      </segment>
+    </unit>
+    <unit id="gsrWm_a" name="part.manufacturer_lead_time.weeks_short">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks_short</source>
+        <target>%weeks% Wo.</target>
+      </segment>
+    </unit>
+    <unit id="BcVqjIb" name="part.manufacturer_lead_time.source.manual">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.source.manual</source>
+        <target>eingetragen</target>
+      </segment>
+    </unit>
+    <unit id="MIBWZyW" name="part.manufacturer_lead_time.source.suppliers">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.source.suppliers</source>
+        <target>längste Lieferzeit der Lieferanten</target>
+      </segment>
+    </unit>
+    <unit id="rDTP_NH" name="part.filter.manufacturer_lead_time_weeks">
+      <segment state="translated">
+        <source>part.filter.manufacturer_lead_time_weeks</source>
+        <target>Hersteller-Lieferzeit (eingetragen, Wochen)</target>
+      </segment>
+    </unit>
     <unit id="XPhnMxn" name="part.gtin">
       <segment state="translated">
         <source>part.gtin</source>

@@ -4,6 +4,8 @@
 
 {{ form_row(form.supplySecuredUntil) }}
 {{ form_row(form.supplySecuredNote) }}
+{{ form_row(form.manufacturerLeadTimeWeeks) }}
+{{ form_row(form.manufacturerLeadTimeNote) }}
 <hr>
 
 <div {{ collection.controller(form.orderdetails, 'orderdetails.edit.delete.confirm') }}>

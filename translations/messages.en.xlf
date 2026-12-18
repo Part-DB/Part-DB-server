@@ -13688,6 +13688,66 @@ Buerklin-API Authentication server:
         <target>Supply secured (date entered)</target>
       </segment>
     </unit>
+    <unit id="wm_xnSM" name="part.manufacturer_lead_time">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time</source>
+        <target>Manufacturer lead time</target>
+      </segment>
+    </unit>
+    <unit id="lACs1WL" name="part.manufacturer_lead_time.weeks">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks</source>
+        <target>Manufacturer lead time (weeks)</target>
+      </segment>
+    </unit>
+    <unit id="pW4l3_N" name="part.edit.manufacturer_lead_time.help">
+      <segment state="translated">
+        <source>part.edit.manufacturer_lead_time.help</source>
+        <target>Lead time of the manufacturer in weeks, e.g. from a quotation. Takes priority over the lead times stated by the suppliers. Leave empty to use the longest lead time of the suppliers.</target>
+      </segment>
+    </unit>
+    <unit id="zm6wDtQ" name="part.manufacturer_lead_time.note">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.note</source>
+        <target>Note on the manufacturer lead time</target>
+      </segment>
+    </unit>
+    <unit id="0pR5BRA" name="part.edit.manufacturer_lead_time_note.help">
+      <segment state="translated">
+        <source>part.edit.manufacturer_lead_time_note.help</source>
+        <target>Optional: what the lead time is based on, e.g. a quotation of the manufacturer.</target>
+      </segment>
+    </unit>
+    <unit id="p6jWGZw" name="part.manufacturer_lead_time.weeks_value">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks_value</source>
+        <target>%weeks% weeks</target>
+      </segment>
+    </unit>
+    <unit id="gsrWm_a" name="part.manufacturer_lead_time.weeks_short">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks_short</source>
+        <target>%weeks% wk.</target>
+      </segment>
+    </unit>
+    <unit id="BcVqjIb" name="part.manufacturer_lead_time.source.manual">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.source.manual</source>
+        <target>entered</target>
+      </segment>
+    </unit>
+    <unit id="MIBWZyW" name="part.manufacturer_lead_time.source.suppliers">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.source.suppliers</source>
+        <target>longest lead time of the suppliers</target>
+      </segment>
+    </unit>
+    <unit id="rDTP_NH" name="part.filter.manufacturer_lead_time_weeks">
+      <segment state="translated">
+        <source>part.filter.manufacturer_lead_time_weeks</source>
+        <target>Manufacturer lead time (entered, weeks)</target>
+      </segment>
+    </unit>
     <unit id="XPhnMxn" name="part.gtin">
       <segment state="translated">
         <source>part.gtin</source>
