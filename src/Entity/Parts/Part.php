@@ -55,6 +55,7 @@ use App\Entity\Parts\PartTraits\AssociationTrait;
 use App\Entity\Parts\PartTraits\BasicPropertyTrait;
 use App\Entity\Parts\PartTraits\EDATrait;
 use App\Entity\Parts\PartTraits\InstockTrait;
+use App\Entity\Parts\PartTraits\ManufacturerLeadTimeTrait;
 use App\Entity\Parts\PartTraits\ManufacturerTrait;
 use App\Entity\Parts\PartTraits\OrderTrait;
 use App\Entity\Base\SupplySecuredTrait;
@@ -287,6 +288,7 @@ class Part extends AttachmentContainingDBElement
     use InstockTrait;
     use ManufacturerTrait;
     use OrderTrait;
+    use ManufacturerLeadTimeTrait;
     use SupplySecuredTrait;
     use ParametersTrait;
     use ProjectTrait;

@@ -62,6 +62,8 @@ class PartMerger implements EntityMergerInterface
         $this->useOtherValueIfNotEmtpy($target, $other, 'gtin');
         $this->useOtherValueIfNotNull($target, $other, 'supplySecuredUntil');
         $this->useOtherValueIfNotEmtpy($target, $other, 'supplySecuredNote');
+        $this->useOtherValueIfNotNull($target, $other, 'manufacturerLeadTimeWeeks');
+        $this->useOtherValueIfNotEmtpy($target, $other, 'manufacturerLeadTimeNote');
 
         //Merge relations to other entities
         $this->useOtherValueIfNotNull($target, $other, 'manufacturer');

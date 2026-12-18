@@ -216,6 +216,12 @@ class PartFilterType extends AbstractType
             'input_type' => DateType::class,
         ]);
 
+        $builder->add('manufacturerLeadTimeWeeks', NumberConstraintType::class, [
+            'label' => 'part.filter.manufacturer_lead_time_weeks',
+            'min' => 0,
+            'step' => 1,
+        ]);
+
         /*
          * Stocks tabs
          */

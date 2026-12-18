@@ -331,6 +331,36 @@ readonly class PartDataTableHelper
      * nothing is rendered. A stock is only meaningful together with its age, so the time it was retrieved at is
      * always shown as a tooltip.
      */
+    /**
+     * Renders the lead time of the manufacturer in weeks: the entered one, or else (muted) the longest lead time stated
+     * by the suppliers. The source and the note are shown as a tooltip. Nothing is rendered if no lead time is known.
+     */
+    public function renderManufacturerLeadTime(Part $context): string
+    {
+        $weeks = $context->getEffectiveManufacturerLeadTimeWeeks();
+        if ($weeks === null) {
+            return '';
+        }
+
+        $manual = $context->getManufacturerLeadTimeWeeks() !== null;
+        $title = $this->translator->trans($manual
+            ? 'part.manufacturer_lead_time.source.manual'
+            : 'part.manufacturer_lead_time.source.suppliers');
+        if ($manual && $context->getManufacturerLeadTimeNote() !== '') {
+            $title .= ': ' . $context->getManufacturerLeadTimeNote();
+        }
+
+        $formatter = new \NumberFormatter($this->translator->getLocale(), \NumberFormatter::DECIMAL);
+        $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 1);
+
+        return sprintf('<span class="%s" title="%s">%s</span>',
+            $manual ? '' : 'text-muted',
+            htmlspecialchars($title),
+            htmlspecialchars($this->translator->trans('part.manufacturer_lead_time.weeks_short',
+                ['%weeks%' => $formatter->format($weeks)]))
+        );
+    }
+
     public function renderSupplierAvailableAmount(Part $context): string
     {
         $best_amount = null;

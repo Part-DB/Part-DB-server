@@ -54,6 +54,7 @@ use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\ResetType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
@@ -290,6 +291,19 @@ class PartBaseType extends AbstractType
         $builder->add('supplySecuredNote', TextareaType::class, [
             'label' => 'supply_secured.note',
             'help' => 'supply_secured.note.help',
+            'required' => false,
+            'empty_data' => '',
+            'attr' => ['rows' => 2],
+        ]);
+        $builder->add('manufacturerLeadTimeWeeks', IntegerType::class, [
+            'label' => 'part.manufacturer_lead_time.weeks',
+            'help' => 'part.edit.manufacturer_lead_time.help',
+            'required' => false,
+            'attr' => ['min' => 0, 'max' => 520],
+        ]);
+        $builder->add('manufacturerLeadTimeNote', TextareaType::class, [
+            'label' => 'part.manufacturer_lead_time.note',
+            'help' => 'part.edit.manufacturer_lead_time_note.help',
             'required' => false,
             'empty_data' => '',
             'attr' => ['rows' => 2],

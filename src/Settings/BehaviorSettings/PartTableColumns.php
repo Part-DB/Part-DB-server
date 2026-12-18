@@ -41,6 +41,7 @@ enum PartTableColumns : string implements TranslatableInterface
     case RESERVED_AMOUNT = "reserved_amount";
     case AVAILABLE_AMOUNT = "available_amount";
     case SUPPLIER_AVAILABLE_AMOUNT = "supplier_available_amount";
+    case MANUFACTURER_LEAD_TIME = "manufacturerLeadTime";
     case SUPPLIER = "supplier";
     case SUPPLIER_PART_NUMBER = "supplier_part_number";
     case MIN_AMOUNT = "minamount";
@@ -76,6 +77,7 @@ enum PartTableColumns : string implements TranslatableInterface
             self::MANUFACTURING_STATUS => 'part.table.manufacturingStatus',
             self::MPN => 'part.table.mpn',
             self::SUPPLY_SECURED_UNTIL => 'supply_secured.until',
+            self::MANUFACTURER_LEAD_TIME => 'part.manufacturer_lead_time',
             default => 'part.table.' . $this->value,
         };
 

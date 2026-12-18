@@ -13,6 +13,16 @@
     </div>
 {% endif %}
 
+{% if part.effectiveManufacturerLeadTimeWeeks is not null or part.manufacturerLeadTimeNote is not empty %}
+    <div class="mb-2">
+        <i class="fa-solid fa-industry fa-fw text-muted" title="{% trans %}part.manufacturer_lead_time{% endtrans %}"></i>
+        {% trans %}part.manufacturer_lead_time{% endtrans %}: {{ helper.manufacturer_lead_time(part) }}
+        {% if part.manufacturerLeadTimeNote is not empty %}
+            <span class="text-muted ms-1" title="{% trans %}part.manufacturer_lead_time.note{% endtrans %}">{{ part.manufacturerLeadTimeNote }}</span>
+        {% endif %}
+    </div>
+{% endif %}
+
 <div class="table-responsive">
     <table class="table table-striped table-header table-hover">
         <thead>
