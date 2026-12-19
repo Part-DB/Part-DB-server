@@ -30,6 +30,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -45,8 +46,11 @@ class SetPasswordCommand extends Command
 
     protected function configure(): void
     {
-        $this->setHelp('This password allows you to set the password of a user, without knowing the old password.')
+        $this->setHelp('This password allows you to set the password of a user, without knowing the old password. '
+                .'To use it non-interactively, pass --password and --no-interaction. Note that passwords given on the command line may be visible to other users of the system (process list, shell history).')
             ->addArgument('user', InputArgument::REQUIRED, 'The username or email of the user')
+            ->addOption('password', 'p', InputOption::VALUE_REQUIRED, 'The new password (asked interactively if not given)')
+            ->addOption('need-pw-change', null, InputOption::VALUE_NEGATABLE, 'Whether the user has to change the password on the next login (unchanged if not given)')
         ;
     }
 
@@ -70,45 +74,41 @@ class SetPasswordCommand extends Command
             return Command::FAILURE;
         }
 
-        $proceed = $io->confirm(
-            sprintf('You are going to change the password of %s with ID %d. Proceed?',
-                $user->getFullName(true), $user->getID()));
-
-        if (!$proceed) {
+        $new_password = $input->getOption('password');
+        if ($new_password === '') {
+            $io->error('The password must not be empty!');
             return Command::FAILURE;
         }
 
-        $success = false;
-        $new_password = '';
+        if ($new_password === null && !$input->isInteractive()) {
+            $io->error('The --password option is required in non-interactive mode. If you are using docker exec, you can also use the -it flag to enter it interactively.');
+            return Command::FAILURE;
+        }
 
-        while (!$success) {
-            $pw1 = $io->askHidden('Please enter new password:');
+        //In non-interactive mode, passing the password is considered as confirmation
+        if ($input->isInteractive()) {
+            $proceed = $io->confirm(
+                sprintf('You are going to change the password of %s with ID %d. Proceed?',
+                    $user->getFullName(true), $user->getID()));
 
-            if ($pw1 === null) {
-                $io->error('No password entered! Please try again.');
-
-                //If we are in non-interactive mode, we can not ask again
-                if (!$input->isInteractive()) {
-                    $io->warning('Non-interactive mode detected. No password can be entered that way! If you are using docker exec, please use -it flag.');
-                    return Command::FAILURE;
-                }
-
-                continue;
+            if (!$proceed) {
+                return Command::FAILURE;
             }
+        }
 
-            $pw2 = $io->askHidden('Please confirm:');
-            if ($pw1 !== $pw2) {
-                $io->error('The entered password did not match! Please try again.');
-            } else {
-                //Exit loop
-                $success = true;
-                $new_password = $pw1;
-            }
+        if ($new_password === null) {
+            $new_password = $this->askPassword($io);
         }
 
         //Encode password
         $hash = $this->encoder->hashPassword($user, $new_password);
         $user->setPassword($hash);
+
+        //Only change the flag if the option was explicitly given
+        $need_pw_change = $input->getOption('need-pw-change');
+        if ($need_pw_change !== null) {
+            $user->setNeedPwChange($need_pw_change);
+        }
 
         //And save it to databae
         $this->entityManager->persist($user);
@@ -120,5 +120,22 @@ class SetPasswordCommand extends Command
         $this->eventDispatcher->dispatch($security_event, SecurityEvents::PASSWORD_CHANGED);
 
         return Command::SUCCESS;
+    }
+
+    private function askPassword(SymfonyStyle $io): string
+    {
+        while (true) {
+            $pw1 = $io->askHidden('Please enter new password:');
+            if ($pw1 === null || $pw1 === '') {
+                $io->error('No password entered! Please try again.');
+                continue;
+            }
+
+            $pw2 = $io->askHidden('Please confirm:');
+            if ($pw1 === $pw2) {
+                return $pw1;
+            }
+            $io->error('The entered password did not match! Please try again.');
+        }
     }
 }
