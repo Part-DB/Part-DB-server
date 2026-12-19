@@ -27,6 +27,7 @@ use App\Services\OAuth\OAuthClientGrantPreferenceManager;
 use League\Bundle\OAuth2ServerBundle\Event\ScopeResolveEvent;
 use League\Bundle\OAuth2ServerBundle\OAuth2Events;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -89,10 +90,19 @@ readonly class OAuthScopeResolveListener
             static fn (Scope $scope) => \in_array((string) $scope, $allowedScopeNames, true)
         ));
 
-        // Never grant an *empty* scope set just because of a stale/mismatched preference - that would
-        // leave the token unable to do anything at all rather than merely narrower than requested.
-        if ([] !== $narrowedScopes) {
-            $event->setScopes(...$narrowedScopes);
+        if ([] === $narrowedScopes && [] !== $event->getScopes()) {
+            //All requested scopes are above the level the user picked, so grant that level instead. Never fall back
+            //to the requested scopes, as this would give the client more access than the user consented to.
+            $selectedScope = strtolower($preference->getScopeLevel()->name);
+
+            $clientScopes = array_map(strval(...), $event->getClient()->getScopes());
+            if ([] !== $clientScopes && !\in_array($selectedScope, $clientScopes, true)) {
+                throw OAuthServerException::invalidScope($selectedScope);
+            }
+
+            $narrowedScopes = [new Scope($selectedScope)];
         }
+
+        $event->setScopes(...$narrowedScopes);
     }
 }

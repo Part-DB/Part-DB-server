@@ -25,7 +25,10 @@ namespace App\EventListener\OAuth;
 use App\Entity\UserSystem\ApiTokenLevel;
 use App\Services\OAuth\OAuthClientGrantPreferenceManager;
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
+use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
+use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
 use League\Bundle\OAuth2ServerBundle\OAuth2Events;
+use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -75,6 +78,7 @@ class AuthorizationConsentListener
         private readonly Environment $twig,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly OAuthClientGrantPreferenceManager $grantPreferences,
+        private readonly ClientManagerInterface $clientManager,
         #[Autowire('%league.oauth2_server.refresh_token_ttl.default%')]
         private readonly string $defaultRefreshTokenTtl,
     ) {
@@ -122,6 +126,7 @@ class AuthorizationConsentListener
                 $ttlDays = $this->parseTtlDays($request->request->get('oauth_ttl_days'));
 
                 $this->grantPreferences->save($userIdentifier, $clientIdentifier, $selectedLevel, $friendlyName, $ttlDays);
+                $this->allowDowngradedScope($event->getClient(), $selectedLevel);
             }
 
             $event->resolveAuthorization($approved);
@@ -149,6 +154,33 @@ class AuthorizationConsentListener
         ]));
 
         $event->setResponse($response);
+    }
+
+    /**
+     * The bundle treats a client's allowed scopes as a flat list, so it does not know that e.g. "edit" includes
+     * "read_only". Refreshing a token narrowed to a level missing from that list would fail with invalid_scope,
+     * therefore add the level the user picked to the client.
+     * This is only done for levels below one the client is already allowed to use, so it can never gain access:
+     * the requested scopes are not checked against the client at this point yet.
+     */
+    private function allowDowngradedScope(ClientInterface $client, ApiTokenLevel $selectedLevel): void
+    {
+        $clientScopes = $client->getScopes();
+        //An empty list means that the client is not restricted to certain scopes
+        if ([] === $clientScopes) {
+            return;
+        }
+
+        $scopeName = strtolower($selectedLevel->name);
+        $highestAllowed = $this->highestLevel($this->scopesToLevels($clientScopes));
+
+        if (null === $highestAllowed || $selectedLevel->value >= $highestAllowed->value
+            || \in_array($scopeName, array_map(strval(...), $clientScopes), true)) {
+            return;
+        }
+
+        $client->setScopes(...[...$clientScopes, new Scope($scopeName)]);
+        $this->clientManager->save($client);
     }
 
     /**
