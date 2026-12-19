@@ -5333,16 +5333,16 @@
         },
         {
             "name": "jbtronics/settings-bundle",
-            "version": "v5.0.1",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/jbtronics/settings-bundle.git",
-                "reference": "beefcf48bac864604110334a3430789c578413bc"
+                "reference": "b9754c6a5e7fc2abd3f1dc77b2707627d4aa8cd2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/jbtronics/settings-bundle/zipball/beefcf48bac864604110334a3430789c578413bc",
-                "reference": "beefcf48bac864604110334a3430789c578413bc",
+                "url": "https://api.github.com/repos/jbtronics/settings-bundle/zipball/b9754c6a5e7fc2abd3f1dc77b2707627d4aa8cd2",
+                "reference": "b9754c6a5e7fc2abd3f1dc77b2707627d4aa8cd2",
                 "shasum": ""
             },
             "require": {
@@ -5421,7 +5421,7 @@
             ],
             "support": {
                 "issues": "https://github.com/jbtronics/settings-bundle/issues",
-                "source": "https://github.com/jbtronics/settings-bundle/tree/v5.0.1"
+                "source": "https://github.com/jbtronics/settings-bundle/tree/v5.1.0"
             },
             "funding": [
                 {
@@ -5433,7 +5433,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-20T21:16:08+00:00"
+            "time": "2026-12-19T13:23:02+00:00"
         },
         {
             "name": "jfcherng/php-color-output",
