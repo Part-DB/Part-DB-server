@@ -97,7 +97,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             uriTemplate: '/suppliers/{id}/children.{_format}',
             uriVariables: ['id' => new Link(fromProperty: 'children', fromClass: Supplier::class)],
             openapi: new Operation(summary: 'Retrieves the children elements of a supplier.'),
-            security: 'is_granted("@manufacturers.read")'
+            security: 'is_granted("@suppliers.read")'
         ),
     ],
     normalizationContext: ['groups' => ['supplier:read', 'company:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
