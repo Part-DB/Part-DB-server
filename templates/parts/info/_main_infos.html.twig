@@ -46,6 +46,18 @@
         </dd>
     </div>
 
+    {% if part.ipn is not empty %}
+        <div id="part-info-ipn">
+            <dt class="d-inline-block">
+                <span class="visually-hidden">{% trans %}part.edit.ipn{% endtrans %}</span>
+                <i class="fas fa-barcode fa-fw" title="{% trans %}part.edit.ipn{% endtrans %}"></i>
+            </dt>
+            <dd class="d-inline">
+                <span class="text-muted" title="{% trans %}part.edit.ipn{% endtrans %}">{% trans %}part.table.ipn{% endtrans %}: <span class="user-select-all">{{ part.ipn }}</span></span>
+            </dd>
+        </div>
+    {% endif %}
+
     <div>
         <dt class="d-inline-block">
             <span class="visually-hidden">{% trans %}category.label{% endtrans %}</span>
