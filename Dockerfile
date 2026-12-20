@@ -108,6 +108,7 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       php${PHP_VERSION}-sqlite3 \
       php${PHP_VERSION}-mysql \
       php${PHP_VERSION}-pgsql \
+      php${PHP_VERSION}-deepclone \
       gpg \
       sudo \
     && if apt-cache show postgresql-client-${POSTGRES_CLIENT_VERSION} > /dev/null 2>&1; then \

@@ -117,6 +117,14 @@ RUN set -eux; \
         xsl \
 	;
 
+# Install the native deepclone extension, which speeds up Symfony's DeepCloner, with PIE.
+# The base image already contains the tools required to compile it.
+COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
+RUN set -eux; \
+	pie install "symfony/deepclone:^0.8"; \
+	rm -rf /usr/local/bin/pie /root/.config/pie; \
+	php -r 'exit(extension_loaded("deepclone") ? 0 : 1);'
+
 # Copy config files for php and caddy
 COPY --link .docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 COPY --link .docker/frankenphp/conf.d/app.ini $PHP_INI_DIR/conf.d/
