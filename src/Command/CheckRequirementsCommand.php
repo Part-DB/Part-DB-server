@@ -185,6 +185,13 @@ class CheckRequirementsCommand extends Command
             $io->success('PHP extension curl is installed.');
         }
 
+        //The symfony/polyfill-deepclone package does not register an extension, so this only detects the native one
+        if (!in_array('deepclone', $extensions, true)) {
+            $io->warning('deepclone extension is not installed. This will work, but it is recommended to install it for better performance (see https://github.com/symfony/php-ext-deepclone).');
+        } elseif (!$only_issues) {
+            $io->success('PHP extension deepclone is installed.');
+        }
+
         $gd_installed = in_array('gd', $extensions, true);
         if (!$gd_installed) {
             $io->error('GD is not installed. GD is required for image processing.');

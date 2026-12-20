@@ -105,6 +105,7 @@ class ToolsController extends AbstractController
             'php_bit_size' => PHP_INT_SIZE * 8,
             'php_extensions' => [...get_loaded_extensions()],
             'php_opcache_enabled' => ini_get('opcache.enable'),
+            'php_deepclone_enabled' => extension_loaded('deepclone'),
             'php_upload_max_filesize' => ini_get('upload_max_filesize'),
             'php_post_max_size' => ini_get('post_max_size'),
             'php_max_input_vars' => ini_get('max_input_vars'),
