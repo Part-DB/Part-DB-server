@@ -101,6 +101,39 @@ final class EntityExporterTest extends WebTestCase
         unlink($tempFile);
     }
 
+    public function testExportToExcelKeepsLineBreaksInsideCells(): void
+    {
+        $entity1 = (new Category())->setName('First')->setComment("line 1\nline 2");
+        //A quoted value ending in a backslash must not be read as an escaped quote (the CSV encoder uses no escape character)
+        $entity2 = (new Category())->setName('Second')->setComment('see C:\\temp dir\\');
+        $entity3 = (new Category())->setName('Third')->setComment('single line');
+
+        $xlsxData = $this->service->exportEntities([$entity1, $entity2, $entity3], ['format' => 'xlsx', 'level' => 'full']);
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'test_multiline');
+        file_put_contents($tempFile, $xlsxData);
+
+        $spreadsheet = IOFactory::load($tempFile);
+        $worksheet = $spreadsheet->getActiveSheet();
+        unlink($tempFile);
+
+        //The header row, one row per entity and nothing else
+        $this->assertSame(4, $worksheet->getHighestRow());
+
+        $header = $worksheet->rangeToArray('A1:' . $worksheet->getHighestColumn() . '1')[0];
+        $nameColumn = array_search('name', $header, true);
+        $commentColumn = array_search('comment', $header, true);
+        $this->assertNotFalse($nameColumn);
+        $this->assertNotFalse($commentColumn);
+
+        $this->assertSame('First', $worksheet->getCell([$nameColumn + 1, 2])->getValue());
+        $this->assertSame("line 1\nline 2", $worksheet->getCell([$commentColumn + 1, 2])->getValue());
+        $this->assertSame('Second', $worksheet->getCell([$nameColumn + 1, 3])->getValue());
+        $this->assertSame('see C:\\temp dir\\', $worksheet->getCell([$commentColumn + 1, 3])->getValue());
+        $this->assertSame('Third', $worksheet->getCell([$nameColumn + 1, 4])->getValue());
+        $this->assertSame('single line', $worksheet->getCell([$commentColumn + 1, 4])->getValue());
+    }
+
     public function testExportExcelFormulaInjectionPrevention(): void
     {
         // Values starting with formula characters must be stored as plain strings, not evaluated formulas
