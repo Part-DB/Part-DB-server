@@ -90,10 +90,8 @@ The value of the environment variable is copied to the settings database, so the
 * `php bin/console doctrine:migrations:up-to-date`: Check if the database is up-to-date
 * `php bin/console partdb:database:check-sqlite-foreign-keys`: For SQLite databases only: check for rows that already
   violate a foreign key constraint (e.g. reference a deleted parent row), using SQLite's `PRAGMA foreign_key_check`.
-  SQLite does not enforce foreign keys unless `DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS` is enabled (see the
-  [configuration documentation](../configuration.md)), so such inconsistent rows can otherwise accumulate silently.
-  Run this command before enabling that setting on an existing installation, to find out whether doing so would
-  immediately start rejecting operations on data that is already inconsistent. The command exits with a non-zero
+  Part-DB enforces foreign keys on SQLite, but databases created with Part-DB 2.x may still contain such inconsistent
+  rows, and operations on them may be rejected. The command exits with a non-zero
   status code if any violations were found, so it can be used in scripts. Use the `--fix` option to try to
   automatically resolve the found violations: rows referenced by a foreign key declared `ON DELETE CASCADE` are
   deleted (retroactively applying the cascade that would have happened had enforcement been on when the now-missing

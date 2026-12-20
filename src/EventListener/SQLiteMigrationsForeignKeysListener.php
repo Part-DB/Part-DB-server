@@ -32,9 +32,9 @@ use Doctrine\Migrations\Events;
  * (create a new table, copy rows over, drop the old one) - a pattern that can transiently violate
  * self-referencing or forward-referencing foreign keys while they are copied. SQLite's own documentation
  * (https://www.sqlite.org/foreignkeys.html#fk_schemacommands) recommends disabling foreign key enforcement
- * for the duration of such schema changes, so this does that for the whole migration run (regardless of
- * DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS, see App\Doctrine\Middleware\SQLiteForeignKeysMiddlewareDriver) and
- * restores it again once all migrations have been applied.
+ * for the duration of such schema changes, so this does that for the whole migration run and restores the
+ * enforcement (see App\Doctrine\Middleware\SQLiteForeignKeysMiddlewareDriver) once all migrations have been
+ * applied.
  */
 #[AsDoctrineListener(event: Events::onMigrationsMigrating)]
 #[AsDoctrineListener(event: Events::onMigrationsMigrated)]

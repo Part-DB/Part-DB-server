@@ -35,16 +35,11 @@ use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
  */
 class SQLiteForeignKeysMiddlewareDriver extends AbstractDriverMiddleware
 {
-    public function __construct(Driver $wrappedDriver, private readonly bool $enabled)
-    {
-        parent::__construct($wrappedDriver);
-    }
-
     public function connect(array $params): Connection
     {
         $connection = parent::connect($params);
 
-        if ($this->enabled && $params['driver'] === 'pdo_sqlite') {
+        if (in_array($params['driver'] ?? null, ['pdo_sqlite', 'sqlite3'], true)) {
             $connection->exec('PRAGMA foreign_keys = ON');
         }
 

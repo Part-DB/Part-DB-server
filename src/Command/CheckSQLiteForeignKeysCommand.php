@@ -37,11 +37,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Checks an existing SQLite database for rows that already violate a foreign key constraint (e.g.
  * referencing a parent row that has since been deleted), using SQLite's "PRAGMA foreign_key_check".
  *
- * This is useful before turning on DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS (see
- * App\Doctrine\Middleware\SQLiteForeignKeysMiddlewareDriver) on an existing installation - SQLite does
- * not enforce foreign keys by default, so such inconsistent rows can accumulate silently over time and
- * would otherwise only surface as a confusing "FOREIGN KEY constraint failed" error the first time
- * something touches them after enforcement is enabled.
+ * Part-DB enforces foreign keys on SQLite (see App\Doctrine\Middleware\SQLiteForeignKeysMiddlewareDriver),
+ * but databases created by older versions may still contain such inconsistent rows, as SQLite does not enforce
+ * foreign keys by default. Existing rows are not checked when enforcement is turned on, so they would otherwise
+ * only surface as a confusing "FOREIGN KEY constraint failed" error the first time something touches them.
  *
  * With --fix, it also tries to resolve the violations it found:
  *  - If the foreign key is declared "ON DELETE CASCADE", the affected row itself is deleted - this is what
@@ -64,9 +63,8 @@ class CheckSQLiteForeignKeysCommand extends Command
     protected function configure(): void
     {
         $this->setHelp('This command runs SQLite\'s "PRAGMA foreign_key_check" against the configured database and '
-            .'reports any rows that currently violate a foreign key constraint. Run it before enabling '
-            .'DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS on an existing installation, to find out whether doing so would '
-            .'immediately start rejecting operations on data that is already inconsistent.')
+            .'reports any rows that currently violate a foreign key constraint. Run it after upgrading from '
+            .'Part-DB 2.x, as operations on such inconsistent rows may be rejected.')
             ->addOption('fix', null, InputOption::VALUE_NONE, 'Try to automatically fix the found violations: rows '
                 .'referenced by an "ON DELETE CASCADE" foreign key are deleted, other rows with a nullable foreign '
                 .'key column have that column set to NULL. Rows that are neither are reported separately for manual '
@@ -86,7 +84,7 @@ class CheckSQLiteForeignKeysCommand extends Command
         $violations = $connection->fetchAllAssociative('PRAGMA foreign_key_check');
 
         if ($violations === []) {
-            $io->success('No foreign key constraint violations found. It should be safe to enable DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS.');
+            $io->success('No foreign key constraint violations found.');
             return Command::SUCCESS;
         }
 
@@ -102,8 +100,7 @@ class CheckSQLiteForeignKeysCommand extends Command
         );
 
         if (!$input->getOption('fix')) {
-            $io->note('These rows reference a parent row that does not exist. Enabling DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS does '
-                .'not fix or remove them, but any future write touching them may then be rejected with a "FOREIGN KEY '
+            $io->note('These rows reference a parent row that does not exist. Any write touching them may be rejected with a "FOREIGN KEY '
                 .'constraint failed" error. Fix or remove the offending rows, or re-run this command with --fix to try '
                 .'to resolve them automatically.');
 
@@ -244,6 +241,10 @@ class CheckSQLiteForeignKeysCommand extends Command
             return Command::FAILURE;
         }
 
+        //Enforcement must be off while repairing, otherwise deleting a row which is still referenced elsewhere
+        //would abort the whole fix. Violations uncovered this way are reported below. The pragma has no effect
+        //inside a transaction, so it has to be set before.
+        $connection->executeStatement('PRAGMA foreign_keys = OFF');
         $connection->beginTransaction();
         try {
             foreach ($rowsToDelete as $delete) {
@@ -268,13 +269,15 @@ class CheckSQLiteForeignKeysCommand extends Command
             $connection->rollBack();
             $io->error('Failed to apply fixes, no changes were made: ' . $exception->getMessage());
             return Command::FAILURE;
+        } finally {
+            $connection->executeStatement('PRAGMA foreign_keys = ON');
         }
 
         $io->success(sprintf('Deleted %d row(s) and fixed %d column(s).', count($rowsToDelete), count($columnsToNull)));
 
         $remaining = $connection->fetchAllAssociative('PRAGMA foreign_key_check');
         if ($remaining === []) {
-            $io->success('No foreign key constraint violations remain. It should be safe to enable DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS.');
+            $io->success('No foreign key constraint violations remain.');
             return Command::SUCCESS;
         }
 

@@ -31,7 +31,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Integration test for PartProjectBOMEntryUnlinkListener. Both tests need DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS
+ * Integration test for PartProjectBOMEntryUnlinkListener. Both tests need SQLite foreign keys
  * to actually be enforced (see SQLiteForeignKeysMiddlewareWrapper) to be meaningful - without it, a broken
  * listener would silently leave a dangling id_part reference instead of failing loudly.
  */

@@ -48,9 +48,8 @@ use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
  * grant, so migrations/Version20260726180454.php never created oauth2_device_code) - that call would
  * throw "no such table" here. The access/refresh tokens and authorization codes (the 3 credential types
  * we actually persist) are bulk-deleted directly instead, before removing the client itself - the
- * "client" FK columns are mapped ON DELETE CASCADE (see League's Persistence\Mapping\Driver), but SQLite
- * only enforces that when "PRAGMA foreign_keys = ON" is set on the connection, which is not guaranteed
- * here, so this does not rely on it.
+ * "client" FK columns are mapped ON DELETE CASCADE (see League's Persistence\Mapping\Driver), but this
+ * does not rely on it.
  */
 class OAuthClientAdminManager
 {

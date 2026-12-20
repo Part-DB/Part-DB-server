@@ -22,7 +22,6 @@ declare(strict_types=1);
  */
 namespace App\Command;
 
-use App\Services\Doctrine\DBInfoHelper;
 use App\Services\System\AppSecretChecker;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -37,7 +36,6 @@ class CheckRequirementsCommand extends Command
 {
     public function __construct(protected ContainerBagInterface $params,
         private readonly AppSecretChecker $appSecretChecker,
-        private readonly DBInfoHelper $dbInfoHelper,
     )
     {
         parent::__construct();
@@ -145,20 +143,6 @@ class CheckRequirementsCommand extends Command
         } elseif (!$only_issues) {
             $io->success('APP_SECRET has been changed from the default value.');
         }
-
-        //Check if SQLite foreign key enforcement is enabled, if SQLite is used
-        if ($io->isVerbose()) {
-            $io->comment('Checking SQLite foreign key enforcement...');
-        }
-        if ($this->dbInfoHelper->getDatabaseType() === 'sqlite') {
-            if (!$this->params->get('partdb.db.sqlite_enforce_foreign_keys')) {
-                $io->warning('You are using SQLite without foreign key enforcement enabled. This is fine, but enabling it (DATABASE_SQLITE_ENFORCE_FOREIGN_KEYS=1) is recommended to prevent inconsistent data. '
-                    .'Run "php bin/console partdb:database:check-sqlite-foreign-keys" first to check whether your existing data is already consistent enough to enable it.');
-            } elseif (!$only_issues) {
-                $io->success('SQLite foreign key enforcement is enabled.');
-            }
-        }
-
     }
 
     protected function checkPHPExtensions(SymfonyStyle $io, bool $only_issues = false): void
