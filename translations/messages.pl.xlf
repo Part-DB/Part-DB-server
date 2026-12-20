@@ -91,6 +91,18 @@
         <target>Nowa waluta</target>
       </segment>
     </unit>
+    <unit id="x3v144s" name="project.edit.show">
+      <segment state="translated">
+        <source>project.edit.show</source>
+        <target>Wyświetl</target>
+      </segment>
+    </unit>
+    <unit id="SZUtnh1" name="project.edit.show_bom">
+      <segment state="translated">
+        <source>project.edit.show_bom</source>
+        <target>BOM</target>
+      </segment>
+    </unit>
     <unit id="pe43jlV" name="project.edit">
       <notes>
         <note category="state" priority="1">new</note>
@@ -14056,91 +14068,7 @@ Serwer autoryzacji Buerklin API:
     <unit id="uFQ_7sd" name="part_list.action.download_external_attachments.error">
       <segment state="translated">
         <source>part_list.action.download_external_attachments.error</source>
-        <target>Nie można było pobrać załącznika %attachment%: %message%
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</target>
+        <target>Nie można było pobrać załącznika %attachment%: %message%</target>
       </segment>
     </unit>
     <unit id="9rk9901" name="tools.value_calc.explanation">
