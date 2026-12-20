@@ -38,7 +38,7 @@ Otherwise some database migrations will not succeed.
 
 ### Install PHP and apache2
 
-Part-DB is written in [PHP](https://php.net) and therefore needs a PHP interpreter to run. Part-DB needs PHP 8.2 or
+Part-DB is written in [PHP](https://php.net) and therefore needs a PHP interpreter to run. Part-DB needs PHP 8.4 or
 higher. However, it is recommended to use the most recent version of PHP for performance reasons and future
 compatibility.
 
