@@ -1,0 +1,6 @@
+# Used by mysqldump (for partdb:backup) and the mysql client inside the Part-DB docker images.
+# Since MariaDB 11.4 the client requires TLS with a verifiable server certificate by default, which fails for many
+# database containers (self-signed certificate or no TLS at all). Remove this option (or override it by mounting your
+# own file), if you want the server certificate to be verified.
+[client]
+ssl-verify-server-cert = OFF

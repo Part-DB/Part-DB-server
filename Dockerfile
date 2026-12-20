@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=debian:bookworm-slim
+ARG BASE_IMAGE=debian:trixie-slim
 ARG PHP_VERSION=8.6
 ARG NODE_VERSION=22
 # Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
@@ -7,7 +7,7 @@ ARG NODE_VERSION=22
 ARG POSTGRES_CLIENT_VERSION=18
 # Node.js build stage for building frontend assets
 # Use native platform for build stage as it's platform-independent
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS node-builder
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS node-builder
 ARG TARGETARCH
 WORKDIR /app
 
@@ -195,6 +195,7 @@ log_limit=8096
 EOF
 
 COPY ./.docker/symfony.conf /etc/apache2/sites-available/symfony.conf
+COPY ./.docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 
 # ---
 

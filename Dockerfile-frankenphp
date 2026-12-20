@@ -7,7 +7,7 @@ ARG POSTGRES_CLIENT_VERSION=18
 
 # Node.js build stage for building frontend assets
 # Use native platform for build stage as it's platform-independent
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS node-builder
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS node-builder
 ARG TARGETARCH
 WORKDIR /app
 
@@ -75,7 +75,7 @@ RUN yarn build
 RUN yarn cache clean && rm -rf node_modules/
 
 # FrankenPHP base stage
-FROM dunglas/frankenphp:1-php8.6-bookworm AS frankenphp_upstream
+FROM dunglas/frankenphp:1-php8.6-trixie AS frankenphp_upstream
 ARG POSTGRES_CLIENT_VERSION
 ARG TARGETARCH
 RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
@@ -118,6 +118,7 @@ RUN set -eux; \
 	;
 
 # Copy config files for php and caddy
+COPY --link .docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 COPY --link .docker/frankenphp/conf.d/app.ini $PHP_INI_DIR/conf.d/
 COPY --chmod=755 .docker/frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 COPY --link .docker/frankenphp/Caddyfile /etc/caddy/Caddyfile
