@@ -74,6 +74,10 @@ RUN yarn build
 # Clean up
 RUN yarn cache clean && rm -rf node_modules/
 
+# PIE is a platform-independent PHAR, but its image is only published for amd64 and arm64,
+# so take it from the build platform (required for the armv7 build)
+FROM --platform=$BUILDPLATFORM ghcr.io/php/pie:bin AS pie-bin
+
 # FrankenPHP base stage
 FROM dunglas/frankenphp:1-php8.6-trixie AS frankenphp_upstream
 ARG POSTGRES_CLIENT_VERSION
@@ -119,7 +123,7 @@ RUN set -eux; \
 
 # Install the native deepclone extension, which speeds up Symfony's DeepCloner, with PIE.
 # The base image already contains the tools required to compile it.
-COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
+COPY --from=pie-bin /pie /usr/local/bin/pie
 RUN set -eux; \
 	pie install "symfony/deepclone:^0.8"; \
 	rm -rf /usr/local/bin/pie /root/.config/pie; \
