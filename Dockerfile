@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=debian:bookworm-slim
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=8.6
 ARG NODE_VERSION=22
 # Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
 # pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
@@ -15,12 +15,20 @@ WORKDIR /app
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Use BuildKit cache mounts for apt in builder stage
+# The PHP version of Debian is too old for Part-DB, so we have to use the sury repository here too
+ARG PHP_VERSION
 RUN --mount=type=cache,id=apt-cache-node-$TARGETARCH,target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-node-$TARGETARCH,target=/var/lib/apt/lists \
     apt-get update && apt-get install -y --no-install-recommends \
-        php-cli \
-        php-xml \
-        php-mbstring \
+        ca-certificates \
+        curl \
+    && curl -sSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ ${VERSION_CODENAME} main" > /etc/apt/sources.list.d/php.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        php${PHP_VERSION}-cli \
+        php${PHP_VERSION}-xml \
+        php${PHP_VERSION}-mbstring \
         unzip \
         git \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
@@ -89,7 +97,6 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       apache2 \
       php${PHP_VERSION} \
       php${PHP_VERSION}-fpm \
-      php${PHP_VERSION}-opcache \
       php${PHP_VERSION}-curl \
       php${PHP_VERSION}-gd \
       php${PHP_VERSION}-mbstring \

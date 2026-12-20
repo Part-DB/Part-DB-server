@@ -2,7 +2,7 @@
 
 FROM partdb-local-dev-base
 
-ARG PHP_VERSION=8.4
+ARG PHP_VERSION=8.6
 ARG NODE_VERSION=22
 
 USER root
@@ -14,7 +14,7 @@ RUN apt-get update \
         git \
         gosu \
         passwd \
-        php8.4-xdebug \
+        "php${PHP_VERSION}-xdebug" \
     && curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" \
         | bash - \
     && apt-get install -y --no-install-recommends nodejs \

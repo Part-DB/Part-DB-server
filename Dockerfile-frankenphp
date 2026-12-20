@@ -1,4 +1,6 @@
 ARG NODE_VERSION=22
+# PHP version used to build the assets, should match the one of the FrankenPHP base image below
+ARG PHP_VERSION=8.6
 # Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
 # pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
 ARG POSTGRES_CLIENT_VERSION=18
@@ -13,12 +15,20 @@ WORKDIR /app
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Use BuildKit cache mounts for apt in builder stage
+# The PHP version of Debian is too old for Part-DB, so we have to use the sury repository here too
+ARG PHP_VERSION
 RUN --mount=type=cache,id=apt-cache-node-$TARGETARCH,target=/var/cache/apt \
     --mount=type=cache,id=apt-lists-node-$TARGETARCH,target=/var/lib/apt/lists \
     apt-get update && apt-get install -y --no-install-recommends \
-        php-cli \
-        php-xml \
-        php-mbstring \
+        ca-certificates \
+        curl \
+    && curl -sSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ ${VERSION_CODENAME} main" > /etc/apt/sources.list.d/php.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        php${PHP_VERSION}-cli \
+        php${PHP_VERSION}-xml \
+        php${PHP_VERSION}-mbstring \
         unzip \
         git \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
@@ -65,7 +75,7 @@ RUN yarn build
 RUN yarn cache clean && rm -rf node_modules/
 
 # FrankenPHP base stage
-FROM dunglas/frankenphp:1-php8.4-bookworm AS frankenphp_upstream
+FROM dunglas/frankenphp:1-php8.6-bookworm AS frankenphp_upstream
 ARG POSTGRES_CLIENT_VERSION
 ARG TARGETARCH
 RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
@@ -95,8 +105,8 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
 RUN set -eux; \
 	install-php-extensions \
 		@composer \
-		apcu \
 		intl \
+		mbstring \
 		opcache \
 		zip \
         pdo_mysql \
