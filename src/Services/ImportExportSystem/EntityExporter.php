@@ -179,7 +179,7 @@ final readonly class EntityExporter
 
         $rowIndex = 1;
 
-        while (($columns = fgetcsv($csvStream, null, $options['csv_delimiter'], '"', '\\')) !== false) {
+        while (($columns = fgetcsv($csvStream, null, $options['csv_delimiter'], '"', '')) !== false) {
             if (count($columns) === 1 && trim((string) $columns[0]) === '') {
                 continue;
             }
