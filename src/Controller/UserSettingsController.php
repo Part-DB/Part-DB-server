@@ -76,7 +76,7 @@ class UserSettingsController extends AbstractController
         $user = $this->getUser();
 
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         if (!$user instanceof User) {
             throw new RuntimeException('This controller only works only for Part-DB User objects!');
@@ -107,7 +107,7 @@ class UserSettingsController extends AbstractController
         $user = $this->getUser();
 
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         if (!$user instanceof User) {
             throw new RuntimeException('This controller only works only for Part-DB User objects!');
@@ -181,7 +181,7 @@ class UserSettingsController extends AbstractController
         $user = $this->getUser();
 
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         if (!$user instanceof User) {
             return new RuntimeException('This controller only works only for Part-DB User objects!');
@@ -218,7 +218,7 @@ class UserSettingsController extends AbstractController
         $page_need_reload = false;
 
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         if (!$user instanceof User) {
             throw new RuntimeException('This controller only works only for Part-DB User objects!');
@@ -410,7 +410,7 @@ class UserSettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@api.manage_tokens');
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $token = new ApiToken();
         if (!$this->getUser() instanceof User) {
@@ -463,7 +463,7 @@ class UserSettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@api.manage_tokens');
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -502,7 +502,7 @@ class UserSettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@api.manage_tokens');
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $user = $this->getUser();
         if (!$user instanceof User) {

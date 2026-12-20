@@ -48,7 +48,7 @@ class WebauthnKeyRegistrationController extends AbstractController
     public function register(Request $request, TFAWebauthnRegistrationHelper $registrationHelper, EntityManagerInterface $em): Response
     {
         //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         if ($this->demo_mode) {
             throw new RuntimeException('You can not do 2FA things in demo mode');

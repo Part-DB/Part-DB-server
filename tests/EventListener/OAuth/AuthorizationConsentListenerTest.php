@@ -80,7 +80,7 @@ final class AuthorizationConsentListenerTest extends WebTestCase
     {
         // Note: config/packages/test/security.yaml overrides the "main" firewall's entry_point to
         // "http_basic" for the whole test environment, so unauthenticated requests to any
-        // IS_AUTHENTICATED_FULLY-protected route (including /oauth/authorize) get a 401 "Basic realm"
+        // IS_AUTHENTICATED_FULLY_IN_BROWSER-protected route (including /oauth/authorize) get a 401 "Basic realm"
         // challenge here, not the production redirect-to-/login behaviour of
         // App\Security\AuthenticationEntryPoint. Same convention as
         // App\Tests\Controller\AuthorizationTest::testUnauthenticatedIsUnauthorizedOnWriteRoutes.

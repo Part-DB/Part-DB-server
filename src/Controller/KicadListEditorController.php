@@ -47,7 +47,7 @@ final class KicadListEditorController extends AbstractController
     #[Route('/settings/misc/kicad-lists', name: 'settings_kicad_lists')]
     public function __invoke(Request $request, KicadListFileManager $fileManager): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@config.change_system_settings');
 
         /** @var KiCadEDASettings $settings */
