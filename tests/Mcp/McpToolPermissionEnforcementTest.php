@@ -28,6 +28,7 @@ use App\Entity\UserSystem\ApiTokenLevel;
 use App\Entity\UserSystem\User;
 use App\Services\UserSystem\PermissionManager;
 use App\Settings\AISettings\McpSettings;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -48,7 +49,10 @@ final class McpToolPermissionEnforcementTest extends WebTestCase
         $this->client = self::createClient();
         $this->client->disableReboot();
 
-        self::getContainer()->get(McpSettings::class)->enabled = true;
+        //Save it, as unsaved changes get lost when the services are reset between two requests
+        $settingsManager = self::getContainer()->get(SettingsManagerInterface::class);
+        $settingsManager->get(McpSettings::class)->enabled = true;
+        $settingsManager->save(McpSettings::class);
 
         //Give the "noread" user (which has no permissions at all) only the permission to use MCP
         $em = self::getContainer()->get(EntityManagerInterface::class);

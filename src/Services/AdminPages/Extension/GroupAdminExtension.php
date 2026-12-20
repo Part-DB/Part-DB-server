@@ -115,7 +115,7 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
 
     private function requireFullAuth(): void
     {
-        if (!$this->authChecker->isGranted('IS_AUTHENTICATED_FULLY')) {
+        if (!$this->authChecker->isGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER')) {
             throw new AccessDeniedException('Full authentication required.');
         }
     }

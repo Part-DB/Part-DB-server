@@ -65,7 +65,7 @@ class OAuthServerClientsAdminController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@system.manage_oauth_clients');
         //Enforce full login for this action, because it is a high-risk action that can be used to create a client that can impersonate any user.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $data = new OAuthClientData();
         $form = $this->createForm(OAuthClientType::class, $data, [
@@ -95,7 +95,7 @@ class OAuthServerClientsAdminController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@system.manage_oauth_clients');
         //Same reasoning as create(): editing a client's redirect URIs/scopes is just as high-risk as creating one.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $client = $this->manager->findClient($identifier);
         if (null === $client) {

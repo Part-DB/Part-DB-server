@@ -9,6 +9,12 @@ jbtronics_settings:
     default_entity_class: App\Entity\SettingsEntry
 
 
+# The settings cache is not rolled back between tests (unlike the database), so it would leak saved settings into other tests
+when@test:
+  jbtronics_settings:
+    cache:
+      default_cacheable: false
+
 # Disable caching for development environment
 when@dev:
   jbtronics_settings:

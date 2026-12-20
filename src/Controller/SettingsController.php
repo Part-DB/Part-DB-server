@@ -30,6 +30,7 @@ use App\Services\InfoProviderSystem\Providers\AIWebProvider;
 use App\Services\InfoProviderSystem\Providers\GenericWebProvider;
 use App\Settings\AppSettings;
 use Jbtronics\SettingsBundle\Form\SettingsFormFactoryInterface;
+use App\Services\System\FrankenPHPServerRestarter;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,14 +52,14 @@ class SettingsController extends AbstractController
         AIDocumentProvider::PROVIDER_KEY => [['label' => 'info_providers.from_file.title', 'icon' => 'fa-file-lines']],
     ];
 
-    public function __construct(private readonly SettingsManagerInterface $settingsManager, private readonly SettingsFormFactoryInterface $settingsFormFactory)
+    public function __construct(private readonly SettingsManagerInterface $settingsManager, private readonly SettingsFormFactoryInterface $settingsFormFactory, private readonly FrankenPHPServerRestarter $frankenPHPServerRestarter)
     {}
 
     #[Route("/settings", name: "system_settings")]
     public function systemSettings(Request $request, TagAwareCacheInterface $cache, ProviderRegistry $providerRegistry): Response
     {
         $this->denyAccessUnlessGranted('@config.change_system_settings');
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         //Create a clone of the settings object
         $settings = $this->settingsManager->createTemporaryCopy(AppSettings::class);
@@ -79,6 +80,9 @@ class SettingsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->settingsManager->mergeTemporaryCopy($settings);
             $this->settingsManager->save($settings);
+
+            //Some settings (e.g. enabled features) are evaluated on kernel boot, so restart the server worker to apply them
+            $this->frankenPHPServerRestarter->requestRestart();
 
             //It might be possible, that the tree settings have changed, so clear the cache
             $cache->invalidateTags(['tree_tools', 'tree_treeview', 'sidebar_tree_update', 'synonyms']);

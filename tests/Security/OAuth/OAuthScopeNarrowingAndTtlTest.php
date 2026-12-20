@@ -36,6 +36,8 @@ use League\Bundle\OAuth2ServerBundle\ValueObject\Grant;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Exception\OAuthServerException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Nyholm\Psr7\Factory\Psr17Factory;
 
 /**
@@ -214,6 +216,60 @@ final class OAuthScopeNarrowingAndTtlTest extends ApiTestCase
         // The consent-screen choice still narrows the token, even though the client may request more.
         $accessToken = $this->findAccessTokenForClient($httpClient, $oauthClient);
         self::assertSame(['read_only'], array_map(static fn (Scope $s) => (string) $s, $accessToken->getScopes()));
+    }
+
+    /**
+     * @return iterable<string, array{string[], string[], string}> [allowed scopes, requested scopes, granted scope]
+     */
+    public static function disjointScopeProvider(): iterable
+    {
+        yield 'edit requested' => [['read_only', 'edit'], ['edit'], 'read_only'];
+        yield 'full requested' => [['read_only', 'full'], ['full'], 'read_only'];
+    }
+
+    /**
+     * If all requested scopes are above the level picked by the user, the token must not keep the requested ones.
+     *
+     * @param string[] $allowed
+     * @param string[] $requested
+     */
+    #[DataProvider('disjointScopeProvider')]
+    public function testDisjointPreferenceGrantsSelectedLevel(array $allowed, array $requested, string $expected): void
+    {
+        $httpClient = static::createClient();
+        $redirectUri = 'https://client.example.invalid/callback';
+        $oauthClient = $this->createTestClient($httpClient, $redirectUri, $allowed);
+
+        $httpClient->getContainer()->get(OAuthClientGrantPreferenceManager::class)->save(
+            'admin',
+            $oauthClient->getIdentifier(),
+            ApiTokenLevel::READ_ONLY,
+            null,
+            null,
+        );
+
+        $this->issueTokenForScopes($httpClient, $oauthClient, $redirectUri, $requested);
+
+        $accessToken = $this->findAccessTokenForClient($httpClient, $oauthClient);
+        self::assertSame([$expected], array_map(static fn (Scope $s) => (string) $s, $accessToken->getScopes()));
+    }
+
+    public function testDisjointPreferenceNotAllowedForClientIsRejected(): void
+    {
+        $httpClient = static::createClient();
+        $redirectUri = 'https://client.example.invalid/callback';
+        $oauthClient = $this->createTestClient($httpClient, $redirectUri, ['edit']);
+
+        $httpClient->getContainer()->get(OAuthClientGrantPreferenceManager::class)->save(
+            'admin',
+            $oauthClient->getIdentifier(),
+            ApiTokenLevel::READ_ONLY,
+            null,
+            null,
+        );
+
+        $this->expectException(OAuthServerException::class);
+        $this->issueTokenForScopes($httpClient, $oauthClient, $redirectUri, ['edit']);
     }
 
     public function testNoPreferenceIsRejectedRatherThanGrantingFullScope(): void

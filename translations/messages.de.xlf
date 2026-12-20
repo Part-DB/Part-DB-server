@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="messages.de">
+  <file id="messages.en">
     <unit id="x_wTSQS" name="attachment_type.caption">
       <segment state="translated">
         <source>attachment_type.caption</source>
@@ -89,6 +89,18 @@
       <segment state="translated">
         <source>currency.new</source>
         <target>Neue [Currency]</target>
+      </segment>
+    </unit>
+    <unit id="x3v144s" name="project.edit.show">
+      <segment state="translated">
+        <source>project.edit.show</source>
+        <target>Ansehen</target>
+      </segment>
+    </unit>
+    <unit id="SZUtnh1" name="project.edit.show_bom">
+      <segment state="translated">
+        <source>project.edit.show_bom</source>
+        <target>Stückliste</target>
       </segment>
     </unit>
     <unit id="pe43jlV" name="project.edit">
@@ -14038,6 +14050,30 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>part_list.action.generate_images</source>
         <target>Bauteilbilder generieren</target>
+      </segment>
+    </unit>
+    <unit id="iuoX0wd" name="part_list.action.group.attachments">
+      <segment state="translated">
+        <source>part_list.action.group.attachments</source>
+        <target>Anhänge</target>
+      </segment>
+    </unit>
+    <unit id="EFG1h6t" name="part_list.action.download_external_attachments">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments</source>
+        <target>Externe Anhänge herunterladen</target>
+      </segment>
+    </unit>
+    <unit id="UtvjlF9" name="part_list.action.download_external_attachments.all_types">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.all_types</source>
+        <target>Alle Anhangstypen</target>
+      </segment>
+    </unit>
+    <unit id="uFQ_7sd" name="part_list.action.download_external_attachments.error">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.error</source>
+        <target>Anhang "%attachment%" konnte nicht heruntergeladen werden: %message%</target>
       </segment>
     </unit>
     <unit id="9rk9901" name="tools.value_calc.explanation">

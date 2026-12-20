@@ -91,6 +91,18 @@
         <target>New [currency]</target>
       </segment>
     </unit>
+    <unit id="x3v144s" name="project.edit.show">
+      <segment state="translated">
+        <source>project.edit.show</source>
+        <target>View</target>
+      </segment>
+    </unit>
+    <unit id="SZUtnh1" name="project.edit.show_bom">
+      <segment state="translated">
+        <source>project.edit.show_bom</source>
+        <target>BOM</target>
+      </segment>
+    </unit>
     <unit id="pe43jlV" name="project.edit">
       <notes>
         <note category="state" priority="1">new</note>
@@ -14040,6 +14052,30 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>part_list.action.generate_images</source>
         <target>Generate component images</target>
+      </segment>
+    </unit>
+    <unit id="iuoX0wd" name="part_list.action.group.attachments">
+      <segment state="translated">
+        <source>part_list.action.group.attachments</source>
+        <target>Attachments</target>
+      </segment>
+    </unit>
+    <unit id="EFG1h6t" name="part_list.action.download_external_attachments">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments</source>
+        <target>Download external attachments</target>
+      </segment>
+    </unit>
+    <unit id="UtvjlF9" name="part_list.action.download_external_attachments.all_types">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.all_types</source>
+        <target>All attachment types</target>
+      </segment>
+    </unit>
+    <unit id="uFQ_7sd" name="part_list.action.download_external_attachments.error">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.error</source>
+        <target>Attachment "%attachment%" could not be downloaded: %message%</target>
       </segment>
     </unit>
     <unit id="9rk9901" name="tools.value_calc.explanation">

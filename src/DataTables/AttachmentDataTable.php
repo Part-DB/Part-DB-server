@@ -30,6 +30,7 @@ use App\DataTables\Filters\AttachmentFilter;
 use App\Entity\Attachments\Attachment;
 use App\Services\Attachments\AttachmentManager;
 use App\Services\Attachments\AttachmentURLGenerator;
+use App\Services\Attachments\ReadableAttachmentRestrictor;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\EntityURLGenerator;
 use Doctrine\ORM\QueryBuilder;
@@ -43,7 +44,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class AttachmentDataTable implements DataTableTypeInterface
 {
-    public function __construct(private TranslatorInterface $translator, private EntityURLGenerator $entityURLGenerator, private AttachmentManager $attachmentHelper, private AttachmentURLGenerator $attachmentURLGenerator, private ElementTypeNameGenerator $elementTypeNameGenerator)
+    public function __construct(private TranslatorInterface $translator, private EntityURLGenerator $entityURLGenerator, private AttachmentManager $attachmentHelper, private AttachmentURLGenerator $attachmentURLGenerator, private ElementTypeNameGenerator $elementTypeNameGenerator, private ReadableAttachmentRestrictor $readableAttachmentRestrictor)
     {
     }
 
@@ -242,6 +243,9 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
             ->from(Attachment::class, 'attachment')
             ->leftJoin('attachment.attachment_type', 'attachment_type');
         //->leftJoin('attachment.element', 'element');
+
+        //Only list attachments of elements, which the user is allowed to read
+        $this->readableAttachmentRestrictor->restrict($builder, 'attachment');
     }
 
     private function buildCriteria(QueryBuilder $builder, array $options): void

@@ -47,6 +47,7 @@ final class SelectApiControllerTest extends WebTestCase
         yield 'project'          => ['/en/select_api/project'];
         yield 'storage_location' => ['/en/select_api/storage_location'];
         yield 'label_profiles'   => ['/en/select_api/label_profiles'];
+        yield 'attachment_type'  => ['/en/select_api/attachment_type'];
     }
 
     private function adminClient(): KernelBrowser

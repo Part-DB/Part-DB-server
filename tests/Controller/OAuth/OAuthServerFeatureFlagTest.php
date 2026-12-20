@@ -46,7 +46,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * *disabled* paths, restoring them in a finally block so no other test observes the override.
  *
  * Unauthenticated requests to /oauth/authorize always get a 401 from the firewall's own access_control
- * (^/oauth/authorize requires IS_AUTHENTICATED_FULLY) *before* routing ever gets a chance to 404 the disabled
+ * (^/oauth/authorize requires IS_AUTHENTICATED_FULLY_IN_BROWSER) *before* routing ever gets a chance to 404 the disabled
  * route - so tests that need to see the true disabled-routing behavior for /oauth/authorize log in first and
  * follow redirects (the route falls through to the app's locale-redirect catch-all, then 404s).
  */

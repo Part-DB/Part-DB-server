@@ -91,6 +91,18 @@
         <target>Nowa waluta</target>
       </segment>
     </unit>
+    <unit id="x3v144s" name="project.edit.show">
+      <segment state="translated">
+        <source>project.edit.show</source>
+        <target>Wyświetl</target>
+      </segment>
+    </unit>
+    <unit id="SZUtnh1" name="project.edit.show_bom">
+      <segment state="translated">
+        <source>project.edit.show_bom</source>
+        <target>BOM</target>
+      </segment>
+    </unit>
     <unit id="pe43jlV" name="project.edit">
       <notes>
         <note category="state" priority="1">new</note>
@@ -1468,6 +1480,30 @@ Po usunięciu pod elementy zostaną przeniesione na górę.</target>
       <segment state="translated">
         <source>part_lots.amount</source>
         <target>Ilość</target>
+      </segment>
+    </unit>
+    <unit id=".qzRm_L" name="part_lots.reserved_amount">
+      <segment state="translated">
+        <source>part_lots.reserved_amount</source>
+        <target>Zarezerwowane</target>
+      </segment>
+    </unit>
+    <unit id="sQhXAGx" name="part_lots.available_amount">
+      <segment state="translated">
+        <source>part_lots.available_amount</source>
+        <target>Dostępne</target>
+      </segment>
+    </unit>
+    <unit id="lq1972u" name="part_lots.available_amount.negative_hint">
+      <segment state="translated">
+        <source>part_lots.available_amount.negative_hint</source>
+        <target>Dla zaplanowanych konstrukcji zarezerwowano więcej, niż jest dostępne w magazynie (np. po inwentaryzacji). Sprawdź wpływ na zaplanowane konstrukcje.</target>
+      </segment>
+    </unit>
+    <unit id="A0sE7wk" name="part_lot.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>part_lot.delete.blocked_by_reservations</source>
+        <target>Ta partia części nie może zostać zmodyfikowana lub usunięta, ponieważ wciąż ma aktywne rezerwacje dla zaplanowanych konstrukcji. Najpierw anuluj lub ukończ zaplanowane konstrukcje.</target>
       </segment>
     </unit>
     <unit id="uOovMlO" name="part_lots.location_unknown">
@@ -2945,6 +2981,18 @@ Jeśli zrobiłeś to niepoprawnie lub komputer nie jest już godny zaufania, mo�
       <segment state="translated">
         <source>part.table.minamount</source>
         <target>Ilość minimalna</target>
+      </segment>
+    </unit>
+    <unit id="AU0Lul2" name="part.table.reserved_amount">
+      <segment state="translated">
+        <source>part.table.reserved_amount</source>
+        <target>Zarezerwowane</target>
+      </segment>
+    </unit>
+    <unit id="Ff6jvzw" name="part.table.available_amount">
+      <segment state="translated">
+        <source>part.table.available_amount</source>
+        <target>Dostępne</target>
       </segment>
     </unit>
     <unit id="F6gnPca" name="part.table.partUnit">
@@ -7658,10 +7706,22 @@ Element 3</target>
         <target>Nie masz wystarczającej liczby [[part]], aby zbudować ten projekt %number_of_builds% razy. W magazynie brakuje następujących [[part]]:</target>
       </segment>
     </unit>
+    <unit id="f5uUPBE" name="project.build.flash.stock_changed">
+      <segment state="translated">
+        <source>project.build.flash.stock_changed</source>
+        <target>Ta konstrukcja nie mogła zostać ukończona, ponieważ w międzyczasie zmieniła się dostępna ilość co najmniej jednej części (np. ponieważ została zarezerwowana dla zaplanowanej konstrukcji). Nie pobrano żadnych materiałów, sprawdź ilości i spróbuj ponownie.</target>
+      </segment>
+    </unit>
     <unit id="1BGl3Dv" name="project.build.flash.invalid_input">
       <segment state="translated">
         <source>project.build.flash.invalid_input</source>
         <target>Nie można zbudować projektu. Sprawdź dane wejściowe!</target>
+      </segment>
+    </unit>
+    <unit id="Rg5OdS0" name="project.build.flash.success">
+      <segment state="translated">
+        <source>project.build.flash.success</source>
+        <target>Pomyślnie ukończono projekt!</target>
       </segment>
     </unit>
     <unit id="eZP4nWT" name="project.build.required_qty">
@@ -7710,6 +7770,432 @@ Element 3</target>
       <segment state="translated">
         <source>project.builds.no_stocked_builds</source>
         <target>Liczba zbudowanych instancji</target>
+      </segment>
+    </unit>
+    <unit id="ReTgFsk" name="project.bom_entry.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>project.bom_entry.delete.blocked_by_reservations</source>
+        <target>Ten wpis BOM nie mógł zostać usunięty, ponieważ wciąż ma aktywne rezerwacje dla planowanych konstrukcji. Najpierw anuluj lub ukończ zaplanowane konstrukcje.</target>
+      </segment>
+    </unit>
+    <unit id="ihIQeqV" name="project.bom_import.clear_existing_bom.blocked_by_reservations">
+      <segment state="translated">
+        <source>project.bom_import.clear_existing_bom.blocked_by_reservations</source>
+        <target>Istniejący BOM nie mógł zostać zamieniony, bo niektóre z jego wpisów wciąż mają aktywne rezerwacje dla planowanych konstrukcji. Najpierw anuluj lub ukończ zaplanowane konstrukcje.</target>
+      </segment>
+    </unit>
+    <unit id="fI8iqun" name="project.delete.blocked_by_planned_builds">
+      <segment state="translated">
+        <source>project.delete.blocked_by_planned_builds</source>
+        <target>Ten [project] nie mógł zostać usunięty, ponieważ wciąż istnieją aktywne zaplanowane konstrukcje odnoszące się do niego. Najpierw je anuluj lub ukończ.</target>
+      </segment>
+    </unit>
+    <unit id="nDnBj4E" name="project.delete.blocked_by_build_part_reservations">
+      <segment state="translated">
+        <source>project.delete.blocked_by_build_part_reservations</source>
+        <target>Ten [project] nie może zostać usunięty, ponieważ ilość części będącej jego konstrukcją jest zarezerwowana dla planowanych konstrukcji w innych projektach. Najpierw je anuluj lub ukończ.</target>
+      </segment>
+    </unit>
+    <unit id="y8PtCXd" name="planned_build.label">
+      <segment state="translated">
+        <source>planned_build.label</source>
+        <target>Planowana konstrukcja</target>
+      </segment>
+    </unit>
+    <unit id="rXCZIHv" name="planned_build.labelp">
+      <segment state="translated">
+        <source>planned_build.labelp</source>
+        <target>Planowane konstrukcje</target>
+      </segment>
+    </unit>
+    <unit id="YmwqD0s" name="part_lot_reservation.label">
+      <segment state="translated">
+        <source>part_lot_reservation.label</source>
+        <target>Rezerwacja partii części</target>
+      </segment>
+    </unit>
+    <unit id="lpiuXsJ" name="part_lot_reservation.labelp">
+      <segment state="translated">
+        <source>part_lot_reservation.labelp</source>
+        <target>Rezerwacje partii części</target>
+      </segment>
+    </unit>
+    <unit id="XMdb7ey" name="planned_build.status.planned">
+      <segment state="translated">
+        <source>planned_build.status.planned</source>
+        <target>Planowane</target>
+      </segment>
+    </unit>
+    <unit id="rXyB3X9" name="planned_build.status.built">
+      <segment state="translated">
+        <source>planned_build.status.built</source>
+        <target>Wykonane</target>
+      </segment>
+    </unit>
+    <unit id="Ol_DBZu" name="planned_build.status.cancelled">
+      <segment state="translated">
+        <source>planned_build.status.cancelled</source>
+        <target>Anulowane</target>
+      </segment>
+    </unit>
+    <unit id="0xHll27" name="planned_build.plan.label">
+      <segment state="translated">
+        <source>planned_build.plan.label</source>
+        <target>Zaplanuj konstrukcję</target>
+      </segment>
+    </unit>
+    <unit id="KS09y6k" name="planned_build.tab.label">
+      <segment state="translated">
+        <source>planned_build.tab.label</source>
+        <target>Zaplanuj konstrukcję</target>
+      </segment>
+    </unit>
+    <unit id="ys7RKXP" name="planned_build.plan.btn_plan">
+      <segment state="translated">
+        <source>planned_build.plan.btn_plan</source>
+        <target>Zaplanuj konstrukcję</target>
+      </segment>
+    </unit>
+    <unit id="7MI9EWr" name="planned_build.plan.name">
+      <segment state="translated">
+        <source>planned_build.plan.name</source>
+        <target>Nazwa planu</target>
+      </segment>
+    </unit>
+    <unit id="Ad37.UK" name="planned_build.plan.comment">
+      <segment state="translated">
+        <source>planned_build.plan.comment</source>
+        <target>Komentarz / Notatki</target>
+      </segment>
+    </unit>
+    <unit id="B6iiDvu" name="planned_build.plan.comment.hint">
+      <segment state="translated">
+        <source>planned_build.plan.comment.hint</source>
+        <target>Opcjonalne notatki na temat tego planu, np. czemu został utworzony lub do czego służy.</target>
+      </segment>
+    </unit>
+    <unit id="3gjCmFh" name="planned_build.plan.help">
+      <segment state="translated">
+        <source>planned_build.plan.help</source>
+        <target>Wybierz, z których partii części powinny być rezerwowane materiały dla tej planowanej konstrukcji (i w jakiej ilości). Rezerwowanie materiałów nie usuwa ich z inwentarza - oznacza je tylko jako niedostępne do innego wykorzystania, dopóki ten plan nie zostanie ukończony lub anulowany.</target>
+      </segment>
+    </unit>
+    <unit id="7v_W2my" name="planned_build.plan.possible">
+      <segment state="translated">
+        <source>planned_build.plan.possible</source>
+        <target>Możliwe zaplanowanie</target>
+      </segment>
+    </unit>
+    <unit id="RU5_6SL" name="planned_build.plan.not_possible">
+      <segment state="translated">
+        <source>planned_build.plan.not_possible</source>
+        <target>Niewystarczająca ilość (niezarezerwowanych) materiałów, aby w całości pokryć ten plan - wciąż może zostać utworzony, ale tylko częściowo zarezerwuje wymagane części</target>
+      </segment>
+    </unit>
+    <unit id="Y9DB8ic" name="planned_build.plan.following_bom_entries_miss_available_stock">
+      <segment state="translated">
+        <source>planned_build.plan.following_bom_entries_miss_available_stock</source>
+        <target>Nie masz w inwentarzu wystarczającej ilości (niezarezerwowanych) części, aby zaplanować ten [project] %number_of_builds% razy. Poniższe [[part]] mają niewystarczającą ilość:</target>
+      </segment>
+    </unit>
+    <unit id="juuKvAx" name="planned_build.plan.available">
+      <segment state="translated">
+        <source>planned_build.plan.available</source>
+        <target>dostępne</target>
+      </segment>
+    </unit>
+    <unit id="T.QEzFU" name="planned_build.plan.flash.success">
+      <segment state="translated">
+        <source>planned_build.plan.flash.success</source>
+        <target>Pomyślnie zarezerwowano materiały i utworzono zaplanowaną konstrukcję.</target>
+      </segment>
+    </unit>
+    <unit id="hL5XrHS" name="planned_build.plan.flash.stock_conflict">
+      <segment state="translated">
+        <source>planned_build.plan.flash.stock_conflict</source>
+        <target>Planowana konstrukcja nie mogła zostać utworzona, ponieważ w międzyczasie uległa zmianie dostępna ilość w przynajmniej jednej partii części (np. ponieważ została zarezerwowana przez kogoś innego). Sprawdź ilości i spróbuj ponownie.</target>
+      </segment>
+    </unit>
+    <unit id="STmshYU" name="planned_build.plan.flash.invalid_input">
+      <segment state="translated">
+        <source>planned_build.plan.flash.invalid_input</source>
+        <target>Nie można zaplanować tego projektu. Sprawdź wprowadzone wartości!</target>
+      </segment>
+    </unit>
+    <unit id="T4JMbJi" name="planned_build.build.btn_build">
+      <segment state="translated">
+        <source>planned_build.build.btn_build</source>
+        <target>Zbuduj</target>
+      </segment>
+    </unit>
+    <unit id="gGXRNoz" name="planned_build.build.flash.success">
+      <segment state="translated">
+        <source>planned_build.build.flash.success</source>
+        <target>Pomyślnie ukończono planowaną konstrukcję. Zarezerwowane materiały zostały wykorzystane.</target>
+      </segment>
+    </unit>
+    <unit id="CcHqyKI" name="planned_build.build.flash.invalid_input">
+      <segment state="translated">
+        <source>planned_build.build.flash.invalid_input</source>
+        <target>Nie można ukończyć tej planowanej konstrukcji. Sprawdź wprowadzone wartości!</target>
+      </segment>
+    </unit>
+    <unit id="pBA2n3g" name="planned_build.build.flash.not_fully_reserved">
+      <segment state="translated">
+        <source>planned_build.build.flash.not_fully_reserved</source>
+        <target>Planowana konstrukcja nie może jeszcze zostać ukończona, ponieważ nie ma wystarczająco dużo materiałów (zarezerwowanych lub dostępnych) aby w całości pokryć wymagania materiałowe.</target>
+      </segment>
+    </unit>
+    <unit id="jbHKTCF" name="planned_build.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>planned_build.build.flash.builds_lot_not_addable</source>
+        <target>Konstrukcje nie mogą zostać dodane do wybranej partii części, ponieważ jej ilość jest nieznana lub jej miejsce przechowywania jest pełne. Wybierz inną partię części lub zezwól na utworzenie nowej.</target>
+      </segment>
+    </unit>
+    <unit id="e2LlDVZ" name="planned_build.cancel.btn">
+      <segment state="translated">
+        <source>planned_build.cancel.btn</source>
+        <target>Anuluj plan</target>
+      </segment>
+    </unit>
+    <unit id="bDtPcNj" name="planned_build.cancel.comment">
+      <segment state="translated">
+        <source>planned_build.cancel.comment</source>
+        <target>Komentarz</target>
+      </segment>
+    </unit>
+    <unit id="qTXw99D" name="planned_build.cancel.flash.success">
+      <segment state="translated">
+        <source>planned_build.cancel.flash.success</source>
+        <target>Anulowano zaplanowaną konstrukcję. Zarezerwowane materiały stały się ponownie dostępne.</target>
+      </segment>
+    </unit>
+    <unit id="ie3c9pL" name="planned_build.delete.flash.success">
+      <segment state="translated">
+        <source>planned_build.delete.flash.success</source>
+        <target>Usunięto zaplanowaną konstrukcję.</target>
+      </segment>
+    </unit>
+    <unit id="wQvujWI" name="planned_build.info.project">
+      <segment state="translated">
+        <source>planned_build.info.project</source>
+        <target>Projekt źródłowy</target>
+      </segment>
+    </unit>
+    <unit id="kPh_Fjx" name="planned_build.info.reserved_amount">
+      <segment state="translated">
+        <source>planned_build.info.reserved_amount</source>
+        <target>Zarezerwowane</target>
+      </segment>
+    </unit>
+    <unit id="_lBIUis" name="planned_build.info.shortage_warning">
+      <segment state="translated">
+        <source>planned_build.info.shortage_warning</source>
+        <target>Jedna lub więcej zarezerwowanych partii ma mniejszą ilość niż zarezerwowano dla tego planu (np. z powodu inwentaryzacji). Przejrzyj zaznaczone wiersze przed wykonaniem konstrukcji.</target>
+      </segment>
+    </unit>
+    <unit id="_Q5DP5p" name="planned_build.info.not_fully_reserved">
+      <segment state="translated">
+        <source>planned_build.info.not_fully_reserved</source>
+        <target>Ta planowana konstrukcja nie może jeszcze zostać ukończona, ponieważ nie ma wystarczającej ilości materiałów (zarezerwowanych lub dostępnych) aby w całości pokryć wymagania materiałowe. Brakuje poniższych części:</target>
+      </segment>
+    </unit>
+    <unit id=".O6Ov.I" name="planned_build.info.missing_amount">
+      <segment state="translated">
+        <source>planned_build.info.missing_amount</source>
+        <target>brakujące</target>
+      </segment>
+    </unit>
+    <unit id="vfmxyvd" name="planned_build.info.not_buildable_by_user">
+      <segment state="translated">
+        <source>planned_build.info.not_buildable_by_user</source>
+        <target>Nie możesz wykonać tej planowanej konstrukcji, ponieważ nie masz uprawnień do usunięcia potrzebnych materiałów ze wszystkich partii części (np. ponieważ należą do innych użytkowników).</target>
+      </segment>
+    </unit>
+    <unit id="A4mfPTh" name="planned_build.info.project_deleted">
+      <segment state="translated">
+        <source>planned_build.info.project_deleted</source>
+        <target>[Project] tej planowanej konstrukcji został usunięty, więc nie wiadomo, jakie [[part]] są do niej potrzebne. Nie może ona zostać wykonana, jedynie anulowana.</target>
+      </segment>
+    </unit>
+    <unit id="nQ6XK_C" name="planned_build.info.planned_at">
+      <segment state="translated">
+        <source>planned_build.info.planned_at</source>
+        <target>Zaplanowano</target>
+      </segment>
+    </unit>
+    <unit id="fdDGfK3" name="planned_build.info.built_at">
+      <segment state="translated">
+        <source>planned_build.info.built_at</source>
+        <target>Wykonano</target>
+      </segment>
+    </unit>
+    <unit id="rICbTL_" name="planned_build.info.cancelled_at">
+      <segment state="translated">
+        <source>planned_build.info.cancelled_at</source>
+        <target>Anulowano</target>
+      </segment>
+    </unit>
+    <unit id="5M96koA" name="planned_build.info.needed">
+      <segment state="translated">
+        <source>planned_build.info.needed</source>
+        <target>Wymagane</target>
+      </segment>
+    </unit>
+    <unit id="yw1idYt" name="planned_build.info.consumed_amount">
+      <segment state="translated">
+        <source>planned_build.info.consumed_amount</source>
+        <target>Wykorzystane</target>
+      </segment>
+    </unit>
+    <unit id="_XpuAig" name="planned_build.info.no_lots">
+      <segment state="translated">
+        <source>planned_build.info.no_lots</source>
+        <target>Brak jeszcze partii</target>
+      </segment>
+    </unit>
+    <unit id="bXgXule" name="planned_build.info.part_deleted">
+      <segment state="translated">
+        <source>planned_build.info.part_deleted</source>
+        <target>usunięto</target>
+      </segment>
+    </unit>
+    <unit id="gOLJnLd" name="planned_build.info.top_up_hint">
+      <segment state="translated">
+        <source>planned_build.info.top_up_hint</source>
+        <target>[[Part]], które nie są (w całości) zarezerwowane, są pozyskiwane z ilości, która jest dostępna w momencie wykonania tej planowanej konstrukcji.</target>
+      </segment>
+    </unit>
+    <unit id="hRozSoJ" name="planned_build.plan.no_lots">
+      <segment state="translated">
+        <source>planned_build.plan.no_lots</source>
+        <target>Ta [part] nie ma jeszcze partii, więc nic nie może być w tym momencie zarezerwowane. Gdy konstrukcja zostaje wykonana, potrzebne materiały są wykorzystywane natychmiast, gdy będzie ich wystarczająca ilość.</target>
+      </segment>
+    </unit>
+    <unit id="PHmWFSw" name="planned_build.flash.not_planned">
+      <segment state="translated">
+        <source>planned_build.flash.not_planned</source>
+        <target>Ta planowana konstrukcja nie jest już planowana, ponieważ została wykonana lub anulowana.</target>
+      </segment>
+    </unit>
+    <unit id="Rn7LiC0" name="part.delete.blocked_by_reservations">
+      <segment state="translated">
+        <source>part.delete.blocked_by_reservations</source>
+        <target>Ta [part] nie może zostać usunięta ani połączona, ponieważ niektóre z jej partii wciąż mają aktywne rezerwacje dla planowanych konstrukcji. Najpierw anuluj lub ukończ planowane konstrukcje.</target>
+      </segment>
+    </unit>
+    <unit id="G3kCA6k" name="part.withdraw.not_enough_available">
+      <segment state="translated">
+        <source>part.withdraw.not_enough_available</source>
+        <target>Pożądana ilość jest większa, niż dostępna w tej partii. Materiały zarezerwowane dla planowanych konstrukcji nie mogą być wykorzystane lub przeniesione.</target>
+      </segment>
+    </unit>
+    <unit id="F8cRzUZ" name="part.withdraw.stock_changed">
+      <segment state="translated">
+        <source>part.withdraw.stock_changed</source>
+        <target>W międzyczasie uległy zmianie ilości w partiach części (np. ponieważ zostały zarezerwowane dla planowanej konstrukcji). Sprawdź ilości i spróbuj ponownie.</target>
+      </segment>
+    </unit>
+    <unit id="YwCJfPI" name="planned_build.table.name">
+      <segment state="translated">
+        <source>planned_build.table.name</source>
+        <target>Nazwa</target>
+      </segment>
+    </unit>
+    <unit id="eq8hV4_" name="planned_build.table.project">
+      <segment state="translated">
+        <source>planned_build.table.project</source>
+        <target>Projekt</target>
+      </segment>
+    </unit>
+    <unit id="B1bHbRQ" name="planned_build.table.number_of_builds">
+      <segment state="translated">
+        <source>planned_build.table.number_of_builds</source>
+        <target>Ilość konstrukcji</target>
+      </segment>
+    </unit>
+    <unit id="WDv53uf" name="planned_build.table.status">
+      <segment state="translated">
+        <source>planned_build.table.status</source>
+        <target>Status</target>
+      </segment>
+    </unit>
+    <unit id="f8HJ9bW" name="planned_build.table.added_date">
+      <segment state="translated">
+        <source>planned_build.table.added_date</source>
+        <target>Utworzono</target>
+      </segment>
+    </unit>
+    <unit id="6K9pA3s" name="planned_build.table.info">
+      <segment state="translated">
+        <source>planned_build.table.info</source>
+        <target>Informacje</target>
+      </segment>
+    </unit>
+    <unit id="DtPmmim" name="planned_build.table.info.title">
+      <segment state="translated">
+        <source>planned_build.table.info.title</source>
+        <target>Pokaż szczegóły</target>
+      </segment>
+    </unit>
+    <unit id="O6VeGml" name="planned_build.missing_parts.label">
+      <segment state="translated">
+        <source>planned_build.missing_parts.label</source>
+        <target>Brakujące [[part]]</target>
+      </segment>
+    </unit>
+    <unit id="lcaGAPb" name="planned_build.missing_parts.help">
+      <segment state="translated">
+        <source>planned_build.missing_parts.help</source>
+        <target>Wyświetla planowane konstrukcje, które nie mogą obecnie zostać wykonane, ponieważ nie ma wystarczającej ilości niektórych ich części. Wybierz planowane konstrukcje, aby wyświetlić tylko te.</target>
+      </segment>
+    </unit>
+    <unit id="elKkF82" name="planned_build.missing_parts.none">
+      <segment state="translated">
+        <source>planned_build.missing_parts.none</source>
+        <target>Wszystkie planowane konstrukcje mogą obecnie zostać wykonane przy użyciu dostępnych materiałów.</target>
+      </segment>
+    </unit>
+    <unit id="_H._aUu" name="planned_build.missing_parts.shortfall">
+      <segment state="translated">
+        <source>planned_build.missing_parts.shortfall</source>
+        <target>Niedobór</target>
+      </segment>
+    </unit>
+    <unit id="z8H00wR" name="planned_build.missing_parts.reason">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason</source>
+        <target>Powód</target>
+      </segment>
+    </unit>
+    <unit id="yRDYXDx" name="planned_build.missing_parts.reason.partial_reservation">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.partial_reservation</source>
+        <target>Nie ma wystarczającej ilości zarezerwowanej lub dostępnej dla wymaganej ilości</target>
+      </segment>
+    </unit>
+    <unit id="HU1188u" name="planned_build.missing_parts.reason.lot_overcommitted">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_overcommitted</source>
+        <target>Ilość w zarezerwowanej partii zmniejszyła się od momentu zaplanowania (np. z powodu inwentaryzacji)</target>
+      </segment>
+    </unit>
+    <unit id="AoznRqA" name="perm.planned_builds">
+      <segment state="translated">
+        <source>perm.planned_builds</source>
+        <target>Planowane konstrukcje</target>
+      </segment>
+    </unit>
+    <unit id="qAS4Grb" name="perm.parts_stock.reserve">
+      <segment state="translated">
+        <source>perm.parts_stock.reserve</source>
+        <target>Zarezerwuj [[part]] dla planowanych konstrukcji</target>
+      </segment>
+    </unit>
+    <unit id="N0.g4g5" name="perm.parts_stock.release">
+      <segment state="translated">
+        <source>perm.parts_stock.release</source>
+        <target>Zwolnij rezerwacje planowanych konstrukcjo</target>
       </segment>
     </unit>
     <unit id="el6J5sy" name="user.change_avatar.label">
@@ -10407,6 +10893,24 @@ Należy pamiętać, że nie możesz udawać nieaktywnych użytkowników. Jeśli 
       <segment state="translated">
         <source>settings.misc.kicad_eda.editor.default_files_help</source>
         <target>Automatycznie wygenerowany plik wyświetlany w celu pomocniczym. Zmiany należy wprowadzać we własnej liście.</target>
+      </segment>
+    </unit>
+    <unit id="0ptNFHn" name="settings.label_system.print_agent">
+      <segment state="translated">
+        <source>settings.label_system.print_agent</source>
+        <target>Lokalny agent drukowania</target>
+      </segment>
+    </unit>
+    <unit id="1kCXdWa" name="settings.label_system.print_agent.enabled">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled</source>
+        <target>Włącz lokalnego agenta drukowania</target>
+      </segment>
+    </unit>
+    <unit id="ApoDZvi" name="settings.label_system.print_agent.enabled.help">
+      <segment state="translated">
+        <source>settings.label_system.print_agent.enabled.help</source>
+        <target>Włącz funkcję lokalnego agenta drukowania. Gdy włączone, strona "Agent drukowania" jest widoczna w sekcji Narzędzia, a przycisk "Drukuj" jest widoczny obok przycisku "Pobierz" w generatorze etykiet zapisanych profili. Sprawdź dokumentację interfejsu oraz konfiguracji agenta.</target>
       </segment>
     </unit>
     <unit id="VwvmcWE" name="settings.behavior.sidebar">
@@ -13543,6 +14047,30 @@ Serwer autoryzacji Buerklin API:
         <target>Wygeneruj obrazy [[part]]</target>
       </segment>
     </unit>
+    <unit id="iuoX0wd" name="part_list.action.group.attachments">
+      <segment state="translated">
+        <source>part_list.action.group.attachments</source>
+        <target>Załączniki</target>
+      </segment>
+    </unit>
+    <unit id="EFG1h6t" name="part_list.action.download_external_attachments">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments</source>
+        <target>Pobierz zewnętrzne załączniki</target>
+      </segment>
+    </unit>
+    <unit id="UtvjlF9" name="part_list.action.download_external_attachments.all_types">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.all_types</source>
+        <target>Wszystkie typy załączników</target>
+      </segment>
+    </unit>
+    <unit id="uFQ_7sd" name="part_list.action.download_external_attachments.error">
+      <segment state="translated">
+        <source>part_list.action.download_external_attachments.error</source>
+        <target>Nie można było pobrać załącznika %attachment%: %message%</target>
+      </segment>
+    </unit>
     <unit id="9rk9901" name="tools.value_calc.explanation">
       <segment state="translated">
         <source>tools.value_calc.explanation</source>
@@ -16147,6 +16675,84 @@ Serwer autoryzacji Buerklin API:
         <target>Dostawca informacji (%host%) jest tymczasowo niedostępny (HTTP %status%). Spróbuj ponownie później.</target>
       </segment>
     </unit>
+    <unit id="CiwPLVh" name="label_generator.agent.title">
+      <segment state="translated">
+        <source>label_generator.agent.title</source>
+        <target>Agent drukowania</target>
+      </segment>
+    </unit>
+    <unit id="sAlvfDN" name="label_generator.agent.explanation">
+      <segment state="translated">
+        <source>label_generator.agent.explanation</source>
+        <target>Agent drukowania to niewielki program na twoim komputerze, który drukuje etykiety bezpośrednio na drukarce etykiet, bez użycia okna drukowania przeglądarki. Gdy przeglądarka zostanie połączona, przycisk "Drukuj" pojawi się obok przycisku pobierania i w menu etykiety.</target>
+      </segment>
+    </unit>
+    <unit id="VBpGK6i" name="label_generator.agent.docs">
+      <segment state="translated">
+        <source>label_generator.agent.docs</source>
+        <target>Jak to działa</target>
+      </segment>
+    </unit>
+    <unit id="Gr1w470" name="label_generator.agent.confirm">
+      <segment state="translated">
+        <source>label_generator.agent.confirm</source>
+        <target>Połącz przeglądarkę z agentem drukowania w</target>
+      </segment>
+    </unit>
+    <unit id="6ymGXyi" name="label_generator.agent.connect">
+      <segment state="translated">
+        <source>label_generator.agent.connect</source>
+        <target>Połącz</target>
+      </segment>
+    </unit>
+    <unit id="JasPg12" name="label_generator.agent.connected">
+      <segment state="translated">
+        <source>label_generator.agent.connected</source>
+        <target>Ta przeglądarka drukuje etykiety przy użyciu agenta drukowania w</target>
+      </segment>
+    </unit>
+    <unit id="XlALtmA" name="label_generator.agent.disconnect">
+      <segment state="translated">
+        <source>label_generator.agent.disconnect</source>
+        <target>Rozłącz</target>
+      </segment>
+    </unit>
+    <unit id="QgxW8il" name="label_generator.agent.invalid">
+      <segment state="translated">
+        <source>label_generator.agent.invalid</source>
+        <target>To łącze jest nieprawidłowe. Otwórz je ponownie w twoim agencie drukowania.</target>
+      </segment>
+    </unit>
+    <unit id="09OhcR6" name="label_generator.agent.none">
+      <segment state="translated">
+        <source>label_generator.agent.none</source>
+        <target>Ta przeglądarka nie jest połączona z agentem drukowania. Otwórz łącze w ustawieniach twojego agenta drukowania.</target>
+      </segment>
+    </unit>
+    <unit id="sJP4YX8" name="tree.tools.tools.print_agent">
+      <segment state="translated">
+        <source>tree.tools.tools.print_agent</source>
+        <target>Agent drukowania</target>
+      </segment>
+    </unit>
+    <unit id="hYkmneM" name="label_generator.print">
+      <segment state="translated">
+        <source>label_generator.print</source>
+        <target>Drukuj</target>
+      </segment>
+    </unit>
+    <unit id="hNczJhj" name="label_generator.print.title">
+      <segment state="translated">
+        <source>label_generator.print.title</source>
+        <target>Wydrukuj przy użyciu agenta drukowania (używa zapisanego profilu etykiety)</target>
+      </segment>
+    </unit>
+    <unit id="AX8JTBJ" name="label_generator.print.profile">
+      <segment state="translated">
+        <source>label_generator.print.profile</source>
+        <target>Wydrukuj z profilem etykiety %name% (agent drukowania)</target>
+      </segment>
+    </unit>
     <unit id="G9i5NMy" name="settings.external_part_links">
       <segment state="translated">
         <source>settings.external_part_links</source>
@@ -16295,6 +16901,372 @@ Serwer autoryzacji Buerklin API:
       <segment state="translated">
         <source>scan_dialog.return_to_scanner</source>
         <target>Powróć do skanera po utworzeniu nowej części</target>
+      </segment>
+    </unit>
+    <unit id="5Sd.Fgj" name="planned_build.missing_parts.reason.lot_unusable">
+      <segment state="translated">
+        <source>planned_build.missing_parts.reason.lot_unusable</source>
+        <target>Zarezerwowana [part_lot] wygasła lub jej ilość jest nieznana, więc jej zawartość nie może być użyta na potrzeby konstrukcji</target>
+      </segment>
+    </unit>
+    <unit id="7aeQbX0" name="planned_build.info.lot_unusable_hint">
+      <segment state="translated">
+        <source>planned_build.info.lot_unusable_hint</source>
+        <target>Ta [part_lot] wygasła lub jej ilość jest nieznana, więc jej zawartość nie może być użyta na potrzeby konstrukcji.</target>
+      </segment>
+    </unit>
+    <unit id="S0vWKJk" name="project.build.flash.builds_lot_not_addable">
+      <segment state="translated">
+        <source>project.build.flash.builds_lot_not_addable</source>
+        <target>Konstrukcje nie mogą zostać dodane do wybranej partii części, ponieważ jej ilość jest nieznana lub jej miejsce przechowywania jest pełne. Wybierz inną partię części, lub zezwól na utworzenie nowej.</target>
+      </segment>
+    </unit>
+    <unit id="sy83LQE" name="log.undo.blocked_by_reservations">
+      <segment state="translated">
+        <source>log.undo.blocked_by_reservations</source>
+        <target>To nie może zostać cofnięte, ponieważ usunęłoby lub zmieniło [[part_lot]] lub wpisy BOM, dla których te materiały są zarezerwowane przez planowane konstrukcje. Najpierw anuluj lub ukończ planowane konstrukcje.</target>
+      </segment>
+    </unit>
+    <unit id="iBJJ3Nj" name="tag.label">
+      <segment state="translated">
+        <source>tag.label</source>
+        <target>Tag</target>
+      </segment>
+    </unit>
+    <unit id="bEBjYgO" name="tag.labelp">
+      <segment state="translated">
+        <source>tag.labelp</source>
+        <target>Tagi</target>
+      </segment>
+    </unit>
+    <unit id="e.5So2d" name="tag.edit">
+      <segment state="translated">
+        <source>tag.edit</source>
+        <target>Edytuj tag</target>
+      </segment>
+    </unit>
+    <unit id="IFlAM89" name="tag.new">
+      <segment state="translated">
+        <source>tag.new</source>
+        <target>Nowy tag</target>
+      </segment>
+    </unit>
+    <unit id="xG94lvl" name="tag.color.label">
+      <segment state="translated">
+        <source>tag.color.label</source>
+        <target>Kolor</target>
+      </segment>
+    </unit>
+    <unit id="AvSzHPE" name="tag.color.help">
+      <segment state="translated">
+        <source>tag.color.help</source>
+        <target>Kolor, z którym wyświetlany jest tag. Tagi bez ustawionego koloru zachowują wcześniejszy wygląd.</target>
+      </segment>
+    </unit>
+    <unit id="aAFXgTB" name="tag.auto_delete.label">
+      <segment state="translated">
+        <source>tag.auto_delete.label</source>
+        <target>Usuń automatycznie, jeśli nieużywany</target>
+      </segment>
+    </unit>
+    <unit id="6A842Gm" name="tag.auto_delete.help">
+      <segment state="translated">
+        <source>tag.auto_delete.help</source>
+        <target>Gdy włączone, tag jest usuwany automatycznie, gdy nie używają go żadne [[part]]. Tagi, które zostały utworzone poprzez wpisanie ich w części, są usuwane automatycznie, inne tagi są zachowywane.</target>
+      </segment>
+    </unit>
+    <unit id="Yx94WQU" name="permission.dangerous.tooltip">
+      <segment state="translated">
+        <source>permission.dangerous.tooltip</source>
+        <target>Niebezpieczne uprawnienie: Umożliwia ono użytkownikowi przejęcie pełnej kontroli nad Part-DB (np. poprzez zmianę haseł lub uprawnień administratorów, lub podszywanie się pod nich).</target>
+      </segment>
+    </unit>
+    <unit id="oX4mqjo" name="permission.legend.dangerous">
+      <segment state="translated">
+        <source>permission.legend.dangerous</source>
+        <target>Operacje oznaczone tym znakiem są niebezpieczne: umożliwiają użytkownikowi przejęcie pełnej kontroli nad Part-DB (np. dostęp administratora).</target>
+      </segment>
+    </unit>
+    <unit id="lAXreRs" name="perm.groups.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.groups.edit_permissions.desc</source>
+        <target>Umożliwia zmianę uprawnień grup. Ponieważ użytkownicy dziedziczą uprawnienia ze swojej grupy, może to zostać użyte do przydzielenia uprawnień dowolnemu użytkownikowi, w tym samemu sobie.</target>
+      </segment>
+    </unit>
+    <unit id="xKTauPY" name="perm.users.edit_permissions.desc">
+      <segment state="translated">
+        <source>perm.users.edit_permissions.desc</source>
+        <target>Umożliwia zmianę uprawnień wszystkich użytkowników, w tym swoich własnych i administratorów. Może to zostać użyte do przydzielenia sobie dowolnych uprawnień.</target>
+      </segment>
+    </unit>
+    <unit id="S7MWQ4Z" name="perm.users.set_password.desc">
+      <segment state="translated">
+        <source>perm.users.set_password.desc</source>
+        <target>Umożliwia ustawienie nowego hasła (i wyłączenie weryfikacji dwuetapowej) dowolnego użytkownika, w tym administratorów. Może to zostać użyte w celu zalogowania się jako dowolny inny użytkownik.</target>
+      </segment>
+    </unit>
+    <unit id="ycHB0lt" name="perm.users.impersonate.desc">
+      <segment state="translated">
+        <source>perm.users.impersonate.desc</source>
+        <target>Umożliwia zalogowanie się jako dowolny inny użytkownik (w tym administrator), nie znając jego hasła, i używać wszystkich jego uprawnień, dopóki nie zostanie powstrzymany.</target>
+      </segment>
+    </unit>
+    <unit id="Qof3QL." name="perm.labels.use_twig.desc">
+      <segment state="translated">
+        <source>perm.labels.use_twig.desc</source>
+        <target>Umożliwia używanie trybu Twig w szablonach etykiet. Szablony Twig mają dostęp do danych etykietowanych elementów i powiązanych obiektów, co może potencjalnie zostać użyte do obejścia niektórych weryfikacji dostępu i odczytania informacji, których dany użytkownik nie powinien widzieć.</target>
+      </segment>
+    </unit>
+    <unit id="z4JewLT" name="perm.delete_logs.desc">
+      <segment state="translated">
+        <source>perm.delete_logs.desc</source>
+        <target>Umożliwia usuwanie wpisów w dzienniku zdarzeń. Może to zostać użyte do usunięcia śladów przeprowadzonych działań i uszkadza historię elementów, przez co starsze wersje nie mogą zostać wyświetlone lub przywrócone.</target>
+      </segment>
+    </unit>
+    <unit id="BwiNNsW" name="perm.system.manage_updates.desc">
+      <segment state="translated">
+        <source>perm.system.manage_updates.desc</source>
+        <target>Umożliwia aktualizowanie Part-DB i zarządzanie kopiami zapasowymi (jeśli nie są wyłączone przez konfigurację serwera). Kopie zapasowe zawierają wrażliwe dane takie jak hashe haseł i sekrety, a przywrócenie kopii zapasowej zastępuje całą bazę danych, w tym wszystkich użytkowników i ich uprawnienia.</target>
+      </segment>
+    </unit>
+    <unit id="DT9q2n7" name="custom_view.label">
+      <segment state="translated">
+        <source>custom_view.label</source>
+        <target>Widok</target>
+      </segment>
+    </unit>
+    <unit id="VGR191V" name="custom_view.labelp">
+      <segment state="translated">
+        <source>custom_view.labelp</source>
+        <target>Widoki</target>
+      </segment>
+    </unit>
+    <unit id="x4bhZJa" name="custom_view.tree.own">
+      <segment state="translated">
+        <source>custom_view.tree.own</source>
+        <target>Moje widoki</target>
+      </segment>
+    </unit>
+    <unit id="ycRQu2a" name="custom_view.tree.shared">
+      <segment state="translated">
+        <source>custom_view.tree.shared</source>
+        <target>Udostępnione widoki</target>
+      </segment>
+    </unit>
+    <unit id="MSQ4Jtb" name="custom_view.open.incomplete">
+      <segment state="translated">
+        <source>custom_view.open.incomplete</source>
+        <target>Niektóre warunki filtra tego widoku nie mogły zostać zastosowane, np. ponieważ element, do którego się odnoszą, został usunięty. Sprawdź filtr i zaktualizuj widok.</target>
+      </segment>
+    </unit>
+    <unit id="iKXoCy2" name="custom_view.save.title">
+      <segment state="translated">
+        <source>custom_view.save.title</source>
+        <target>Zapisz jako widok</target>
+      </segment>
+    </unit>
+    <unit id="0jmyNfH" name="custom_view.save.description">
+      <segment state="translated">
+        <source>custom_view.save.description</source>
+        <target>Zapisuje filtr tej listy i jego kolejność sortowania jako widok, który może zostać ponownie otwarty z paska bocznego (źródło danych "Widoki").</target>
+      </segment>
+    </unit>
+    <unit id="pMCRF8z" name="custom_view.sort_column">
+      <segment state="translated">
+        <source>custom_view.sort_column</source>
+        <target>Sortuj według</target>
+      </segment>
+    </unit>
+    <unit id="jk3.mQo" name="custom_view.sort_column.default">
+      <segment state="translated">
+        <source>custom_view.sort_column.default</source>
+        <target>Domyślna kolejność (nazwa)</target>
+      </segment>
+    </unit>
+    <unit id="C9sG7Sk" name="custom_view.sort_direction">
+      <segment state="translated">
+        <source>custom_view.sort_direction</source>
+        <target>Kierunek sortowania</target>
+      </segment>
+    </unit>
+    <unit id="S1Zm2EQ" name="custom_view.sort_direction.asc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.asc</source>
+        <target>Rosnąco</target>
+      </segment>
+    </unit>
+    <unit id="Dt5tgOc" name="custom_view.sort_direction.desc">
+      <segment state="translated">
+        <source>custom_view.sort_direction.desc</source>
+        <target>Malejąco</target>
+      </segment>
+    </unit>
+    <unit id="XlhxRe9" name="custom_view.update">
+      <segment state="translated">
+        <source>custom_view.update</source>
+        <target>Aktualizuj widok "%name%"</target>
+      </segment>
+    </unit>
+    <unit id="vSvt2.J" name="custom_view.update.help">
+      <segment state="translated">
+        <source>custom_view.update.help</source>
+        <target>Zastępuje filtr i kolejność sortowania widoku ustawieniami z tej listy.</target>
+      </segment>
+    </unit>
+    <unit id="2mXhk4q" name="custom_view.name">
+      <segment state="translated">
+        <source>custom_view.name</source>
+        <target>Nazwa</target>
+      </segment>
+    </unit>
+    <unit id="ej8v0xW" name="custom_view.owner">
+      <segment state="translated">
+        <source>custom_view.owner</source>
+        <target>Właściciel</target>
+      </segment>
+    </unit>
+    <unit id="XpMi_KK" name="custom_view.shared">
+      <segment state="translated">
+        <source>custom_view.shared</source>
+        <target>Udostępnione wszystkim użytkownikom</target>
+      </segment>
+    </unit>
+    <unit id="JRUITQB" name="custom_view.shared.help">
+      <segment state="translated">
+        <source>custom_view.shared.help</source>
+        <target>Udostępniony widok jest widoczny dla wszystkich użytkowników. Tylko użytkownicy mogący udostępniać widoki mogą go zmienić lub usunąć.</target>
+      </segment>
+    </unit>
+    <unit id="K4F9JVA" name="custom_view.save">
+      <segment state="translated">
+        <source>custom_view.save</source>
+        <target>Zapisz jako nowy widok</target>
+      </segment>
+    </unit>
+    <unit id="31cuTj." name="custom_view.save.success">
+      <segment state="translated">
+        <source>custom_view.save.success</source>
+        <target>Widok został zapisany.</target>
+      </segment>
+    </unit>
+    <unit id="4o4oRC3" name="custom_view.update.success">
+      <segment state="translated">
+        <source>custom_view.update.success</source>
+        <target>Widok został zaktualizowany.</target>
+      </segment>
+    </unit>
+    <unit id="RqyrCbU" name="custom_view.save.invalid_filter">
+      <segment state="translated">
+        <source>custom_view.save.invalid_filter</source>
+        <target>Filtr nie mógł zostać zapisany. Zastosuj filtr jeszcze raz i spróbuj ponownie.</target>
+      </segment>
+    </unit>
+    <unit id="KZ6qlvT" name="custom_view.save.invalid_sort">
+      <segment state="translated">
+        <source>custom_view.save.invalid_sort</source>
+        <target>Wybrana kolejność sortowania jest nieprawidłowa.</target>
+      </segment>
+    </unit>
+    <unit id="eCCSeN_" name="custom_view.save.no_name">
+      <segment state="translated">
+        <source>custom_view.save.no_name</source>
+        <target>Wprowadź nazwę widoku.</target>
+      </segment>
+    </unit>
+    <unit id="ZXjrjK6" name="custom_view.list.description">
+      <segment state="translated">
+        <source>custom_view.list.description</source>
+        <target>Twoje własne widoki oraz widoki udostępnione wszystkim użytkownikom. Widok wyświetla części pasujące do jego filtra, w jego kolejności sortowania.</target>
+      </segment>
+    </unit>
+    <unit id="BQ4AfDr" name="custom_view.list.empty">
+      <segment state="translated">
+        <source>custom_view.list.empty</source>
+        <target>Nie ma jeszcze widoków.</target>
+      </segment>
+    </unit>
+    <unit id="5Dr0Ib6" name="custom_view.list.how_to_save">
+      <segment state="translated">
+        <source>custom_view.list.how_to_save</source>
+        <target>Aby zapisać widok, zastosuj filtr na liście części i wybierz "Zapisz jako widok" nad tabelą.</target>
+      </segment>
+    </unit>
+    <unit id="j5sSSiV" name="custom_view.edit">
+      <segment state="translated">
+        <source>custom_view.edit</source>
+        <target>Edytuj</target>
+      </segment>
+    </unit>
+    <unit id="FSz_2il" name="custom_view.edit.title">
+      <segment state="translated">
+        <source>custom_view.edit.title</source>
+        <target>Edytuj widok</target>
+      </segment>
+    </unit>
+    <unit id="IbA6KLO" name="custom_view.edit.filter_hint">
+      <segment state="translated">
+        <source>custom_view.edit.filter_hint</source>
+        <target>Aby zmienić filtr tego widoku, otwórz go, zmień filtr i wybierz "Aktualizuj widok".</target>
+      </segment>
+    </unit>
+    <unit id="8kpZkp2" name="custom_view.edit.open">
+      <segment state="translated">
+        <source>custom_view.edit.open</source>
+        <target>Wyświetl [[part]] widoku</target>
+      </segment>
+    </unit>
+    <unit id="EPjfsd6" name="custom_view.edit.back">
+      <segment state="translated">
+        <source>custom_view.edit.back</source>
+        <target>Powrót do widoków</target>
+      </segment>
+    </unit>
+    <unit id="T6i0g.b" name="custom_view.edit.success">
+      <segment state="translated">
+        <source>custom_view.edit.success</source>
+        <target>Widok został zmieniony.</target>
+      </segment>
+    </unit>
+    <unit id="vf4ozJY" name="custom_view.delete">
+      <segment state="translated">
+        <source>custom_view.delete</source>
+        <target>Usuń</target>
+      </segment>
+    </unit>
+    <unit id="mOPWdTp" name="custom_view.delete.title">
+      <segment state="translated">
+        <source>custom_view.delete.title</source>
+        <target>Czy usunąć widok %name%?</target>
+      </segment>
+    </unit>
+    <unit id="1zpIg_8" name="custom_view.delete.message">
+      <segment state="translated">
+        <source>custom_view.delete.message</source>
+        <target>Widok zostanie usunięty dla wszystkich użytkowników. Wyświetlane [[part]] nie zostaną zmienione.</target>
+      </segment>
+    </unit>
+    <unit id="ncDPP80" name="custom_view.delete.success">
+      <segment state="translated">
+        <source>custom_view.delete.success</source>
+        <target>Widok został usunięty.</target>
+      </segment>
+    </unit>
+    <unit id="pKVPuS7" name="perm.custom_views">
+      <segment state="translated">
+        <source>perm.custom_views</source>
+        <target>Widoki</target>
+      </segment>
+    </unit>
+    <unit id="m7FBMv8" name="perm.custom_views.create">
+      <segment state="translated">
+        <source>perm.custom_views.create</source>
+        <target>Zapisz własne widoki</target>
+      </segment>
+    </unit>
+    <unit id="1cYAhNF" name="perm.custom_views.share">
+      <segment state="translated">
+        <source>perm.custom_views.share</source>
+        <target>Udostępnij widoki wszystkim użytkownikom</target>
       </segment>
     </unit>
   </file>

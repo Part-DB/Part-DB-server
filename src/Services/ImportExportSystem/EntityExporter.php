@@ -172,15 +172,18 @@ final readonly class EntityExporter
         $spreadsheet = new Spreadsheet();
         $worksheet = $spreadsheet->getActiveSheet();
 
-        $rows = explode("\n", $csvData);
+        //Read the CSV from a stream, as values can contain line breaks inside quotes, which would be split into separate rows otherwise
+        $csvStream = fopen('php://temp', 'r+b');
+        fwrite($csvStream, $csvData);
+        rewind($csvStream);
+
         $rowIndex = 1;
 
-        foreach ($rows as $row) {
-            if (trim($row) === '') {
+        while (($columns = fgetcsv($csvStream, null, $options['csv_delimiter'], '"', '')) !== false) {
+            if (count($columns) === 1 && trim((string) $columns[0]) === '') {
                 continue;
             }
 
-            $columns = str_getcsv($row, $options['csv_delimiter'], '"', '\\');
             $colIndex = 1;
 
             foreach ($columns as $column) {
@@ -194,6 +197,8 @@ final readonly class EntityExporter
             }
             $rowIndex++;
         }
+
+        fclose($csvStream);
 
         //Save to memory stream
         $writer = $options['format'] === 'xlsx' ? new Xlsx($spreadsheet) : new Xls($spreadsheet);

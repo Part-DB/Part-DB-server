@@ -135,7 +135,7 @@ export default class extends Controller {
 
         this._showPanes(this._paneIDs(link), [link]);
         //Bootstrap fires no event here, so we have to update the URL by ourselves
-        history.replaceState(null, null, link.getAttribute('href'));
+        history.replaceState(history.state, '', link.getAttribute('href'));
     }
 
     /**

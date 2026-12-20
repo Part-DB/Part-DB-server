@@ -31,7 +31,7 @@ use Jbtronics\SettingsBundle\Settings\SettingsTrait;
 use Symfony\Component\Translation\TranslatableMessage as TM;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[Settings(label: new TM("settings.system.attachments"))]
+#[Settings(name: "attachments", label: new TM("settings.system.attachments"))]
 #[SettingsIcon("fa-paperclip")]
 class AttachmentsSettings
 {

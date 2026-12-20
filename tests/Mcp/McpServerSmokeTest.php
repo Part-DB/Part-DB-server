@@ -25,6 +25,7 @@ namespace App\Tests\Mcp;
 
 use App\DataFixtures\APITokenFixtures;
 use App\Settings\AISettings\McpSettings;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -44,7 +45,10 @@ final class McpServerSmokeTest extends WebTestCase
         $this->client->disableReboot();
 
         //The MCP endpoint is disabled by default, enable it for this test
-        self::getContainer()->get(McpSettings::class)->enabled = true;
+        //Save it, as unsaved changes get lost when the services are reset between two requests
+        $settingsManager = self::getContainer()->get(SettingsManagerInterface::class);
+        $settingsManager->get(McpSettings::class)->enabled = true;
+        $settingsManager->save(McpSettings::class);
     }
 
     /**

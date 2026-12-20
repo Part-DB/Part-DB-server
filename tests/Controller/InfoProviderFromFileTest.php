@@ -85,6 +85,7 @@ final class InfoProviderFromFileTest extends WebTestCase
         $settings->model = 'a/model';
         //Disabled by default, the tests of the file input modes need it
         $settings->allowFileInput = true;
+        $this->saveAISettings();
 
         $converter = new class($answer) implements ResultConverterInterface {
             public function __construct(private readonly array $answer)
@@ -155,6 +156,16 @@ final class InfoProviderFromFileTest extends WebTestCase
     private function disallowFileInput(): void
     {
         static::getContainer()->get(AIFileExtractorSettings::class)->allowFileInput = false;
+        $this->saveAISettings();
+    }
+
+    /**
+     * Unsaved changes get lost when the services are reset between two requests
+     */
+    private function saveAISettings(): void
+    {
+        //The settings manager service is not mocked, only the one passed to the platform registry
+        static::getContainer()->get(SettingsManagerInterface::class)->save(AIFileExtractorSettings::class);
     }
 
     private function createImageUpload(): UploadedFile

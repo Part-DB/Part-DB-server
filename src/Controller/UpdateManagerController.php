@@ -228,7 +228,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/start', name: 'admin_update_manager_start', methods: ['POST'])]
     public function startUpdate(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfWebUpdatesDisabled();
 
@@ -343,7 +343,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/backup', name: 'admin_update_manager_backup', methods: ['POST'])]
     public function createBackup(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
 
         if (!$this->isCsrfTokenValid('update_manager_backup', $request->request->get('_token'))) {
@@ -372,7 +372,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/backup/delete', name: 'admin_update_manager_backup_delete', methods: ['POST'])]
     public function deleteBackup(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
 
         if (!$this->isCsrfTokenValid('update_manager_delete', $request->request->get('_token'))) {
@@ -396,7 +396,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/log/delete', name: 'admin_update_manager_log_delete', methods: ['POST'])]
     public function deleteLog(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
 
         if (!$this->isCsrfTokenValid('update_manager_delete', $request->request->get('_token'))) {
@@ -421,7 +421,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/backup/download', name: 'admin_update_manager_backup_download', methods: ['POST'])]
     public function downloadBackup(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupDownloadDisabled();
 
@@ -456,7 +456,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/restore', name: 'admin_update_manager_restore', methods: ['POST'])]
     public function restore(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupRestoreDisabled();
 
@@ -512,7 +512,7 @@ class UpdateManagerController extends AbstractController
     #[Route('/start-docker', name: 'admin_update_manager_start_docker', methods: ['POST'])]
     public function startDockerUpdate(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfWebUpdatesDisabled();
 

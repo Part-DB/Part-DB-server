@@ -38,7 +38,10 @@ docker exec --user=www-data partdb php bin/console cache:clear
 
 * `php bin/console partdb:users:list`: List all users of this Part-DB instance
 * `php bin/console partdb:users:set-password [username]`: Set/Changes the password of the user with the given username.
-  This allows administrators to reset a password of a user, if he forgot it.
+  This allows administrators to reset a password of a user, if he forgot it. Use `--need-pw-change` to force the user to
+  change the password on the next login, or `--no-need-pw-change` to remove this requirement. Without one of these options the setting stays unchanged. For scripts, pass
+  the new password with `--password=...` together with `--no-interaction`.
+* `php bin/console partdb:user:add [username] [--password=...] [--group=...]`: Creates a new local user. Missing values (username, group, password) are asked interactively; with `--no-interaction` the username and `--password` are required, and `--group` (name or ID), `--email`, `--first-name`, `--last-name` and `--need-pw-change` can be given as options.
 * `php bin/console partdb:users:enable [username]`: Enable/Disable the user with the given username (use `--disable` to
   disable the user, which prevents login)
 * `php bin/console partdb:users:permissions`: View/Change the permissions of the user with the given username

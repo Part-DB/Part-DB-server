@@ -80,7 +80,7 @@ final class AuthorizationConsentListenerTest extends WebTestCase
     {
         // Note: config/packages/test/security.yaml overrides the "main" firewall's entry_point to
         // "http_basic" for the whole test environment, so unauthenticated requests to any
-        // IS_AUTHENTICATED_FULLY-protected route (including /oauth/authorize) get a 401 "Basic realm"
+        // IS_AUTHENTICATED_FULLY_IN_BROWSER-protected route (including /oauth/authorize) get a 401 "Basic realm"
         // challenge here, not the production redirect-to-/login behaviour of
         // App\Security\AuthenticationEntryPoint. Same convention as
         // App\Tests\Controller\AuthorizationTest::testUnauthenticatedIsUnauthorizedOnWriteRoutes.
@@ -245,6 +245,87 @@ final class AuthorizationConsentListenerTest extends WebTestCase
         self::assertSame('Existing Name', $crawler->filter('input[name="oauth_friendly_name"]')->attr('value'));
         self::assertCount(1, $crawler->filter('input[name="oauth_scope_level"][value="read_only"][checked]'));
         self::assertCount(1, $crawler->filter('select[name="oauth_ttl_days"] option[value="30"][selected]'));
+    }
+
+    /**
+     * A client registered with only "edit" can be downgraded to "read_only", and the narrowed token stays
+     * refreshable.
+     */
+    public function testDowngradeOfClientWithoutLowerScopeSurvivesRefresh(): void
+    {
+        $httpClient = static::createClient();
+        $httpClient->disableReboot();
+        $admin = static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        self::assertInstanceOf(User::class, $admin);
+        $httpClient->loginUser($admin);
+
+        $redirectUri = 'https://client.example.invalid/callback';
+        $client = $this->createTestClient($httpClient, $redirectUri, ['edit']);
+
+        $verifier = str_repeat('a', 64);
+        $url = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client->getIdentifier(),
+            'redirect_uri' => $redirectUri,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'scope' => 'edit',
+        ]);
+
+        $crawler = $httpClient->request('GET', $url);
+        $httpClient->submit($crawler->selectButton('Approve')->form(['oauth_scope_level' => 'read_only']));
+        parse_str((string) parse_url($this->assertRedirectPage($httpClient), PHP_URL_QUERY), $query);
+
+        $httpClient->request('POST', '/oauth/token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->getIdentifier(),
+            'redirect_uri' => $redirectUri,
+            'code' => $query['code'],
+            'code_verifier' => $verifier,
+        ]);
+        self::assertResponseIsSuccessful();
+        $tokens = json_decode((string) $httpClient->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['read_only'], $this->scopesOfJwt($tokens['access_token']));
+
+        $httpClient->request('POST', '/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'client_id' => $client->getIdentifier(),
+            'refresh_token' => $tokens['refresh_token'],
+        ]);
+        self::assertResponseIsSuccessful();
+        $tokens = json_decode((string) $httpClient->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['read_only'], $this->scopesOfJwt($tokens['access_token']));
+    }
+
+    /**
+     * The requested scopes are not checked against the client on the consent screen, so picking a level above the
+     * client's allowed ones must not add it to the client.
+     */
+    public function testConsentNeverRaisesAllowedScopesOfClient(): void
+    {
+        $httpClient = static::createClient();
+        $admin = static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        self::assertInstanceOf(User::class, $admin);
+        $httpClient->loginUser($admin);
+
+        $redirectUri = 'https://client.example.invalid/callback';
+        $client = $this->createTestClient($httpClient, $redirectUri, ['read_only']);
+
+        $crawler = $httpClient->request('GET', $this->authorizeUrl($client, $redirectUri, ['full']));
+        $httpClient->submit($crawler->selectButton('Approve')->form(['oauth_scope_level' => 'edit']));
+        $this->assertRedirectPage($httpClient);
+
+        $stored = static::getContainer()->get(ClientManagerInterface::class)->find($client->getIdentifier());
+        self::assertNotNull($stored);
+        self::assertSame(['read_only'], array_map(strval(...), $stored->getScopes()));
+    }
+
+    /**
+     * @return string[]
+     */
+    private function scopesOfJwt(string $jwt): array
+    {
+        return json_decode((string) base64_decode(strtr(explode('.', $jwt)[1], '-_', '+/')), true, flags: JSON_THROW_ON_ERROR)['scopes'];
     }
 
     public function testTamperedScopeLevelIsRejected(): void

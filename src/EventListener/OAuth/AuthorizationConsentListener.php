@@ -25,7 +25,10 @@ namespace App\EventListener\OAuth;
 use App\Entity\UserSystem\ApiTokenLevel;
 use App\Services\OAuth\OAuthClientGrantPreferenceManager;
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
+use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
+use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
 use League\Bundle\OAuth2ServerBundle\OAuth2Events;
+use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -44,7 +47,7 @@ use Twig\Environment;
  * league/oauth2-server-bundle 1.2 has no built-in consent UI or listener for this event at all (unlike
  * some other OAuth2 bundles) - the "user" on the event is resolved directly from the current Symfony
  * security session by AuthorizationRequestResolveEventFactory, which throws if nobody is logged in; the
- * /oauth/authorize access_control entry (IS_AUTHENTICATED_FULLY) makes sure a login happens first.
+ * /oauth/authorize access_control entry (IS_AUTHENTICATED_FULLY_IN_BROWSER) makes sure a login happens first.
  *
  * The consent form resubmits to the exact same URL (same query string, so
  * league/oauth2-server re-derives an identical AuthorizationRequest - it only reads request params from
@@ -75,6 +78,7 @@ class AuthorizationConsentListener
         private readonly Environment $twig,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly OAuthClientGrantPreferenceManager $grantPreferences,
+        private readonly ClientManagerInterface $clientManager,
         #[Autowire('%league.oauth2_server.refresh_token_ttl.default%')]
         private readonly string $defaultRefreshTokenTtl,
     ) {
@@ -122,6 +126,7 @@ class AuthorizationConsentListener
                 $ttlDays = $this->parseTtlDays($request->request->get('oauth_ttl_days'));
 
                 $this->grantPreferences->save($userIdentifier, $clientIdentifier, $selectedLevel, $friendlyName, $ttlDays);
+                $this->allowDowngradedScope($event->getClient(), $selectedLevel);
             }
 
             $event->resolveAuthorization($approved);
@@ -149,6 +154,33 @@ class AuthorizationConsentListener
         ]));
 
         $event->setResponse($response);
+    }
+
+    /**
+     * The bundle treats a client's allowed scopes as a flat list, so it does not know that e.g. "edit" includes
+     * "read_only". Refreshing a token narrowed to a level missing from that list would fail with invalid_scope,
+     * therefore add the level the user picked to the client.
+     * This is only done for levels below one the client is already allowed to use, so it can never gain access:
+     * the requested scopes are not checked against the client at this point yet.
+     */
+    private function allowDowngradedScope(ClientInterface $client, ApiTokenLevel $selectedLevel): void
+    {
+        $clientScopes = $client->getScopes();
+        //An empty list means that the client is not restricted to certain scopes
+        if ([] === $clientScopes) {
+            return;
+        }
+
+        $scopeName = strtolower($selectedLevel->name);
+        $highestAllowed = $this->highestLevel($this->scopesToLevels($clientScopes));
+
+        if (null === $highestAllowed || $selectedLevel->value >= $highestAllowed->value
+            || \in_array($scopeName, array_map(strval(...), $clientScopes), true)) {
+            return;
+        }
+
+        $client->setScopes(...[...$clientScopes, new Scope($scopeName)]);
+        $this->clientManager->save($client);
     }
 
     /**
