@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
@@ -109,5 +110,24 @@ final class LogControllerTest extends WebTestCase
         $client->request('POST', '/en/log/undo', ['undo' => $logId, '_token' => $token, 'redirect_back' => '/en/']);
         self::assertResponseRedirects();
         self::assertSame('Original name', $this->getPartName($client, $partId));
+    }
+
+    public function testDetailsOfADeletedCollectionElement(): void
+    {
+        $client = static::createClient();
+        $client->catchExceptions(false);
+        $this->loginAsAdmin($client);
+
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $part = $em->find(Part::class, 3);
+        $lot = $part->getPartLots()->first();
+        self::assertNotFalse($lot);
+        $logEntry = new CollectionElementDeleted($part, 'partLots', $lot);
+        $em->persist($logEntry);
+        $em->flush();
+
+        $client->request('GET', sprintf('/en/log/%d/details', $logEntry->getID()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', '#'.$lot->getID());
     }
 }

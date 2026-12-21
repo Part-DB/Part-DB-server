@@ -113,6 +113,9 @@ class LogController extends AbstractController
             'extra_html' => $extra_html,
             'target_html' => $target_html,
             'log_level_helper' => $logLevelHelper,
+            //The class of a deleted collection element depends on the target element, so it can not be read by twig
+            'deleted_element_class' => $logEntry instanceof CollectionElementDeleted
+                ? $logEntry->getDeletedElementClass($this->entityConfigRegistry) : null,
         ]);
     }
 

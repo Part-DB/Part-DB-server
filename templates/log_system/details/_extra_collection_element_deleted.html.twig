@@ -1,10 +1,11 @@
 {# @var entry \App\Entity\LogSystem\CollectionElementDeleted #}
+{# @var deleted_element_class string #}
 
 {% import "log_system/details/helper.macro.html.twig" as log_helper %}
 
 <p class="m-0">
     <b>{% trans %}log.collection_deleted.deleted{% endtrans %}</b>:
-    {{ type_label(entry.deletedElementClass) }} #{{ entry.deletedElementID }}
+    {{ type_label(deleted_element_class) }} #{{ entry.deletedElementID }}
     {% if entry.oldName is not empty %}
         ({{ entry.oldName }})
     {% endif %}
