@@ -1840,11 +1840,7 @@
   version "2.36.3"
 
 "@symfony/ux-turbo@file:vendor/symfony/ux-turbo/assets":
-<<<<<<< HEAD
   version "2.36.5"
-=======
-  version "2.36.3"
->>>>>>> 62a44fe2 (Record and show the history of values of the parts (stock, lead time, prices, parameters))
 
 "@symfony/webpack-encore@^7.0.0":
   version "7.2.1"
