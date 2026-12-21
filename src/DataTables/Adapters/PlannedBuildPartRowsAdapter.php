@@ -22,9 +22,11 @@ declare(strict_types=1);
 
 namespace App\DataTables\Adapters;
 
+use App\Entity\Parts\Part;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Helpers\Projects\PlannedBuildPartRow;
 use App\Services\ProjectSystem\ProjectPlanningHelper;
+use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\Adapter\AbstractAdapter;
 use Omines\DataTablesBundle\Adapter\AdapterQuery;
 use Omines\DataTablesBundle\Column\AbstractColumn;
@@ -43,7 +45,10 @@ final class PlannedBuildPartRowsAdapter extends AbstractAdapter
 {
     private ?PlannedBuild $plannedBuild = null;
 
-    public function __construct(private readonly ProjectPlanningHelper $planningHelper)
+    public function __construct(
+        private readonly ProjectPlanningHelper $planningHelper,
+        private readonly EntityManagerInterface $em,
+    )
     {
         parent::__construct();
     }
@@ -88,7 +93,12 @@ final class PlannedBuildPartRowsAdapter extends AbstractAdapter
 
         //A length of -1 means "show all"
         $length = $state->getLength();
-        $query->set('rows', array_slice($rows, $state->getStart(), null !== $length && $length > 0 ? $length : null));
+        $rows = array_slice($rows, $state->getStart(), null !== $length && $length > 0 ? $length : null);
+
+        //Load the tags of the shown parts in one query, instead of one query per part while rendering
+        $this->em->getRepository(Part::class)->loadTags(array_map(static fn (PlannedBuildPartRow $row): ?Part => $row->part, $rows));
+
+        $query->set('rows', $rows);
     }
 
     protected function mapPropertyPath(AdapterQuery $query, AbstractColumn $column): ?string

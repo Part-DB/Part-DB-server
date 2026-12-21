@@ -399,27 +399,12 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
     }
 
     /**
-     * Loads the tags (with their parents, which give the color) of the parts of the fetched BOM entries in one query.
-     * Doctrine hydrates them into the already managed parts, so no lazy loading is needed while rendering.
+     * Loads the tags of the parts of the fetched BOM entries in one query, see PartRepository::loadTags().
      * @param  ProjectBOMEntry[]  $entries
      */
     private function fetchTags(EntityManagerInterface $em, array $entries): void
     {
-        $parts = array_values(array_filter(array_map(static fn (ProjectBOMEntry $entry): ?Part => $entry->getPart(), $entries)));
-        if ($parts === []) {
-            return;
-        }
-
-        $em->createQueryBuilder()
-            ->select('PARTIAL part.{id}', 'tagEntities', 'tagParent')
-            ->from(Part::class, 'part')
-            ->leftJoin('part.tagEntities', 'tagEntities')
-            ->leftJoin('tagEntities.parent', 'tagParent')
-            ->where('part IN (:parts)')
-            ->setParameter('parts', $parts)
-            ->getQuery()
-            ->setHint(Query::HINT_READ_ONLY, true)
-            ->getResult();
+        $em->getRepository(Part::class)->loadTags(array_map(static fn (ProjectBOMEntry $entry): ?Part => $entry->getPart(), $entries));
     }
 
     private function buildCriteria(QueryBuilder $builder, array $options): void
