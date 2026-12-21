@@ -24,7 +24,8 @@ namespace App\Services\InfoProviderSystem;
 
 /**
  * Converts the lead times the info providers report (like "84 Days", "16" weeks or "Factory Lead Time: 30 Weeks")
- * into a number of days.
+ * into a number of days. Providers answer in the language of the API account, so the German units (like "182 Tage" of
+ * Mouser) are understood as well.
  * @see \App\Tests\Services\InfoProviderSystem\LeadTimeParserTest
  */
 final class LeadTimeParser
@@ -35,7 +36,7 @@ final class LeadTimeParser
      */
     public const MAX_PLAUSIBLE_DAYS = 1830;
 
-    private const UNIT_PATTERN = '(days?|d|weeks?|wks?|w|months?)';
+    private const UNIT_PATTERN = '(days?|d|weeks?|wks?|w|months?|tag(?:en?)?|wochen?|monat(?:en?)?)';
 
     /**
      * Parses a lead time given as text with a unit, like "84 Days", "12 weeks" or "3 Months". The first number with a
@@ -64,14 +65,14 @@ final class LeadTimeParser
     }
 
     /**
-     * Converts an amount in the given unit ("days", "weeks" or "months") into days.
+     * Converts an amount in the given unit ("days", "weeks" or "months", or a German unit like "Tage") into days.
      * @return int|null The lead time in days (rounded up), or null if it is not plausible
      */
     public static function toDays(float $amount, string $unit): ?int
     {
         $unit = strtolower($unit);
         $days = match (true) {
-            str_starts_with($unit, 'd') => $amount,
+            str_starts_with($unit, 'd'), str_starts_with($unit, 't') => $amount,
             str_starts_with($unit, 'w') => $amount * 7,
             str_starts_with($unit, 'm') => $amount * 365 / 12,
             default => throw new \InvalidArgumentException('Unknown lead time unit: '.$unit),

@@ -25,9 +25,25 @@ const MAX_SNAPSHOT_AGE_MS = 7 * DAY_MS;
 /** The view settings are remembered in the browser, for all parts */
 const STORAGE_KEY = "part_value_history_view";
 
+/**
+ * Each value (metric or parameter) gets the color of its position in the list of all values of the part, so it keeps
+ * its color when other values are shown or hidden, and the same color is shown in the selection menu.
+ */
 const COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"];
-/** Each selected metric gets its own line pattern, so the metrics can be told apart even if the colors repeat */
+/** Each value gets its own line pattern (by the same position), so the values can be told apart even if the colors repeat */
 const DASHES = [[], [6, 4], [2, 3], [10, 3, 2, 3], [1, 6]];
+/** The lines of the single suppliers of a value are lighter and darker shades of its color: [mix with, amount] */
+const SHADES = [[null, 0], ["#ffffff", 0.35], ["#000000", 0.3], ["#ffffff", 0.6], ["#000000", 0.5]];
+
+/**
+ * Mixes the given color (like "#1f77b4") with another one by the given amount (0 = unchanged, 1 = the other color).
+ */
+function mixColor(color, other, amount) {
+    const channels = (hex) => [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+    const mixed = channels(color).map((value, index) => Math.round(value + (channels(other)[index] - value) * amount));
+
+    return "#" + mixed.map((value) => value.toString(16).padStart(2, "0")).join("");
+}
 
 /**
  * Shows the value history of a part (e.g. the stock and lead time of the suppliers, the own stock or parameters) as a
@@ -268,7 +284,14 @@ export default class extends Controller {
             const label = document.createElement("label");
             label.className = "form-check-label";
             label.htmlFor = input.id;
-            label.textContent = group.label + (group.unit ? " [" + group.unit + "]" : "");
+            //The color the values are drawn with in the chart, so that the entries can be matched with the lines
+            const swatch = document.createElement("span");
+            swatch.className = "d-inline-block rounded-circle border me-1 align-middle";
+            swatch.style.width = "0.8em";
+            swatch.style.height = "0.8em";
+            swatch.style.backgroundColor = this._groupColor(group);
+            swatch.setAttribute("aria-hidden", "true");
+            label.append(swatch, document.createTextNode(group.label + (group.unit ? " [" + group.unit + "]" : "")));
             wrapper.append(input, label);
             menu.append(wrapper);
         });
@@ -283,6 +306,28 @@ export default class extends Controller {
         menu.append(divider, reset);
 
         this._updateMetricCount();
+    }
+
+    /**
+     * Returns the position of the group in the list of all groups of the part, which determines its color and line
+     * pattern. It does not depend on which groups are selected.
+     */
+    _groupIndex(group) {
+        return Math.max(0, this._groups.indexOf(group));
+    }
+
+    _groupColor(group) {
+        return COLORS[this._groupIndex(group) % COLORS.length];
+    }
+
+    /**
+     * Returns the color of the line with the given index of the group: the color of the group for the first line (or the
+     * combined one), shades of it for the further lines of the single suppliers.
+     */
+    _lineColor(group, lineIndex) {
+        const [other, amount] = SHADES[lineIndex % SHADES.length];
+
+        return other === null ? this._groupColor(group) : mixColor(this._groupColor(group), other, amount);
     }
 
     _updateMetricCount() {
@@ -327,7 +372,7 @@ export default class extends Controller {
         const axes = new Map();
         const datasets = [];
 
-        groups.forEach((group, groupIndex) => {
+        groups.forEach((group) => {
             if (!axes.has(group.unit)) {
                 axes.set(group.unit, {id: "y" + axes.size, unit: group.unit, labels: []});
             }
@@ -343,8 +388,8 @@ export default class extends Controller {
                     data: this._seriesPoints(group, series),
                 }));
 
-            for (const line of lines) {
-                const color = COLORS[datasets.length % COLORS.length];
+            lines.forEach((line, lineIndex) => {
+                const color = this._lineColor(group, lineIndex);
                 datasets.push({
                     label: line.label,
                     data: line.data,
@@ -352,13 +397,13 @@ export default class extends Controller {
                     yAxisID: axis.id,
                     borderColor: color,
                     backgroundColor: color,
-                    borderDash: DASHES[groupIndex % DASHES.length],
+                    borderDash: DASHES[this._groupIndex(group) % DASHES.length],
                     stepped: this._view.lineStyle === "stepped" ? "after" : false,
                     pointRadius: line.data.length > 60 ? 0 : 2,
                     pointHitRadius: 6,
                     spanGaps: false,
                 });
-            }
+            });
         });
 
         return {datasets, axes: [...axes.values()]};

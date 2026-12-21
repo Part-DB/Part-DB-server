@@ -35,6 +35,7 @@ use App\Services\ValueHistory\ValueHistorySample;
 use App\Settings\BehaviorSettings\ValueHistoryChartPosition;
 use App\Settings\BehaviorSettings\ValueHistorySettings;
 use Doctrine\ORM\EntityManagerInterface;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -54,10 +55,24 @@ final class ValueHistoryControllerTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->today = new \DateTimeImmutable('today 12:00', new \DateTimeZone('UTC'));
-        $settings = self::getContainer()->get(ValueHistorySettings::class);
-        $settings->enabled = true;
-        $settings->metrics = ValueHistoryMetric::cases();
-        $settings->chartPosition = ValueHistoryChartPosition::TAB;
+        $this->changeSettings(static function (ValueHistorySettings $settings): void {
+            $settings->enabled = true;
+            $settings->metrics = ValueHistoryMetric::cases();
+            $settings->chartPosition = ValueHistoryChartPosition::TAB;
+        });
+    }
+
+    /**
+     * Changes the settings and saves them: the services (and with them the loaded settings) are reset between two
+     * requests, so a change only in memory would be lost for the second request.
+     * @param  \Closure(ValueHistorySettings): void  $change
+     */
+    private function changeSettings(\Closure $change): void
+    {
+        $manager = self::getContainer()->get(SettingsManagerInterface::class);
+        $settings = $manager->get(ValueHistorySettings::class);
+        $change($settings);
+        $manager->save($settings);
     }
 
     public function testReturnsTheHistoryGroupedByMetric(): void
@@ -166,14 +181,13 @@ final class ValueHistoryControllerTest extends WebTestCase
     {
         $part = $this->createPartWithHistory();
         $this->login('admin');
-        $settings = self::getContainer()->get(ValueHistorySettings::class);
 
-        $settings->chartPosition = ValueHistoryChartPosition::SUPPLIERS;
+        $this->changeSettings(static fn (ValueHistorySettings $settings) => $settings->chartPosition = ValueHistoryChartPosition::SUPPLIERS);
         $this->client->request('GET', sprintf('/en/part/%d', $part->getID()));
         $this->assertSelectorNotExists('#value_history-tab');
         $this->assertSelectorExists('#suppliers [data-controller="elements--value-history-chart"]');
 
-        $settings->chartPosition = ValueHistoryChartPosition::HIDDEN;
+        $this->changeSettings(static fn (ValueHistorySettings $settings) => $settings->chartPosition = ValueHistoryChartPosition::HIDDEN);
         $this->client->request('GET', sprintf('/en/part/%d', $part->getID()));
         $this->assertSelectorNotExists('[data-controller="elements--value-history-chart"]');
     }
