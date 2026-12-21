@@ -276,8 +276,7 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
             ->add('manufacturerLeadTime', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.manufacturer_lead_time'),
                 'visible' => false,
-                //The lead time of the suppliers is spread over the orderdetails, so it can not be sorted by
-                'orderable' => false,
+                'orderField' => PartsDataTable::MANUFACTURER_LEAD_TIME_ORDER_DQL,
                 'data' => function (ProjectBOMEntry $context): string {
                     $part = $context->getPart();
 
@@ -335,6 +334,8 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
             ->leftJoin('part.footprint', 'footprint')
             ->leftJoin('part.manufacturer', 'manufacturer')
             ->leftJoin('part.partCustomState', 'partCustomState')
+            //Only needed to sort by the lead time of the manufacturer. Not grouped by, so it can be aggregated.
+            ->leftJoin('part.orderdetails', '_orderdetails')
             ->where('bom_entry.project = :project')
             ->setParameter('project', $options['project'])
             ->addGroupBy('bom_entry')

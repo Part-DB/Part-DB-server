@@ -22,7 +22,10 @@ declare(strict_types=1);
 namespace App\Tests\DataTables;
 
 use App\DataTables\PartsDataTable;
+use App\DataTables\ProjectBomEntriesDataTable;
 use App\Entity\Parts\Part;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -85,5 +88,44 @@ final class ManufacturerLeadTimeColumnTest extends WebTestCase
         $descending = array_map(static fn (array $row): string => strip_tags((string) $row['manufacturerLeadTime']),
             $this->requestSorted($client, 'desc'));
         $this->assertSame(['30 wk.', '10 wk.', ''], array_map('trim', $descending));
+    }
+
+    public function testBomEntriesCanBeSortedByLeadTime(): void
+    {
+        $client = $this->prepare();
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $project = (new Project())->setName('Lead time sorting');
+        $em->persist($project);
+        $entries = [
+            ['Without part', null],
+            ['Part 2', $em->find(Part::class, 2)],
+            ['Part 3', $em->find(Part::class, 3)],
+            ['Part 1', $em->find(Part::class, 1)],
+        ];
+        foreach ($entries as [$name, $part]) {
+            $entry = (new ProjectBOMEntry())->setName($name)->setQuantity(1);
+            if ($part !== null) {
+                $entry->setPart($part);
+            }
+            $project->addBomEntry($entry);
+        }
+        $em->flush();
+
+        $table = self::getContainer()->get(DataTableFactory::class)
+            ->createFromType(ProjectBomEntriesDataTable::class, ['project' => $project]);
+        $column = $table->getColumnByName('manufacturerLeadTime')->getIndex();
+
+        foreach (['asc' => ['10 wk.', '30 wk.'], 'desc' => ['30 wk.', '10 wk.']] as $direction => $expected) {
+            $client->request('POST', sprintf('/en/project/%d/info', $project->getID()),
+                ['_dt' => 'dt', 'order' => [['column' => $column, 'dir' => $direction]]]);
+            $this->assertResponseIsSuccessful();
+
+            $rows = json_decode((string) $client->getResponse()->getContent(), true)['data'];
+            $leadTimes = array_map(static fn (array $row): string => trim(strip_tags((string) $row['manufacturerLeadTime'])),
+                $rows);
+            //Entries without a lead time (part 2 and the entry without part) are sorted last
+            $this->assertSame([...$expected, '', ''], $leadTimes, $direction);
+        }
     }
 }

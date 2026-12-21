@@ -73,6 +73,16 @@ final readonly class PartsDataTable implements DataTableTypeInterface
     private const SUPPLIERS_LEAD_TIME_DQL = 'AVG(CASE WHEN _orderdetails.obsolete = false '
         . 'THEN _orderdetails.lead_time_days ELSE NULL END)';
 
+    /**
+     * DQL to sort by the shown lead time of the manufacturer: the entered lead time (in weeks) has priority over the
+     * lead times (in days) of the suppliers. The leading expression keeps the parts without a lead time at the end.
+     * Needs the part joined as part, the orderdetails joined as _orderdetails and the query grouped by part.
+     */
+    public const MANUFACTURER_LEAD_TIME_ORDER_DQL = 'CASE WHEN COALESCE(MAX(part.manufacturerLeadTimeWeeks), '
+        . self::SUPPLIERS_LEAD_TIME_DQL . ') IS NULL THEN 1 ELSE 0 END, '
+        . 'CASE WHEN MAX(part.manufacturerLeadTimeWeeks) IS NOT NULL THEN MAX(part.manufacturerLeadTimeWeeks) * 7 '
+        . 'ELSE ' . self::SUPPLIERS_LEAD_TIME_DQL . ' END';
+
     public const LENGTH_MENU = [[10, 25, 50, 100, 250, 500, -1], [10, 25, 50, 100, 250, 500, "All"]];
 
     public function __construct(
@@ -209,11 +219,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('manufacturerLeadTime', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.manufacturer_lead_time'),
-                //The entered lead time (in weeks) has priority over the lead times (in days) of the suppliers, as it
-                //is shown. The leading expression keeps the parts without a lead time at the end.
-                'orderField' => 'CASE WHEN COALESCE(MAX(part.manufacturerLeadTimeWeeks), '.self::SUPPLIERS_LEAD_TIME_DQL.') IS NULL THEN 1 ELSE 0 END, '
-                    . 'CASE WHEN MAX(part.manufacturerLeadTimeWeeks) IS NOT NULL THEN MAX(part.manufacturerLeadTimeWeeks) * 7 '
-                    . 'ELSE '.self::SUPPLIERS_LEAD_TIME_DQL.' END',
+                'orderField' => self::MANUFACTURER_LEAD_TIME_ORDER_DQL,
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderManufacturerLeadTime($context),
             ])
             ->add('supplier', HTMLColumn::class, [
