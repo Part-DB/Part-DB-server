@@ -38,6 +38,12 @@ final class LeadTimeParserTest extends TestCase
         yield ['Lead time 2,5 weeks', null, 18];
         yield ['3 Months', null, 92];
         yield ['12 wks', null, 84];
+        //Providers answer in the language of the API account (Mouser with a German account)
+        yield ['182 Tage', null, 182];
+        yield ['1 Tag', null, 1];
+        yield ['16 Wochen', null, 112];
+        yield ['1 Woche', null, 7];
+        yield ['3 Monate', null, 92];
         //Digikey states the weeks as a plain number
         yield ['16', 'weeks', 112];
         yield ['10', 'days', 10];
