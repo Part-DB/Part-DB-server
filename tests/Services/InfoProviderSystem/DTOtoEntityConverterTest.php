@@ -127,6 +127,24 @@ final class DTOtoEntityConverterTest extends WebTestCase
         $this->assertSame(1234.0, $entity->getAvailableAmount());
         //A stock is only meaningful together with its age, so the time it was retrieved at is stamped along with it
         $this->assertNotNull($entity->getAvailableAmountUpdatedAt());
+        $this->assertNull($entity->getLeadTimeDays());
+    }
+
+    public function testConvertPurchaseInfoWithLeadTime(): void
+    {
+        $dto = new PurchaseInfoDTO(
+            distributor_name: 'TestDistributor',
+            order_number: 'TestOrderNumber',
+            prices: [],
+            available_amount: 0.0,
+            lead_time_days: 84,
+        );
+
+        $entity = $this->service->convertPurchaseInfo($dto);
+
+        $this->assertSame(0.0, $entity->getAvailableAmount());
+        $this->assertSame(84, $entity->getLeadTimeDays());
+        $this->assertNotNull($entity->getAvailableAmountUpdatedAt());
     }
 
     public function testConvertPurchaseInfoWithoutAvailableAmount(): void
