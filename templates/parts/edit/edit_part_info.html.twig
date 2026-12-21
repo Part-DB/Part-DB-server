@@ -35,6 +35,9 @@
     {% trans with {'%name%': part.name|escape } %}part.edit.card_title{% endtrans %}
     <b><a href="{{ entity_url(part, 'info') }}" class="text-white">{{ part.name }}</a></b>
     <div class="float-end">
+        <a class="btn btn-sm btn-light me-2" href="{{ entity_url(part, 'info') }}" title="{% trans %}part.edit.show{% endtrans %}">
+            <i class="fas fa-eye fa-fw" aria-hidden="true"></i> {% trans %}part.edit.show{% endtrans %}
+        </a>
         {% trans %}id.label{% endtrans %}: {{ part.id }} {% if part.ipn is not empty %}(<i>{{ part.ipn }}</i>){% endif %}
     </div>
 {% endblock %}

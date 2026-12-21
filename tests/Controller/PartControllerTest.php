@@ -121,10 +121,14 @@ final class PartControllerTest extends WebTestCase
             $this->markTestSkipped('Test part with ID 1 not found in fixtures');
         }
 
-        $client->request('GET', '/en/part/' . $part->getId() . '/edit');
+        $crawler = $client->request('GET', '/en/part/' . $part->getId() . '/edit');
 
         $this->assertResponseStatusCodeSame(Response::HTTP_OK);
         $this->assertSelectorExists('form[name="part_base"]');
+        //A button leads back to the info page of the part
+        $viewLink = $crawler->filter('a.btn:contains("View")');
+        $this->assertCount(1, $viewLink);
+        $this->assertStringEndsWith('/part/' . $part->getId() . '/info', (string) $viewLink->attr('href'));
     }
 
     public function testEditPartWithBulkJob(): void
