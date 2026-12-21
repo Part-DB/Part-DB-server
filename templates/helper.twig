@@ -78,7 +78,7 @@
     {% endif %}
 {% endmacro %}
 
-{# Shows the lead time of the manufacturer of a part: the entered one, or else the longest one of the suppliers #}
+{# Shows the lead time of the manufacturer of a part: the entered one, or else the median of the lead times of the suppliers #}
 {% macro manufacturer_lead_time(part) %}
     {% set weeks = part.effectiveManufacturerLeadTimeWeeks %}
     {% if weeks is not null %}

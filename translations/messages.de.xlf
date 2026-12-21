@@ -13713,7 +13713,7 @@ Buerklin-API-Authentication-Server:
     <unit id="pW4l3_N" name="part.edit.manufacturer_lead_time.help">
       <segment state="translated">
         <source>part.edit.manufacturer_lead_time.help</source>
-        <target>Lieferzeit ab Hersteller in Wochen, z. B. laut Angebot. Hat Vorrang vor den Lieferzeiten der Lieferanten. Leer lassen, dann gilt die längste Lieferzeit der Lieferanten.</target>
+        <target>Lieferzeit ab Hersteller in Wochen, z. B. laut Angebot. Hat Vorrang vor den Lieferzeiten der Lieferanten. Leer lassen, dann gilt der Median der Lieferzeiten der Lieferanten.</target>
       </segment>
     </unit>
     <unit id="zm6wDtQ" name="part.manufacturer_lead_time.note">
@@ -13749,7 +13749,7 @@ Buerklin-API-Authentication-Server:
     <unit id="MIBWZyW" name="part.manufacturer_lead_time.source.suppliers">
       <segment state="translated">
         <source>part.manufacturer_lead_time.source.suppliers</source>
-        <target>längste Lieferzeit der Lieferanten</target>
+        <target>Median der Lieferzeiten der Lieferanten</target>
       </segment>
     </unit>
     <unit id="rDTP_NH" name="part.filter.manufacturer_lead_time_weeks">

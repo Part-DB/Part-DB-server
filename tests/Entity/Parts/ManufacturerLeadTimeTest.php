@@ -41,16 +41,34 @@ final class ManufacturerLeadTimeTest extends TestCase
         $this->assertNull($part->getEffectiveManufacturerLeadTimeWeeks());
     }
 
-    public function testLongestLeadTimeOfTheNotObsoleteSuppliers(): void
+    public function testMedianLeadTimeOfTheNotObsoleteSuppliers(): void
     {
         $part = new Part();
-        $part->addOrderdetail($this->orderdetail(30));
         $part->addOrderdetail($this->orderdetail(73));
+        $part->addOrderdetail($this->orderdetail(30));
+        $part->addOrderdetail($this->orderdetail(1001));
         $part->addOrderdetail($this->orderdetail(700, obsolete: true));
         $part->addOrderdetail($this->orderdetail(null));
 
-        $this->assertSame(73, $part->getSuppliersLeadTimeDays());
+        //A single outlier (1001 days) does not change the median
+        $this->assertSame(73.0, $part->getSuppliersLeadTimeDays());
         $this->assertSame(10.4, $part->getEffectiveManufacturerLeadTimeWeeks());
+    }
+
+    public function testMedianOfAnEvenNumberOfLeadTimesIsTheMeanOfTheMiddleOnes(): void
+    {
+        $part = new Part();
+        $part->addOrderdetail($this->orderdetail(63));
+        $part->addOrderdetail($this->orderdetail(1001));
+        $part->addOrderdetail($this->orderdetail(14));
+        $part->addOrderdetail($this->orderdetail(70));
+
+        $this->assertSame(66.5, $part->getSuppliersLeadTimeDays());
+        $this->assertSame(9.5, $part->getEffectiveManufacturerLeadTimeWeeks());
+
+        $single = new Part();
+        $single->addOrderdetail($this->orderdetail(56));
+        $this->assertSame(56.0, $single->getSuppliersLeadTimeDays());
     }
 
     public function testEnteredLeadTimeHasPriority(): void

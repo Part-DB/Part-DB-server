@@ -13715,7 +13715,7 @@ Buerklin-API Authentication server:
     <unit id="pW4l3_N" name="part.edit.manufacturer_lead_time.help">
       <segment state="translated">
         <source>part.edit.manufacturer_lead_time.help</source>
-        <target>Lead time of the manufacturer in weeks, e.g. from a quotation. Takes priority over the lead times stated by the suppliers. Leave empty to use the longest lead time of the suppliers.</target>
+        <target>Lead time of the manufacturer in weeks, e.g. from a quotation. Takes priority over the lead times stated by the suppliers. Leave empty to use the median lead time of the suppliers.</target>
       </segment>
     </unit>
     <unit id="zm6wDtQ" name="part.manufacturer_lead_time.note">
@@ -13751,7 +13751,7 @@ Buerklin-API Authentication server:
     <unit id="MIBWZyW" name="part.manufacturer_lead_time.source.suppliers">
       <segment state="translated">
         <source>part.manufacturer_lead_time.source.suppliers</source>
-        <target>longest lead time of the suppliers</target>
+        <target>median lead time of the suppliers</target>
       </segment>
     </unit>
     <unit id="rDTP_NH" name="part.filter.manufacturer_lead_time_weeks">

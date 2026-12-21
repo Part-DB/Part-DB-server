@@ -87,24 +87,31 @@ trait ManufacturerLeadTimeTrait
     }
 
     /**
-     * Returns the longest lead time in days stated by the (not obsolete) suppliers of this part, or null if no
-     * supplier stated one.
+     * Returns the median of the lead times in days stated by the (not obsolete) suppliers of this part, or null if no
+     * supplier stated one. The median is used instead of the longest or the average lead time, as single outliers
+     * (like an outdated or placeholder statement of one supplier) would distort those. With an even number of lead
+     * times, the mean of the two middle ones is returned.
      */
-    public function getSuppliersLeadTimeDays(): ?int
+    public function getSuppliersLeadTimeDays(): ?float
     {
-        $longest = null;
+        $days = [];
         foreach ($this->getOrderdetails(true) as $orderdetail) {
-            $days = $orderdetail->getLeadTimeDays();
-            if ($days !== null && ($longest === null || $days > $longest)) {
-                $longest = $days;
+            if ($orderdetail->getLeadTimeDays() !== null) {
+                $days[] = $orderdetail->getLeadTimeDays();
             }
         }
+        if ($days === []) {
+            return null;
+        }
 
-        return $longest;
+        sort($days);
+        $middle = intdiv(count($days), 2);
+
+        return count($days) % 2 === 1 ? (float) $days[$middle] : ($days[$middle - 1] + $days[$middle]) / 2;
     }
 
     /**
-     * Returns the lead time of the manufacturer in weeks: the entered one, or else the longest lead time of the
+     * Returns the lead time of the manufacturer in weeks: the entered one, or else the median of the lead times of the
      * suppliers (rounded to one decimal). Null if neither is known.
      */
     public function getEffectiveManufacturerLeadTimeWeeks(): ?float

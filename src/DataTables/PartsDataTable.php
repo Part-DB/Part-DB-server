@@ -64,11 +64,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class PartsDataTable implements DataTableTypeInterface
 {
     /**
-     * DQL for the longest lead time (in days) stated by the not obsolete suppliers of a part, or NULL if there is none.
+     * DQL for the average lead time (in days) stated by the not obsolete suppliers of a part, or NULL if there is none.
+     * The median of these lead times is shown (see Part::getSuppliersLeadTimeDays()), which DQL cannot calculate
+     * portably, so the average is used as an approximation to sort by. Other joins repeat every orderdetail row the
+     * same number of times, which does not change the average.
      * Needs the orderdetails joined as _orderdetails and the query grouped by part.
      */
-    private const SUPPLIERS_LEAD_TIME_DQL = 'NULLIF(MAX(CASE WHEN _orderdetails.obsolete = false '
-        . 'THEN COALESCE(_orderdetails.lead_time_days, -1) ELSE -1 END), -1)';
+    private const SUPPLIERS_LEAD_TIME_DQL = 'AVG(CASE WHEN _orderdetails.obsolete = false '
+        . 'THEN _orderdetails.lead_time_days ELSE NULL END)';
 
     public const LENGTH_MENU = [[10, 25, 50, 100, 250, 500, -1], [10, 25, 50, 100, 250, 500, "All"]];
 
@@ -206,8 +209,8 @@ final readonly class PartsDataTable implements DataTableTypeInterface
             ])
             ->add('manufacturerLeadTime', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.manufacturer_lead_time'),
-                //The entered lead time (in weeks) has priority over the longest lead time (in days) of the suppliers,
-                //which is what is shown. The leading expression keeps the parts without a lead time at the end.
+                //The entered lead time (in weeks) has priority over the lead times (in days) of the suppliers, as it
+                //is shown. The leading expression keeps the parts without a lead time at the end.
                 'orderField' => 'CASE WHEN COALESCE(MAX(part.manufacturerLeadTimeWeeks), '.self::SUPPLIERS_LEAD_TIME_DQL.') IS NULL THEN 1 ELSE 0 END, '
                     . 'CASE WHEN MAX(part.manufacturerLeadTimeWeeks) IS NOT NULL THEN MAX(part.manufacturerLeadTimeWeeks) * 7 '
                     . 'ELSE '.self::SUPPLIERS_LEAD_TIME_DQL.' END',

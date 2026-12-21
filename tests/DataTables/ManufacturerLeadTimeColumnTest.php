@@ -70,6 +70,7 @@ final class ManufacturerLeadTimeColumnTest extends WebTestCase
         $this->assertStringContainsString('entered: Quotation', (string) $rows[0]['manufacturerLeadTime']);
         $this->assertStringContainsString('10 wk.', (string) $rows[1]['manufacturerLeadTime']);
         $this->assertStringContainsString('text-muted', (string) $rows[1]['manufacturerLeadTime']);
+        $this->assertStringContainsString('median lead time of the suppliers', (string) $rows[1]['manufacturerLeadTime']);
         $this->assertSame('', (string) $rows[2]['manufacturerLeadTime']);
     }
 

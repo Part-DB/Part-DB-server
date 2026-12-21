@@ -332,8 +332,8 @@ readonly class PartDataTableHelper
      * always shown as a tooltip.
      */
     /**
-     * Renders the lead time of the manufacturer in weeks: the entered one, or else (muted) the longest lead time stated
-     * by the suppliers. The source and the note are shown as a tooltip. Nothing is rendered if no lead time is known.
+     * Renders the lead time of the manufacturer in weeks: the entered one, or else (muted) the median of the lead times
+     * stated by the suppliers. The source and the note are shown as a tooltip. Nothing is rendered if no lead time is known.
      */
     public function renderManufacturerLeadTime(Part $context): string
     {
