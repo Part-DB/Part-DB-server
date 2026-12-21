@@ -25,6 +25,7 @@ namespace App\DataTables;
 use App\DataTables\Adapters\PlannedBuildPartRowsAdapter;
 use App\DataTables\Column\HTMLColumn;
 use App\DataTables\Column\RowClassColumn;
+use App\DataTables\Column\TagsColumn;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\PlannedBuildStatus;
 use App\Helpers\Projects\PlannedBuildPartRow;
@@ -118,6 +119,14 @@ final readonly class PlannedBuildPartsDataTable implements DataTableTypeInterfac
             'data' => fn (PlannedBuildPartRow $row): string => null !== $row->stock
                 ? htmlspecialchars($this->amountFormatter->format($row->stock, $row->part?->getPartUnit()))
                 : '-',
+        ]);
+
+        //Can be shown with the column visibility button
+        $dataTable->add('tags', TagsColumn::class, [
+            'label' => $this->translator->trans('part.table.tags'),
+            'visible' => false,
+            'orderable' => false,
+            'data' => static fn (PlannedBuildPartRow $row): array => $row->part?->getSortedTagEntities() ?? [],
         ]);
 
         $dataTable->addOrderBy('name', DataTable::SORT_ASCENDING);

@@ -29,6 +29,7 @@ use App\DataTables\Column\HTMLColumn;
 use App\DataTables\Column\IconLinkColumn;
 use App\DataTables\Column\LocaleDateTimeColumn;
 use App\DataTables\Column\MarkdownColumn;
+use App\DataTables\Column\TagsColumn;
 use App\DataTables\Helpers\PartDataTableHelper;
 use App\Doctrine\Helpers\FieldHelper;
 use App\Entity\Parts\ManufacturingStatus;
@@ -43,6 +44,7 @@ use App\Settings\BehaviorSettings\TableSettings;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORM\SearchCriteriaProvider;
@@ -290,6 +292,13 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
                 //For non-part BOM entries the comment is already shown as description
                 'data' => fn (ProjectBOMEntry $context) => $context->getPart() instanceof Part ? $context->getComment() : '',
             ])
+            //Added at the end, as the browsers save the ordering by the column index
+            ->add('tags', TagsColumn::class, [
+                'label' => $this->translator->trans('part.table.tags'),
+                'visible' => $this->isVisibleByDefault(BomTableColumns::TAGS),
+                'orderField' => PartsDataTable::TAGS_ORDER_DQL,
+                'data' => static fn (ProjectBOMEntry $context): array => $context->getPart()?->getSortedTagEntities() ?? [],
+            ])
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
                 'className' => 'no-colvis no-export',
@@ -311,6 +320,7 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
                 $this->getFilterQuery($builder, $options);
             },
             'detail_query' => $this->getDetailQuery(...),
+            'post_detail_query' => $this->fetchTags(...),
             'criteria' => [
                 function (QueryBuilder $builder) use ($options): void {
                     $this->buildCriteria($builder, $options);
@@ -386,6 +396,30 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
         ;
 
         FieldHelper::addOrderByFieldParam($builder, 'bom_entry.id', 'ids');
+    }
+
+    /**
+     * Loads the tags (with their parents, which give the color) of the parts of the fetched BOM entries in one query.
+     * Doctrine hydrates them into the already managed parts, so no lazy loading is needed while rendering.
+     * @param  ProjectBOMEntry[]  $entries
+     */
+    private function fetchTags(EntityManagerInterface $em, array $entries): void
+    {
+        $parts = array_values(array_filter(array_map(static fn (ProjectBOMEntry $entry): ?Part => $entry->getPart(), $entries)));
+        if ($parts === []) {
+            return;
+        }
+
+        $em->createQueryBuilder()
+            ->select('PARTIAL part.{id}', 'tagEntities', 'tagParent')
+            ->from(Part::class, 'part')
+            ->leftJoin('part.tagEntities', 'tagEntities')
+            ->leftJoin('tagEntities.parent', 'tagParent')
+            ->where('part IN (:parts)')
+            ->setParameter('parts', $parts)
+            ->getQuery()
+            ->setHint(Query::HINT_READ_ONLY, true)
+            ->getResult();
     }
 
     private function buildCriteria(QueryBuilder $builder, array $options): void

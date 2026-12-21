@@ -239,7 +239,7 @@ final class ProjectControllerTest extends WebTestCase
         $names = array_map(static fn (AbstractColumn $column): string => $column->getName(), $table->getColumns());
 
         //The browsers save the ordering of the table by the column index, so the column must come after the sortable ones
-        $this->assertSame(['lastModified', 'comment', 'edit'], array_slice($names, -3));
+        $this->assertSame(['lastModified', 'comment', 'tags', 'edit'], array_slice($names, -4));
     }
 
     public function testTheDefaultColumnsOfTheBOMFollowTheTableSettings(): void

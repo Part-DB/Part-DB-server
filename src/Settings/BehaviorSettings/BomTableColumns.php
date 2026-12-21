@@ -52,6 +52,7 @@ enum BomTableColumns : string implements TranslatableInterface
     case ADDED_DATE = "addedDate";
     case LAST_MODIFIED = "lastModified";
     case COMMENT = "comment";
+    case TAGS = "tags";
 
     public function trans(TranslatorInterface $translator, ?string $locale = null): string
     {
