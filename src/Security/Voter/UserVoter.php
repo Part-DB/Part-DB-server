@@ -105,6 +105,18 @@ final class UserVoter extends Voter
                 || $this->helper->isGranted($token, 'users', 'set_password', $vote);
         }
 
+        //Reverting a user can restore its old permissions, so the permission to edit them is needed too
+        if ($attribute === 'revert_element') {
+            //Check both permissions, so that all missing ones are added to the vote
+            $canRevert = $this->helper->isGranted($token, 'users', 'revert_element', $vote);
+            $canEditPermissions = $this->helper->isGranted($token, 'users', 'edit_permissions', $vote);
+            if (!$canEditPermissions) {
+                $vote?->addReason('Reverting a user requires the permission to edit user permissions, as it can restore the old group and permissions of the user.');
+            }
+
+            return $canRevert && $canEditPermissions;
+        }
+
         //Check if the checked user is the user itself
         if (($subject instanceof User) && $subject->getID() === $user->getID() &&
             $this->helper->isValidOperation('self', $attribute)) {

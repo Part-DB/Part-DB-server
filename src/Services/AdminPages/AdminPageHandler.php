@@ -27,15 +27,14 @@ use App\Entity\AlternativeNames\AbstractAlternativeName;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Base\AbstractNamedDBElement;
-use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Base\PartsContainingRepositoryInterface;
+use App\Entity\ProjectSystem\Project;
 use App\Services\Cache\ElementCacheTagGenerator;
 use App\Services\Trees\StructuralElementPathCache;
 use App\Exceptions\AttachmentDownloadException;
 use App\Form\AdminPages\ImportType;
 use App\Form\AdminPages\MassCreationForm;
-use App\Repository\AbstractPartsContainingRepository;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Services\ImportExportSystem\EntityExporter;
 use App\Services\ImportExportSystem\EntityImporter;
@@ -94,6 +93,7 @@ final readonly class AdminPageHandler
         private TagAwareCacheInterface $cache,
         private ElementCacheTagGenerator $tagGenerator,
         private StructuralElementPathCache $pathCache,
+        private AdminDeleteHelper $deleteHelper,
     ) {
     }
 
@@ -114,6 +114,11 @@ final readonly class AdminPageHandler
         ?AdminPageExtensionInterface $extension,
         ?string $timestamp = null,
     ): Response {
+        //The history view is read-only, only its history table is allowed to send POST requests
+        if ($timestamp !== null && !$request->isMethodSafe() && !$request->request->has('_dt')) {
+            throw new AccessDeniedException('The history view of an element can not be submitted.');
+        }
+
         $entity = $this->fetchEntity($entityClass, $id);
 
         if ($extension !== null) {
@@ -154,7 +159,15 @@ final readonly class AdminPageHandler
         $formOptions = array_merge($baseOptions, $extension !== null ? $extension->formOptions($entity) : []);
 
         $form = $this->formFactory->create($config->getFormClass(), $entity, $formOptions);
-        $form->handleRequest($request);
+        //Never process the form in the history view: Symfony considers a submitted disabled form as valid, so the reverted
+        //state of the entity would be saved to the database (GHSA-9mm5-qx45-47h4)
+        if ($timeTravel_timestamp === null) {
+            //The submitted data is applied directly to the entity, so check the permission before (GHSA-wcw5-rmgc-r3mg)
+            if ($request->request->has($form->getName()) || $request->files->has($form->getName())) {
+                $this->denyAccess('edit', $entity);
+            }
+            $form->handleRequest($request);
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $proceed = $extension === null || $extension->onEditFormValid($form, $entity);
@@ -374,14 +387,14 @@ final readonly class AdminPageHandler
             return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_new'));
         }
 
-        if (!$this->baseDeleteCheck($entityClass, $entity) || ($extension !== null && !$extension->checkDelete($entity))) {
+        if (!$this->deleteHelper->checkDelete($entity)) {
             return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_edit', ['id' => $entity->getID()]));
         }
 
         if ($entity instanceof AbstractStructuralDBElement && $request->get('delete_recursive', false)) {
             $canDelete = true;
-            $recursionHelper->execute($entity, function (AbstractStructuralDBElement $el) use (&$canDelete, $entityClass) {
-                if (!$this->baseDeleteCheck($entityClass, $el)) {
+            $recursionHelper->execute($entity, function (AbstractStructuralDBElement $el) use (&$canDelete) {
+                if (!$this->deleteHelper->checkContainsNoParts($el)) {
                     $canDelete = false;
                 }
             });
@@ -391,14 +404,7 @@ final readonly class AdminPageHandler
                 return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_edit', ['id' => $entity->getID()]));
             }
         } else {
-            if ($entity instanceof AbstractStructuralDBElement) {
-                $parent = $entity->getParent();
-                foreach ($entity->getSubelements() as $subelement) {
-                    $subelement->setParent($parent);
-                    $this->em->persist($subelement);
-                }
-            }
-            $this->em->remove($entity);
+            $this->deleteHelper->remove($entity);
         }
 
         $this->commentHelper->setMessage($request->request->get('log_comment', null));
@@ -412,6 +418,7 @@ final readonly class AdminPageHandler
     {
         $entity = new $entityClass();
         $this->denyAccess('read', $entity);
+        $this->denyExportWithoutPartAccess($entityClass, $request);
         $config = $this->registry->getConfig($entityClass);
 
         $entities = $this->em->getRepository($entityClass)->findAll();
@@ -428,6 +435,7 @@ final readonly class AdminPageHandler
     {
         $entity = $this->fetchEntity($entityClass, $id);
         $this->denyAccess('read', $entity);
+        $this->denyExportWithoutPartAccess($entityClass, $request);
 
         return $this->exporter->exportEntityFromRequest($entity, $request);
     }
@@ -435,6 +443,18 @@ final readonly class AdminPageHandler
     // ------------------------------------------------------------------
     // Private helpers
     // ------------------------------------------------------------------
+
+    /**
+     * The full export of a project contains all details of the parts in its BOM (including stocks and prices), so it
+     * requires the permission to read parts.
+     */
+    private function denyExportWithoutPartAccess(string $entityClass, Request $request): void
+    {
+        //Read the level the same way as EntityExporter::exportEntityFromRequest()
+        if (is_a($entityClass, Project::class, true) && $request->get('level') === 'full') {
+            $this->denyAccess('@parts.read');
+        }
+    }
 
     private function fetchEntity(string $entityClass, int $id): AbstractNamedDBElement
     {
@@ -479,21 +499,6 @@ final readonly class AdminPageHandler
             && !$entity->getAttachments()->contains($entity->getMasterPictureAttachment())) {
             $entity->setMasterPictureAttachment(null);
         }
-    }
-
-    private function baseDeleteCheck(string $entityClass, AbstractNamedDBElement $entity): bool
-    {
-        if ($entity instanceof AbstractPartsContainingDBElement) {
-            /** @var AbstractPartsContainingRepository $repo */
-            $repo = $this->em->getRepository($entityClass); //@phpstan-ignore-line
-            if ($repo->getPartsCount($entity) > 0) {
-                $this->flash('error', t('entity.delete.must_not_contain_parts', ['%PATH%' => $entity->getFullPath()]));
-
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private function denyAccess(mixed $attribute, mixed $subject = null): void
