@@ -114,6 +114,11 @@ final readonly class AdminPageHandler
         ?AdminPageExtensionInterface $extension,
         ?string $timestamp = null,
     ): Response {
+        //The history view is read-only, only its history table is allowed to send POST requests
+        if ($timestamp !== null && !$request->isMethodSafe() && !$request->request->has('_dt')) {
+            throw new AccessDeniedException('The history view of an element can not be submitted.');
+        }
+
         $entity = $this->fetchEntity($entityClass, $id);
 
         if ($extension !== null) {
@@ -154,7 +159,11 @@ final readonly class AdminPageHandler
         $formOptions = array_merge($baseOptions, $extension !== null ? $extension->formOptions($entity) : []);
 
         $form = $this->formFactory->create($config->getFormClass(), $entity, $formOptions);
-        $form->handleRequest($request);
+        //Never process the form in the history view: Symfony considers a submitted disabled form as valid, so the reverted
+        //state of the entity would be saved to the database (GHSA-9mm5-qx45-47h4)
+        if ($timeTravel_timestamp === null) {
+            $form->handleRequest($request);
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $proceed = $extension === null || $extension->onEditFormValid($form, $entity);

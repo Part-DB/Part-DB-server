@@ -35,6 +35,8 @@ use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
+use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\User;
 use App\Repository\LogEntryRepository;
 use App\Repository\Parts\TagRepository;
 use App\Services\EntitySystem\EntityConfigRegistry;
@@ -87,6 +89,9 @@ class TimeTravel
 
     /**
      * Revert the given element to the state it has on the given timestamp.
+     *
+     * Associated elements are reverted too, except for users and groups: They are only reverted, if they are passed as
+     * $element directly, as the caller only checks the permissions for that element.
      *
      * @param AbstractDBElement[] $reverted_elements The elements which were already reverted
      *
@@ -152,6 +157,12 @@ class TimeTravel
                 //Reservations of planned builds are not historized (they have no timestamps), so they can not be reverted
                 || (($element instanceof PartLot || $element instanceof ProjectBOMEntry || $element instanceof PlannedBuild) && 'reservations' === $field)
             ) {
+                continue;
+            }
+
+            //Never revert users and groups via an association (e.g. the owner of a storage location), as this would allow
+            //to restore revoked permissions without having any permission on users or groups (GHSA-9mm5-qx45-47h4)
+            if (is_a($mapping['targetEntity'], User::class, true) || is_a($mapping['targetEntity'], Group::class, true)) {
                 continue;
             }
 
