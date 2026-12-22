@@ -152,25 +152,25 @@ final class PartSubEntityVotersTest extends AbstractVoterTestCase
     {
         $entry = $this->createBomEntryWithProject();
 
-        $this->loginAs($this->createUser(100, ['projects' => ['read']]));
+        $this->loginAs($this->createUser(100, ['projects' => ['read'], 'parts' => ['read']]));
         $this->assertGranted('read', $entry);
         $this->assertDenied('show_history', $entry);
         $this->assertDenied('edit', $entry);
         $this->assertDenied('create', $entry);
         $this->assertDenied('delete', $entry);
 
-        //All modifications only need edit permission on the project
-        $this->loginAs($this->createUser(100, ['projects' => ['read', 'edit']]));
+        //All modifications need edit permission on the project
+        $this->loginAs($this->createUser(100, ['projects' => ['read', 'edit'], 'parts' => ['read']]));
         $this->assertGranted('edit', $entry);
         $this->assertGranted('create', $entry);
         $this->assertGranted('delete', $entry);
 
-        $this->loginAs($this->createUser(100, ['projects' => ['show_history']]));
+        $this->loginAs($this->createUser(100, ['projects' => ['show_history'], 'parts' => ['read']]));
         $this->assertGranted('show_history', $entry);
         $this->assertDenied('read', $entry);
     }
 
-    public function testBomEntryIgnoresPartPermissions(): void
+    public function testBomEntryIsDeniedWithoutProjectPermission(): void
     {
         $entry = $this->createBomEntryWithProject();
         $entry->setPart(new Part());
@@ -180,13 +180,24 @@ final class PartSubEntityVotersTest extends AbstractVoterTestCase
         $this->assertDenied('edit', $entry);
     }
 
+    public function testBomEntryIsDeniedWithoutPartReadPermission(): void
+    {
+        $this->loginAs($this->createUser(100, ['projects' => true]));
+
+        foreach ([$this->createBomEntryWithProject(), ProjectBOMEntry::class] as $subject) {
+            foreach (['read', 'edit', 'create', 'delete', 'show_history'] as $attribute) {
+                $this->assertDenied($attribute, $subject);
+            }
+        }
+    }
+
     public function testBomEntryClassStringUsesProjectPermission(): void
     {
-        $this->loginAs($this->createUser(100, ['projects' => ['read']]));
+        $this->loginAs($this->createUser(100, ['projects' => ['read'], 'parts' => ['read']]));
         $this->assertGranted('read', ProjectBOMEntry::class);
         $this->assertDenied('edit', ProjectBOMEntry::class);
 
-        $this->loginAs($this->createUser(100, ['projects' => ['read', 'edit']]));
+        $this->loginAs($this->createUser(100, ['projects' => ['read', 'edit'], 'parts' => ['read']]));
         $this->assertGranted('create', ProjectBOMEntry::class);
     }
 

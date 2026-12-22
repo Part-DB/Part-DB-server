@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Tests\Services\LogSystem;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
@@ -30,7 +31,11 @@ use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\PartLotReservation;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Entity\PriceInformations\Currency;
+use App\Entity\UserSystem\ApiToken;
+use App\Entity\UserSystem\User;
 use App\Services\LogSystem\TimeTravel;
+use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -147,5 +152,72 @@ final class TimeTravelTest extends KernelTestCase
         $this->service->revertEntityToTimestamp($lot, new \DateTime('2022-01-01 00:00:00'));
 
         $this->assertCount(1, $lot->getReservations());
+    }
+
+    /**
+     * Logs an edit of the element with the given old data, and applies it.
+     */
+    private function applyOldData(AbstractDBElement $element, array $oldData): void
+    {
+        $entry = new ElementEditedLogEntry($element);
+        $entry->setOldData($oldData);
+        $this->service->applyEntry($element, $entry);
+    }
+
+    public function testRevertUserWithApiTokens(): void
+    {
+        $user = $this->em->getRepository(ApiToken::class)->findOneBy([])->getUser();
+        $tokens = $user->getApiTokens()->count();
+        $this->assertGreaterThan(0, $tokens);
+
+        $this->service->revertEntityToTimestamp($user, new \DateTime('2022-01-01 00:00:00'));
+
+        $this->assertCount($tokens, $user->getApiTokens());
+    }
+
+    public function testRevertElementWithAlternativeNames(): void
+    {
+        $category = new Category();
+        $category->setName('With alternative names');
+        $category->setAlternativeNames(['Alternative']);
+        $this->em->persist($category);
+        $this->em->flush();
+
+        $this->service->revertEntityToTimestamp($category, new \DateTime('2022-01-01 00:00:00'));
+
+        $this->assertSame(['Alternative'], $category->getAlternativeNames());
+    }
+
+    public function testApplyEntryRestoresEmptyDecimal(): void
+    {
+        $currency = $this->em->getRepository(Currency::class)->findOneBy([]);
+        $currency->setExchangeRate(BigDecimal::of('1.5'));
+
+        $this->applyOldData($currency, ['exchange_rate' => null]);
+
+        $this->assertNull($currency->getExchangeRate());
+    }
+
+    public function testApplyEntryRestoresEmptyAssociation(): void
+    {
+        $lot = $this->em->find(PartLot::class, 1);
+        $lot->setOwner($this->em->getRepository(User::class)->findOneBy(['name' => 'user']));
+        $part = $lot->getPart();
+
+        //The part of a lot must not be empty
+        $this->applyOldData($lot, ['owner' => null, 'part' => null]);
+
+        $this->assertNull($lot->getOwner());
+        $this->assertSame($part, $lot->getPart());
+    }
+
+    public function testApplyEntryClearsAssociationToDeletedElement(): void
+    {
+        $lot = $this->em->find(PartLot::class, 1);
+        $lot->setOwner($this->em->getRepository(User::class)->findOneBy(['name' => 'user']));
+
+        $this->applyOldData($lot, ['owner' => ['@id' => 999999]]);
+
+        $this->assertNull($lot->getOwner());
     }
 }

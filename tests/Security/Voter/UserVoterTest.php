@@ -27,6 +27,8 @@ use App\Security\Voter\ImpersonateUserVoter;
 use App\Security\Voter\UserVoter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Authorization\AccessDecision;
 
 #[CoversClass(UserVoter::class)]
 #[CoversClass(ImpersonateUserVoter::class)]
@@ -85,6 +87,31 @@ final class UserVoterTest extends AbstractVoterTestCase
     {
         $this->loginAs($this->createUser(100, ['users' => ['read', 'show_history'], 'self' => true]));
         $this->assertDenied('edit', $this->createUser(200, name: 'other'));
+    }
+
+    public function testRevertNeedsEditPermissionsPermission(): void
+    {
+        $this->loginAs($this->createUser(100, ['users' => ['revert_element']]));
+        $this->assertDenied('revert_element', User::class);
+
+        $this->loginAs($this->createUser(100, ['users' => ['revert_element', 'edit_permissions']]));
+        $this->assertGranted('revert_element', User::class);
+    }
+
+    public function testDeniedRevertExplainsAllMissingPermissions(): void
+    {
+        $decision = new AccessDecision();
+        $this->loginAs($this->createUser(100, ['users' => ['revert_element']]));
+        self::assertFalse(self::getContainer()->get(Security::class)->isGranted('revert_element', User::class, $decision));
+        self::assertStringContainsString('(users.edit_permissions)', $decision->getMessage());
+        self::assertStringContainsString('Reverting a user requires', $decision->getMessage());
+        self::assertStringNotContainsString('(users.revert_element)', $decision->getMessage());
+
+        $decision = new AccessDecision();
+        $this->loginAs($this->createUser(100));
+        self::assertFalse(self::getContainer()->get(Security::class)->isGranted('revert_element', User::class, $decision));
+        self::assertStringContainsString('(users.edit_permissions)', $decision->getMessage());
+        self::assertStringContainsString('(users.revert_element)', $decision->getMessage());
     }
 
     public function testSelfOperationFallsBackToUsersPermission(): void

@@ -22,11 +22,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\LogSystem\AbstractLogEntry;
+use App\Entity\LogSystem\CollectionElementDeleted;
+use App\Entity\LogSystem\ElementCreatedLogEntry;
+use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
 use App\Entity\UserSystem\User;
+use Doctrine\DBAL\Types\Types;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -109,5 +116,111 @@ final class LogControllerTest extends WebTestCase
         $client->request('POST', '/en/log/undo', ['undo' => $logId, '_token' => $token, 'redirect_back' => '/en/']);
         self::assertResponseRedirects();
         self::assertSame('Original name', $this->getPartName($client, $partId));
+    }
+
+    /**
+     * Sends an undo or revert request for the given log entry, like the buttons on its details page.
+     */
+    private function submit(KernelBrowser $client, string $mode, int $logId): void
+    {
+        $client->getContainer()->get('doctrine')->getManager()->clear();
+        $this->loginAsAdmin($client);
+        $crawler = $client->request('GET', "/en/log/$logId/details");
+        self::assertResponseIsSuccessful();
+        $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
+        $client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'redirect_back' => '/en/']);
+        self::assertResponseRedirects();
+    }
+
+    private function assertErrorFlash(KernelBrowser $client): void
+    {
+        self::assertSame(['log.undo.missing_data'], $client->getRequest()->getSession()->getFlashBag()->get('error'));
+    }
+
+    /**
+     * Creates a part with a lot, one hour ago, and changes both now.
+     * @return array{Part, PartLot}
+     */
+    private function createPartWithLot(KernelBrowser $client): array
+    {
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $lastId = (int) $em->createQuery('SELECT MAX(l.id) FROM '.AbstractLogEntry::class.' l')->getSingleScalarResult();
+
+        $part = new Part();
+        $part->setName('Original name');
+        $part->setCategory($em->find(Category::class, 1));
+        $lot = new PartLot();
+        $lot->setDescription('Original lot');
+        $part->addPartLot($lot);
+        $em->persist($part);
+        $em->flush();
+
+        $em->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.timestamp = :timestamp WHERE l.id > :id')
+            ->setParameter('timestamp', new \DateTimeImmutable('-1 hour'), Types::DATETIME_IMMUTABLE)
+            ->setParameter('id', $lastId)
+            ->execute();
+
+        $part->setName('Changed name');
+        $lot->setDescription('Changed lot');
+        $em->flush();
+
+        return [$part, $lot];
+    }
+
+    public static function creationProvider(): \Iterator
+    {
+        yield 'part' => [LogTargetType::PART];
+        yield 'lot' => [LogTargetType::PART_LOT];
+    }
+
+    #[DataProvider('creationProvider')]
+    public function testRevertToCreationKeepsLots(LogTargetType $type): void
+    {
+        $client = static::createClient();
+        [$part, $lot] = $this->createPartWithLot($client);
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $entry = $em->getRepository(ElementCreatedLogEntry::class)->findOneBy([
+            'target_type' => $type,
+            'target_id' => $type === LogTargetType::PART ? $part->getID() : $lot->getID(),
+        ]);
+
+        $this->submit($client, 'revert', $entry->getID());
+
+        self::assertSame('Original name', $this->getPartName($client, $part->getID()));
+        $lot = $client->getContainer()->get('doctrine')->getManager()->find(PartLot::class, $lot->getID());
+        self::assertSame('Original lot', $lot?->getDescription());
+    }
+
+    public function testUndoDeletionWithoutDataShowsError(): void
+    {
+        $client = static::createClient();
+        [$part] = $this->createPartWithLot($client);
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $entry = new CollectionElementDeleted($part, 'partLots', $part->getPartLots()->first());
+        $entry->setTimestamp(new \DateTimeImmutable());
+        $em->persist($entry);
+        $em->remove($part->getPartLots()->first());
+        $em->flush();
+        $em->createQuery('DELETE FROM '.ElementDeletedLogEntry::class.' l')->execute();
+
+        $this->submit($client, 'undo', $entry->getID());
+
+        $this->assertErrorFlash($client);
+    }
+
+    public function testUndoWithDeletedCategoryShowsError(): void
+    {
+        $client = static::createClient();
+        [$partId] = $this->createEditedPart($client);
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $entry = new ElementEditedLogEntry($em->find(Part::class, $partId));
+        $entry->setOldData(['category' => ['@id' => 999999]]);
+        $em->persist($entry);
+        $em->flush();
+
+        $this->submit($client, 'undo', $entry->getID());
+
+        $this->assertErrorFlash($client);
+        self::assertSame('Changed name', $this->getPartName($client, $partId));
     }
 }

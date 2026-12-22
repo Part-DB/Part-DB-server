@@ -349,5 +349,11 @@
         <target>A tag name must not contain a comma, as tags are separated by commas.</target>
       </segment>
     </unit>
+    <unit id="xgZOUpW" name="validator.import.twig_mode_permission_required">
+      <segment state="translated">
+        <source>validator.import.twig_mode_permission_required</source>
+        <target>"%name%": You are not allowed to import label profiles which use the Twig mode. This requires the "Twig mode" permission.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

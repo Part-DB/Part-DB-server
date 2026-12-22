@@ -26,6 +26,7 @@ namespace App\Form\AdminPages;
 use App\Entity\ProjectSystem\Project;
 use App\Form\ProjectSystem\ProjectBOMEntryCollectionType;
 use App\Form\Type\RichTextEditorType;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -34,6 +35,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProjectAdminForm extends AbstractType
 {
+    public function __construct(private readonly Security $security)
+    {
+    }
+
     public function getParent(): string
     {
         return BaseEntityAdminForm::class;
@@ -67,7 +72,8 @@ class ProjectAdminForm extends AbstractType
             ],
         ]);
 
-        if ($entity instanceof Project && !$entity->requiresPerformanceMode()) {
+        //The BOM shows the details of the parts, so it is only available for users who can read parts
+        if ($entity instanceof Project && !$entity->requiresPerformanceMode() && $this->security->isGranted('@parts.read')) {
             $builder->add('bom_entries', ProjectBOMEntryCollectionType::class);
         }
 

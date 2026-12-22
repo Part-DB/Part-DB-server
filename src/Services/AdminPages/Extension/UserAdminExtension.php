@@ -157,6 +157,29 @@ final class UserAdminExtension extends AbstractAdminPageExtension
         return null;
     }
 
+    public function checkDelete(object $entity): bool
+    {
+        if (!$entity instanceof User) {
+            throw new \InvalidArgumentException('Expected ' . User::class . ', got ' . $entity::class . '.');
+        }
+
+        $currentUser = $this->security->getUser();
+        $error = match (true) {
+            User::ID_ANONYMOUS === $entity->getID() => 'user.delete.anonymous_not_allowed',
+            $currentUser instanceof User && $currentUser->getID() === $entity->getID() => 'user.delete.self_not_allowed',
+            default => null,
+        };
+        if ($error !== null) {
+            /** @var Session $session */
+            $session = $this->requestStack->getSession();
+            $session->getFlashBag()->add('error', $error);
+
+            return false;
+        }
+
+        return true;
+    }
+
     public function onEditFormValid(FormInterface $form, object $entity): bool
     {
         if (!$entity instanceof User) {
