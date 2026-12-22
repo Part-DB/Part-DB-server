@@ -161,6 +161,10 @@ final readonly class AdminPageHandler
         //Never process the form in the history view: Symfony considers a submitted disabled form as valid, so the reverted
         //state of the entity would be saved to the database (GHSA-9mm5-qx45-47h4)
         if ($timeTravel_timestamp === null) {
+            //The submitted data is applied directly to the entity, so check the permission before (GHSA-wcw5-rmgc-r3mg)
+            if ($request->request->has($form->getName()) || $request->files->has($form->getName())) {
+                $this->denyAccess('edit', $entity);
+            }
             $form->handleRequest($request);
         }
 

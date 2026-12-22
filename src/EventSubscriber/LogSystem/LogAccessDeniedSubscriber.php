@@ -42,7 +42,10 @@ declare(strict_types=1);
 namespace App\EventSubscriber\LogSystem;
 
 use App\Entity\LogSystem\UserNotAllowedLogEntry;
+use App\Entity\UserSystem\User;
 use App\Services\LogSystem\EventLogger;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -53,7 +56,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  */
 readonly class LogAccessDeniedSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private EventLogger $logger)
+    public function __construct(private EventLogger $logger, private EntityManagerInterface $em, private Security $security)
     {
     }
 
@@ -70,6 +73,16 @@ readonly class LogAccessDeniedSubscriber implements EventSubscriberInterface
 
         $path = $event->getRequest()->getPathInfo();
         $log_entry = new UserNotAllowedLogEntry($path);
+
+        //The denied request may have already changed some entities (e.g. by a submitted form), which must not be saved by
+        //the flush below. Therefore, discard all pending changes first (GHSA-wcw5-rmgc-r3mg)
+        $this->em->clear();
+        //The current user is detached now, so we have to load it again to be able to reference it in the log entry
+        $user = $this->security->getUser();
+        if ($user instanceof User) {
+            $log_entry->setUser($this->em->find(User::class, $user->getID()));
+        }
+
         $this->logger->logAndFlush($log_entry);
     }
 
