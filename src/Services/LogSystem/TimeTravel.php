@@ -326,7 +326,7 @@ class TimeTravel
                             Types::DATETIME_IMMUTABLE,
                             Types::DATETIME_IMMUTABLE,
                             Types::DATE_MUTABLE,
-                            Types::DATETIME_IMMUTABLE
+                            Types::DATE_IMMUTABLE
                         ], true))) {
                     $data = $this->dateTimeDecode($data, $metadata->getFieldMapping($field)->type);
                 }

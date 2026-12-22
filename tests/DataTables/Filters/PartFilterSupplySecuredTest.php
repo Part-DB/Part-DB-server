@@ -28,6 +28,7 @@ use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('DB')]
@@ -37,9 +38,17 @@ final class PartFilterSupplySecuredTest extends KernelTestCase
     private PartFilter $filter;
     /** @var Part[] */
     private array $parts;
+    private string $timezone;
+
+    protected function tearDown(): void
+    {
+        date_default_timezone_set($this->timezone);
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
+        $this->timezone = date_default_timezone_get();
         self::bootKernel();
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->filter = self::getContainer()->get(PartFilter::class);
@@ -94,5 +103,27 @@ final class PartFilterSupplySecuredTest extends KernelTestCase
 
         $constraint->setOperator('>=');
         $this->assertSame(['Secured 2029'], $this->getFilteredPartNames($constraint));
+    }
+
+    /**
+     * The date is a calendar day, so the timezone of the user must not matter.
+     */
+    #[TestWith(['Europe/Berlin'])]
+    #[TestWith(['America/New_York'])]
+    #[TestWith(['UTC'])]
+    public function testTheSameDayMatchesInAllTimezones(string $timezone): void
+    {
+        date_default_timezone_set($timezone);
+        $constraint = $this->filter->supplySecuredUntil;
+        $constraint->setValue1(new \DateTime('2029-12-31'));
+        foreach (['=' => ['Secured 2029'], '<=' => ['Secured 2027', 'Secured 2029'], '<' => ['Secured 2027'], '>=' => ['Secured 2029'],
+                     '>' => []] as $operator => $expected) {
+            $constraint->setOperator($operator);
+            $this->assertSame($expected, $this->getFilteredPartNames($constraint), $operator);
+        }
+
+        //The bounds of a range are included, also if they are restored from a saved filter
+        $constraint->fromNormalized(['operator' => 'BETWEEN', 'value1' => '2027-06-30', 'value2' => '2029-12-31']);
+        $this->assertSame(['Secured 2027', 'Secured 2029'], $this->getFilteredPartNames($constraint));
     }
 }

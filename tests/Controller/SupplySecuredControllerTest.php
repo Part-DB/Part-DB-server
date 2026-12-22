@@ -127,6 +127,20 @@ final class SupplySecuredControllerTest extends WebTestCase
         $this->assertSelectorTextContains('body', 'Secured by the manufacturing partner');
     }
 
+    public function testANoteWithoutDateIsShownForProjects(): void
+    {
+        $project = new Project();
+        $project->setName('Supply secured note test project');
+        $project->setSupplySecuredNote('The stock of the partner is used up');
+        $this->em->persist($project);
+        $this->em->flush();
+
+        $this->client->request('GET', '/en/project/' . $project->getID() . '/info');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('body', 'The stock of the partner is used up');
+        $this->assertSelectorNotExists('.badge:contains("Supply secured until")');
+    }
+
     public function testTheSecuredSupplyIsAvailableInTheApi(): void
     {
         $part = $this->createPart();
