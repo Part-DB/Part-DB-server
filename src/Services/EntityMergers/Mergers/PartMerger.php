@@ -60,10 +60,16 @@ class PartMerger implements EntityMergerInterface
         $this->useOtherValueIfNotEmtpy($target, $other, 'mass');
         $this->useOtherValueIfNotEmtpy($target, $other, 'ipn');
         $this->useOtherValueIfNotEmtpy($target, $other, 'gtin');
-        $this->useOtherValueIfNotNull($target, $other, 'supplySecuredUntil');
-        $this->useOtherValueIfNotEmtpy($target, $other, 'supplySecuredNote');
-        $this->useOtherValueIfNotNull($target, $other, 'manufacturerLeadTimeWeeks');
-        $this->useOtherValueIfNotEmtpy($target, $other, 'manufacturerLeadTimeNote');
+        //The note explains the date, so both are taken over from the same part
+        if ($target->getSupplySecuredUntil() === null && $target->getSupplySecuredNote() === '') {
+            $target->setSupplySecuredUntil($other->getSupplySecuredUntil());
+            $target->setSupplySecuredNote($other->getSupplySecuredNote());
+        }
+        //The same applies to the lead time and its note
+        if ($target->getManufacturerLeadTimeWeeks() === null && $target->getManufacturerLeadTimeNote() === '') {
+            $target->setManufacturerLeadTimeWeeks($other->getManufacturerLeadTimeWeeks());
+            $target->setManufacturerLeadTimeNote($other->getManufacturerLeadTimeNote());
+        }
 
         //Merge relations to other entities
         $this->useOtherValueIfNotNull($target, $other, 'manufacturer');

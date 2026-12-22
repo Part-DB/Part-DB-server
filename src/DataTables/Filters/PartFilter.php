@@ -195,7 +195,7 @@ class PartFilter implements NormalizableFilterInterface
         $this->obsolete = new BooleanConstraint('_orderdetails.obsolete');
         //If a date until which the supply is secured is entered at all
         $this->supplySecured = new BooleanConstraint('(CASE WHEN part.supplySecuredUntil IS NULL THEN false ELSE true END)');
-        $this->supplySecuredUntil = new DateTimeConstraint('part.supplySecuredUntil', dateOnly: true);
+        $this->supplySecuredUntil = new DateTimeConstraint('part.supplySecuredUntil', dateOnly: true, storedAsUtcDate: true);
         $this->manufacturerLeadTimeWeeks = new NumberConstraint('part.manufacturerLeadTimeWeeks');
 
         $this->parameters = new ArrayCollection();

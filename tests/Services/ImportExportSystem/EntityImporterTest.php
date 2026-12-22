@@ -604,6 +604,45 @@ EOT;
         $this->assertContains('sub_admins', array_map(static fn($g) => $g->getName(), $results));
     }
 
+    public function testImportTwigLabelProfileRequiresTwigPermission(): void
+    {
+        $json = json_encode([['name' => 'twig_profile', 'options' => ['process_mode' => 'twig', 'lines' => '{{ element.name }}']]]);
+        $options = ['class' => LabelProfile::class, 'format' => 'json'];
+
+        $this->loginAs('user');
+        $errors = [];
+        $results = $this->service->importString($json, $options, $errors);
+        $this->assertCount(0, $results);
+        $this->assertContains('options.process_mode', $this->getViolationPaths($errors));
+
+        $this->loginAs('admin');
+        $results = $this->service->importString($json, $options, $errors);
+        $this->assertSame([], $errors);
+        $this->assertCount(1, $results);
+    }
+
+    public function testRejectedTwigLabelProfileIsNotPersisted(): void
+    {
+        $this->loginAs('user');
+
+        $file = tempnam(sys_get_temp_dir(), 'partdb_import');
+        file_put_contents($file, json_encode([
+            ['name' => 'rejected_twig_profile', 'options' => ['process_mode' => 'twig']],
+            ['name' => 'accepted_html_profile', 'options' => ['process_mode' => 'html']],
+        ]));
+
+        $errors = $this->service->importFileAndPersistToDB(new File($file), [
+            'class' => LabelProfile::class, 'format' => 'json', 'abort_on_validation_error' => false,
+        ]);
+        unlink($file);
+
+        $this->assertContains('options.process_mode', $this->getViolationPaths($errors));
+
+        $repo = self::getContainer()->get(EntityManagerInterface::class)->getRepository(LabelProfile::class);
+        $this->assertNull($repo->findOneBy(['name' => 'rejected_twig_profile']));
+        $this->assertNotNull($repo->findOneBy(['name' => 'accepted_html_profile']));
+    }
+
     private function getViolationPaths(array $errors): array
     {
         $paths = [];

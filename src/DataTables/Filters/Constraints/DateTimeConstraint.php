@@ -50,7 +50,12 @@ class DateTimeConstraint extends AbstractConstraint implements SerializableConst
          * True, if the values are dates without a time (e.g. edited with a DateType). They denote a calendar day
          * instead of a point in time, which matters when the constraint is stored and restored in another timezone.
          */
-        protected bool $dateOnly = false)
+        protected bool $dateOnly = false,
+        /**
+         * True, if the property is a calendar day, which is stored as midnight UTC, no matter in which timezone it was
+         * entered. The days of the values are compared with it then, instead of their midnight in the current timezone.
+         */
+        protected bool $storedAsUtcDate = false)
     {
         parent::__construct($property, $identifier);
     }
@@ -160,6 +165,14 @@ class DateTimeConstraint extends AbstractConstraint implements SerializableConst
         return $dateTime;
     }
 
+    /**
+     * Returns the point in time the property is compared with for the given value.
+     */
+    private function toComparedValue(\DateTimeInterface $value): \DateTimeInterface
+    {
+        return $this->storedAsUtcDate ? new \DateTimeImmutable($value->format('Y-m-d'), new \DateTimeZone('UTC')) : $value;
+    }
+
     public function apply(QueryBuilder $queryBuilder): void
     {
         //If no value is provided then we do not apply a filter
@@ -173,14 +186,14 @@ class DateTimeConstraint extends AbstractConstraint implements SerializableConst
         }
 
         if ($this->operator !== 'BETWEEN') {
-            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier, $this->operator, $this->value1);
+            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier, $this->operator, $this->toComparedValue($this->value1));
         }  else {
             if ($this->value2 === null) {
                 throw new RuntimeException("Cannot use operator BETWEEN without value2!");
             }
 
-            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '1', '>=', $this->value1);
-            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '2', '<=', $this->value2);
+            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '1', '>=', $this->toComparedValue($this->value1));
+            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '2', '<=', $this->toComparedValue($this->value2));
         }
     }
 }

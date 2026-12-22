@@ -57,6 +57,21 @@ final class PartMergerTest extends KernelTestCase
         $this->merger = self::getContainer()->get(PartMerger::class);
     }
 
+    public function testTheNoteOfTheSecuredSupplyStaysWithItsDate(): void
+    {
+        $create = static fn(?string $date, string $note): Part => (new Part())
+            ->setSupplySecuredUntil($date !== null ? new \DateTimeImmutable($date) : null)->setSupplySecuredNote($note);
+
+        //The note of the other part belongs to another date
+        $merged = $this->merger->merge($create('2028-01-31', ''), $create('2029-12-31', 'Stock of the partner'));
+        $this->assertSame('2028-01-31', $merged->getSupplySecuredUntil()?->format('Y-m-d'));
+        $this->assertSame('', $merged->getSupplySecuredNote());
+
+        $merged = $this->merger->merge($create(null, ''), $create('2029-12-31', 'Stock of the partner'));
+        $this->assertSame('2029-12-31', $merged->getSupplySecuredUntil()?->format('Y-m-d'));
+        $this->assertSame('Stock of the partner', $merged->getSupplySecuredNote());
+    }
+
     public function testMergeOfEntityRelations(): void
     {
         $category = new Category();
