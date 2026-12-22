@@ -27,7 +27,6 @@ use App\Entity\AlternativeNames\AbstractAlternativeName;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Base\AbstractNamedDBElement;
-use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Base\PartsContainingRepositoryInterface;
 use App\Services\Cache\ElementCacheTagGenerator;
@@ -35,7 +34,6 @@ use App\Services\Trees\StructuralElementPathCache;
 use App\Exceptions\AttachmentDownloadException;
 use App\Form\AdminPages\ImportType;
 use App\Form\AdminPages\MassCreationForm;
-use App\Repository\AbstractPartsContainingRepository;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Services\ImportExportSystem\EntityExporter;
 use App\Services\ImportExportSystem\EntityImporter;
@@ -94,6 +92,7 @@ final readonly class AdminPageHandler
         private TagAwareCacheInterface $cache,
         private ElementCacheTagGenerator $tagGenerator,
         private StructuralElementPathCache $pathCache,
+        private AdminDeleteHelper $deleteHelper,
     ) {
     }
 
@@ -383,14 +382,14 @@ final readonly class AdminPageHandler
             return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_new'));
         }
 
-        if (!$this->baseDeleteCheck($entityClass, $entity) || ($extension !== null && !$extension->checkDelete($entity))) {
+        if (!$this->deleteHelper->checkDelete($entity)) {
             return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_edit', ['id' => $entity->getID()]));
         }
 
         if ($entity instanceof AbstractStructuralDBElement && $request->get('delete_recursive', false)) {
             $canDelete = true;
-            $recursionHelper->execute($entity, function (AbstractStructuralDBElement $el) use (&$canDelete, $entityClass) {
-                if (!$this->baseDeleteCheck($entityClass, $el)) {
+            $recursionHelper->execute($entity, function (AbstractStructuralDBElement $el) use (&$canDelete) {
+                if (!$this->deleteHelper->checkContainsNoParts($el)) {
                     $canDelete = false;
                 }
             });
@@ -400,14 +399,7 @@ final readonly class AdminPageHandler
                 return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_edit', ['id' => $entity->getID()]));
             }
         } else {
-            if ($entity instanceof AbstractStructuralDBElement) {
-                $parent = $entity->getParent();
-                foreach ($entity->getSubelements() as $subelement) {
-                    $subelement->setParent($parent);
-                    $this->em->persist($subelement);
-                }
-            }
-            $this->em->remove($entity);
+            $this->deleteHelper->remove($entity);
         }
 
         $this->commentHelper->setMessage($request->request->get('log_comment', null));
@@ -488,21 +480,6 @@ final readonly class AdminPageHandler
             && !$entity->getAttachments()->contains($entity->getMasterPictureAttachment())) {
             $entity->setMasterPictureAttachment(null);
         }
-    }
-
-    private function baseDeleteCheck(string $entityClass, AbstractNamedDBElement $entity): bool
-    {
-        if ($entity instanceof AbstractPartsContainingDBElement) {
-            /** @var AbstractPartsContainingRepository $repo */
-            $repo = $this->em->getRepository($entityClass); //@phpstan-ignore-line
-            if ($repo->getPartsCount($entity) > 0) {
-                $this->flash('error', t('entity.delete.must_not_contain_parts', ['%PATH%' => $entity->getFullPath()]));
-
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private function denyAccess(mixed $attribute, mixed $subject = null): void

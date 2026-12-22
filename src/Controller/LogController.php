@@ -41,6 +41,7 @@ use App\Services\LogSystem\LogEntryExtraFormatter;
 use App\Services\LogSystem\LogLevelHelper;
 use App\Services\LogSystem\LogTargetHelper;
 use App\Services\LogSystem\TimeTravel;
+use App\Services\AdminPages\AdminDeleteHelper;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
@@ -63,6 +64,7 @@ class LogController extends AbstractController
         protected EntityManagerInterface $entityManager,
         protected TimeTravel $timeTravel,
         private readonly EntityConfigRegistry $entityConfigRegistry,
+        private readonly AdminDeleteHelper $deleteHelper,
     ) {
         $this->dbRepository = $entityManager->getRepository(AbstractDBElement::class);
     }
@@ -224,7 +226,13 @@ class LogController extends AbstractController
         } elseif ($log_element instanceof ElementCreatedLogEntry) {
             $element = $this->entityManager->find($log_element->getTargetClass(), $log_element->getTargetID());
             if (null !== $element) {
-                $this->entityManager->remove($element);
+                //Undoing the creation deletes the element, so the same rules as for a normal deletion apply
+                $this->denyAccessUnlessGranted('delete', $element);
+                if (!$this->deleteHelper->checkDelete($element)) {
+                    return;
+                }
+
+                $this->deleteHelper->remove($element);
                 $this->entityManager->flush();
                 $this->addFlash('success', 'log.undo.element_delete_success');
             } else {
