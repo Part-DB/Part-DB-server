@@ -24,6 +24,7 @@ namespace App\Tests\DataTables;
 use App\DataTables\PartsDataTable;
 use App\DataTables\ProjectBomEntriesDataTable;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use Doctrine\ORM\EntityManagerInterface;
@@ -54,12 +55,12 @@ final class ManufacturerLeadTimeColumnTest extends WebTestCase
     /**
      * @return list<array<string, mixed>>
      */
-    private function requestSorted(KernelBrowser $client, string $direction): array
+    private function requestSorted(KernelBrowser $client, string $direction, array $filter = []): array
     {
         $table = self::getContainer()->get(DataTableFactory::class)->createFromType(PartsDataTable::class);
         $column = $table->getColumnByName('manufacturerLeadTime')->getIndex();
 
-        $client->request('POST', '/en/parts', ['_dt' => 'dt', 'order' => [['column' => $column, 'dir' => $direction]]]);
+        $client->request('POST', '/en/parts'.($filter !== [] ? '?'.http_build_query(['part_filter' => $filter]) : ''), ['_dt' => 'dt', 'order' => [['column' => $column, 'dir' => $direction]]]);
         $this->assertResponseIsSuccessful();
 
         return json_decode((string) $client->getResponse()->getContent(), true)['data'];
@@ -88,6 +89,23 @@ final class ManufacturerLeadTimeColumnTest extends WebTestCase
         $descending = array_map(static fn (array $row): string => strip_tags((string) $row['manufacturerLeadTime']),
             $this->requestSorted($client, 'desc'));
         $this->assertSame(['30 wk.', '10 wk.', ''], array_map('trim', $descending));
+    }
+
+    public function testSortingDoesNotChangeTheFilteredParts(): void
+    {
+        $client = $this->prepare();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        //Part 3 has several orderdetails, which must not multiply the counted lots
+        $part = $em->find(Part::class, 3);
+        $this->assertGreaterThan(1, $part->getOrderdetails()->count());
+        while ($part->getPartLots()->count() < 4) {
+            $part->addPartLot(new PartLot());
+        }
+        $em->flush();
+
+        $rows = $this->requestSorted($client, 'asc', ['lotCount' => ['operator' => '=', 'value1' => 4]]);
+
+        $this->assertSame([3], array_map(static fn (array $row): int => (int) $row['id'], $rows));
     }
 
     public function testBomEntriesCanBeSortedByLeadTime(): void

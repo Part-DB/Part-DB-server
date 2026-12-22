@@ -45,6 +45,7 @@ use App\Entity\Parts\ManufacturingStatus;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\Tag;
+use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
 use App\Services\EntityURLGenerator;
 use App\Services\Formatters\AmountFormatter;
@@ -64,24 +65,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class PartsDataTable implements DataTableTypeInterface
 {
     /**
-     * DQL for the average lead time (in days) stated by the not obsolete suppliers of a part, or NULL if there is none.
-     * The median of these lead times is shown (see Part::getSuppliersLeadTimeDays()), which DQL cannot calculate
-     * portably, so the average is used as an approximation to sort by. Other joins repeat every orderdetail row the
-     * same number of times, which does not change the average.
-     * Needs the orderdetails joined as _orderdetails and the query grouped by part.
-     */
-    private const SUPPLIERS_LEAD_TIME_DQL = 'AVG(CASE WHEN _orderdetails.obsolete = false '
-        . 'THEN _orderdetails.lead_time_days ELSE NULL END)';
-
-    /**
      * DQL to sort by the shown lead time of the manufacturer: the entered lead time (in weeks) has priority over the
-     * lead times (in days) of the suppliers. The leading expression keeps the parts without a lead time at the end.
-     * Needs the part joined as part, the orderdetails joined as _orderdetails and the query grouped by part.
+     * lead times (in days) stated by the not obsolete suppliers. The leading expression keeps the parts without a lead
+     * time at the end.
+     * The median of the lead times of the suppliers is shown (see Part::getSuppliersLeadTimeDays()), which DQL cannot
+     * calculate portably, so the average is used as an approximation to sort by.
+     * The orderdetails are read in subqueries: joining them would repeat the rows counted by other filters (like the
+     * number of lots), and a filter for a supplier would change the lead times.
+     * Needs the part joined as part, and addManufacturerLeadTimeOrder() called for the query.
      */
-    public const MANUFACTURER_LEAD_TIME_ORDER_DQL = 'CASE WHEN COALESCE(MAX(part.manufacturerLeadTimeWeeks), '
-        . self::SUPPLIERS_LEAD_TIME_DQL . ') IS NULL THEN 1 ELSE 0 END, '
-        . 'CASE WHEN MAX(part.manufacturerLeadTimeWeeks) IS NOT NULL THEN MAX(part.manufacturerLeadTimeWeeks) * 7 '
-        . 'ELSE ' . self::SUPPLIERS_LEAD_TIME_DQL . ' END';
+    public const MANUFACTURER_LEAD_TIME_ORDER_DQL = 'CASE WHEN part.manufacturerLeadTimeWeeks IS NOT NULL '
+        . 'OR EXISTS (SELECT _leadTime1 FROM ' . Orderdetail::class . ' _leadTime1 WHERE _leadTime1.part = part.id '
+        . 'AND _leadTime1.obsolete = false AND _leadTime1.lead_time_days IS NOT NULL) THEN 0 ELSE 1 END, '
+        . 'manufacturerLeadTimeOrder';
 
     public const LENGTH_MENU = [[10, 25, 50, 100, 250, 500, -1], [10, 25, 50, 100, 250, 500, "All"]];
 
@@ -216,11 +212,6 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 //column is purely informational
                 'orderable' => false,
                 'data' => fn(Part $context) => $this->partDataTableHelper->renderSupplierAvailableAmount($context),
-            ])
-            ->add('manufacturerLeadTime', HTMLColumn::class, [
-                'label' => $this->translator->trans('part.manufacturer_lead_time'),
-                'orderField' => self::MANUFACTURER_LEAD_TIME_ORDER_DQL,
-                'data' => fn(Part $context) => $this->partDataTableHelper->renderManufacturerLeadTime($context),
             ])
             ->add('supplier', HTMLColumn::class, [
                 'label' => $this->translator->trans('part.table.supplier'),
@@ -370,6 +361,11 @@ final readonly class PartsDataTable implements DataTableTypeInterface
                 'label' => $this->translator->trans('supply_secured.until'),
                 'timeFormat' => 'none',
                 'timezone' => 'UTC',
+            ])
+            ->add('manufacturerLeadTime', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.manufacturer_lead_time'),
+                'orderField' => self::MANUFACTURER_LEAD_TIME_ORDER_DQL,
+                'data' => fn(Part $context) => $this->partDataTableHelper->renderManufacturerLeadTime($context),
             ])
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
@@ -540,6 +536,26 @@ final readonly class PartsDataTable implements DataTableTypeInterface
     }
 
     /**
+     * Adds the lead time (in days) used by MANUFACTURER_LEAD_TIME_ORDER_DQL to the given query, if it is sorted by it.
+     */
+    public static function addManufacturerLeadTimeOrder(QueryBuilder $builder): QueryBuilder
+    {
+        if (str_contains($builder->getDQL(), 'manufacturerLeadTimeOrder')) {
+            $builder->addSelect(
+                '(
+                    SELECT AVG(CASE WHEN _leadTimePart.manufacturerLeadTimeWeeks IS NOT NULL
+                        THEN _leadTimePart.manufacturerLeadTimeWeeks * 7 ELSE _leadTime2.lead_time_days END)
+                    FROM ' . Part::class . ' _leadTimePart
+                    LEFT JOIN _leadTimePart.orderdetails _leadTime2 WITH _leadTime2.obsolete = false
+                    WHERE _leadTimePart.id = part.id
+                ) AS HIDDEN manufacturerLeadTimeOrder'
+            );
+        }
+
+        return $builder;
+    }
+
+    /**
      * This function is called right before the filter query is executed.
      * We use it to dynamically add joins to the query, if the fields are used in the query.
      * @param  QueryBuilder  $builder
@@ -550,6 +566,8 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         //Check if the query contains certain conditions, for which we need to add additional joins
         //The join fields get prefixed with an underscore, so we can check if they are used in the query easy without confusing them for a part subfield
         $dql = $builder->getDQL();
+
+        self::addManufacturerLeadTimeOrder($builder);
 
         //Add the amountSum field, if it is used in the query
         if (str_contains($dql, 'amountSum')) {

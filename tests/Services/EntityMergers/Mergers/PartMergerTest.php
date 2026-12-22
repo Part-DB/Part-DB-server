@@ -72,6 +72,20 @@ final class PartMergerTest extends KernelTestCase
         $this->assertSame('Stock of the partner', $merged->getSupplySecuredNote());
     }
 
+    public function testTheNoteOfTheLeadTimeStaysWithItsLeadTime(): void
+    {
+        $create = static fn(?int $weeks, string $note): Part => (new Part())
+            ->setManufacturerLeadTimeWeeks($weeks)->setManufacturerLeadTimeNote($note);
+
+        $merged = $this->merger->merge($create(12, ''), $create(30, 'Quotation'));
+        $this->assertSame(12, $merged->getManufacturerLeadTimeWeeks());
+        $this->assertSame('', $merged->getManufacturerLeadTimeNote());
+
+        $merged = $this->merger->merge($create(null, ''), $create(30, 'Quotation'));
+        $this->assertSame(30, $merged->getManufacturerLeadTimeWeeks());
+        $this->assertSame('Quotation', $merged->getManufacturerLeadTimeNote());
+    }
+
     public function testMergeOfEntityRelations(): void
     {
         $category = new Category();

@@ -326,12 +326,6 @@ readonly class PartDataTableHelper
     }
 
     /**
-     * Renders the best stock any supplier of this part has, as retrieved from the info providers.
-     * Obsolete orderdetails and orderdetails without a known stock are ignored; if no supplier stock is known at all,
-     * nothing is rendered. A stock is only meaningful together with its age, so the time it was retrieved at is
-     * always shown as a tooltip.
-     */
-    /**
      * Renders the lead time of the manufacturer in weeks: the entered one, or else (muted) the median of the lead times
      * stated by the suppliers. The source and the note are shown as a tooltip. Nothing is rendered if no lead time is known.
      */
@@ -361,6 +355,12 @@ readonly class PartDataTableHelper
         );
     }
 
+    /**
+     * Renders the best stock any supplier of this part has, as retrieved from the info providers.
+     * Obsolete orderdetails and orderdetails without a known stock are ignored; if no supplier stock is known at all,
+     * nothing is rendered. A stock is only meaningful together with its age, so the time it was retrieved at is
+     * always shown as a tooltip.
+     */
     public function renderSupplierAvailableAmount(Part $context): string
     {
         $best_amount = null;

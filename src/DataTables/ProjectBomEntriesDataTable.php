@@ -319,6 +319,7 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
                 },
                 new SearchCriteriaProvider(),
             ],
+            'query_modifier' => PartsDataTable::addManufacturerLeadTimeOrder(...),
         ]);
     }
 
@@ -334,8 +335,6 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
             ->leftJoin('part.footprint', 'footprint')
             ->leftJoin('part.manufacturer', 'manufacturer')
             ->leftJoin('part.partCustomState', 'partCustomState')
-            //Only needed to sort by the lead time of the manufacturer. Not grouped by, so it can be aggregated.
-            ->leftJoin('part.orderdetails', '_orderdetails')
             ->where('bom_entry.project = :project')
             ->setParameter('project', $options['project'])
             ->addGroupBy('bom_entry')
