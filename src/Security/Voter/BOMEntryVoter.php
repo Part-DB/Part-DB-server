@@ -65,6 +65,11 @@ class BOMEntryVoter extends Voter
             $project = Project::class;
         }
 
+        //BOM entries expose the part they are linked to, so the user must be allowed to read parts too
+        if (!$this->security->isGranted('@parts.read')) {
+            return false;
+        }
+
         //Entry can be read if the user has read access to the project
         if ($attribute === 'read') {
             return $this->security->isGranted('read', $project);

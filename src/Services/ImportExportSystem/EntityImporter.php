@@ -25,6 +25,8 @@ namespace App\Services\ImportExportSystem;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
+use App\Entity\LabelSystem\LabelProcessMode;
+use App\Entity\LabelSystem\LabelProfile;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\ProjectSystem\Project;
@@ -295,11 +297,11 @@ final readonly class EntityImporter
     }
 
     /**
-     * Checks that the imported entity does not change fields which affect the permissions of users, unless the current
-     * user is allowed to edit permissions. Importing is otherwise only guarded by the "import" permission, which
-     * must not allow privilege escalation (e.g. by putting a new user into the admins group).
+     * Checks that the imported entity does not set fields, for which the current user lacks the required permission.
+     * Importing is otherwise only guarded by the "import" permission, which must not allow privilege escalation (e.g.
+     * by putting a new user into the admins group, or by creating a label profile using Twig mode).
      * @param  AbstractNamedDBElement  $entity
-     * @param  array{users: bool, groups: bool}  $permissionContext  The result of getPermissionContext()
+     * @param  array{users: bool, groups: bool, twig: bool}  $permissionContext  The result of getPermissionContext()
      * @return ConstraintViolationListInterface
      */
     private function checkPermissionRelevantFields(AbstractNamedDBElement $entity, array $permissionContext): ConstraintViolationListInterface
@@ -326,18 +328,30 @@ final readonly class EntityImporter
             $this->checkGroupParentsRecursively($entity, $violations);
         }
 
+        //Twig mode circumvents the normal permission system, so only users with the permission may create such templates
+        if ($entity instanceof LabelProfile && !$permissionContext['twig']
+            && $entity->getOptions()->getProcessMode() === LabelProcessMode::TWIG) {
+            $violations->add(new ConstraintViolation(
+                $this->translator->trans('validator.import.twig_mode_permission_required', [
+                    '%name%' => $entity->getName(),
+                ], 'validators'),
+                null, [], $entity, 'options.process_mode', null
+            ));
+        }
+
         return $violations;
     }
 
     /**
-     * Determines whether the current user may edit the permissions of users and groups.
-     * @return array{users: bool, groups: bool}
+     * Determines whether the current user may edit the permissions of users and groups, and may use Twig mode in labels.
+     * @return array{users: bool, groups: bool, twig: bool}
      */
     private function getPermissionContext(): array
     {
         return [
             'users' => $this->authorizationChecker->isGranted('@users.edit_permissions'),
             'groups' => $this->authorizationChecker->isGranted('@groups.edit_permissions'),
+            'twig' => $this->authorizationChecker->isGranted('@labels.use_twig'),
         ];
     }
 

@@ -82,6 +82,10 @@
                 {% if not entity.webAuthnAuthenticatorEnabled and not entity.googleAuthenticatorEnabled and entity.backupCodes is empty %}
                     {% set tfa_disable_disabled = true %}
                 {% endif %}
+                {# The history view is read-only #}
+                {% if timeTravel is defined and timeTravel is not null %}
+                    {% set tfa_disable_disabled = true %}
+                {% endif %}
 
                 <input type="hidden" name="_token" value="{{ csrf_token('reset_2fa' ~ entity.id) }}">
                 <button class="btn btn-warning" {% if tfa_disable_disabled %}disabled="disabled"{% endif %} {{ stimulus_controller('elements/delete_btn') }} {{ stimulus_action('elements/delete_btn', 'click') }}

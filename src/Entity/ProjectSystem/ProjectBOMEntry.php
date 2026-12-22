@@ -61,7 +61,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiResource(
     operations: [
         new Get(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("read", object)',),
-        new GetCollection(uriTemplate: '/project_bom_entries.{_format}', security: 'is_granted("@projects.read")',),
+        new GetCollection(uriTemplate: '/project_bom_entries.{_format}', security: 'is_granted("@projects.read") and is_granted("@parts.read")',),
         new Post(uriTemplate: '/project_bom_entries.{_format}', securityPostDenormalize: 'is_granted("create", object)',),
         new Patch(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("edit", object)',),
         new Delete(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("delete", object)',),
@@ -69,7 +69,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             uriTemplate: '/projects/{id}/bom.{_format}',
             uriVariables: ['id' => new Link(fromProperty: 'bom_entries', fromClass: Project::class)],
             openapi: new Operation(summary: 'Retrieves the BOM entries of the given project.'),
-            security: 'is_granted("@projects.read")'
+            security: 'is_granted("@projects.read") and is_granted("@parts.read")'
         ),
     ],
     normalizationContext: ['groups' => ['bom_entry:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],

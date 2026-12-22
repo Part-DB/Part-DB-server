@@ -32,9 +32,9 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
+use App\Exceptions\NoUndeleteDataException;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\PersistentCollection;
-use RuntimeException;
 
 /**
  * @template TEntityClass of AbstractLogEntry
@@ -97,7 +97,7 @@ class LogEntryRepository extends DBElementRepository
         $results = $query->execute();
 
         if (empty($results)) {
-            throw new RuntimeException('No undelete data could be found for this element');
+            throw new NoUndeleteDataException('No undelete data could be found for this element');
         }
 
         return $results[0];
