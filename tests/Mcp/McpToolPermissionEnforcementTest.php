@@ -23,6 +23,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Mcp;
 
+use App\Entity\Parts\Category;
+use App\Entity\Parts\Part;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\ApiToken;
 use App\Entity\UserSystem\ApiTokenLevel;
 use App\Entity\UserSystem\User;
@@ -140,5 +144,53 @@ final class McpToolPermissionEnforcementTest extends WebTestCase
 
         self::assertNotContains('search_parts', $toolNames);
         self::assertNotContains('advanced_search_parts', $toolNames);
+    }
+
+    /**
+     * The details of a project must only contain its parts, if the user is allowed to read parts.
+     */
+    #[DataProvider('projectDetailsProvider')]
+    public function testProjectDetailsOnlyContainPartsWithPartReadPermission(bool $canReadParts): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'noread']);
+        $permissionManager = self::getContainer()->get(PermissionManager::class);
+        $permissionManager->setPermission($user, 'projects', 'read', true);
+        $permissionManager->setPermission($user, 'parts', 'read', $canReadParts);
+
+        $category = (new Category())->setName('MCP category');
+        $part = new Part();
+        $part->setName('SecretPart');
+        $part->setCategory($category);
+        $buildPart = new Part();
+        $buildPart->setName('SecretBuildPart');
+        $buildPart->setCategory($category);
+        $entry = new ProjectBOMEntry();
+        $entry->setPart($part);
+        $project = new Project();
+        $project->setName('Visible project');
+        $project->addBomEntry($entry);
+        $project->setBuildPart($buildPart);
+        foreach ([$category, $part, $buildPart, $project] as $entity) {
+            $em->persist($entity);
+        }
+        $em->flush();
+        $id = $project->getID();
+        $em->clear();
+
+        $sessionId = $this->initialize();
+        $data = $this->sendRpc('tools/call', ['name' => 'get_project_details', 'arguments' => ['id' => $id]], $sessionId, 2);
+        $json = json_encode($data, JSON_THROW_ON_ERROR);
+
+        self::assertStringContainsString('Visible project', $json);
+        foreach (['SecretPart', 'SecretBuildPart'] as $name) {
+            self::assertSame($canReadParts, str_contains($json, $name), $json);
+        }
+    }
+
+    public static function projectDetailsProvider(): iterable
+    {
+        yield 'without parts.read' => [false];
+        yield 'with parts.read' => [true];
     }
 }

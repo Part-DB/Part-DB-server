@@ -17298,5 +17298,23 @@ Buerklin-API-Authentication-Server:
         <target>Projekten</target>
       </segment>
     </unit>
+    <unit id="zOou9bU" name="user.delete.anonymous_not_allowed">
+      <segment state="translated">
+        <source>user.delete.anonymous_not_allowed</source>
+        <target>Der anonyme Benutzer kann nicht gelöscht werden, da er benötigt wird, um die Berechtigungen von nicht eingeloggten Besuchern zu prüfen.</target>
+      </segment>
+    </unit>
+    <unit id="bILRB0o" name="user.delete.self_not_allowed">
+      <segment state="translated">
+        <source>user.delete.self_not_allowed</source>
+        <target>Sie können Ihren eigenen Benutzeraccount nicht löschen.</target>
+      </segment>
+    </unit>
+    <unit id="gPXY_XU" name="log.undo.missing_data">
+      <segment state="translated">
+        <source>log.undo.missing_data</source>
+        <target>Dies kann nicht rückgängig gemacht oder zurückgesetzt werden, da der Logeintrag nicht die benötigten Daten enthält oder ein Element, von dem es abhängt, nicht mehr existiert.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

@@ -82,6 +82,9 @@ class ProjectController extends AbstractController
             ->handleRequest($request);
 
         if ($table->isCallback()) {
+            //The BOM table shows the details of the parts. The page itself hides everything related to parts instead
+            $this->denyAccessUnlessGranted('@parts.read');
+
             return $table->getResponse();
         }
 
@@ -172,6 +175,8 @@ class ProjectController extends AbstractController
     public function build(Project $project, Request $request, ProjectBuildHelper $buildHelper, EntityManagerInterface $entityManager): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
+        //The build page shows the parts and their stock
+        $this->denyAccessUnlessGranted('@parts.read');
 
         //If no number of builds is given (or it is invalid), just assume 1
         $number_of_builds = $request->query->getInt('n', 1);
@@ -350,6 +355,8 @@ class ProjectController extends AbstractController
         SerializerInterface $serializer,
     ): Response {
         $this->denyAccessUnlessGranted('read', $project);
+        //The export contains the details of the parts
+        $this->denyAccessUnlessGranted('@parts.read');
 
         /*
          * First run the normal BOM DataTable callback. This applies exactly the
@@ -488,6 +495,7 @@ class ProjectController extends AbstractController
         ValidatorInterface $validator
     ): Response {
         $this->denyAccessUnlessGranted('edit', $project);
+        $this->denyAccessUnlessGranted('@parts.read');
 
         $builder = $this->createFormBuilder();
         $builder->add('file', FileType::class, [
@@ -588,6 +596,7 @@ class ProjectController extends AbstractController
         LoggerInterface $logger
     ): Response {
         $this->denyAccessUnlessGranted('edit', $project);
+        $this->denyAccessUnlessGranted('@parts.read');
 
         // Get stored data from session
         $file_content = $request->getSession()->get('bom_import_data');
@@ -850,6 +859,8 @@ class ProjectController extends AbstractController
         } else {
             $this->denyAccessUnlessGranted('@projects.edit');
         }
+        //The form shows the details of the given parts
+        $this->denyAccessUnlessGranted('@parts.read');
 
         $form = $this->createForm(ProjectAddPartsType::class, null, [
             'project' => $project,

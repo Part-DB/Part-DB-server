@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\LogSystem\AbstractLogEntry;
+use App\Entity\LogSystem\CollectionElementDeleted;
+use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\LogDataFormatter;
 use App\Services\LogSystem\LogDiffFormatter;
 use Twig\Attribute\AsTwigFunction;
@@ -30,8 +32,18 @@ use Twig\Attribute\AsTwigFunction;
 final readonly class LogExtension
 {
 
-    public function __construct(private LogDataFormatter $logDataFormatter, private LogDiffFormatter $logDiffFormatter)
+    public function __construct(private LogDataFormatter $logDataFormatter, private LogDiffFormatter $logDiffFormatter,
+        private EntityConfigRegistry $entityConfigRegistry)
     {
+    }
+
+    /**
+     * Returns the class of the element, whose deletion is described by the given log entry.
+     */
+    #[AsTwigFunction(name: 'log_deleted_element_class')]
+    public function deletedElementClass(CollectionElementDeleted $logEntry): string
+    {
+        return $logEntry->getDeletedElementClass($this->entityConfigRegistry);
     }
 
     #[AsTwigFunction(name: 'format_log_data', isSafe: ['html'])]
