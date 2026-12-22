@@ -62,6 +62,8 @@ export default class extends Controller {
         "customRangeButton", "fromInput", "toInput", "combineButton", "lineStyleButton", "csvLink"];
 
     connect() {
+        this._connected = true;
+        this._renderId = (this._renderId ?? 0) + 1;
         this._view = this._loadView();
         this._groups = [];
         this._range = {from: null, to: null};
@@ -70,6 +72,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this._connected = false;
         this._abortController?.abort();
         this._chart?.destroy();
         this._chart = null;
@@ -127,7 +130,7 @@ export default class extends Controller {
             this._view.known.push(id);
         }
         this._saveView();
-        this._updateMetricCount();
+        this._updateMetricSelection();
         this._render();
     }
 
@@ -227,6 +230,7 @@ export default class extends Controller {
     async _load() {
         this._abortController?.abort();
         this._abortController = new AbortController();
+        const signal = this._abortController.signal;
 
         const params = this._rangeParams();
         const url = new URL(this.urlValue, window.location.href);
@@ -240,7 +244,7 @@ export default class extends Controller {
         try {
             const response = await fetch(url, {
                 headers: {"Accept": "application/json"},
-                signal: this._abortController.signal,
+                signal,
             });
             if (!response.ok) {
                 throw new Error("HTTP " + response.status);
@@ -261,6 +265,11 @@ export default class extends Controller {
             this.errorTarget.classList.remove("d-none");
         }
 
+        if (signal.aborted) {
+            //The page was left or another range was selected in the meantime
+            return;
+        }
+
         this._buildMetricMenu();
         await this._render();
     }
@@ -268,7 +277,6 @@ export default class extends Controller {
     _buildMetricMenu() {
         const menu = this.metricMenuTarget;
         menu.replaceChildren();
-        const selected = this._selectedGroups();
 
         //One entry per metric, the parameters are listed one by one
         this._groups.forEach((group, index) => {
@@ -279,7 +287,6 @@ export default class extends Controller {
             input.className = "form-check-input";
             input.id = "value_history_metric_" + index;
             input.value = group.id;
-            input.checked = selected.includes(group);
             input.addEventListener("change", (event) => this.toggleMetric(event));
             const label = document.createElement("label");
             label.className = "form-check-label";
@@ -305,7 +312,7 @@ export default class extends Controller {
         reset.addEventListener("click", () => this.resetView());
         menu.append(divider, reset);
 
-        this._updateMetricCount();
+        this._updateMetricSelection();
     }
 
     /**
@@ -330,11 +337,20 @@ export default class extends Controller {
         return other === null ? this._groupColor(group) : mixColor(this._groupColor(group), other, amount);
     }
 
-    _updateMetricCount() {
-        this.metricCountTarget.textContent = this._selectedGroups().length + "/" + this._groups.length;
+    /**
+     * Shows in the menu which groups are shown in the chart. These can be others than the ones the user selected, if none
+     * of them has values for this part (see _selectedGroups()).
+     */
+    _updateMetricSelection() {
+        const selected = this._selectedGroups().map((group) => group.id);
+        for (const input of this.metricMenuTarget.querySelectorAll("input[type=checkbox]")) {
+            input.checked = selected.includes(input.value);
+        }
+        this.metricCountTarget.textContent = selected.length + "/" + this._groups.length;
     }
 
     async _render() {
+        const renderId = ++this._renderId;
         const selected = this._selectedGroups();
         const {datasets, axes} = this._buildDatasets(selected);
         const hasData = datasets.some((dataset) => dataset.data.some((point) => point.y !== null));
@@ -349,6 +365,10 @@ export default class extends Controller {
         }
 
         const {Chart} = await import("chart.js/auto");
+        if (!this._connected || renderId !== this._renderId) {
+            //The page was left or something else was selected, while the library was loaded
+            return;
+        }
         const options = this._chartOptions(axes);
 
         if (this._chart) {
@@ -380,13 +400,7 @@ export default class extends Controller {
             axis.labels.push(group.label);
 
             const combine = this._view.combine && group.aggregation !== null && group.series.length > 1;
-            const lines = combine
-                ? [{label: group.label + " (" + (group.aggregation === "sum" ? this.labelsValue.combined_sum : this.labelsValue.combined_min) + ")",
-                    data: this._combine(group)}]
-                : group.series.map((series) => ({
-                    label: group.metric === "parameter" || series.label === group.label ? series.label : group.label + ": " + series.label,
-                    data: this._seriesPoints(group, series),
-                }));
+            const lines = combine ? this._combinedLines(group) : group.series.map((series) => this._seriesLine(group, series));
 
             lines.forEach((line, lineIndex) => {
                 const color = this._lineColor(group, lineIndex);
@@ -409,6 +423,31 @@ export default class extends Controller {
         return {datasets, axes: [...axes.values()]};
     }
 
+    _seriesLine(group, series) {
+        return {
+            label: group.metric === "parameter" || series.label === group.label ? series.label : group.label + ": " + series.label,
+            data: this._seriesPoints(group, series),
+        };
+    }
+
+    /**
+     * Returns one line for all suppliers. The prices at different quantities can not be compared, so there is one line for
+     * each quantity (the variant of a series).
+     */
+    _combinedLines(group) {
+        const variants = new Map();
+        for (const series of group.series) {
+            variants.set(series.variant, [...(variants.get(series.variant) ?? []), series]);
+        }
+        const suffix = " (" + (group.aggregation === "sum" ? this.labelsValue.combined_sum : this.labelsValue.combined_min) + ")";
+
+        return [...variants]
+            .sort(([a], [b]) => parseFloat(a) - parseFloat(b))
+            .map(([variant, series]) => series.length === 1
+                ? this._seriesLine(group, series[0])
+                : {label: group.label + (variant !== "" ? " @ " + variant : "") + suffix, data: this._combine(group, series)});
+    }
+
     /**
      * Returns the points of one series. A value which is valid until the next one is continued to the end of the range,
      * a snapshot only for a few days.
@@ -420,24 +459,26 @@ export default class extends Controller {
         let previous = null;
 
         for (const [day, value] of series.points) {
-            let x = Date.parse(day + "T00:00:00Z");
+            //When the value was retrieved, even if it is shown from the start of the range on
+            const retrieved = Date.parse(day + "T00:00:00Z");
+            let x = retrieved;
             if (start !== null && x < start) {
                 //The value before the range is the value at its start
-                if (group.sampled && x < start - MAX_SNAPSHOT_AGE_MS) {
+                if (group.sampled && x <= start - MAX_SNAPSHOT_AGE_MS) {
                     continue;
                 }
                 x = start;
             }
-            if (group.sampled && previous !== null && previous.y !== null && x - previous.x > MAX_SNAPSHOT_AGE_MS) {
+            if (group.sampled && previous !== null && previous.y !== null && x - previous.retrieved > MAX_SNAPSHOT_AGE_MS) {
                 //The snapshot is too old to be shown until the next one
-                points.push({x: previous.x + MAX_SNAPSHOT_AGE_MS, y: null});
+                points.push({x: previous.retrieved + MAX_SNAPSHOT_AGE_MS, y: null});
             }
-            previous = {x, y: value};
+            previous = {x, y: value, retrieved};
             points.push(previous);
         }
 
         if (previous !== null && previous.y !== null && previous.x < end) {
-            const validUntil = group.sampled ? Math.min(end, previous.x + DAY_MS) : end;
+            const validUntil = group.sampled ? Math.min(end, previous.retrieved + DAY_MS) : end;
             if (validUntil > previous.x) {
                 points.push({x: validUntil, y: previous.y});
             }
@@ -447,12 +488,18 @@ export default class extends Controller {
     }
 
     /**
-     * Combines the series of a group into one: on each day, the sum (of the stock) or the lowest value (of the lead
+     * Combines the given series of a group into one: on each day, the sum (of the stock) or the lowest value (of the lead
      * time or price) of the values valid on that day.
      */
-    _combine(group) {
-        const seriesPoints = group.series.map((series) => this._seriesPoints(group, series));
-        const days = [...new Set(seriesPoints.flatMap((points) => points.map((point) => point.x)))].sort((a, b) => a - b);
+    _combine(group, series) {
+        const seriesPoints = series.map((single) => this._seriesPoints(group, single)).filter((points) => points.length > 0);
+        const days = [...new Set(seriesPoints.flatMap((points) => {
+            const last = points[points.length - 1].x;
+
+            //Also right after the end of a series, as its value is not part of the combined one anymore (which has a gap
+            //there, if no other series has a value)
+            return [...points.map((point) => point.x), ...(last < this._range.to ? [last + 1] : [])];
+        }))].sort((a, b) => a - b);
 
         return days.map((x) => {
             const values = [];
@@ -465,7 +512,7 @@ export default class extends Controller {
                     }
                     value = point.y;
                 }
-                if (value !== null && points.length > 0 && x <= points[points.length - 1].x) {
+                if (value !== null && x <= points[points.length - 1].x) {
                     values.push(value);
                 }
             }

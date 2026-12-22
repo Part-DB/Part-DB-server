@@ -59,6 +59,8 @@ class ImportValueHistoryFromLogCommand extends Command
     public const IMPORTABLE_METRICS = [ValueHistoryMetric::SUPPLIER_STOCK, ValueHistoryMetric::INSTOCK, ValueHistoryMetric::PARAMETER];
 
     private const BATCH_SIZE = 1000;
+    /** The log entries of this many elements are loaded at once, so that large event logs do not exhaust the memory */
+    private const ELEMENTS_PER_QUERY = 200;
 
     private bool $dry_run = false;
     /** @var array<int, array<string, true>> The existing entries per part, see ValueHistoryRecorder::fetchExistingDays() */
@@ -236,36 +238,73 @@ class ImportValueHistoryFromLogCommand extends Command
     }
 
     /**
-     * The own stock: the changes of the amount of the lots are logged (as stock changes and as edits of the lot).
+     * The own stock: the changes of the lots are logged (the amount as stock changes and as edits of the lot).
      * The absolute amounts of each lot are tracked (and not the changes), so that a change logged twice does not count
-     * twice. Lots which were deleted are not known anymore, so they are missing in the stock before their deletion.
+     * twice. Like in the current stock, lots are not counted while their amount was unknown or after they expired.
+     * Lots which were deleted are not known anymore, so they are missing in the stock before their deletion.
      */
     private function importInstock(): void
     {
-        $lot_parts = [];
-        $amounts = [];
-        foreach ($this->em->createQuery('SELECT lot.id AS id, IDENTITY(lot.part) AS part_id, lot.amount AS amount, lot.instock_unknown AS unknown FROM '
-            .PartLot::class.' lot')->getArrayResult() as $lot) {
-            //Lots with an unknown amount are not part of the stock
-            if (!$lot['unknown'] && $lot['part_id'] !== null) {
-                $lot_parts[(int) $lot['id']] = (int) $lot['part_id'];
-                $amounts[(int) $lot['part_id']][(int) $lot['id']] = (float) $lot['amount'];
-            }
-        }
         $units = [];
         foreach ($this->em->createQuery('SELECT p.id AS id, mu.unit AS unit FROM '.Part::class.' p JOIN p.partUnit mu')
             ->getArrayResult() as $part) {
             $units[(int) $part['id']] = (string) $part['unit'];
         }
 
-        //All changes of the lots, the newest first
+        $states = [];
+        $lots = 0;
+        foreach ($this->em->createQuery('SELECT lot.id AS id, IDENTITY(lot.part) AS part_id, lot.amount AS amount, lot.instock_unknown AS instock_unknown,'
+            .' lot.expiration_date AS expiration_date FROM '.PartLot::class.' lot WHERE lot.part IS NOT NULL ORDER BY lot.part ASC')
+            ->getArrayResult() as $lot) {
+            $part_id = (int) $lot['part_id'];
+            //All lots of a part are needed at once
+            if ($lots >= self::ELEMENTS_PER_QUERY && !isset($states[$part_id])) {
+                $this->importInstockOfParts($states, $units);
+                $states = [];
+                $lots = 0;
+            }
+            $states[$part_id][(int) $lot['id']] = [
+                'amount' => (float) $lot['amount'],
+                'instock_unknown' => (bool) $lot['instock_unknown'],
+                'expiration_date' => $lot['expiration_date'],
+            ];
+            $lots++;
+        }
+        $this->importInstockOfParts($states, $units);
+    }
+
+    /**
+     * @param  array<int, array<int, array{amount: float, instock_unknown: bool, expiration_date: ?\DateTimeImmutable}>>  $states  The current lots of each part
+     * @param  array<int, string>  $units  The units of the parts
+     */
+    private function importInstockOfParts(array $states, array $units): void
+    {
+        $lot_parts = [];
         $events = [];
+        $now = new \DateTimeImmutable();
+        //The stock changed when a lot expired, too
+        $add_expiration = static function (int $lot, ?\DateTimeImmutable $date) use (&$events, $now): void {
+            if ($date !== null && $date < $now) {
+                $events[$lot.'|'.$date->getTimestamp()] = ['id' => 0, 'target_id' => $lot, 'timestamp' => $date, 'extra' => [], 'class' => null];
+            }
+        };
+        foreach ($states as $part_id => $lots) {
+            foreach ($lots as $lot => $state) {
+                $lot_parts[$lot] = $part_id;
+                $add_expiration($lot, $state['expiration_date']);
+            }
+        }
+        if ($lot_parts === []) {
+            return;
+        }
+
+        //All changes of the lots, the newest first
         foreach ([ElementEditedLogEntry::class, PartStockChangedLogEntry::class, ElementCreatedLogEntry::class] as $class) {
-            foreach ($this->em->createQuery('SELECT log.id AS id, log.target_id AS target_id, log.timestamp AS timestamp, log.extra AS extra FROM '
-                .$class.' log WHERE log.target_type = :target_type')->setParameter('target_type', LogTargetType::PART_LOT)->toIterable() as $row) {
-                if (isset($lot_parts[$row['target_id']])) {
-                    $row['class'] = $class;
-                    $events[] = $row;
+            foreach ($this->fetchLogEntries($class, LogTargetType::PART_LOT, array_keys($lot_parts)) as $row) {
+                $row['class'] = $class;
+                $events[] = $row;
+                if ($class === ElementEditedLogEntry::class) {
+                    $add_expiration($row['target_id'], $this->parseLoggedDate($row['extra']['d']['expiration_date'] ?? null));
                 }
             }
         }
@@ -276,38 +315,92 @@ class ImportValueHistoryFromLogCommand extends Command
             $part_id = $lot_parts[$lot];
             $extra = $event['extra'] ?? [];
             $observed_at = $event['timestamp'];
+            $current = $states[$part_id][$lot] ?? null;
 
-            //The amount after the change, and before it (null: the lot did not exist)
-            if ($event['class'] === ElementEditedLogEntry::class) {
-                if (!array_key_exists('amount', $extra['n'] ?? []) || !array_key_exists('amount', $extra['d'] ?? [])) {
+            //The state after the change, and before it (null: the lot did not exist)
+            if ($event['class'] === null) {
+                //Only if the lot had this expiration date at that time
+                if ($current === null || $current['expiration_date']?->getTimestamp() !== $observed_at->getTimestamp()) {
                     continue;
                 }
-                $after = (float) $extra['n']['amount'];
-                $before = (float) $extra['d']['amount'];
+                $after = $before = $current;
+                //It is expired after this time
+                $observed_at = $observed_at->modify('+1 second');
+            } elseif ($event['class'] === ElementEditedLogEntry::class) {
+                $new = $this->loggedLotState($extra['n'] ?? []);
+                $old = $this->loggedLotState($extra['d'] ?? []);
+                if ($current === null || ($new === [] && $old === [])) {
+                    continue;
+                }
+                $after = array_merge($current, $new);
+                $before = array_merge($after, $old);
             } elseif ($event['class'] === PartStockChangedLogEntry::class) {
-                if (!isset($extra['n'], $extra['o'])) {
+                if ($current === null || !isset($extra['n'], $extra['o'])) {
                     continue;
                 }
-                $after = (float) $extra['n'];
-                $before = (float) $extra['o'];
+                $after = array_merge($current, ['amount' => (float) $extra['n']]);
+                $before = array_merge($current, ['amount' => (float) $extra['o']]);
                 //The time the stock was changed, if it was given
                 $action = isset($extra['a']) ? \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $extra['a']) : false;
                 $observed_at = $action !== false ? $action : $observed_at;
             } else {
-                $after = $amounts[$part_id][$lot] ?? 0.0;
+                if ($current === null) {
+                    continue;
+                }
+                $after = $current;
                 $before = null;
             }
 
-            $amounts[$part_id][$lot] = $after;
-            $this->add($part_id, new ValueHistorySample(ValueHistoryMetric::INSTOCK, 'total', '', array_sum($amounts[$part_id]),
-                $units[$part_id] ?? ''), $observed_at);
+            $states[$part_id][$lot] = $after;
+            $amount = 0.0;
+            foreach ($states[$part_id] as $state) {
+                if (!$state['instock_unknown'] && ($state['expiration_date'] === null || $state['expiration_date'] >= $observed_at)) {
+                    $amount += $state['amount'];
+                }
+            }
+            $this->add($part_id, new ValueHistorySample(ValueHistoryMetric::INSTOCK, 'total', '', $amount, $units[$part_id] ?? ''), $observed_at);
 
             if ($before === null) {
-                unset($amounts[$part_id][$lot]);
+                unset($states[$part_id][$lot]);
             } else {
-                $amounts[$part_id][$lot] = $before;
+                $states[$part_id][$lot] = $before;
             }
         }
+    }
+
+    /**
+     * Returns the logged fields of a lot, which determine whether and how it is counted in the stock.
+     * @return array{amount?: float, instock_unknown?: bool, expiration_date?: ?\DateTimeImmutable}
+     */
+    private function loggedLotState(array $logged): array
+    {
+        $state = [];
+        if (isset($logged['amount'])) {
+            $state['amount'] = (float) $logged['amount'];
+        }
+        if (isset($logged['instock_unknown'])) {
+            $state['instock_unknown'] = (bool) $logged['instock_unknown'];
+        }
+        if (array_key_exists('expiration_date', $logged)) {
+            $state['expiration_date'] = $this->parseLoggedDate($logged['expiration_date']);
+        }
+
+        return $state;
+    }
+
+    /**
+     * Returns the log entries of the given class for the given elements, the newest first.
+     * @param  class-string  $class
+     * @param  int[]  $ids
+     * @return iterable<array{id: int, target_id: int, timestamp: \DateTimeImmutable, extra: array}>
+     */
+    private function fetchLogEntries(string $class, LogTargetType $type, array $ids): iterable
+    {
+        return $this->em->createQuery('SELECT log.id AS id, log.target_id AS target_id, log.timestamp AS timestamp, log.extra AS extra FROM '
+            .$class.' log WHERE log.target_type = :target_type AND log.target_id IN (:ids) ORDER BY log.timestamp DESC, log.id DESC')
+            ->setParameter('target_type', $type)
+            ->setParameter('ids', $ids)
+            ->toIterable();
     }
 
     /**
@@ -330,51 +423,63 @@ class ImportValueHistoryFromLogCommand extends Command
             return;
         }
 
-        $changes = [];
-        foreach ($this->em->createQuery('SELECT log.target_id AS target_id, log.timestamp AS timestamp, log.extra AS extra FROM '
-            .ElementEditedLogEntry::class.' log WHERE log.target_type = :target_type ORDER BY log.timestamp DESC, log.id DESC')
-            ->setParameter('target_type', LogTargetType::PARAMETER)->toIterable() as $row) {
-            if (isset($parameters[$row['target_id']])) {
+        foreach (array_chunk($parameters, self::ELEMENTS_PER_QUERY, true) as $chunk) {
+            $changes = [];
+            foreach ($this->fetchLogEntries(ElementEditedLogEntry::class, LogTargetType::PARAMETER, array_keys($chunk)) as $row) {
                 $changes[$row['target_id']][] = $row;
             }
+            foreach ($chunk as $id => $parameter) {
+                $this->importParameter($parameter, $changes[$id] ?? []);
+            }
+        }
+    }
+
+    /**
+     * @param  array{part_id: mixed, name: string, value_min: mixed, value_typical: mixed, value_max: mixed, value_text: mixed, unit: mixed, added: mixed}  $state  The current values
+     * @param  array<array{timestamp: \DateTimeImmutable, extra: array}>  $changes  The log entries of the parameter, the newest first
+     */
+    private function importParameter(array $state, array $changes): void
+    {
+        $fields = array_flip(['name', 'value_min', 'value_typical', 'value_max', 'value_text', 'unit']);
+        //The series is named after the current name of the parameter
+        $series = ValueHistoryCollector::parameterSeries($state['name']);
+        $label = trim($state['name']);
+
+        /** @var array{0: ValueHistorySample, 1: \DateTimeImmutable}[] $values */
+        $values = [];
+        foreach ($changes as $change) {
+            $new = array_intersect_key($change['extra']['n'] ?? [], $fields);
+            $old = array_intersect_key($change['extra']['d'] ?? [], $fields);
+            if ($new === [] && $old === []) {
+                continue;
+            }
+            $state = array_merge($state, $new);
+            $values[] = [$this->parameterSample($series, $label, $state), $change['timestamp']];
+            $state = array_merge($state, $old);
+        }
+        if ($state['added'] instanceof \DateTimeImmutable) {
+            $values[] = [$this->parameterSample($series, $label, $state), $state['added']];
         }
 
-        $fields = ['name', 'value_min', 'value_typical', 'value_max', 'value_text', 'unit'];
-        foreach ($parameters as $id => $state) {
-            $part_id = (int) $state['part_id'];
-            //The series is named after the current name of the parameter
-            $series = ValueHistoryCollector::parameterSeries($state['name']);
-            $label = trim($state['name']);
-
-            foreach ($changes[$id] ?? [] as $change) {
-                $new = array_intersect_key($change['extra']['n'] ?? [], array_flip($fields));
-                $old = array_intersect_key($change['extra']['d'] ?? [], array_flip($fields));
-                if ($new === [] && $old === []) {
-                    continue;
-                }
-                $state = array_merge($state, $new);
-                $this->addParameterValue($part_id, $series, $label, $state, $change['timestamp']);
-                $state = array_merge($state, $old);
-            }
-
-            if ($state['added'] instanceof \DateTimeImmutable) {
-                $this->addParameterValue($part_id, $series, $label, $state, $state['added']);
-            }
+        //An entry without a value ends the previous one, so it is not needed before the first value
+        while ($values !== [] && $values[array_key_last($values)][0]->value === null) {
+            array_pop($values);
+        }
+        foreach ($values as [$sample, $observed_at]) {
+            $this->add((int) $state['part_id'], $sample, $observed_at);
         }
     }
 
     /**
      * @param  array{value_min: mixed, value_typical: mixed, value_max: mixed, value_text: mixed, unit: mixed}  $state
      */
-    private function addParameterValue(int $part_id, string $series, string $label, array $state, \DateTimeImmutable $observed_at): void
+    private function parameterSample(string $series, string $label, array $state): ValueHistorySample
     {
         $float = static fn(mixed $value): ?float => is_numeric($value) ? (float) $value : null;
         $value = ValueHistoryCollector::numericValue($float($state['value_min']), $float($state['value_typical']),
             $float($state['value_max']), (string) $state['value_text']);
-        if ($value !== null) {
-            $this->add($part_id, new ValueHistorySample(ValueHistoryMetric::PARAMETER, $series, $label, $value, (string) $state['unit']),
-                $observed_at);
-        }
+
+        return new ValueHistorySample(ValueHistoryMetric::PARAMETER, $series, $label, $value, (string) $state['unit']);
     }
 
     /**

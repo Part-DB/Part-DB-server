@@ -148,6 +148,65 @@ final class ValueHistoryControllerTest extends WebTestCase
         $this->assertContains($this->day(0).';0;"History Mouser (M-1)";;"Stock of the suppliers"', $lines);
     }
 
+    public function testValuesWithDifferentUnitsAreShownSeparately(): void
+    {
+        $part = $this->createPartWithHistory();
+        $recorder = self::getContainer()->get(ValueHistoryRecorder::class);
+        $existing = [];
+        foreach ([[-50, 5000.0, 'mV'], [-40, null, 'mV'], [-30, 6000.0, 'mV']] as [$day, $value, $unit]) {
+            $recorder->addPastValue($part->getID(), new ValueHistorySample(ValueHistoryMetric::PARAMETER, 'Voltage', 'Voltage', $value, $unit),
+                $this->today->modify($day.' days'), $existing);
+        }
+        $recorder->addPastValue($part->getID(), new ValueHistorySample(ValueHistoryMetric::PARAMETER, 'Voltage', 'Voltage', 7.0, 'V'),
+            $this->today->modify('-20 days'), $existing);
+        $this->login('admin');
+
+        $groups = array_column($this->getJson($part, '')['groups'], null, 'id');
+
+        //The current unit keeps the ID, so that it stays selected in the chart
+        $this->assertSame('V', $groups['parameter:Voltage']['unit']);
+        $this->assertSame('Voltage', $groups['parameter:Voltage']['label']);
+        //Each value ends, where the one with the other unit starts
+        $this->assertEquals([[$this->day(-60), 5], [$this->day(-50), null], [$this->day(-20), 7]],
+            array_slice($groups['parameter:Voltage']['series'][0]['points'], 0, 3));
+        $this->assertSame('mV', $groups['parameter:Voltage|mV']['unit']);
+        $this->assertSame('Voltage (mV)', $groups['parameter:Voltage|mV']['label']);
+        $this->assertEquals([[$this->day(-50), 5000], [$this->day(-40), null], [$this->day(-30), 6000], [$this->day(-20), null]],
+            $groups['parameter:Voltage|mV']['series'][0]['points']);
+    }
+
+    public function testThePricesContainTheirQuantity(): void
+    {
+        $part = $this->createPartWithHistory();
+        $recorder = self::getContainer()->get(ValueHistoryRecorder::class);
+        $existing = [];
+        foreach (['1' => 0.5, '100' => 0.25] as $quantity => $price) {
+            $recorder->addPastValue($part->getID(), new ValueHistorySample(ValueHistoryMetric::SUPPLIER_PRICE, 'orderdetail:1:'.$quantity,
+                'Mouser @ '.$quantity, $price, 'EUR'), $this->today, $existing);
+        }
+        $this->login('admin');
+
+        $groups = array_column($this->getJson($part, '')['groups'], null, 'id');
+
+        $this->assertSame(['1', '100'], array_column($groups['supplier_price']['series'], 'variant'));
+        $this->assertSame('', $groups['supplier_stock']['series'][0]['variant']);
+    }
+
+    public function testFormulasAreEscapedInTheCsvFile(): void
+    {
+        $part = $this->createPartWithHistory();
+        $existing = [];
+        self::getContainer()->get(ValueHistoryRecorder::class)->addPastValue($part->getID(),
+            new ValueHistorySample(ValueHistoryMetric::PARAMETER, '=1+1', '=1+1', -5.0, '@SUM(1)'), $this->today, $existing);
+        $this->login('admin');
+
+        $this->client->request('GET', sprintf('/en/part/%d/value_history.csv', $part->getID()));
+
+        $lines = explode("\n", trim((string) $this->client->getResponse()->getContent()));
+        //The numbers are not changed
+        $this->assertContains($this->day(0).";-5;'=1+1;'@SUM(1);'=1+1", $lines);
+    }
+
     public function testTheHistoryRequiresReadPermission(): void
     {
         $part = $this->createPartWithHistory();

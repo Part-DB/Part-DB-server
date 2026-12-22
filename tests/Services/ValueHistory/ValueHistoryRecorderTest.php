@@ -85,10 +85,10 @@ final class ValueHistoryRecorderTest extends KernelTestCase
         $part = $this->createPart();
         $this->recorder->record($part, $this->today->modify('-2 days'));
 
-        $part->getPartLots()->first()->setAmount(7.0);
+        $this->setStock($part, 7.0);
         $this->assertSame(1, $this->recorder->record($part, $this->today));
         //A second change on the same day replaces the value of that day
-        $part->getPartLots()->first()->setAmount(8.0);
+        $this->setStock($part, 8.0);
         $this->assertSame(1, $this->recorder->record($part, $this->today->modify('+1 hour')));
 
         $this->assertSame([$this->day(-2) => 10.0, $this->day(0) => 8.0], $this->history($part)['instock|total']);
@@ -161,12 +161,86 @@ final class ValueHistoryRecorderTest extends KernelTestCase
         $this->settings->retentionDays = 30;
         $part = $this->createPart();
         $this->recorder->record($part, $this->today->modify('-40 days'));
-        $part->getPartLots()->first()->setAmount(1.0);
+        $this->setStock($part, 1.0);
         $this->recorder->record($part, $this->today->modify('-20 days'));
-        $part->getPartLots()->first()->setAmount(2.0);
+        $this->setStock($part, 2.0);
         $this->recorder->record($part, $this->today);
 
+        //The stock of 40 days ago was still valid at the start of the retention time, unlike the snapshot of the supplier
+        $this->assertSame([$this->day(-40) => 10.0, $this->day(-20) => 1.0, $this->day(0) => 2.0], $this->history($part)['instock|total']);
+
+        //It is deleted as soon as there is another value before the retention time
+        $this->recorder->record($part, $this->today->modify('+15 days'));
         $this->assertSame([$this->day(-20) => 1.0, $this->day(0) => 2.0], $this->history($part)['instock|total']);
+    }
+
+    public function testAnUnchangedValueSurvivesTheRetentionTime(): void
+    {
+        $this->settings->retentionDays = 30;
+        $part = $this->createPart();
+        $orderdetail = $part->getOrderdetails()->first();
+        $orderdetail->setAvailability(1000.0, 84, $this->today->modify('-40 days'));
+        $this->recorder->record($part, $this->today->modify('-40 days'));
+        $orderdetail->setAvailability(900.0, 84, $this->today);
+        $this->recorder->record($part, $this->today);
+
+        $history = $this->history($part);
+        $this->assertSame([$this->day(-40) => 10.0], $history['instock|total']);
+        $this->assertSame([$this->day(-40) => 5.0], $history['parameter|Voltage']);
+        //The snapshots of the suppliers are only valid at the time they were retrieved
+        $this->assertSame([$this->day(0) => 900.0], $history['supplier_stock|'.$this->orderdetailSeries($part)]);
+    }
+
+    public function testAnOlderRetrievalOfTheSameDayDoesNotOverwriteANewerOne(): void
+    {
+        $part = $this->createPart();
+        $orderdetail = $part->getOrderdetails()->first();
+        $orderdetail->setAvailability(500.0, null, $this->today);
+        $this->recorder->record($part, $this->today);
+
+        //E.g. another request, which still knows the availability retrieved an hour before
+        $orderdetail->setAvailability(1.0, null, $this->today->modify('-1 hour'));
+        $this->recorder->record($part, $this->today);
+
+        $this->assertSame([$this->day(0) => 500.0], $this->history($part)['supplier_stock|'.$this->orderdetailSeries($part)]);
+    }
+
+    public function testAChangedUnitIsRecorded(): void
+    {
+        $part = $this->createPart();
+        $part->getParameters()->first()->setUnit('V');
+        $this->recorder->record($part, $this->today->modify('-1 day'));
+
+        $part->getParameters()->first()->setUnit('mV');
+        $this->assertSame(1, $this->recorder->record($part, $this->today));
+
+        $units = [];
+        foreach ($this->repository->findForPart($part) as $entry) {
+            if ($entry->getMetric() === ValueHistoryMetric::PARAMETER) {
+                $units[] = $entry->getUnit();
+            }
+        }
+        $this->assertSame(['V', 'mV'], $units);
+    }
+
+    public function testATooLongUnitIsNotRecordedAgainAndAgain(): void
+    {
+        $part = $this->createPart();
+        $part->getParameters()->first()->setUnit(str_repeat('x', 100));
+        $this->recorder->record($part, $this->today->modify('-1 day'));
+
+        $this->assertSame(0, $this->recorder->record($part, $this->today));
+    }
+
+    public function testTheStockChangedByAnotherRequestIsRecorded(): void
+    {
+        $part = $this->createPart();
+        //Not known by the loaded part
+        $this->em->getConnection()->update('part_lots', ['amount' => 25.0], ['id' => $part->getPartLots()->first()->getID()]);
+
+        $this->recorder->record($part, $this->today);
+
+        $this->assertSame([$this->day(0) => 25.0], $this->history($part)['instock|total']);
     }
 
     public function testTheHistoryIsKeptForeverWithoutRetentionTime(): void
@@ -174,7 +248,7 @@ final class ValueHistoryRecorderTest extends KernelTestCase
         $this->settings->retentionDays = 0;
         $part = $this->createPart();
         $this->recorder->record($part, $this->today->modify('-4000 days'));
-        $part->getPartLots()->first()->setAmount(1.0);
+        $this->setStock($part, 1.0);
         $this->recorder->record($part, $this->today);
 
         $this->assertCount(2, $this->history($part)['instock|total']);
@@ -199,9 +273,9 @@ final class ValueHistoryRecorderTest extends KernelTestCase
     {
         $part = $this->createPart();
         $this->recorder->record($part, $this->today->modify('-100 days'));
-        $part->getPartLots()->first()->setAmount(1.0);
+        $this->setStock($part, 1.0);
         $this->recorder->record($part, $this->today->modify('-50 days'));
-        $part->getPartLots()->first()->setAmount(2.0);
+        $this->setStock($part, 2.0);
         $this->recorder->record($part, $this->today->modify('-10 days'));
 
         $entries = array_filter($this->repository->findForPart($part, $this->today->modify('-30 days')),
@@ -209,6 +283,17 @@ final class ValueHistoryRecorderTest extends KernelTestCase
         $values = array_map(static fn(PartValueHistoryEntry $entry) => $entry->getValue(), array_values($entries));
 
         $this->assertSame([1.0, 2.0], $values);
+    }
+
+    /**
+     * Changes the stock of the part, without recording it.
+     */
+    private function setStock(Part $part, float $amount): void
+    {
+        $this->settings->enabled = false;
+        $part->getPartLots()->first()->setAmount($amount);
+        $this->em->flush();
+        $this->settings->enabled = true;
     }
 
     private function day(int $offset): string

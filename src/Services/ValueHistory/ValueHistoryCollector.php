@@ -24,6 +24,7 @@ namespace App\Services\ValueHistory;
 
 use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
 use App\Entity\Parts\PartValueHistoryEntry;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
@@ -31,6 +32,8 @@ use App\Services\Parts\PricedetailHelper;
 use App\Settings\BehaviorSettings\ValueHistorySettings;
 use App\Settings\SystemSettings\LocalizationSettings;
 use Brick\Math\BigDecimal;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Determines the current values of a part, which are recorded in its value history (depending on the settings).
@@ -42,6 +45,7 @@ class ValueHistoryCollector
         private readonly ValueHistorySettings $settings,
         private readonly PricedetailHelper $pricedetailHelper,
         private readonly LocalizationSettings $localizationSettings,
+        private readonly EntityManagerInterface $em,
     ) {
     }
 
@@ -83,6 +87,15 @@ class ValueHistoryCollector
     public static function orderdetailSeries(Orderdetail $orderdetail): string
     {
         return 'orderdetail:'.$orderdetail->getID();
+    }
+
+    /**
+     * Returns the quantity (as text) a series of the metric SUPPLIER_PRICE belongs to.
+     */
+    public static function priceQuantityOfSeries(string $series): string
+    {
+        //Built as "orderdetail:ID:quantity", see collectPrices()
+        return explode(':', $series, 3)[2] ?? '';
     }
 
     /**
@@ -225,16 +238,30 @@ class ValueHistoryCollector
     }
 
     /**
+     * The own stock is read from the database (and not from the loaded lots of the part), as another request could have
+     * changed other lots of the part in the meantime. The same lots are counted as in Part::getAmountSum().
      * @return ValueHistorySample[]
      */
     private function collectInstock(Part $part): array
     {
-        //A part which is not stocked at all has no own stock to show
-        if ($part->getPartLots()->isEmpty()) {
+        if ($part->getID() === null) {
             return [];
         }
 
-        return [new ValueHistorySample(ValueHistoryMetric::INSTOCK, 'total', '', $part->getAmountSum(),
+        $stock = $this->em->createQuery('SELECT COUNT(lot.id) AS lots, SUM(CASE WHEN lot.instock_unknown = false'
+            .' AND (lot.expiration_date IS NULL OR lot.expiration_date >= :now) THEN lot.amount ELSE 0 END) AS amount'
+            .' FROM '.PartLot::class.' lot WHERE lot.part = :part')
+            ->setParameter('part', $part->getID())
+            ->setParameter('now', new \DateTimeImmutable(), Types::DATETIME_IMMUTABLE)
+            ->getSingleResult();
+        //A part which is not stocked at all has no own stock to show
+        if ((int) $stock['lots'] === 0) {
+            return [];
+        }
+
+        $amount = (float) $stock['amount'];
+
+        return [new ValueHistorySample(ValueHistoryMetric::INSTOCK, 'total', '', $part->useFloatAmount() ? $amount : round($amount),
             $part->getPartUnit()?->getUnit() ?? '')];
     }
 
