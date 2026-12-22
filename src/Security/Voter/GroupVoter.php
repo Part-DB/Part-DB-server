@@ -46,6 +46,18 @@ final class GroupVoter extends Voter
      */
     protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
+        //Reverting a group can restore its old permissions, so the permission to edit them is needed too
+        if ($attribute === 'revert_element') {
+            //Check both permissions, so that all missing ones are added to the vote
+            $canRevert = $this->helper->isGranted($token, 'groups', 'revert_element', $vote);
+            $canEditPermissions = $this->helper->isGranted($token, 'groups', 'edit_permissions', $vote);
+            if (!$canEditPermissions) {
+                $vote?->addReason('Reverting a group requires the permission to edit group permissions, as it can restore the old permissions and parent of the group.');
+            }
+
+            return $canRevert && $canEditPermissions;
+        }
+
         return $this->helper->isGranted($token, 'groups', $attribute, $vote);
     }
 

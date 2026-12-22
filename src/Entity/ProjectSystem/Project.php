@@ -144,6 +144,7 @@ class Project extends AbstractStructuralDBElement
      */
     #[Assert\Valid(groups: ['project_bom'])]
     #[Groups(['extended', 'full', 'import', 'mcp_project_details:read'])]
+    #[ApiProperty(security: 'is_granted("@parts.read")')]
     #[ORM\OneToMany(targetEntity: ProjectBOMEntry::class, mappedBy: 'project', cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY', orphanRemoval: true)]
     #[UniqueObjectCollection(message: 'project.bom_entry.part_already_in_bom', groups: ['project_bom'], fields: ['part'])]
     #[UniqueObjectCollection(message: 'project.bom_entry.name_already_in_bom', groups: ['project_bom'], fields: ['name'])]
@@ -166,6 +167,7 @@ class Project extends AbstractStructuralDBElement
      */
     #[ORM\OneToOne(targetEntity: Part::class, mappedBy: 'built_project', cascade: ['persist'], orphanRemoval: true)]
     #[Groups(['project:read', 'project:write'])]
+    #[ApiProperty(security: 'is_granted("@parts.read")')]
     protected ?Part $build_part = null;
 
     #[ORM\Column(type: Types::BOOLEAN)]

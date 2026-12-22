@@ -20,7 +20,7 @@
                     {% endif %}
                 </h3>
                 <h6 class="text-muted w-fit" title="{% trans %}description.label{% endtrans %}"><span>{{ project.description|format_markdown(true) }}</span></h6>
-                {% if project.buildPart %}
+                {% if project.buildPart and is_granted('@parts.read') %}
                     <h6>{% trans %}project.edit.associated_build_part{% endtrans %}:</h6>
                     <a href="{{ entity_url(project.buildPart) }}">{{ project.buildPart.name }}</a>
                 {% endif %}
@@ -55,6 +55,8 @@
                 </span>
             </h6>
         </div>
+        {# The prices are calculated from the prices of the parts #}
+        {% if is_granted('@parts.read') %}
         {% set n = number_of_builds ?? 1 %}
         {% set total_build_price = buildHelper.roundedTotalBuildPrice(project, n, app.user.currency ?? null) %}
         {% set unit_build_price = buildHelper.roundedUnitBuildPrice(project, n, app.user.currency ?? null) %}
@@ -81,6 +83,7 @@
                 <button class="btn btn-outline-secondary" type="submit">{% trans %}project.build.btn_build{% endtrans %}</button>
             </div>
         </form>
+        {% endif %}
         {% if project.children is not empty %}
             <div class="mt-1">
                 <h6>

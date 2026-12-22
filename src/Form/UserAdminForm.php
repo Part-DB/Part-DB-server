@@ -202,7 +202,7 @@ class UserAdminForm extends AbstractType
                 'mapped' => false,
                 'data' => $builder->getData(),
                 'disabled' => !$this->security->isGranted('edit_permissions', $entity),
-                'show_presets' => $this->security->isGranted('edit_permissions', $entity) && !$is_new,
+                'show_presets' => $this->security->isGranted('edit_permissions', $entity) && !$is_new && !$options['disabled'],
             ])
         ;
         /*->add('comment', CKEditorType::class, ['required' => false,
