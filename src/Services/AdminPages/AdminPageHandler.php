@@ -29,6 +29,7 @@ use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Base\PartsContainingRepositoryInterface;
+use App\Entity\ProjectSystem\Project;
 use App\Services\Cache\ElementCacheTagGenerator;
 use App\Services\Trees\StructuralElementPathCache;
 use App\Exceptions\AttachmentDownloadException;
@@ -417,6 +418,7 @@ final readonly class AdminPageHandler
     {
         $entity = new $entityClass();
         $this->denyAccess('read', $entity);
+        $this->denyExportWithoutPartAccess($entityClass, $request);
         $config = $this->registry->getConfig($entityClass);
 
         $entities = $this->em->getRepository($entityClass)->findAll();
@@ -433,6 +435,7 @@ final readonly class AdminPageHandler
     {
         $entity = $this->fetchEntity($entityClass, $id);
         $this->denyAccess('read', $entity);
+        $this->denyExportWithoutPartAccess($entityClass, $request);
 
         return $this->exporter->exportEntityFromRequest($entity, $request);
     }
@@ -440,6 +443,18 @@ final readonly class AdminPageHandler
     // ------------------------------------------------------------------
     // Private helpers
     // ------------------------------------------------------------------
+
+    /**
+     * The full export of a project contains all details of the parts in its BOM (including stocks and prices), so it
+     * requires the permission to read parts.
+     */
+    private function denyExportWithoutPartAccess(string $entityClass, Request $request): void
+    {
+        //Read the level the same way as EntityExporter::exportEntityFromRequest()
+        if (is_a($entityClass, Project::class, true) && $request->get('level') === 'full') {
+            $this->denyAccess('@parts.read');
+        }
+    }
 
     private function fetchEntity(string $entityClass, int $id): AbstractNamedDBElement
     {
