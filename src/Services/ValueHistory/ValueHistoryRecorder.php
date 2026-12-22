@@ -25,8 +25,10 @@ namespace App\Services\ValueHistory;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartValueHistoryEntry;
 use App\Settings\BehaviorSettings\ValueHistorySettings;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -38,7 +40,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * For each series, there is at most one entry per day (UTC), which holds the last value of that day:
  *  - Sampled metrics (the stock and the lead time of the suppliers) get an entry for every day they were retrieved.
- *  - The other metrics only get an entry when the value changed, the value is valid until the next entry.
+ *  - The other metrics only get an entry when the value (or its unit or label) changed, the value is valid until the
+ *    next entry.
  *  - If a series has no value anymore (e.g. the parameter was deleted), an entry with null is written, which ends it.
  * @see \App\Tests\Services\ValueHistory\ValueHistoryRecorderTest
  */
@@ -46,6 +49,9 @@ class ValueHistoryRecorder
 {
     /** Values which differ less than this (relatively) are treated as equal */
     private const EPSILON = 1e-9;
+    /** The maximum lengths of the label and the unit in the database */
+    private const LABEL_MAX_LENGTH = 255;
+    private const UNIT_MAX_LENGTH = 64;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -56,6 +62,8 @@ class ValueHistoryRecorder
 
     /**
      * Records the current values of the given part. Entries older than the retention time are deleted.
+     * The part is locked meanwhile: if two requests change different lots of a part at the same time, the one which
+     * records last sees the changes of both of them.
      * @return int The number of written entries
      */
     public function record(Part $part, ?\DateTimeImmutable $now = null): int
@@ -66,6 +74,20 @@ class ValueHistoryRecorder
         }
         $now ??= new \DateTimeImmutable();
 
+        return $this->connection()->transactional(function () use ($part, $metrics, $now): int {
+            if ($this->em->contains($part)) {
+                $this->em->lock($part, LockMode::PESSIMISTIC_WRITE);
+            }
+
+            return $this->recordLocked($part, $metrics, $now);
+        });
+    }
+
+    /**
+     * @param  ValueHistoryMetric[]  $metrics  The recorded metrics
+     */
+    private function recordLocked(Part $part, array $metrics, \DateTimeImmutable $now): int
+    {
         $latest = $this->fetchLatest($part->getID());
         $written = 0;
         $seen = [];
@@ -133,7 +155,7 @@ class ValueHistoryRecorder
     }
 
     /**
-     * @param  array{id: int, day: \DateTimeImmutable, value: ?float, label: string, unit: string}|null  $latest
+     * @param  array{id: int, day: \DateTimeImmutable, observed_at: \DateTimeImmutable, value: ?float, label: string, unit: string}|null  $latest
      * @return int 1 if an entry was written, 0 otherwise
      */
     private function write(int $part_id, ValueHistorySample $sample, ?array $latest, \DateTimeImmutable $now): int
@@ -142,18 +164,21 @@ class ValueHistoryRecorder
         $day = PartValueHistoryEntry::dayOf($observed_at);
 
         if ($latest !== null) {
-            if ($latest['day'] > $day) {
+            //The time is stored without fractions of a second
+            if ($latest['day'] > $day || $latest['observed_at']->getTimestamp() > $observed_at->getTimestamp()) {
                 //There is already a newer value
                 return 0;
             }
 
-            $same = self::equals($latest['value'], $sample->value) && $latest['label'] === $sample->label && $latest['unit'] === $sample->unit;
+            //The label and the unit are stored shortened
+            $same = self::equals($latest['value'], $sample->value) && $latest['label'] === self::cut($sample->label, self::LABEL_MAX_LENGTH)
+                && $latest['unit'] === self::cut($sample->unit, self::UNIT_MAX_LENGTH);
             if ($latest['day'] == $day) {
                 if ($same) {
                     return 0;
                 }
                 $this->connection()->update(PartValueHistoryEntry::TABLE,
-                    ['numeric_value' => $sample->value, 'label' => self::cut($sample->label, 255), 'unit' => self::cut($sample->unit, 64), 'observed_at' => $observed_at],
+                    ['numeric_value' => $sample->value, 'label' => self::cut($sample->label, self::LABEL_MAX_LENGTH), 'unit' => self::cut($sample->unit, self::UNIT_MAX_LENGTH), 'observed_at' => $observed_at],
                     ['id' => $latest['id']],
                     ['numeric_value' => Types::FLOAT, 'observed_at' => Types::DATETIME_IMMUTABLE]);
 
@@ -161,15 +186,16 @@ class ValueHistoryRecorder
             }
 
             //A value which did not change is only recorded again, if it is a snapshot which was retrieved again
-            if (!$sample->metric->isSampled() && self::equals($latest['value'], $sample->value)) {
+            if (!$sample->metric->isSampled() && $same) {
                 return 0;
             }
         }
 
         try {
-            $this->insert($part_id, $sample, $observed_at);
+            //In an own (nested) transaction, as PostgreSQL does not allow to continue a transaction after an error
+            $this->connection()->transactional(fn() => $this->insert($part_id, $sample, $observed_at));
         } catch (UniqueConstraintViolationException) {
-            //Written at the same time by another request
+            //Written at the same time by the import from the event log, which does not lock the part
             return 0;
         }
 
@@ -182,8 +208,8 @@ class ValueHistoryRecorder
             'part_id' => $part_id,
             'metric' => $sample->metric->value,
             'series' => self::cut($sample->series, PartValueHistoryEntry::SERIES_MAX_LENGTH),
-            'label' => self::cut($sample->label, 255),
-            'unit' => self::cut($sample->unit, 64),
+            'label' => self::cut($sample->label, self::LABEL_MAX_LENGTH),
+            'unit' => self::cut($sample->unit, self::UNIT_MAX_LENGTH),
             'day' => PartValueHistoryEntry::dayOf($observed_at),
             'numeric_value' => $sample->value,
             'observed_at' => $observed_at,
@@ -197,13 +223,13 @@ class ValueHistoryRecorder
 
     /**
      * Returns the latest entry of each series of the given part.
-     * @return array<string, array<string, array{id: int, day: \DateTimeImmutable, value: ?float, label: string, unit: string}>>
+     * @return array<string, array<string, array{id: int, day: \DateTimeImmutable, observed_at: \DateTimeImmutable, value: ?float, label: string, unit: string}>>
      */
     private function fetchLatest(int $part_id): array
     {
         $table = PartValueHistoryEntry::TABLE;
         $rows = $this->connection()->fetchAllAssociative(
-            "SELECT entry.id, entry.metric, entry.series, entry.label, entry.unit, entry.day, entry.numeric_value FROM $table entry"
+            "SELECT entry.id, entry.metric, entry.series, entry.label, entry.unit, entry.day, entry.observed_at, entry.numeric_value FROM $table entry"
             ." WHERE entry.part_id = ? AND entry.day = (SELECT MAX(latest.day) FROM $table latest"
             .' WHERE latest.part_id = entry.part_id AND latest.metric = entry.metric AND latest.series = entry.series)',
             [$part_id]);
@@ -213,6 +239,7 @@ class ValueHistoryRecorder
             $latest[$row['metric']][$row['series']] = [
                 'id' => (int) $row['id'],
                 'day' => PartValueHistoryEntry::dayOf($this->toDate($row['day'])),
+                'observed_at' => $this->toDate($row['observed_at']),
                 'value' => $row['numeric_value'] === null ? null : (float) $row['numeric_value'],
                 'label' => (string) $row['label'],
                 'unit' => (string) $row['unit'],
@@ -222,15 +249,38 @@ class ValueHistoryRecorder
         return $latest;
     }
 
+    /**
+     * Deletes the entries older than the retention time. A value which is only recorded when it changes is valid until
+     * the next entry, so the last entry before the retention time is kept: it holds the value at its start (and maybe
+     * still the current one).
+     */
     private function deleteExpired(int $part_id, \DateTimeImmutable $now): void
     {
         if ($this->settings->retentionDays <= 0) {
             return;
         }
 
-        $this->connection()->executeStatement('DELETE FROM '.PartValueHistoryEntry::TABLE.' WHERE part_id = ? AND day < ?',
+        $rows = $this->connection()->fetchAllAssociative('SELECT id, metric, series, numeric_value FROM '.PartValueHistoryEntry::TABLE
+            .' WHERE part_id = ? AND day < ? ORDER BY day DESC',
             [$part_id, PartValueHistoryEntry::dayOf($now->modify(sprintf('-%d days', $this->settings->retentionDays)))],
             [Types::INTEGER, Types::DATETIME_IMMUTABLE]);
+
+        $expired = [];
+        $seen = [];
+        foreach ($rows as $row) {
+            $newest = !isset($seen[$row['metric']][$row['series']]);
+            $seen[$row['metric']][$row['series']] = true;
+            //An entry without a value only ends the ones before it, which are deleted too
+            if ($newest && $row['numeric_value'] !== null && ValueHistoryMetric::tryFrom($row['metric'])?->isSampled() === false) {
+                continue;
+            }
+            $expired[] = (int) $row['id'];
+        }
+
+        foreach (array_chunk($expired, 500) as $ids) {
+            $this->connection()->executeStatement('DELETE FROM '.PartValueHistoryEntry::TABLE.' WHERE id IN (?)',
+                [$ids], [ArrayParameterType::INTEGER]);
+        }
     }
 
     private function toDate(mixed $value): \DateTimeImmutable

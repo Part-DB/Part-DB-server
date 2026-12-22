@@ -69,6 +69,13 @@ final class ValueHistoryListener
                 $this->markChanged($this->partOf($entity));
             }
         }
+        foreach ($uow->getScheduledEntityUpdates() as $entity) {
+            //If e.g. a lot was moved to another part, the values of the part it belonged to changed too
+            $changes = $uow->getEntityChangeSet($entity);
+            foreach (['part', 'element', 'orderdetail'] as $field) {
+                $this->markChanged($this->partOf($changes[$field][0] ?? null));
+            }
+        }
         foreach ($uow->getScheduledEntityDeletions() as $entity) {
             //Removed lots, orderdetails or parameters are usually not linked to their part anymore
             $original = $uow->getOriginalEntityData($entity);

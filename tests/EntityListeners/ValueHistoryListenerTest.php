@@ -77,6 +77,26 @@ final class ValueHistoryListenerTest extends KernelTestCase
         $this->assertSame(['instock' => [4.0]], $this->values($part));
     }
 
+    public function testALotMovedToAnotherPartIsRecordedForBothParts(): void
+    {
+        $part = $this->createPart();
+        $other = $this->createPart();
+        foreach ([$part, $part, $other] as $index => $owner) {
+            $lot = new PartLot();
+            $lot->setAmount(3.0 + $index);
+            $owner->addPartLot($lot);
+        }
+        $this->em->flush();
+        $this->assertSame(['instock' => [7.0]], $this->values($part));
+        $this->assertSame(['instock' => [5.0]], $this->values($other));
+
+        $part->getPartLots()->first()->setPart($other);
+        $this->em->flush();
+
+        $this->assertSame(['instock' => [4.0]], $this->values($part));
+        $this->assertSame(['instock' => [8.0]], $this->values($other));
+    }
+
     public function testRetrievalsOfTheSuppliersAreRecorded(): void
     {
         $part = $this->createPart();

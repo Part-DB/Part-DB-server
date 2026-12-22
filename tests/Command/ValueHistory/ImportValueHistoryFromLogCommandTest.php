@@ -112,6 +112,79 @@ final class ImportValueHistoryFromLogCommandTest extends KernelTestCase
         ], $this->history($part, ValueHistoryMetric::INSTOCK));
     }
 
+    public function testLotsAreNotCountedWhileTheirAmountWasUnknown(): void
+    {
+        $part = $this->createPart();
+        $counted = $this->addLot($part, 5.0);
+        $unknown = $this->addLot($part, 100.0);
+        $unknown->setInstockUnknown(true);
+        $this->em->flush();
+        $this->deleteLogs([$counted->getID(), $unknown->getID()]);
+
+        //A stocktake: the amount was not known before
+        $stocktake = PartStockChangedLogEntry::stocktake($counted, 1.0, 5.0, 5.0, 'Test');
+        $stocktake->setTimestamp($this->today->modify('-6 days'));
+        $this->em->persist($stocktake);
+        $this->logEdit($counted, -6, ['amount' => 1.0, 'instock_unknown' => true], ['amount' => 5.0, 'instock_unknown' => false]);
+        //The other lot is unknown only since 3 days ago, its amount did not change
+        $this->logEdit($unknown, -8, ['amount' => 50.0], ['amount' => 100.0]);
+        $this->logEdit($unknown, -3, ['instock_unknown' => false], ['instock_unknown' => true]);
+        $this->em->flush();
+
+        $this->execute(['--metric' => ['instock']]);
+
+        $this->assertSame([
+            $this->day(-8) => 100.0,
+            $this->day(-6) => 105.0,
+            $this->day(-3) => 5.0,
+        ], $this->history($part, ValueHistoryMetric::INSTOCK));
+    }
+
+    public function testExpiredLotsAreNotCounted(): void
+    {
+        $part = $this->createPart();
+        $lot = $this->addLot($part, 5.0);
+        $expiring = $this->addLot($part, 10.0);
+        $expiring->setExpirationDate($this->today->modify('-4 days'));
+        $this->em->flush();
+        $this->deleteLogs([$lot->getID(), $expiring->getID()]);
+
+        $this->logEdit($lot, -6, ['amount' => 1.0], ['amount' => 3.0]);
+        $this->logEdit($lot, -2, ['amount' => 3.0], ['amount' => 5.0]);
+        $this->em->flush();
+
+        $this->execute(['--metric' => ['instock']]);
+
+        $this->assertSame([
+            $this->day(-6) => 13.0,
+            //The lot expired
+            $this->day(-4) => 3.0,
+            $this->day(-2) => 5.0,
+        ], $this->history($part, ValueHistoryMetric::INSTOCK));
+    }
+
+    public function testAParameterWithoutNumericValueEndsThePreviousValue(): void
+    {
+        $part = $this->createPart();
+        $tracked = $this->addParameter($part, 'Tracked: Stock', '80');
+        $this->em->flush();
+        $this->em->getConnection()->update('parameters', ['datetime_added' => $this->today->modify('-10 days')], ['id' => $tracked->getID()],
+            ['datetime_added' => Types::DATETIME_IMMUTABLE]);
+        $this->logEdit($tracked, -8, ['value_text' => 'Unknown'], ['value_text' => '100']);
+        $this->logEdit($tracked, -5, ['value_text' => '100'], ['value_text' => 'On request']);
+        $this->logEdit($tracked, -2, ['value_text' => 'On request'], ['value_text' => '80']);
+        $this->em->flush();
+
+        $this->execute(['--metric' => ['parameter']]);
+
+        //Before the first value, there is nothing to end
+        $this->assertSame([
+            $this->day(-8) => 100.0,
+            $this->day(-5) => null,
+            $this->day(-2) => 80.0,
+        ], $this->history($part, ValueHistoryMetric::PARAMETER));
+    }
+
     public function testReconstructsTheRecordedParameters(): void
     {
         $part = $this->createPart();
