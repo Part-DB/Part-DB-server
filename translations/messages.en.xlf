@@ -16940,6 +16940,12 @@ Buerklin-API Authentication server:
         <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
       </segment>
     </unit>
+    <unit id="gPXY_XU" name="log.undo.missing_data">
+      <segment state="translated">
+        <source>log.undo.missing_data</source>
+        <target>This can not be undone or reverted, because the log does not contain the needed data, or an element it depends on does not exist anymore.</target>
+      </segment>
+    </unit>
     <unit id="sy83LQE" name="log.undo.blocked_by_reservations">
       <segment state="translated">
         <source>log.undo.blocked_by_reservations</source>

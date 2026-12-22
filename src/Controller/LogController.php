@@ -32,6 +32,7 @@ use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Exceptions\ActiveReservationsException;
+use App\Exceptions\NoUndeleteDataException;
 use App\Form\Filters\LogFilterType;
 use App\Repository\DBElementRepository;
 use App\Services\EntitySystem\EntityConfigRegistry;
@@ -43,7 +44,9 @@ use App\Services\LogSystem\LogTargetHelper;
 use App\Services\LogSystem\TimeTravel;
 use App\Services\AdminPages\AdminDeleteHelper;
 use App\Settings\BehaviorSettings\TableSettings;
+use Doctrine\DBAL\Exception\ConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityNotFoundException;
 use InvalidArgumentException;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -172,6 +175,9 @@ class LogController extends AbstractController
             //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for. Nothing
             //was saved then.
             $this->addFlash('error', 'log.undo.blocked_by_reservations');
+        } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException) {
+            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted
+            $this->addFlash('error', 'log.undo.missing_data');
         }
 
         $eventUndoHelper->clearUndoneEvent();
@@ -182,6 +188,11 @@ class LogController extends AbstractController
     protected function revertLog(AbstractLogEntry $logEntry): void
     {
         $timestamp = $logEntry->getTimestamp();
+        //Reverting restores the state before the timestamp. For a creation we want the state directly after it, otherwise
+        //the element itself, and everything created together with it (e.g. the lots of a part) would be removed
+        if ($logEntry instanceof ElementCreatedLogEntry) {
+            $timestamp = min($timestamp->modify('+1 second'), new \DateTimeImmutable());
+        }
         $element = $this->entityManager->find($logEntry->getTargetClass(), $logEntry->getTargetID());
         //If the element is not available in DB try to undelete it
         if (null === $element) {
