@@ -6321,6 +6321,18 @@ Element 1 -&gt; Element 1.2</target>
         <target>Currency still contains price details. You have to change their currency to be able to delete this element.</target>
       </segment>
     </unit>
+    <unit id="zOou9bU" name="user.delete.anonymous_not_allowed">
+      <segment state="translated">
+        <source>user.delete.anonymous_not_allowed</source>
+        <target>The anonymous user can not be deleted, as it is needed to check the permissions of visitors who are not logged in.</target>
+      </segment>
+    </unit>
+    <unit id="bILRB0o" name="user.delete.self_not_allowed">
+      <segment state="translated">
+        <source>user.delete.self_not_allowed</source>
+        <target>You can not delete your own user account.</target>
+      </segment>
+    </unit>
     <unit id="nak8YJ9" name="entity.delete.must_not_contain_users">
       <segment state="translated">
         <source>entity.delete.must_not_contain_users</source>
@@ -16926,6 +16938,12 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>project.build.flash.builds_lot_not_addable</source>
         <target>The builds can not be added to the selected [[part_lot]], because its stock is unknown or its storage location is full. Choose another [[part_lot]] or let a new one be created.</target>
+      </segment>
+    </unit>
+    <unit id="gPXY_XU" name="log.undo.missing_data">
+      <segment state="translated">
+        <source>log.undo.missing_data</source>
+        <target>This can not be undone or reverted, because the log does not contain the needed data, or an element it depends on does not exist anymore.</target>
       </segment>
     </unit>
     <unit id="sy83LQE" name="log.undo.blocked_by_reservations">

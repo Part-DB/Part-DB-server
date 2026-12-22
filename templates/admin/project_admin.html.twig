@@ -11,7 +11,9 @@
 {% endblock %}
 
 {% block additional_pills %}
-    <li class="nav-item"><a data-bs-toggle="tab" class="nav-link link-anchor" href="#bom">BOM</a></li>
+    {% if is_granted('@parts.read') %}
+        <li class="nav-item"><a data-bs-toggle="tab" class="nav-link link-anchor" href="#bom">BOM</a></li>
+    {% endif %}
 {% endblock %}
 
 {% block quick_links %}
@@ -21,7 +23,7 @@
             <a class="btn btn-outline-secondary" href="{{ path('project_info', {'id': entity.id}) }}#info-tab-pane" title="{% trans %}project.edit.show{% endtrans %}">
                 <i class="fas fa-eye fa-fw"></i> {% trans %}project.edit.show{% endtrans %}
             </a>
-            {% if entity.id %}
+            {% if entity.id and is_granted('@parts.read') %}
                 <a class="btn btn-outline-secondary" href="{{ path('project_info', {'id': entity.id}) }}#bom-tab-pane" title="{% trans %}project.edit.show_bom{% endtrans %}">
                     <i class="fa-solid fa-list-check fa-fw"></i> {% trans %}project.edit.show_bom{% endtrans %}
                 </a>
@@ -33,7 +35,7 @@
 {% block additional_controls %}
     {{ form_row(form.description) }}
     {{ form_row(form.status) }}
-    {% if entity.id %}
+    {% if entity.id and is_granted('@parts.read') %}
         <div class="mb-2 row">
             <label class="col-form-label {{ col_label }}">{% trans %}project.edit.associated_build_part{% endtrans %}</label>
             <div class="{{ col_input }}">
@@ -51,6 +53,8 @@
 {% endblock %}
 
 {% block additional_panes %}
+    {# The BOM shows the details of the parts #}
+    {% if is_granted('@parts.read') %}
     <div class="tab-pane" id="bom">
 
         {% if entity.requiresPerformanceMode %}
@@ -75,4 +79,5 @@
             </a>
         {% endif %}
     </div>
+    {% endif %}
 {% endblock %}
