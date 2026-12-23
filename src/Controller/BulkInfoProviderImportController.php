@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Services\InfoProviderSystem\ProviderErrorMessage;
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
@@ -45,6 +46,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/tools/bulk_info_provider_import')]
@@ -156,6 +158,16 @@ class BulkInfoProviderImportController extends AbstractController
         }
     }
 
+    /**
+     * @param Part[] $parts
+     */
+    private function denyAccessUnlessPartsReadable(array $parts): void
+    {
+        foreach ($parts as $part) {
+            $this->denyAccessUnlessGranted('read', $part);
+        }
+    }
+
     private function validateJobAccess(int $jobId): ?BulkInfoProviderImportJob
     {
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
@@ -205,6 +217,7 @@ class BulkInfoProviderImportController extends AbstractController
         $partIds = explode(',', $ids);
         $partRepository = $this->entityManager->getRepository(Part::class);
         $parts = $partRepository->getElementsFromIDArray($partIds);
+        $this->denyAccessUnlessPartsReadable($parts);
 
         if (empty($parts)) {
             $this->addFlash('error', 'No valid parts found for bulk import');
@@ -309,7 +322,7 @@ class BulkInfoProviderImportController extends AbstractController
                 $this->entityManager->remove($job);
                 $this->entityManager->flush();
 
-                $this->addFlash('error', 'Search failed due to an error: ' . $e->getMessage());
+                $this->addFlash('error', 'Search failed due to an error: ' . ProviderErrorMessage::fromException($e));
                 $partIds = array_map(static fn($part) => $part->getId(), $parts);
                 return $this->redirectToRoute('bulk_info_provider_step1', ['ids' => implode(',', $partIds)]);
             }
@@ -347,6 +360,7 @@ class BulkInfoProviderImportController extends AbstractController
         }
 
         $parts = $this->entityManager->getRepository(Part::class)->getElementsFromIDArray(explode(',', $ids));
+        $this->denyAccessUnlessPartsReadable($parts);
 
         if ($parts === []) {
             $this->addFlash('error', 'No valid parts found for bulk refresh');
@@ -391,7 +405,7 @@ class BulkInfoProviderImportController extends AbstractController
             $this->entityManager->remove($job);
             $this->entityManager->flush();
 
-            $this->addFlash('error', 'Refresh failed due to an error: ' . $e->getMessage());
+            $this->addFlash('error', 'Refresh failed due to an error: ' . ProviderErrorMessage::fromException($e));
             return $this->redirectToRoute('homepage');
         }
 
@@ -466,6 +480,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/delete', name: 'bulk_info_provider_delete', methods: ['DELETE'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function deleteJob(int $jobId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -485,6 +500,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/stop', name: 'bulk_info_provider_stop', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function stopJob(int $jobId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -535,6 +551,7 @@ class BulkInfoProviderImportController extends AbstractController
 
 
     #[Route('/job/{jobId}/part/{partId}/mark-completed', name: 'bulk_info_provider_mark_completed', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function markPartCompleted(int $jobId, int $partId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -561,6 +578,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/mark-skipped', name: 'bulk_info_provider_mark_skipped', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function markPartSkipped(int $jobId, int $partId, Request $request): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -589,6 +607,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/mark-pending', name: 'bulk_info_provider_mark_pending', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function markPartPending(int $jobId, int $partId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -610,6 +629,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/research', name: 'bulk_info_provider_research_part', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function researchPart(int $jobId, int $partId): JsonResponse
     {
         $job = $this->validateJobAccess($jobId);
@@ -621,6 +641,11 @@ class BulkInfoProviderImportController extends AbstractController
         if (!$part) {
             return $this->createErrorResponse('Part not found', 404, ['part_id' => $partId]);
         }
+
+        if (!$job->getJobParts()->exists(static fn(int $key, BulkInfoProviderImportJobPart $jobPart): bool => $jobPart->getPart() === $part)) {
+            return $this->createErrorResponse('Part does not belong to this job', 404, ['job_id' => $jobId, 'part_id' => $partId]);
+        }
+        $this->denyAccessUnlessGranted('read', $part);
 
         // Only refresh if the entity might be stale (optional optimization)
         if ($this->entityManager->getUnitOfWork()->isScheduledForUpdate($part)) {
@@ -657,7 +682,7 @@ class BulkInfoProviderImportController extends AbstractController
 
         } catch (\Exception $e) {
             return $this->createErrorResponse(
-                'Research failed: ' . $e->getMessage(),
+                'Research failed: ' . ProviderErrorMessage::fromException($e),
                 500,
                 [
                     'job_id' => $jobId,
@@ -669,6 +694,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/quick-apply', name: 'bulk_info_provider_quick_apply', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function quickApply(
         int $jobId,
         int $partId,
@@ -753,7 +779,7 @@ class BulkInfoProviderImportController extends AbstractController
             $this->logger->error($e);
 
             return $this->createErrorResponse(
-                'Quick apply failed: ' . $e->getMessage(),
+                'Quick apply failed: ' . ProviderErrorMessage::fromException($e),
                 500,
                 ['job_id' => $jobId, 'part_id' => $partId, 'exception' => $e->getMessage()]
             );
@@ -761,6 +787,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/quick-apply-all', name: 'bulk_info_provider_quick_apply_all', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function quickApplyAll(
         int $jobId,
         PartInfoRetriever $infoRetriever,
@@ -834,7 +861,7 @@ class BulkInfoProviderImportController extends AbstractController
                     'part_name' => $part->getName(),
                     'error' => $e->getMessage(),
                 ]);
-                $errors[] = sprintf('Failed for "%s": %s', $part->getName(), $e->getMessage());
+                $errors[] = sprintf('Failed for "%s": %s', $part->getName(), ProviderErrorMessage::fromException($e));
                 $failed++;
             }
         }
@@ -859,6 +886,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/research-all', name: 'bulk_info_provider_research_all', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function researchAllParts(int $jobId): JsonResponse
     {
         $job = $this->validateJobAccess($jobId);
@@ -918,7 +946,7 @@ class BulkInfoProviderImportController extends AbstractController
 
         } catch (\Exception $e) {
             return $this->createErrorResponse(
-                'Bulk research failed: ' . $e->getMessage(),
+                'Bulk research failed: ' . ProviderErrorMessage::fromException($e),
                 500,
                 [
                     'job_id' => $jobId,

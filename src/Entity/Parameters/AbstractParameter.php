@@ -239,7 +239,7 @@ abstract class AbstractParameter extends AbstractNamedDBElement implements Uniqu
         $bracket_opened = false;
         if ($this->value_typical !== null) {
             $str .= $this->getValueTypicalWithUnit($latex_formatted);
-            if ($this->value_min || $this->value_max) {
+            if ($this->value_min !== null || $this->value_max !== null) {
                 $bracket_opened = true;
                 $str .= ' (';
             }

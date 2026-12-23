@@ -283,6 +283,9 @@ EOT;
 
     public function testImportStringParts(): void
     {
+        //The import creates new manufacturers, which requires the permission to do so
+        $this->loginAs('admin');
+
         $input = <<<EOT
         name,description,notes,manufacturer
         Test 1,Test 1 description,Test 1 notes,Test 1 manufacturer

@@ -190,23 +190,27 @@
                 }
             });
 
-            // Sort by priority and build summary
-            let summaryHtml = '<div class="row">';
+            if (Object.keys(mappings).length === 0) {
+                summary.innerHTML = '<i class="fa-solid fa-info-circle fa-fw"></i> {{ "project.bom_import.field_mapping.select_to_see_summary"|trans }}';
+                return;
+            }
+
+            // Sort by priority and build summary. Field and target names come from the uploaded file and the database,
+            // so they must only be inserted as text, never as HTML.
+            const row = document.createElement('div');
+            row.className = 'row';
             Object.keys(mappings).forEach(function(target) {
                 const fieldMappings = mappings[target].sort((a, b) => a.priority - b.priority);
                 const fieldList = fieldMappings.map(m => m.field + ' (' + '{{ "project.bom_import.field_mapping.priority_short"|trans }}' + m.priority + ')').join(', ');
 
-                summaryHtml += '<div class="col-md-6 mb-2">';
-                summaryHtml += '<strong>' + target + ':</strong> ' + fieldList;
-                summaryHtml += '</div>';
+                const column = document.createElement('div');
+                column.className = 'col-md-6 mb-2';
+                const label = document.createElement('strong');
+                label.textContent = target + ':';
+                column.append(label, ' ' + fieldList);
+                row.append(column);
             });
-            summaryHtml += '</div>';
-
-            if (Object.keys(mappings).length === 0) {
-                summary.innerHTML = '<i class="fa-solid fa-info-circle fa-fw"></i> {{ "project.bom_import.field_mapping.select_to_see_summary"|trans }}';
-            } else {
-                summary.innerHTML = summaryHtml;
-            }
+            summary.replaceChildren(row);
         }
     </script>
 {% endblock %}

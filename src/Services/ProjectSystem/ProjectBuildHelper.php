@@ -40,6 +40,11 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ProjectBuildHelper
 {
+    /**
+     * The precision amounts are rounded to, to get rid of floating point noise (same as ProjectBuildRequest).
+     */
+    private const AMOUNT_PRECISION = 10;
+
     public function __construct(
         private PartLotWithdrawAddHelper $withdraw_add_helper,
         private PricedetailHelper $pricedetailHelper,
@@ -65,7 +70,7 @@ final readonly class ProjectBuildHelper
 
         $amount_sum = $part->getAvailableAmountSum();
 
-        return (int) floor($amount_sum / $projectBOMEntry->getQuantity());
+        return (int) floor(round($amount_sum / $projectBOMEntry->getQuantity(), self::AMOUNT_PRECISION));
     }
 
     /**
@@ -147,7 +152,7 @@ final readonly class ProjectBuildHelper
 
             $amount_sum = $part->getAvailableAmountSum();
 
-            if ($amount_sum < $bomEntry->getQuantity() * $number_of_builds) {
+            if ($amount_sum < round($bomEntry->getQuantity() * $number_of_builds, self::AMOUNT_PRECISION)) {
                 $non_buildable_entries[] = $bomEntry;
             }
         }
@@ -232,11 +237,22 @@ final readonly class ProjectBuildHelper
      */
     public function calculateTotalBuildPrice(Project $project, int $number_of_builds = 1, ?Currency $currency = null): ?BigDecimal
     {
+        return $this->calculateTotalBuildPriceRecursive($project, $number_of_builds, $currency, []);
+    }
+
+    /**
+     * @param  Project[]  $parent_projects The projects whose price is currently calculated, and which use the given
+     *                                     project as sub project. Needed to detect projects using each other.
+     */
+    private function calculateTotalBuildPriceRecursive(Project $project, int $number_of_builds, ?Currency $currency, array $parent_projects): ?BigDecimal
+    {
+        $parent_projects[] = $project;
+
         $total = BigDecimal::zero();
         $has_price = false;
 
         foreach ($project->getBomEntries() as $entry) {
-            $unit_price = $this->getBomEntryUnitPrice($entry, $number_of_builds, $currency);
+            $unit_price = $this->getBomEntryUnitPrice($entry, $number_of_builds, $currency, $parent_projects);
             if ($unit_price === null) {
                 continue;
             }
@@ -290,20 +306,34 @@ final readonly class ProjectBuildHelper
 
     /**
      * Returns the effective unit price for a single piece of the given BOM entry,
-     * taking bulk pricing into account for N builds.
+     * taking bulk pricing into account for N builds. The price is returned in the given currency (null for the base
+     * currency).
+     *
+     * @param  Project[]  $parent_projects
      */
-    private function getBomEntryUnitPrice(ProjectBOMEntry $entry, int $number_of_builds, ?Currency $currency): ?BigDecimal
-    {        
-        if ($entry->getPart() && $entry->getPart()->getBuiltProject() instanceof Project){
-            return $this->calculateTotalBuildPrice($entry->getPart()->getBuiltProject(), 1, $entry->getPriceCurrency());
+    private function getBomEntryUnitPrice(ProjectBOMEntry $entry, int $number_of_builds, ?Currency $currency, array $parent_projects = []): ?BigDecimal
+    {
+        $built_project = $entry->getPart()?->getBuiltProject();
+        if ($built_project instanceof Project) {
+            //If the sub project (indirectly) contains itself, its price can not be determined
+            if (in_array($built_project, $parent_projects, true)) {
+                return null;
+            }
+
+            return $this->calculateTotalBuildPriceRecursive($built_project, 1, $currency, $parent_projects);
         }
-        
+
         if ($entry->getPart() instanceof Part) {
             $total_qty = $entry->getQuantity() * $number_of_builds;
             $min_order = $this->pricedetailHelper->getMinOrderAmount($entry->getPart());
             $effective_qty = ($min_order !== null) ? max($total_qty, $min_order) : $total_qty;
             return $this->pricedetailHelper->calculateAvgPrice($entry->getPart(), $effective_qty, $currency);
         }
-        return $entry->getPrice();
+        $price = $entry->getPrice();
+        if ($price === null) {
+            return null;
+        }
+
+        return $this->pricedetailHelper->convertMoneyToCurrency($price, $entry->getPriceCurrency(), $currency);
     }
 }

@@ -34,6 +34,7 @@
 
 <div {{ stimulus_controller('bulk-import', {
     'jobId': job.id,
+    'csrfToken': csrf_token('bulk_info_provider_import'),
     'researchUrl': path('bulk_info_provider_research_part', {'jobId': job.id, 'partId': '__PART_ID__'}),
     'researchAllUrl': path('bulk_info_provider_research_all', {'jobId': job.id}),
     'markCompletedUrl': path('bulk_info_provider_mark_completed', {'jobId': job.id, 'partId': '__PART_ID__'}),

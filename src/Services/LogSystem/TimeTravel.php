@@ -94,10 +94,13 @@ class TimeTravel
      * $element directly, as the caller only checks the permissions for that element.
      *
      * @param AbstractDBElement[] $reverted_elements The elements which were already reverted
+     * @param (\Closure(AbstractDBElement): bool)|null $may_revert Decides whether an associated element may be reverted
+     * (or removed) too. This does not apply to $element itself, which the caller has to check. If null, all associated
+     * elements are reverted, which is only safe if the changes are not written to the database.
      *
      * @throws Exception
      */
-    public function revertEntityToTimestamp(AbstractDBElement $element, \DateTimeInterface $timestamp, array $reverted_elements = []): void
+    public function revertEntityToTimestamp(AbstractDBElement $element, \DateTimeInterface $timestamp, array $reverted_elements = [], ?\Closure $may_revert = null): void
     {
         if (!$element instanceof TimeStampableInterface) {
             throw new InvalidArgumentException('$element must have a Timestamp!');
@@ -132,7 +135,7 @@ class TimeTravel
                     $logEntry->getDeletedElementID()
                 );
                 if ($this->repo->getElementExistedAtTimestamp($undeleted, $timestamp)) {
-                    $this->revertEntityToTimestamp($undeleted, $timestamp, $reverted_elements);
+                    $this->revertEntityToTimestamp($undeleted, $timestamp, $reverted_elements, $may_revert);
                     $collection = $this->getField($element, $logEntry->getCollectionName());
                     if ($collection instanceof Collection) {
                         $collection->add($undeleted);
@@ -144,7 +147,7 @@ class TimeTravel
         //The tags are the owning side of their association, so they are not reverted below. As renaming a tag does not
         //change the parts, their history does not contain the old names, which are taken from the tags' history instead
         if ($element instanceof Part) {
-            $this->revertTagsToTimestamp($element, $timestamp, $reverted_elements);
+            $this->revertTagsToTimestamp($element, $timestamp, $reverted_elements, $may_revert);
         }
 
         // Revert any of the associated elements
@@ -172,8 +175,9 @@ class TimeTravel
                 || ClassMetadata::ONE_TO_ONE === $mapping['type']
             ) {
                 $target_element = $this->getField($element, $field);
-                if (null !== $target_element && $element->getLastModified() > $timestamp) {
-                    $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements);
+                if (null !== $target_element && $element->getLastModified() > $timestamp
+                    && ($may_revert === null || $may_revert($target_element))) {
+                    $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements, $may_revert);
                 }
             } elseif ( //Revert *_TO_MANY associations (collection properties)
                 (ClassMetadata::MANY_TO_MANY === $mapping['type']
@@ -185,7 +189,8 @@ class TimeTravel
                     continue;
                 }
                 foreach ($target_elements as $target_element) {
-                    if (null !== $target_element && $element->getLastModified() >= $timestamp) {
+                    if (null !== $target_element && $element->getLastModified() >= $timestamp
+                        && ($may_revert === null || $may_revert($target_element))) {
                         //Remove the element from collection, if it did not exist at $timestamp
                         if (!$this->repo->getElementExistedAtTimestamp(
                                 $target_element,
@@ -193,7 +198,7 @@ class TimeTravel
                             ) && $target_elements instanceof Collection) {
                             $target_elements->removeElement($target_element);
                         }
-                        $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements);
+                        $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements, $may_revert);
                     }
                 }
             }
@@ -226,9 +231,10 @@ class TimeTravel
      * have them anymore. They are replaced with the existing tag of that name, so that its history is applied, too.
      *
      * @param AbstractDBElement[] $reverted_elements
+     * @param (\Closure(AbstractDBElement): bool)|null $may_revert
      * @throws Exception
      */
-    private function revertTagsToTimestamp(Part $part, \DateTimeInterface $timestamp, array $reverted_elements): void
+    private function revertTagsToTimestamp(Part $part, \DateTimeInterface $timestamp, array $reverted_elements, ?\Closure $may_revert): void
     {
         /** @var TagRepository $tagRepo */
         $tagRepo = $this->em->getRepository(Tag::class);
@@ -247,7 +253,9 @@ class TimeTravel
                 $tag = $existing;
             }
 
-            $this->revertEntityToTimestamp($tag, $timestamp, $reverted_elements);
+            if ($may_revert === null || $may_revert($tag)) {
+                $this->revertEntityToTimestamp($tag, $timestamp, $reverted_elements, $may_revert);
+            }
         }
     }
 

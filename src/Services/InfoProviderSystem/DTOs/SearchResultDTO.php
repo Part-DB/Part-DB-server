@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\DTOs;
 
+use App\Entity\Attachments\Attachment;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\McpToolCollection;
 use ApiPlatform\Metadata\Post;
@@ -66,6 +67,9 @@ class SearchResultDTO
     /** @var FileDTO|null The preview image as FileDTO object */
     public readonly ?FileDTO $preview_image_file;
 
+    /** @var string|null A link to the part on the providers page */
+    public readonly ?string $provider_url;
+
     public function __construct(
         /** @var string The provider key (e.g. "digikey") */
         public readonly string $provider_key,
@@ -86,13 +90,15 @@ class SearchResultDTO
         /** @var ManufacturingStatus|null The manufacturing status of the part */
         public readonly ?ManufacturingStatus $manufacturing_status = null,
         /** @var string|null A link to the part on the providers page */
-        public readonly ?string $provider_url = null,
+        ?string $provider_url = null,
         /** @var string|null A footprint representation of the providers page */
         public readonly ?string $footprint = null,
         /** @var string|null The GTIN / EAN of the part */
         public readonly ?string $gtin = null,
     )
     {
+        $this->provider_url = self::sanitizeLink($provider_url);
+
         if ($preview_image_url !== null) {
             //Utilize the escaping mechanism of FileDTO to ensure that the preview image URL is correctly encoded
             //See issue #521: https://github.com/Part-DB/Part-DB-server/issues/521
@@ -102,6 +108,20 @@ class SearchResultDTO
             $this->preview_image_file = null;
             $this->preview_image_url = null;
         }
+    }
+
+    /**
+     * The links come from external sources and are shown to users, so drop unsafe ones (like javascript:).
+     */
+    protected static function sanitizeLink(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        $url = trim($url);
+
+        return Attachment::isSafeExternalURL($url) ? $url : null;
     }
 
     /**

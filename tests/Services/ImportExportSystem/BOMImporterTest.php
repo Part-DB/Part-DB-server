@@ -810,4 +810,41 @@ final class BOMImporterTest extends WebTestCase
 
         return $categories[0];
     }
+
+    public function testStringToBOMEntriesKiCADSchematicKeepsZeroValue(): void
+    {
+        $bom_entries = $this->service->stringToBOMEntries("Reference,Value,Footprint,Quantity\nR1,0,R_0603,1", [
+            'type' => 'kicad_schematic',
+            'field_mapping' => [
+                'Reference' => 'Designator',
+                'Value' => 'Value',
+                'Footprint' => 'Package',
+                'Quantity' => 'Quantity',
+            ],
+            'delimiter' => ',',
+        ]);
+
+        $this->assertCount(1, $bom_entries);
+        $this->assertSame('0 (R_0603)', $bom_entries[0]->getName());
+        $this->assertStringContainsString('Value: 0', $bom_entries[0]->getComment());
+    }
+
+    public function testStringToBOMEntriesKiCADSchematicImportsComment(): void
+    {
+        $input = "Reference,Value,Notes,Quantity\nR1,10k,First note,1\nR2,10k,Second note,1\nR3,10k,First note,1";
+        $bom_entries = $this->service->stringToBOMEntries($input, [
+            'type' => 'kicad_schematic',
+            'field_mapping' => [
+                'Reference' => 'Designator',
+                'Value' => 'Value',
+                'Notes' => 'Comment',
+                'Quantity' => 'Quantity',
+            ],
+            'delimiter' => ',',
+        ]);
+
+        //The entries are merged, every different comment is kept once
+        $this->assertCount(1, $bom_entries);
+        $this->assertSame('First note, Value: 10k, Second note', $bom_entries[0]->getComment());
+    }
 }
