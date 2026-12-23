@@ -17396,5 +17396,59 @@ Buerklin-API Authentication server:
         <target>Operator</target>
       </segment>
     </unit>
+    <unit id="Z9b_Pki" name="label_scanner.gtin.kind">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind</source>
+        <target>Kind</target>
+      </segment>
+    </unit>
+    <unit id="oLxxktg" name="label_scanner.gtin.kind.book">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.book</source>
+        <target>Book (ISBN)</target>
+      </segment>
+    </unit>
+    <unit id="2zMIqAi" name="label_scanner.gtin.kind.sheet_music">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.sheet_music</source>
+        <target>Sheet music (ISMN)</target>
+      </segment>
+    </unit>
+    <unit id="8drnwWk" name="label_scanner.gtin.kind.periodical">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.periodical</source>
+        <target>Periodical (ISSN)</target>
+      </segment>
+    </unit>
+    <unit id="yYYEq3M" name="label_scanner.gtin.kind.internal">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.internal</source>
+        <target>Internal code (only unique within a store, company or region)</target>
+      </segment>
+    </unit>
+    <unit id="kpTAOzN" name="label_scanner.gtin.packaging">
+      <segment state="translated">
+        <source>label_scanner.gtin.packaging</source>
+        <target>Packaging</target>
+      </segment>
+    </unit>
+    <unit id="UUy1a0b" name="label_scanner.gtin.packaging.outer_pack">
+      <segment state="translated">
+        <source>label_scanner.gtin.packaging.outer_pack</source>
+        <target>Outer pack</target>
+      </segment>
+    </unit>
+    <unit id="f9bRl3U" name="label_scanner.gtin.packaging.variable_measure">
+      <segment state="translated">
+        <source>label_scanner.gtin.packaging.variable_measure</source>
+        <target>Variable measure (e.g. sold by weight or length)</target>
+      </segment>
+    </unit>
+    <unit id="laUWKFO" name="label_scanner.gtin.contained">
+      <segment state="translated">
+        <source>label_scanner.gtin.contained</source>
+        <target>GTIN of contained item</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

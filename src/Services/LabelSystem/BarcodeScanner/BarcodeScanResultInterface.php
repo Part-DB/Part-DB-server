@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace App\Services\LabelSystem\BarcodeScanner;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+
 interface BarcodeScanResultInterface
 {
     /**
@@ -30,7 +32,8 @@ interface BarcodeScanResultInterface
      * The return values of this function are not meant to be parsed by code again, but should just give a information
      * to the user.
      * The keys of the returned array are the first column of the table and the values are the second column.
-     * @return array<string, string|int|float|null>
+     * Keys starting with "label_scanner." are translation keys, all other keys are shown as they are.
+     * @return array<string, string|int|float|TranslatableInterface|null>
      */
     public function getDecodedForInfoMode(): array;
 }

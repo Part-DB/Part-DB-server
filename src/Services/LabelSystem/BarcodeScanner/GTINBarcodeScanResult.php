@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace App\Services\LabelSystem\BarcodeScanner;
 
 use App\Helpers\GTIN;
+use Symfony\Component\Translation\TranslatableMessage;
 
 readonly class GTINBarcodeScanResult implements BarcodeScanResultInterface
 {
@@ -34,11 +35,28 @@ readonly class GTINBarcodeScanResult implements BarcodeScanResultInterface
 
     public function getDecodedForInfoMode(): array
     {
-        return [
+        $decoded = [
             'GTIN' => $this->gtin,
             'GTIN type' => GTIN::getType($this->gtin) ?? 'Invalid GTIN',
             'Valid' => GTIN::isValid($this->gtin) ? 'Yes' : 'No',
         ];
+
+        $kind = GTIN::getKind($this->gtin);
+        if ($kind !== null) {
+            $decoded['label_scanner.gtin.kind'] = new TranslatableMessage('label_scanner.gtin.kind.'.$kind);
+        }
+
+        $packaging = GTIN::getPackaging($this->gtin);
+        if ($packaging !== null) {
+            $decoded['label_scanner.gtin.packaging'] = new TranslatableMessage('label_scanner.gtin.packaging.'.$packaging);
+        }
+
+        $contained = GTIN::getContainedGTIN($this->gtin);
+        if ($contained !== null) {
+            $decoded['label_scanner.gtin.contained'] = $contained;
+        }
+
+        return $decoded;
     }
 
     /**

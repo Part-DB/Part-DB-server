@@ -46,6 +46,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Exceptions\InfoProviderNotActiveException;
+use App\Helpers\GTIN;
 use App\Repository\Parts\PartRepository;
 use App\Services\InfoProviderSystem\PartInfoRetriever;
 use App\Services\InfoProviderSystem\ProviderRegistry;
@@ -136,7 +137,11 @@ final readonly class BarcodeScanResultHandler
         }
 
         if ($barcodeScan instanceof GTINBarcodeScanResult) {
-            return $this->em->getRepository(Part::class)->findOneBy(['gtin' => $barcodeScan->gtin]);
+            $repository = $this->em->getRepository(Part::class);
+
+            //Prefer the exact match, but also find parts whose GTIN was saved with a different number of leading zeros
+            return $repository->findOneBy(['gtin' => $barcodeScan->gtin])
+                ?? $repository->findOneBy(['gtin' => GTIN::getEquivalentForms($barcodeScan->gtin)], ['id' => 'ASC']);
         }
 
         if ($barcodeScan instanceof LCSCBarcodeScanResult) {

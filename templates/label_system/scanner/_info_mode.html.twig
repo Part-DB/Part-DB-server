@@ -141,8 +141,14 @@
         <tbody>
         {% for key, value in decoded %}
             <tr>
-                <th class="text-nowrap">{{ key }}</th>
-                <td><code>{{ value }}</code></td>
+                <th class="text-nowrap">{{ key starts with 'label_scanner.' ? key|trans : key }}</th>
+                <td>
+                    {%- if value is instanceof('Symfony\\Contracts\\Translation\\TranslatableInterface') -%}
+                        {{ value|trans }}
+                    {%- else -%}
+                        <code>{{ value }}</code>
+                    {%- endif -%}
+                </td>
             </tr>
         {% endfor %}
         </tbody>

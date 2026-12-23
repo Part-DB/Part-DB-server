@@ -86,6 +86,16 @@ final class ScanControllerTest extends WebTestCase
         return $this->client->getResponse()->getContent();
     }
 
+    public function testInfoModeShowsGTINDetails(): void
+    {
+        $content = $this->submitInfoModeScan('12345678901231');
+        $this->assertStringContainsString('Outer pack', $content);
+        $this->assertStringContainsString('GTIN of contained item', $content);
+        $this->assertStringContainsString('2345678901234', $content);
+
+        $this->assertStringContainsString('Book (ISBN)', $this->submitInfoModeScan('9783161484100'));
+    }
+
     public function testInfoModeShowsPart(): void
     {
         $content = $this->submitInfoModeScan('P0001');
