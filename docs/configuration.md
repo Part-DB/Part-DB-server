@@ -182,6 +182,12 @@ bundled with Part-DB. Set `DATABASE_MYSQL_SSL_VERIFY_CERT` if you want to accept
   time).
   Also specify the default order of the columns. This is a comma separated list of column names. Available columns
   are: `name`, `id`, `ipn`, `description`, `category`, `footprint`, `manufacturer`, `storage_location`, `amount`, `supplier`, `supplier_part_number`, `minamount`, `partUnit`, `partCustomState`, `addedDate`, `lastModified`, `needs_review`, `favorite`, `manufacturing_status`, `manufacturer_product_number`, `mass`, `tags`, `attachments`, `edit`.
+* `TABLE_BOM_DEFAULT_COLUMNS`: The columns in the BOM table of a project, which are visible by default (when loading table
+  for first time). This is a comma separated list of column names, the order of the columns is fixed. Available columns
+  are: `id`, `quantity`, `partId`, `name`, `ipn`, `description`, `category`, `footprint`, `manufacturer`, `manufacturing_status`, `partCustomState`, `supplier_available_amount`, `mountnames`, `instockAmount`, `storelocation`, `price`, `ext_price`, `addedDate`, `lastModified`, `comment`, `tags`.
+
+When the default columns of a table are changed, the column selection every user saved in their browser for that table is
+reset, so the new default columns are shown to everybody.
 
 ### History/Eventlog-related settings
 
