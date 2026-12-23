@@ -997,6 +997,12 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
 
     public function setSamlAttributes(array $attributes): void
     {
+        //The SAML bundle applies (and saves) the attributes before the login is rejected for local users,
+        //so we must never change anything on a local account here.
+        if (!$this->isSamlUser()) {
+            return;
+        }
+
         //When mail attribute exists, set it
         if (isset($attributes['email'])) {
             $this->setEmail($attributes['email'][0]);
