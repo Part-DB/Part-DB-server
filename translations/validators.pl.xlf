@@ -355,5 +355,11 @@
         <target>"%name%": Nie masz uprawnień do importowania profili etykiet, które używają trybu Twig. Wymaga to uprawnienia "Tryb Twig".</target>
       </segment>
     </unit>
+    <unit id="XE1A_KF" name="validator.import.create_permission_required">
+      <segment state="translated">
+        <source>validator.import.create_permission_required</source>
+        <target>"%name%": Zaimportowanie tego utworzyłoby "%element%", do którego utworzenia nie masz uprawnień.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
