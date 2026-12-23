@@ -16326,6 +16326,12 @@ Buerklin-API-Authentication-Server:
         <target>Bilder enthalten keinen Text, der extrahiert werden kann. Wählen Sie den Eingabemodus "Automatisch" oder "Datei an Modell senden", um das Bild an das KI-Modell zu senden.</target>
       </segment>
     </unit>
+    <unit id="XPj0bRD" name="info_providers.capabilities.lead_time">
+      <segment state="translated">
+        <source>info_providers.capabilities.lead_time</source>
+        <target>Lieferzeit</target>
+      </segment>
+    </unit>
     <unit id="S6JX3.E" name="info_providers.capabilities.stock_level">
       <segment state="translated">
         <source>info_providers.capabilities.stock_level</source>
@@ -16594,6 +16600,372 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>settings.behavior.part_info.combined_tabs.help</source>
         <target>Die ausgewählten Tabs werden auf der Bauteil-Infoseite gemeinsam als ein einzelner Tab angezeigt, untereinander in der gewählten Reihenfolge. Leer lassen, um jeden Tab einzeln anzuzeigen. Jede beliebige Kombination kann auch über die URL geöffnet werden, z. B. #part_lots,specifications</target>
+      </segment>
+    </unit>
+    <unit id="HUKZ9bh" name="part.value_history.title">
+      <segment state="translated">
+        <source>part.value_history.title</source>
+        <target>Werteverlauf</target>
+      </segment>
+    </unit>
+    <unit id="SXAlVod" name="part.value_history.metrics">
+      <segment state="translated">
+        <source>part.value_history.metrics</source>
+        <target>Messwerte</target>
+      </segment>
+    </unit>
+    <unit id="Z7Yb0_R" name="part.value_history.range">
+      <segment state="translated">
+        <source>part.value_history.range</source>
+        <target>Zeitraum</target>
+      </segment>
+    </unit>
+    <unit id="kdphu_9" name="part.value_history.range.1m">
+      <segment state="translated">
+        <source>part.value_history.range.1m</source>
+        <target>1 Monat</target>
+      </segment>
+    </unit>
+    <unit id="WVe4Ghr" name="part.value_history.range.3m">
+      <segment state="translated">
+        <source>part.value_history.range.3m</source>
+        <target>3 Monate</target>
+      </segment>
+    </unit>
+    <unit id="L1iUbTN" name="part.value_history.range.6m">
+      <segment state="translated">
+        <source>part.value_history.range.6m</source>
+        <target>6 Monate</target>
+      </segment>
+    </unit>
+    <unit id="Ai9BuQ2" name="part.value_history.range.1y">
+      <segment state="translated">
+        <source>part.value_history.range.1y</source>
+        <target>1 Jahr</target>
+      </segment>
+    </unit>
+    <unit id="vfTaow3" name="part.value_history.range.all">
+      <segment state="translated">
+        <source>part.value_history.range.all</source>
+        <target>Alles</target>
+      </segment>
+    </unit>
+    <unit id="zsME.Qs" name="part.value_history.range.custom">
+      <segment state="translated">
+        <source>part.value_history.range.custom</source>
+        <target>Eigener Zeitraum</target>
+      </segment>
+    </unit>
+    <unit id="4EgybmJ" name="part.value_history.range.from">
+      <segment state="translated">
+        <source>part.value_history.range.from</source>
+        <target>Von</target>
+      </segment>
+    </unit>
+    <unit id="ezsE6x9" name="part.value_history.range.to">
+      <segment state="translated">
+        <source>part.value_history.range.to</source>
+        <target>Bis</target>
+      </segment>
+    </unit>
+    <unit id="P7B7.TU" name="part.value_history.view">
+      <segment state="translated">
+        <source>part.value_history.view</source>
+        <target>Ansicht</target>
+      </segment>
+    </unit>
+    <unit id="YRPJ3Pt" name="part.value_history.view.combined">
+      <segment state="translated">
+        <source>part.value_history.view.combined</source>
+        <target>Zusammengefasst</target>
+      </segment>
+    </unit>
+    <unit id="1ElX2pL" name="part.value_history.view.combined.help">
+      <segment state="translated">
+        <source>part.value_history.view.combined.help</source>
+        <target>Zeigt den Gesamtbestand aller Lieferanten sowie ihre kürzeste Lieferzeit und ihren niedrigsten Preis</target>
+      </segment>
+    </unit>
+    <unit id="aRsS8I." name="part.value_history.view.supplier">
+      <segment state="translated">
+        <source>part.value_history.view.supplier</source>
+        <target>Je Lieferant</target>
+      </segment>
+    </unit>
+    <unit id="FSjnh1v" name="part.value_history.combined.sum">
+      <segment state="translated">
+        <source>part.value_history.combined.sum</source>
+        <target>Summe</target>
+      </segment>
+    </unit>
+    <unit id="AWgy1xw" name="part.value_history.combined.min">
+      <segment state="translated">
+        <source>part.value_history.combined.min</source>
+        <target>Bestwert</target>
+      </segment>
+    </unit>
+    <unit id="xVNwWrc" name="part.value_history.export_csv">
+      <segment state="translated">
+        <source>part.value_history.export_csv</source>
+        <target>Als CSV herunterladen</target>
+      </segment>
+    </unit>
+    <unit id="nH78CfR" name="part.value_history.reset">
+      <segment state="translated">
+        <source>part.value_history.reset</source>
+        <target>Auf Standard zurücksetzen</target>
+      </segment>
+    </unit>
+    <unit id="LoO2M8T" name="part.value_history.empty">
+      <segment state="translated">
+        <source>part.value_history.empty</source>
+        <target>In diesem Zeitraum wurden keine Werte aufgezeichnet.</target>
+      </segment>
+    </unit>
+    <unit id="Ex8innc" name="part.value_history.no_metric_selected">
+      <segment state="translated">
+        <source>part.value_history.no_metric_selected</source>
+        <target>Bitte die anzuzeigenden Werte auswählen (Knopf „Messwerte“).</target>
+      </segment>
+    </unit>
+    <unit id="0EDFDJS" name="part.value_history.error">
+      <segment state="translated">
+        <source>part.value_history.error</source>
+        <target>Der Werteverlauf konnte nicht geladen werden.</target>
+      </segment>
+    </unit>
+    <unit id="WoMX.9g" name="part.value_history.hint">
+      <segment state="translated">
+        <source>part.value_history.hint</source>
+        <target>Die Werte werden aufgezeichnet, wenn das Bauteil geändert wird oder seine Daten von einem Informationsanbieter abgerufen werden. Welche Werte aufgezeichnet werden, lässt sich in den Einstellungen festlegen (Werteverlauf).</target>
+      </segment>
+    </unit>
+    <unit id="1HPeEsv" name="value_history.metric.supplier_stock">
+      <segment state="translated">
+        <source>value_history.metric.supplier_stock</source>
+        <target>Lieferantenbestand</target>
+      </segment>
+    </unit>
+    <unit id="Ide5EwK" name="value_history.metric.supplier_lead_time">
+      <segment state="translated">
+        <source>value_history.metric.supplier_lead_time</source>
+        <target>Lieferzeit der Lieferanten</target>
+      </segment>
+    </unit>
+    <unit id="nKlVIBg" name="value_history.metric.supplier_price">
+      <segment state="translated">
+        <source>value_history.metric.supplier_price</source>
+        <target>Stückpreis der Lieferanten</target>
+      </segment>
+    </unit>
+    <unit id="RIFVB1J" name="value_history.metric.instock">
+      <segment state="translated">
+        <source>value_history.metric.instock</source>
+        <target>Eigener Lagerbestand</target>
+      </segment>
+    </unit>
+    <unit id="VYCNSqe" name="value_history.metric.parameter">
+      <segment state="translated">
+        <source>value_history.metric.parameter</source>
+        <target>Parameter</target>
+      </segment>
+    </unit>
+    <unit id="JiXxfrf" name="value_history.unit.weeks">
+      <segment state="translated">
+        <source>value_history.unit.weeks</source>
+        <target>Wochen</target>
+      </segment>
+    </unit>
+    <unit id="KAdeW2e" name="settings.behavior.value_history">
+      <segment state="translated">
+        <source>settings.behavior.value_history</source>
+        <target>Werteverlauf</target>
+      </segment>
+    </unit>
+    <unit id="E79OgIv" name="settings.behavior.value_history.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.help</source>
+        <target>Part-DB kann Werte der Bauteile täglich aufzeichnen, z. B. Bestand und Lieferzeit der Lieferanten, den eigenen Lagerbestand oder Parameter, und ihren Verlauf als Diagramm auf der Bauteilseite zeigen. Werte von früher (z. B. aus dem Ereignisprotokoll) lassen sich mit dem Konsolenbefehl partdb:value-history:import-from-log nachtragen.</target>
+      </segment>
+    </unit>
+    <unit id="eLZTGeE" name="settings.behavior.value_history.enabled">
+      <segment state="translated">
+        <source>settings.behavior.value_history.enabled</source>
+        <target>Werteverlauf aufzeichnen</target>
+      </segment>
+    </unit>
+    <unit id="jQ2A6Wf" name="settings.behavior.value_history.enabled.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.enabled.help</source>
+        <target>Ausgeschaltet werden keine Werte mehr aufgezeichnet. Die bisher aufgezeichneten Werte bleiben erhalten.</target>
+      </segment>
+    </unit>
+    <unit id="DXLQPD2" name="settings.behavior.value_history.metrics">
+      <segment state="translated">
+        <source>settings.behavior.value_history.metrics</source>
+        <target>Aufgezeichnete Werte</target>
+      </segment>
+    </unit>
+    <unit id="wljv1OA" name="settings.behavior.value_history.metrics.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.metrics.help</source>
+        <target>Bestand, Lieferzeit und Preise der Lieferanten werden von den Informationsanbietern abgerufen. Parameter werden nur aufgezeichnet, wenn ihr Name unten eingetragen ist.</target>
+      </segment>
+    </unit>
+    <unit id="gD2r9Ni" name="settings.behavior.value_history.parameters">
+      <segment state="translated">
+        <source>settings.behavior.value_history.parameters</source>
+        <target>Aufgezeichnete Parameter</target>
+      </segment>
+    </unit>
+    <unit id="ORx9nHO" name="settings.behavior.value_history.parameters.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.parameters.help</source>
+        <target>Die Namen der Parameter, deren Werte aufgezeichnet werden, einer pro Zeile (Groß-/Kleinschreibung egal). * steht für beliebigen Text und ? für ein einzelnes Zeichen, z. B. „Lieferant: *“. Verwendet wird der Zahlenwert (der typische Wert oder die Mitte von Min. und Max.). Hat ein Parameter nur einen Text, wird er verwendet, wenn er eine reine Zahl ist.</target>
+      </segment>
+    </unit>
+    <unit id="FhuF9J4" name="settings.behavior.value_history.price_quantities">
+      <segment state="translated">
+        <source>settings.behavior.value_history.price_quantities</source>
+        <target>Mengen für Preise</target>
+      </segment>
+    </unit>
+    <unit id="MTAdauw" name="settings.behavior.value_history.price_quantities.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.price_quantities.help</source>
+        <target>Die Mengen, für die der Stückpreis jedes Lieferanten aufgezeichnet wird, durch Kommas getrennt (höchstens 10), z. B. „1, 100, 1000“. Die Preise werden in die Basiswährung umgerechnet.</target>
+      </segment>
+    </unit>
+    <unit id="dBO10kL" name="settings.behavior.value_history.retention_days">
+      <segment state="translated">
+        <source>settings.behavior.value_history.retention_days</source>
+        <target>Verlauf aufbewahren (Tage)</target>
+      </segment>
+    </unit>
+    <unit id="L3Eplfh" name="settings.behavior.value_history.retention_days.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.retention_days.help</source>
+        <target>Ältere Werte werden gelöscht. 0 bewahrt den Verlauf für immer auf.</target>
+      </segment>
+    </unit>
+    <unit id="CJnjyEu" name="settings.behavior.value_history.chart_position">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position</source>
+        <target>Diagramm anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="HnnD6mk" name="settings.behavior.value_history.chart_position.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.help</source>
+        <target>Wo das Diagramm auf der Bauteilseite angezeigt wird. Es erscheint nur, wenn für das Bauteil Werte aufgezeichnet wurden.</target>
+      </segment>
+    </unit>
+    <unit id="1TysZ75" name="settings.behavior.value_history.chart_position.tab">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.tab</source>
+        <target>In einem eigenen Tab</target>
+      </segment>
+    </unit>
+    <unit id="p3Uq3uw" name="settings.behavior.value_history.chart_position.suppliers">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.suppliers</source>
+        <target>Unter den Einkaufsinformationen</target>
+      </segment>
+    </unit>
+    <unit id="j49BF99" name="settings.behavior.value_history.chart_position.hidden">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.hidden</source>
+        <target>Gar nicht</target>
+      </segment>
+    </unit>
+    <unit id="pHeTYgL" name="settings.behavior.value_history.default_metrics">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_metrics</source>
+        <target>Standardmäßig angezeigte Werte</target>
+      </segment>
+    </unit>
+    <unit id="WjA7W30" name="settings.behavior.value_history.default_metrics.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_metrics.help</source>
+        <target>Welche der aufgezeichneten Werte das Diagramm zuerst zeigt. Jeder Benutzer kann das im Diagramm ändern, es wird im Browser gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="NU58ZBZ" name="settings.behavior.value_history.default_range_days">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_range_days</source>
+        <target>Standard-Zeitraum (Tage)</target>
+      </segment>
+    </unit>
+    <unit id="zGXTHBx" name="settings.behavior.value_history.default_range_days.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_range_days.help</source>
+        <target>Wie viele Tage das Diagramm zuerst zeigt. 0 zeigt den ganzen Verlauf.</target>
+      </segment>
+    </unit>
+    <unit id="Yf7zSWt" name="settings.behavior.value_history.combine_suppliers">
+      <segment state="translated">
+        <source>settings.behavior.value_history.combine_suppliers</source>
+        <target>Lieferanten standardmäßig zusammenfassen</target>
+      </segment>
+    </unit>
+    <unit id="JlxoE46" name="settings.behavior.value_history.combine_suppliers.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.combine_suppliers.help</source>
+        <target>Zeigt den Gesamtbestand aller Lieferanten und ihre beste Lieferzeit und ihren besten Preis statt einer Linie je Lieferant.</target>
+      </segment>
+    </unit>
+    <unit id="av9j_y4" name="settings.behavior.value_history.line_style">
+      <segment state="translated">
+        <source>settings.behavior.value_history.line_style</source>
+        <target>Linienart</target>
+      </segment>
+    </unit>
+    <unit id="mtMTIad" name="settings.behavior.value_history.line_style.stepped">
+      <segment state="translated">
+        <source>settings.behavior.value_history.line_style.stepped</source>
+        <target>Stufen (ein Wert gilt bis zum nächsten)</target>
+      </segment>
+    </unit>
+    <unit id="SYPjJZv" name="settings.behavior.value_history.line_style.linear">
+      <segment state="translated">
+        <source>settings.behavior.value_history.line_style.linear</source>
+        <target>Gerade Linien</target>
+      </segment>
+    </unit>
+    <unit id="UvuLyPU" name="settings.behavior.value_history.chart_height">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_height</source>
+        <target>Höhe des Diagramms (Pixel)</target>
+      </segment>
+    </unit>
+    <unit id="tXrZH4N" name="settings.behavior.value_history.chart_height.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_height.help</source>
+        <target>Die Höhe des Diagramms auf der Bauteilseite.</target>
+      </segment>
+    </unit>
+    <unit id="Kylmzqn" name="part.supplier.lead_time">
+      <segment state="translated">
+        <source>part.supplier.lead_time</source>
+        <target>Lieferzeit</target>
+      </segment>
+    </unit>
+    <unit id="F3LviTH" name="part.supplier.lead_time.unknown">
+      <segment state="translated">
+        <source>part.supplier.lead_time.unknown</source>
+        <target>Unbekannt</target>
+      </segment>
+    </unit>
+    <unit id="kq5LlBF" name="part.supplier.lead_time.weeks">
+      <segment state="translated">
+        <source>part.supplier.lead_time.weeks</source>
+        <target>%weeks% Wochen</target>
+      </segment>
+    </unit>
+    <unit id="Z_CigUa" name="part.supplier.lead_time.days">
+      <segment state="translated">
+        <source>part.supplier.lead_time.days</source>
+        <target>%days% Tage</target>
       </segment>
     </unit>
     <unit id="C_G6Ebd" name="part.supplier.available_amount">

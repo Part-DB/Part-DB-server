@@ -72,4 +72,51 @@ final class OrderdetailTest extends TestCase
         $this->assertNull($orderdetail->getAvailableAmount());
         $this->assertNull($orderdetail->getAvailableAmountUpdatedAt());
     }
+
+    public function testTheLeadTimeIsUnknownByDefault(): void
+    {
+        $this->assertNull((new Orderdetail())->getLeadTimeDays());
+    }
+
+    public function testSettingTheAvailabilitySetsStockLeadTimeAndTime(): void
+    {
+        $retrieved_at = new \DateTimeImmutable('2026-12-01 03:00:00');
+
+        $orderdetail = (new Orderdetail())->setAvailability(0.0, 84, $retrieved_at);
+
+        $this->assertSame(0.0, $orderdetail->getAvailableAmount());
+        $this->assertSame(84, $orderdetail->getLeadTimeDays());
+        $this->assertEquals($retrieved_at, $orderdetail->getAvailableAmountUpdatedAt());
+    }
+
+    public function testALeadTimeWithoutStockIsStampedWithTheTime(): void
+    {
+        //Some suppliers only state a lead time, the time it was retrieved at is needed for it as well
+        $orderdetail = (new Orderdetail())->setAvailability(null, 70);
+
+        $this->assertNull($orderdetail->getAvailableAmount());
+        $this->assertSame(70, $orderdetail->getLeadTimeDays());
+        $this->assertNotNull($orderdetail->getAvailableAmountUpdatedAt());
+    }
+
+    public function testResettingTheAvailabilityClearsTheTime(): void
+    {
+        $orderdetail = (new Orderdetail())->setAvailability(100.0, 70);
+
+        $orderdetail->setAvailability(null, null);
+
+        $this->assertNull($orderdetail->getAvailableAmount());
+        $this->assertNull($orderdetail->getLeadTimeDays());
+        $this->assertNull($orderdetail->getAvailableAmountUpdatedAt());
+    }
+
+    public function testSettingOnlyTheAvailableAmountKeepsTheLeadTime(): void
+    {
+        $orderdetail = (new Orderdetail())->setAvailability(100.0, 70);
+
+        $orderdetail->setAvailableAmount(50.0);
+
+        $this->assertSame(50.0, $orderdetail->getAvailableAmount());
+        $this->assertSame(70, $orderdetail->getLeadTimeDays());
+    }
 }

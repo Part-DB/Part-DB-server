@@ -144,8 +144,19 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
     protected ?float $available_amount = null;
 
     /**
-     * @var \DateTimeImmutable|null The time the available amount was retrieved from the info provider at, or null if
-     * no stock was ever retrieved for this orderdetail. Always set together with $available_amount.
+     * @var int|null The lead time in days the supplier reported for this part, when the availability was last
+     * retrieved from an info provider (usually the factory lead time, which applies when the stock is not
+     * sufficient). Null means that the lead time is unknown. Like the available amount, this is written by the info
+     * provider system only and only meaningful together with $available_amount_updated_at.
+     */
+    #[Assert\PositiveOrZero]
+    #[Groups(['extended', 'full', 'orderdetail:read'])]
+    #[ORM\Column(type: Types::INTEGER, nullable: true, options: ['default' => null])]
+    protected ?int $lead_time_days = null;
+
+    /**
+     * @var \DateTimeImmutable|null The time the availability (available amount and lead time) was retrieved from the
+     * info provider at, or null if neither is known. Always set together with $available_amount and $lead_time_days.
      */
     #[Groups(['extended', 'full', 'orderdetail:read'])]
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true, options: ['default' => null])]
@@ -409,7 +420,17 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
     }
 
     /**
-     * Returns the time the available amount was retrieved at, or null if no stock is known.
+     * Returns the lead time in days the supplier reported when the availability was last retrieved from the info
+     * provider, or null if it is unknown. Use getAvailableAmountUpdatedAt() to find out how old that value is.
+     */
+    public function getLeadTimeDays(): ?int
+    {
+        return $this->lead_time_days;
+    }
+
+    /**
+     * Returns the time the availability (available amount and lead time) was retrieved at, or null if neither is
+     * known.
      */
     public function getAvailableAmountUpdatedAt(): ?\DateTimeImmutable
     {
@@ -423,8 +444,23 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
      */
     public function setAvailableAmount(?float $available_amount, ?\DateTimeImmutable $updated_at = null): self
     {
+        return $this->setAvailability($available_amount, $this->lead_time_days, $updated_at);
+    }
+
+    /**
+     * Sets the availability of the part at the supplier, as retrieved from an info provider: the amount the supplier
+     * has in stock and the lead time it reported. Both are stamped with the time they were retrieved at (defaults to
+     * now), which is reset when neither is known.
+     * @param  float|null  $available_amount The amount in stock, or null if it is unknown
+     * @param  int|null  $lead_time_days The lead time in days, or null if it is unknown
+     * @param  \DateTimeImmutable|null  $updated_at The time the values were retrieved at, defaults to now
+     */
+    public function setAvailability(?float $available_amount, ?int $lead_time_days, ?\DateTimeImmutable $updated_at = null): self
+    {
         $this->available_amount = $available_amount;
-        $this->available_amount_updated_at = $available_amount === null ? null : ($updated_at ?? new \DateTimeImmutable());
+        $this->lead_time_days = $lead_time_days;
+        $this->available_amount_updated_at = $available_amount === null && $lead_time_days === null
+            ? null : ($updated_at ?? new \DateTimeImmutable());
 
         return $this;
     }
