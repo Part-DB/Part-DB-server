@@ -23,7 +23,7 @@ import { Controller } from '@hotwired/stimulus';
 import { Marked } from "marked";
 import { mangle } from "marked-mangle";
 import { gfmHeadingId } from "marked-gfm-heading-id";
-import DOMPurify from 'dompurify';
+import { sanitizeUserHtml } from '../../helpers/sanitize_html';
 
 import "../../css/app/markdown.css";
 
@@ -53,7 +53,7 @@ export default class MarkdownController extends Controller {
         let raw = this.element.dataset['markdown'];
 
         //Apply purified parsed markdown
-        this.element.innerHTML = DOMPurify.sanitize(MarkdownController._marked.parse(this.unescapeHTML(raw)));
+        this.element.innerHTML = sanitizeUserHtml(MarkdownController._marked.parse(this.unescapeHTML(raw)));
 
         for(let a of this.element.querySelectorAll('a')) {
             // test if link is absolute

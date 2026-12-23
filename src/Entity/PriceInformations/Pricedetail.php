@@ -37,6 +37,7 @@ use App\Entity\Contracts\TimeStampableInterface;
 use App\Validator\Constraints\BigDecimal\BigDecimalPositive;
 use App\Validator\Constraints\Selectable;
 use Brick\Math\BigDecimal;
+use App\Validator\UniqueValidatableInterface;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
@@ -66,7 +67,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     denormalizationContext: ['groups' => ['pricedetail:write', 'api:basic:write'], 'openapi_definition_name' => 'Write'],
 )]
 #[ApiFilter(PropertyFilter::class)]
-class Pricedetail extends AbstractDBElement implements TimeStampableInterface
+class Pricedetail extends AbstractDBElement implements TimeStampableInterface, UniqueValidatableInterface
 {
     use TimestampTrait;
 
@@ -370,5 +371,10 @@ class Pricedetail extends AbstractDBElement implements TimeStampableInterface
         $this->min_discount_quantity = $new_min_discount_quantity;
 
         return $this;
+    }
+
+    public function getComparableFields(): array
+    {
+        return ['min_discount_quantity' => $this->getMinDiscountQuantity()];
     }
 }

@@ -33,6 +33,7 @@ use App\Mcp\DTO\AddPartAttachmentInput;
 use App\Services\Attachments\AttachmentManager;
 use App\Services\Attachments\AttachmentReverseSearch;
 use App\Services\Attachments\AttachmentSubmitHandler;
+use App\Services\Attachments\FileTypeFilterTools;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Settings\AISettings\McpSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -61,6 +62,7 @@ final class AddPartAttachmentProcessor implements ProcessorInterface
         private readonly McpSettings $mcpSettings,
         private readonly AttachmentManager $attachmentManager,
         private readonly AttachmentReverseSearch $attachmentReverseSearch,
+        private readonly FileTypeFilterTools $fileTypeFilterTools,
     ) {
     }
 
@@ -113,6 +115,15 @@ final class AddPartAttachmentProcessor implements ProcessorInterface
 
         //Validate before touching any files, so that e.g. an unsafe URL scheme is rejected before a download
         $this->validator->validate($attachment);
+
+        //Same restriction as for uploads in the web form: The file must match the filter of the attachment type.
+        //Like there, downloaded files are not checked.
+        if ($data->data !== null && $data->data !== '' && !$this->fileTypeFilterTools->isExtensionAllowed(
+            $type->getFiletypeFilter(), pathinfo($data->filename ?? '', PATHINFO_EXTENSION))) {
+            throw new BadRequestHttpException(sprintf(
+                'Attachment type with id %d does not allow this file type. The filename must match the filter "%s".',
+                $data->attachmentTypeId, $type->getFiletypeFilter()));
+        }
 
         $upload = new AttachmentUpload(
             file: null,

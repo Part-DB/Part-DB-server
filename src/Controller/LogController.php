@@ -25,12 +25,15 @@ namespace App\Controller;
 use App\DataTables\Filters\LogFilter;
 use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\LogDataTable;
+use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\NoUndeleteDataException;
 use App\Form\Filters\LogFilterType;
@@ -208,9 +211,26 @@ class LogController extends AbstractController
             return;
         }
 
-        $this->timeTravel->revertEntityToTimestamp($element, $timestamp);
+        $this->timeTravel->revertEntityToTimestamp($element, $timestamp, may_revert: $this->mayRevertAssociated(...));
         $this->entityManager->flush();
         $this->addFlash('success', 'log.undo.revert_success');
+    }
+
+    /**
+     * Checks if the current user may revert an element, which is associated with the element being reverted.
+     */
+    private function mayRevertAssociated(AbstractDBElement $element): bool
+    {
+        //The voters of attachments and BOM entries do not know the revert operation, so their owner is decisive
+        if ($element instanceof Attachment) {
+            $owner = $element->getElement();
+            return $owner !== null && $this->isGranted('revert_element', $owner);
+        }
+        if ($element instanceof ProjectBOMEntry) {
+            return $this->isGranted('revert_element', $element->getProject() ?? Project::class);
+        }
+
+        return $this->isGranted('revert_element', $element);
     }
 
     protected function undoLog(AbstractLogEntry $log_element): void

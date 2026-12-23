@@ -97,6 +97,27 @@ final class RangeParserTest extends WebTestCase
         yield [false, '1, 2 test'];
     }
 
+    public function testMaximumAmountOfNumbers(): void
+    {
+        $max = RangeParser::MAX_NUMBERS;
+        $this->assertCount($max, $this->service->parse('1-'.$max));
+
+        //The limit applies to the total amount of numbers, and must be checked before the range is generated
+        foreach (['1-'.($max + 1), '1-'.$max.', 1', '1-1000000000000', '-9000000000000000000-9000000000000000000'] as $input) {
+            $this->assertFalse($this->service->isValidRange($input), $input);
+        }
+    }
+
+    public function testCustomMaximumAmountOfNumbers(): void
+    {
+        $this->assertSame([1, 2, 3], $this->service->parse('1-3', 3));
+        $this->assertTrue($this->service->isValidRange('1-3', 3));
+        $this->assertFalse($this->service->isValidRange('1-3', 2));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->service->parse('1-3', 2);
+    }
+
     #[DataProvider('dataProvider')]
     public function testParse(array $expected, string $input, bool $must_throw = false): void
     {

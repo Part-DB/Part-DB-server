@@ -84,7 +84,7 @@ class SamlUserFactory implements SamlUserFactoryInterface, EventSubscriberInterf
         $token = $event->getAuthenticationToken();
         $user = $token->getUser();
         //Only update the group if the user is a SAML user
-        if (! $token instanceof SamlToken || ! $user instanceof User) {
+        if (! $token instanceof SamlToken || ! $user instanceof User || ! $user->isSamlUser()) {
             return;
         }
 

@@ -152,7 +152,13 @@ final class UserTest extends TestCase
             'department' => ['Test Department'],
         ];
 
+        //Attributes must not be applied to local users
         $user = new User();
+        $user->setSAMLAttributes($data);
+        $this->assertEmpty($user->getFirstName());
+        $this->assertEmpty($user->getEmail());
+
+        $user->setSamlUser(true);
         $user->setSAMLAttributes($data);
 
         //Test if the data was set correctly

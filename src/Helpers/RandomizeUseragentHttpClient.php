@@ -130,14 +130,23 @@ final class RandomizeUseragentHttpClient implements HttpClientInterface
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
         $repeatsLeft = $this->repeatOnFailure;
+        //Keep the original headers, as the headers of a failed try must not override the ones of the next profile
+        $custom_headers = $options['headers'] ?? [];
+        $profiles = self::PROFILES;
         do {
-            $profile = self::PROFILES[array_rand(self::PROFILES)];
+            //Use every profile only once, until all were tried
+            if ($profiles === []) {
+                $profiles = self::PROFILES;
+            }
+            $profile_key = array_rand($profiles);
+            $profile = $profiles[$profile_key];
+            unset($profiles[$profile_key]);
 
             // Merge common headers with the specific browser profile
             $headers = array_merge(self::COMMON_HEADERS, $profile);
 
             //Add a Referer header if not already set, to make it look more like a real browser request. We use the last URL we visited as the referer, to simulate internal navigation. If we don't have a last URL (first request), we pick a random entry point from common referers.
-            if (!isset($options['headers']['Referer'])) {
+            if (!isset($custom_headers['Referer'])) {
                 if ($this->lastUrl !== null) {
                     // If we have a previous URL, use it (Internal Navigation)
                     $headers['Referer'] = $this->lastUrl;
@@ -148,7 +157,7 @@ final class RandomizeUseragentHttpClient implements HttpClientInterface
             }
 
             // Allow manual overrides from $options
-            $options['headers'] = array_merge($headers, $options['headers'] ?? []);
+            $options['headers'] = array_merge($headers, $custom_headers);
 
             $response = $this->client->request($method, $url, $options);
 

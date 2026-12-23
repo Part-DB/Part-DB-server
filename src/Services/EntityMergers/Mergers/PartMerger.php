@@ -183,8 +183,20 @@ class PartMerger implements EntityMergerInterface
         //Merge the associations
         $this->mergeCollections($target, $other, 'associated_parts_as_owner', $this->comparePartAssociations(...));
 
+        //An association between the two merged parts would associate the target with itself, or with the deleted part
+        foreach ($target->getAssociatedPartsAsOwner()->toArray() as $association) {
+            if ($association->getOther() === $target || $association->getOther() === $other) {
+                $target->removeAssociatedPartsAsOwner($association);
+            }
+        }
+
         //We have to recreate the associations towards the other part, as they are not created by the merger
         foreach ($other->getAssociatedPartsAsOther() as $association) {
+            //Skip associations between the merged parts (see above)
+            if ($association->getOwner() === $target || $association->getOwner() === $other) {
+                continue;
+            }
+
             //Clone the association
             $clone = clone $association;
             //Set the target part as the other part

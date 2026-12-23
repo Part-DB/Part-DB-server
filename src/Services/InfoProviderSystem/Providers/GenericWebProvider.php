@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\Providers;
 
+use App\Entity\Attachments\Attachment;
 use App\Exceptions\ProviderIDNotSupportedException;
 use App\Helpers\RandomizeUseragentHttpClient;
 use App\Services\InfoProviderSystem\SubmittedPageStorage;
@@ -389,6 +390,11 @@ class GenericWebProvider implements InfoProviderInterface
             $scheme = $parsedUrl['scheme'] ?? 'https';
             $host = $parsedUrl['host'] ?? '';
             $canonicalURL = $scheme.'://'.$host.$canonicalURL;
+        }
+
+        //The page controls this value, so ignore unsafe URLs (like javascript:)
+        if (!Attachment::isSafeExternalURL($canonicalURL)) {
+            $canonicalURL = $url;
         }
 
 

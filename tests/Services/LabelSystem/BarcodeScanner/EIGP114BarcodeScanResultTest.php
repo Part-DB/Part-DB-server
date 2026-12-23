@@ -186,4 +186,12 @@ final class EIGP114BarcodeScanResultTest extends TestCase
         $this->assertSame('999999', $barcode->digikeyNA);
         $this->assertSame('0000000000000000000000000000000000000000000000000000000000000000000000000000000000000', $barcode->digikeyPadding);
     }
+
+    public function testLeadingZerosAndTrailingSeparator(): void
+    {
+        $barcode = EIGP114BarcodeScanResult::parseFormat06Code("[)>\x1e06\x1d01PXAF4444\x1dQ3\x1d");
+
+        $this->assertSame(['1P' => 'XAF4444', 'Q' => '3'], $barcode->data);
+        $this->assertSame('XAF4444', $barcode->supplierPartNumber);
+    }
 }

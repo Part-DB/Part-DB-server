@@ -1,6 +1,14 @@
 import { Controller } from "@hotwired/stimulus";
 import "../../css/components/autocomplete_bootstrap_theme.css";
 
+/**
+ * Template tag like String.raw, but all inserted values are HTML escaped
+ */
+const escapedHtml = (strings, ...values) => String.raw(
+    strings,
+    ...values.map((value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`))
+);
+
 export default class extends Controller {
     static targets = ["input"];
     static values = {
@@ -101,7 +109,7 @@ export default class extends Controller {
 
             const partIncrementHeaderHtml = this.templates.partIncrementHeader({
                 title: partIncrementHeader,
-                html: String.raw,
+                html: escapedHtml,
             });
             partIncrementSection.innerHTML += partIncrementHeaderHtml;
 
@@ -113,7 +121,7 @@ export default class extends Controller {
                 const itemHTML = this.templates.item({
                     suggestion: prefix.title,
                     description: prefix.description,
-                    html: String.raw,
+                    html: escapedHtml,
                 });
                 partIncrementList.innerHTML += itemHTML;
             });
@@ -129,7 +137,7 @@ export default class extends Controller {
 
             const commonSectionHeader = this.templates.commonSectionHeader({
                 title: commonHeader,
-                html: String.raw,
+                html: escapedHtml,
             });
             commonSection.innerHTML += commonSectionHeader;
 
@@ -141,7 +149,7 @@ export default class extends Controller {
                 const itemHTML = this.templates.item({
                     suggestion: prefix.title,
                     description: prefix.description,
-                    html: String.raw,
+                    html: escapedHtml,
                 });
                 commonList.innerHTML += itemHTML;
             });

@@ -18,16 +18,18 @@
  */
 
 import {Plugin, Dialog, View} from 'ckeditor5';
-import DOMPurify from 'dompurify';
+import {sanitizeUserHtml} from '../../../helpers/sanitize_html';
 
 /**
  * Sanitizes the HTML of a snippet for its preview in the editor (see config.htmlEmbed.sanitizeHtml).
  * The preview is rendered in the page of the editor, so scripts and event handlers must be removed (label profiles may be
- * edited by other users). Style elements are removed too, as they would apply to the whole page and not only to the label.
+ * edited by other users). The same applies to data attributes and form elements, as they could trigger our Stimulus controllers
+ * or become part of the form around the editor. Style elements are removed too, as they would apply to the whole page and not
+ * only to the label.
  * The label itself is generated from the unsanitized HTML, like before.
  */
 export function sanitizeLabelHtml(html) {
-    const sanitized = DOMPurify.sanitize(html, {FORBID_TAGS: ['style']});
+    const sanitized = sanitizeUserHtml(html, ['input']);
     return {html: sanitized, hasChanged: sanitized !== html};
 }
 

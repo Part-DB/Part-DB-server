@@ -240,12 +240,24 @@ export default class extends Controller {
         if (this._navigating || !this._isFormDirty()) return;
 
         event.preventDefault();
+
+        // After a frame has shown a response, Turbo proposes a visit to its URL. If the form was rejected by the server, this is
+        // the page (with the entered data and the errors) which is already shown, so the user does not leave anything.
+        if (!event.detail.frame && this._isCurrentPage(event.detail.url)) return;
+
         const url = event.detail.url;
         const frame = event.detail.frame;
         this._confirmNavigation(() => {
             this._navigating = true;
             if (frame) { window.Turbo.visit(url, { frame }); } else { visit(url); }
         });
+    }
+
+    _isCurrentPage(url) {
+        const target = new URL(url, document.baseURI);
+        return target.origin === window.location.origin
+            && target.pathname === window.location.pathname
+            && target.search === window.location.search;
     }
 
     _handleTurboSubmitEnd(event) {

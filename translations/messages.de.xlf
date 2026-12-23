@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="messages.en">
+  <file id="messages.de">
     <unit id="x_wTSQS" name="attachment_type.caption">
       <segment state="translated">
         <source>attachment_type.caption</source>
@@ -6318,6 +6318,18 @@ Element 1 -&gt; Element 1.2</target>
       <segment state="translated">
         <source>entity.delete.must_not_contain_prices</source>
         <target>Währung enthält noch Bauteile. Ändere deren Währung, um diese Währung löschen zu können.</target>
+      </segment>
+    </unit>
+    <unit id="zOou9bU" name="user.delete.anonymous_not_allowed">
+      <segment state="translated">
+        <source>user.delete.anonymous_not_allowed</source>
+        <target>Der anonyme Benutzer kann nicht gelöscht werden, da er benötigt wird, um die Berechtigungen von nicht eingeloggten Besuchern zu prüfen.</target>
+      </segment>
+    </unit>
+    <unit id="bILRB0o" name="user.delete.self_not_allowed">
+      <segment state="translated">
+        <source>user.delete.self_not_allowed</source>
+        <target>Sie können Ihren eigenen Benutzeraccount nicht löschen.</target>
       </segment>
     </unit>
     <unit id="nak8YJ9" name="entity.delete.must_not_contain_users">
@@ -15498,6 +15510,18 @@ Buerklin-API-Authentication-Server:
         <target>Sie können diesen Zugriff jederzeit in Ihren Benutzereinstellungen widerrufen.</target>
       </segment>
     </unit>
+    <unit id="WS_iRTc" name="oauth.authorize.redirect_uri">
+      <segment state="translated">
+        <source>oauth.authorize.redirect_uri</source>
+        <target>Nach Ihrer Entscheidung werden Sie an die folgende Adresse weitergeleitet. Mit der Genehmigung erhält derjenige, der diese Adresse kontrolliert, den Zugriff:</target>
+      </segment>
+    </unit>
+    <unit id="iD8abJn" name="oauth.authorize.self_registered_warning">
+      <segment state="translated">
+        <source>oauth.authorize.self_registered_warning</source>
+        <target>Diese Anwendung hat sich selbst registriert, ihr Name wurde daher von niemandem überprüft. Genehmigen Sie sie nur, wenn Sie die Verbindung gerade selbst gestartet haben und die oben angegebene Adresse kennen.</target>
+      </segment>
+    </unit>
     <unit id="qfC3t6R" name="oauth.authorize.approve">
       <segment state="translated">
         <source>oauth.authorize.approve</source>
@@ -16932,6 +16956,12 @@ Buerklin-API-Authentication-Server:
         <target>Die gebauten Exemplare können nicht zum ausgewählten [[part_lot]] hinzugefügt werden, da dessen Bestand unbekannt oder dessen Lagerort voll ist. Wählen Sie einen anderen [[part_lot]] oder lassen Sie einen neuen erstellen.</target>
       </segment>
     </unit>
+    <unit id="gPXY_XU" name="log.undo.missing_data">
+      <segment state="translated">
+        <source>log.undo.missing_data</source>
+        <target>Dies kann nicht rückgängig gemacht oder zurückgesetzt werden, da der Logeintrag nicht die benötigten Daten enthält oder ein Element, von dem es abhängt, nicht mehr existiert.</target>
+      </segment>
+    </unit>
     <unit id="sy83LQE" name="log.undo.blocked_by_reservations">
       <segment state="translated">
         <source>log.undo.blocked_by_reservations</source>
@@ -17298,22 +17328,94 @@ Buerklin-API-Authentication-Server:
         <target>Projekten</target>
       </segment>
     </unit>
-    <unit id="zOou9bU" name="user.delete.anonymous_not_allowed">
+    <unit id="is8gYTc" name="bool.unknown">
       <segment state="translated">
-        <source>user.delete.anonymous_not_allowed</source>
-        <target>Der anonyme Benutzer kann nicht gelöscht werden, da er benötigt wird, um die Berechtigungen von nicht eingeloggten Besuchern zu prüfen.</target>
+        <source>bool.unknown</source>
+        <target>Unbekannt</target>
       </segment>
     </unit>
-    <unit id="bILRB0o" name="user.delete.self_not_allowed">
+    <unit id="hOaOSCM" name="update_manager.view_progress">
       <segment state="translated">
-        <source>user.delete.self_not_allowed</source>
-        <target>Sie können Ihren eigenen Benutzeraccount nicht löschen.</target>
+        <source>update_manager.view_progress</source>
+        <target>Fortschritt anzeigen</target>
       </segment>
     </unit>
-    <unit id="gPXY_XU" name="log.undo.missing_data">
+    <unit id="c6kYIQQ" name="update_manager.progress.downgrading">
       <segment state="translated">
-        <source>log.undo.missing_data</source>
-        <target>Dies kann nicht rückgängig gemacht oder zurückgesetzt werden, da der Logeintrag nicht die benötigten Daten enthält oder ein Element, von dem es abhängt, nicht mehr existiert.</target>
+        <source>update_manager.progress.downgrading</source>
+        <target>Part-DB wird auf eine ältere Version zurückgesetzt...</target>
+      </segment>
+    </unit>
+    <unit id="vsmgKMw" name="log.database_updated.failed">
+      <segment state="translated">
+        <source>log.database_updated.failed</source>
+        <target>Fehlgeschlagen</target>
+      </segment>
+    </unit>
+    <unit id="d_NAU3l" name="log.database_updated.failure">
+      <segment state="translated">
+        <source>log.database_updated.failure</source>
+        <target>Fehlgeschlagen</target>
+      </segment>
+    </unit>
+    <unit id="GcQrTTE" name="log.database_updated.old_version">
+      <segment state="translated">
+        <source>log.database_updated.old_version</source>
+        <target>Alte Version</target>
+      </segment>
+    </unit>
+    <unit id="JJF47vK" name="log.database_updated.new_version">
+      <segment state="translated">
+        <source>log.database_updated.new_version</source>
+        <target>Neue Version</target>
+      </segment>
+    </unit>
+    <unit id="TUlTAdc" name="log.instock_changed.withdrawal">
+      <segment state="translated">
+        <source>log.instock_changed.withdrawal</source>
+        <target>Entnahme</target>
+      </segment>
+    </unit>
+    <unit id="fudLr8A" name="log.instock_changed.added">
+      <segment state="translated">
+        <source>log.instock_changed.added</source>
+        <target>Zugabe</target>
+      </segment>
+    </unit>
+    <unit id="dqwcFHR" name="log.delete.success">
+      <segment state="translated">
+        <source>log.delete.success</source>
+        <target>Logeintrag erfolgreich gelöscht.</target>
+      </segment>
+    </unit>
+    <unit id="Xiz_TaC" name="part.table.actions.no_params_given">
+      <segment state="translated">
+        <source>part.table.actions.no_params_given</source>
+        <target>Es wurde keine Aktion oder es wurden keine Elemente ausgewählt.</target>
+      </segment>
+    </unit>
+    <unit id="t0de4Zp" name="user.2fa_needed.flash">
+      <segment state="translated">
+        <source>user.2fa_needed.flash</source>
+        <target>Ihre Gruppe erfordert eine Zwei-Faktor-Authentifizierung! Bitte richten Sie eine Zwei-Faktor-Methode ein.</target>
+      </segment>
+    </unit>
+    <unit id="d3wyPAZ" name="filter.text_constraint.operator">
+      <segment state="translated">
+        <source>filter.text_constraint.operator</source>
+        <target>Operator</target>
+      </segment>
+    </unit>
+    <unit id="dvUAZxT" name="filter.number_constraint.operator">
+      <segment state="translated">
+        <source>filter.number_constraint.operator</source>
+        <target>Operator</target>
+      </segment>
+    </unit>
+    <unit id="o7RlsBs" name="filter.datetime_constraint.operator">
+      <segment state="translated">
+        <source>filter.datetime_constraint.operator</source>
+        <target>Operator</target>
       </segment>
     </unit>
   </file>

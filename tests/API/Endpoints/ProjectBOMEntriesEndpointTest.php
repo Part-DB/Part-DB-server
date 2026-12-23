@@ -58,6 +58,56 @@ final class ProjectBOMEntriesEndpointTest extends CrudEndpointTestCase
         $this->_testDeleteItem($new_id);
     }
 
+    public function testSamePartCanNotBeAddedTwiceToAProject(): void
+    {
+        $first = $this->getIdOfCreatedElement($this->_testPostItem([
+            'project' => '/api/projects/1',
+            'part' => '/api/parts/2',
+            'quantity' => 1,
+        ]));
+        $second = $this->getIdOfCreatedElement($this->_testPostItem([
+            'project' => '/api/projects/1',
+            'part' => '/api/parts/3',
+            'quantity' => 1,
+        ]));
+
+        //Neither a new entry nor a changed one can use a part, which is already in the BOM
+        self::createAuthenticatedClient()->request('POST', $this->getBasePath(), ['json' => [
+            'project' => '/api/projects/1',
+            'part' => '/api/parts/2',
+            'quantity' => 1,
+        ]]);
+        self::assertResponseStatusCodeSame(422);
+
+        self::createAuthenticatedClient()->request('PATCH', $this->getBasePath() . '/' . $second, [
+            'json' => ['part' => '/api/parts/2'],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        self::assertResponseStatusCodeSame(422);
+
+        //But the entry using the part itself can still be changed
+        $this->_testPatchItem($first, ['quantity' => 3]);
+
+        $this->_testDeleteItem($first);
+        $this->_testDeleteItem($second);
+    }
+
+    public function testMultipleEntriesWithoutPartCanBeAdded(): void
+    {
+        $ids = [];
+        foreach (['First', 'Second'] as $name) {
+            $ids[] = $this->getIdOfCreatedElement($this->_testPostItem([
+                'project' => '/api/projects/1',
+                'name' => $name,
+                'quantity' => 1,
+            ]));
+        }
+
+        foreach ($ids as $id) {
+            $this->_testDeleteItem($id);
+        }
+    }
+
     public function testGetBomOfProject(): void
     {
         $response = self::createAuthenticatedClient()->request('GET', '/api/projects/1/bom');

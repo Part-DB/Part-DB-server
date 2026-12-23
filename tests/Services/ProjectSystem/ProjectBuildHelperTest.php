@@ -23,10 +23,12 @@ declare(strict_types=1);
 namespace App\Tests\Services\ProjectSystem;
 
 use App\Entity\Parts\Part;
+use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\PriceInformations\Currency;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Services\ProjectSystem\ProjectBuildHelper;
 use Brick\Math\BigDecimal;
@@ -235,6 +237,48 @@ final class ProjectBuildHelperTest extends WebTestCase
         $this->assertTrue(BigDecimal::of('27.00')->isEqualTo($result));
     }
     
+    public function testCalculateTotalBuildPriceWithProjectsUsingEachOther(): void
+    {
+        $projects = [new Project(), new Project()];
+        $build_parts = [new Part(), new Part()];
+        foreach ($projects as $i => $project) {
+            $project->setBuildPart($build_parts[$i]);
+            $project->addBomEntry((new ProjectBOMEntry())->setPart($this->makePartWithPrice(2.0))->setQuantity(1));
+        }
+        $projects[0]->addBomEntry((new ProjectBOMEntry())->setPart($build_parts[1])->setQuantity(1));
+        $projects[1]->addBomEntry((new ProjectBOMEntry())->setPart($build_parts[0])->setQuantity(1));
+
+        //The circular entry has no price, the rest is still summed up
+        $result = $this->service->calculateTotalBuildPrice($projects[0]);
+        $this->assertNotNull($result);
+        $this->assertTrue(BigDecimal::of('4')->isEqualTo($result));
+    }
+
+    public function testCalculateTotalBuildPriceConvertsCurrencies(): void
+    {
+        $currency = (new Currency())->setExchangeRate(BigDecimal::of('0.50000'));
+
+        $sub_entry = (new ProjectBOMEntry())->setName('PCB')->setQuantity(1);
+        $sub_entry->setPrice(BigDecimal::of('10'));
+        $sub_entry->setPriceCurrency($currency);
+        $subproject = new Project();
+        $subproject->addBomEntry($sub_entry);
+        $build_part = new Part();
+        $subproject->setBuildPart($build_part);
+
+        $project = new Project();
+        $project->addBomEntry((new ProjectBOMEntry())->setPart($build_part)->setQuantity(2));
+
+        //10 in the foreign currency are 5 in the base currency
+        $base = $this->service->calculateTotalBuildPrice($project);
+        $this->assertNotNull($base);
+        $this->assertTrue(BigDecimal::of('10')->isEqualTo($base));
+
+        $foreign = $this->service->calculateTotalBuildPrice($project, 1, $currency);
+        $this->assertNotNull($foreign);
+        $this->assertTrue(BigDecimal::of('20')->isEqualTo($foreign));
+    }
+
     public function testCalculateUnitBuildPriceEqualsTotal(): void
     {
         $project = new Project();
@@ -460,5 +504,20 @@ final class ProjectBuildHelperTest extends WebTestCase
         $result = $this->service->calculateTotalBuildPrice($project, 1);
         $this->assertNotNull($result);
         $this->assertTrue(BigDecimal::of('0.50')->isEqualTo($result));
+    }
+
+    public function testBuildableCountIgnoresFloatingPointNoise(): void
+    {
+        $part = new Part();
+        $part->setPartUnit((new MeasurementUnit())->setIsInteger(false));
+        $lot = new PartLot();
+        $lot->setAmount(0.3);
+        $part->addPartLot($lot);
+        $project = new Project();
+        $project->addBomEntry((new ProjectBOMEntry())->setPart($part)->setQuantity(0.1));
+
+        $this->assertSame(3, $this->service->getMaximumBuildableCount($project));
+        $this->assertSame([], $this->service->getNonBuildableProjectBomEntries($project, 3));
+        $this->assertCount(1, $this->service->getNonBuildableProjectBomEntries($project, 4));
     }
 }

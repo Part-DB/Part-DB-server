@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use App\Services\InfoProviderSystem\BulkInfoProviderService;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchFieldMappingDTO;
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
@@ -34,6 +35,7 @@ use App\Services\InfoProviderSystem\DTOs\BulkSearchPartResultsDTO;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchResponseDTO;
 use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
 use App\Services\InfoProviderSystem\Providers\TestProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -573,6 +575,20 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         }
 
         $client->loginUser($user);
+        $this->addCsrfToken($client);
+    }
+
+    /**
+     * Puts a CSRF token into the session of the client and sends it with all following requests.
+     */
+    private function addCsrfToken($client): void
+    {
+        $session = $client->getContainer()->get('session.factory')->createSession();
+        $session->setId($client->getCookieJar()->get($session->getName())->getValue());
+        $session->set('_csrf/bulk_info_provider_import', 'test-token');
+        $session->save();
+
+        $client->setServerParameter('HTTP_X_CSRF_TOKEN', 'test-token');
     }
 
     private function getTestParts($entityManager, array $ids): array
@@ -1970,6 +1986,40 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         $this->cleanupJob($entityManager, $jobId);
     }
 
+    public function testResearchPartNotBelongingToJob(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $user = $entityManager->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        [$jobPart, $otherPart] = $this->getTestParts($entityManager, [1, 2]);
+
+        $job = $this->createJobWithSearchResults($entityManager, $user, [$jobPart]);
+        $jobId = $job->getId();
+
+        $client->request('POST', '/en/tools/bulk_info_provider_import/job/' . $jobId . '/part/' . $otherPart->getId() . '/research');
+        $this->assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+
+        $this->cleanupJob($entityManager, $jobId);
+    }
+
+    #[TestWith(['step1'])]
+    #[TestWith(['refresh'])]
+    public function testPartsMustBeReadable(string $route): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $user = $entityManager->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        $user->getPermissions()->setPermissionValue('parts', 'read', false);
+        $entityManager->flush();
+
+        $client->request('GET', '/en/tools/bulk_info_provider_import/' . $route . '?ids=1');
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
     public function testResearchAllNonExistentJob(): void
     {
         $client = static::createClient();
@@ -2008,5 +2058,47 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         $this->assertEquals(0, $response['researched_count']);
 
         $this->cleanupJob($entityManager, $jobId);
+    }
+
+    public static function csrfProtectedActionProvider(): \Iterator
+    {
+        yield 'delete' => ['DELETE', '/delete'];
+        yield 'stop' => ['POST', '/stop'];
+        yield 'mark completed' => ['POST', '/part/1/mark-completed'];
+        yield 'mark skipped' => ['POST', '/part/1/mark-skipped'];
+        yield 'mark pending' => ['POST', '/part/1/mark-pending'];
+        yield 'research' => ['POST', '/part/1/research'];
+        yield 'research all' => ['POST', '/research-all'];
+        yield 'quick apply' => ['POST', '/part/1/quick-apply'];
+        yield 'quick apply all' => ['POST', '/quick-apply-all'];
+    }
+
+    #[DataProvider('csrfProtectedActionProvider')]
+    public function testActionsRequireCsrfToken(string $method, string $action): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $url = '/en/tools/bulk_info_provider_import/job/999999' . $action;
+
+        foreach (['', 'wrong-token'] as $token) {
+            $client->setServerParameter('HTTP_X_CSRF_TOKEN', $token);
+            $client->request($method, $url);
+            //An invalid token is treated as authentication failure by #[IsCsrfTokenValid]
+            self::assertResponseStatusCodeSame(401);
+        }
+    }
+
+    public function testCsrfTokenOfManagePageIsAccepted(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $crawler = $client->request('GET', '/en/tools/bulk_info_provider_import/manage');
+        $token = $crawler->filter('[data-controller="bulk-job-manage"]')->attr('data-bulk-job-manage-csrf-token-value');
+        $client->setServerParameter('HTTP_X_CSRF_TOKEN', $token);
+        $client->request('DELETE', '/en/tools/bulk_info_provider_import/job/999999/delete');
+
+        //The request passes the CSRF check, but the job does not exist
+        self::assertResponseStatusCodeSame(404);
     }
 }
