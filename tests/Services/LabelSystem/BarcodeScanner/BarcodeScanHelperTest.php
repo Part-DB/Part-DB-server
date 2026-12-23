@@ -41,6 +41,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\LabelSystem\BarcodeScanner;
 
+use Doctrine\ORM\EntityManagerInterface;
+use App\Entity\Parts\Part;
 use PHPUnit\Framework\Attributes\DataProvider;
 use App\Entity\LabelSystem\LabelSupportedElement;
 use App\Services\LabelSystem\BarcodeScanner\BarcodeScanHelper;
@@ -192,5 +194,40 @@ final class BarcodeScanHelperTest extends WebTestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->service->scanBarcodeContent('not-an-lcsc', BarcodeSourceType::LCSC);
+    }
+
+    public function testIPNLookingLikeAnInternalBarcodeIsFound(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $part = $entityManager->getRepository(Part::class)->findOneBy([]);
+        $this->assertInstanceOf(Part::class, $part);
+        $old_ipn = $part->getIpn();
+
+        try {
+            foreach (['C1234', 'C-123456'] as $ipn) {
+                $part->setIpn($ipn);
+                $entityManager->flush();
+
+                $result = $this->service->scanBarcodeContent($ipn);
+                $this->assertInstanceOf(LocalBarcodeScanResult::class, $result);
+                $this->assertSame($part->getID(), $result->target_id);
+                $this->assertSame(BarcodeSourceType::IPN, $result->source_type);
+            }
+        } finally {
+            $part->setIpn($old_ipn);
+            $entityManager->flush();
+        }
+    }
+
+    public function testUnknownPrefixesAndTypesAreRejected(): void
+    {
+        foreach (['X1234', 'https://example.com/scan/unknown/1'] as $input) {
+            try {
+                $this->service->scanBarcodeContent($input, BarcodeSourceType::INTERNAL);
+                $this->fail('The barcode should have been rejected: '.$input);
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertSame('Could not parse barcode', $exception->getMessage());
+            }
+        }
     }
 }
