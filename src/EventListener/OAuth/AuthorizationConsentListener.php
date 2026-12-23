@@ -36,6 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
@@ -81,6 +82,7 @@ class AuthorizationConsentListener
         private readonly ClientManagerInterface $clientManager,
         #[Autowire('%league.oauth2_server.refresh_token_ttl.default%')]
         private readonly string $defaultRefreshTokenTtl,
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
     ) {
     }
 
@@ -98,6 +100,12 @@ class AuthorizationConsentListener
 
     public function __invoke(AuthorizationRequestResolveEvent $event): void
     {
+        //Connecting an app creates a token, so require the same permission as for personal API tokens.
+        //It is also needed to disconnect the app again.
+        if (!$this->authorizationChecker->isGranted('@api.manage_tokens')) {
+            throw new AccessDeniedHttpException('You are not allowed to manage API tokens.');
+        }
+
         $request = $this->requestStack->getMainRequest();
         $userIdentifier = $event->getUser()->getUserIdentifier();
         $clientIdentifier = $event->getClient()->getIdentifier();
