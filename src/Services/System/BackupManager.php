@@ -339,6 +339,17 @@ readonly class BackupManager
             if ($platform instanceof AbstractMySQLPlatform) {
                 // Use mysql command to import - need to use shell to handle input redirection
                 $mysqlCmd = 'mysql';
+
+                // Pass the password via an option file, as command line arguments are visible to other users.
+                // (With the MYSQL_PWD environment variable, MariaDB would not verify the server certificate anymore)
+                if (isset($params['password']) && $params['password']) {
+                    //Only readable by the current user, and deleted automatically when the handle goes out of scope
+                    $credentials = tmpfile();
+                    fwrite($credentials, "[client]\npassword=\"" . addcslashes($params['password'], "\\\"\n\r") . "\"\n");
+                    //This must be the first argument
+                    $mysqlCmd .= ' --defaults-extra-file=' . escapeshellarg(stream_get_meta_data($credentials)['uri']);
+                }
+
                 if (isset($params['host'])) {
                     $mysqlCmd .= ' -h ' . escapeshellarg($params['host']);
                 }
@@ -347,9 +358,6 @@ readonly class BackupManager
                 }
                 if (isset($params['user'])) {
                     $mysqlCmd .= ' -u ' . escapeshellarg($params['user']);
-                }
-                if (isset($params['password']) && $params['password']) {
-                    $mysqlCmd .= ' -p' . escapeshellarg($params['password']);
                 }
                 if (isset($params['dbname'])) {
                     $mysqlCmd .= ' ' . escapeshellarg($params['dbname']);
