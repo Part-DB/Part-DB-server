@@ -361,5 +361,11 @@
         <target>"%name%": Beim Importieren würde "%element%" neu angelegt werden, wofür Sie nicht die erforderliche Berechtigung besitzen.</target>
       </segment>
     </unit>
+    <unit id="6hDxDO0" name="validator.url.only_http_https">
+      <segment state="translated">
+        <source>validator.url.only_http_https</source>
+        <target>Es sind nur HTTP- und HTTPS-URLs erlaubt.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
