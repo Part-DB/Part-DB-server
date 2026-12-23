@@ -417,6 +417,12 @@ class BOMImporter
                 $existing_quantity = $existing_entry->getQuantity();
                 $existing_entry->setQuantity($existing_quantity + $quantity);
 
+                // Keep the comment of the merged entry
+                $currentComment = $mapped_entry['Comment'] ?? '';
+                if ($currentComment !== '' && !str_contains($existing_entry->getComment(), $currentComment)) {
+                    $existing_entry->setComment(ltrim($existing_entry->getComment() . ', ' . $currentComment, ', '));
+                }
+
                 // Track footprint variants in comment when merging entries with different packages
                 $currentPackage = trim($mapped_entry['Package'] ?? '');
                 if ($currentPackage !== '' && !str_contains($existing_entry->getComment(), $currentPackage)) {
@@ -450,6 +456,9 @@ class BOMImporter
 
             // Set comment with additional info
             $comment_parts = [];
+            if (isset($mapped_entry['Comment'])) {
+                $comment_parts[] = $mapped_entry['Comment'];
+            }
             if (isset($mapped_entry['Value']) && $mapped_entry['Value'] !== ($mapped_entry['MPN'] ?? '')) {
                 $comment_parts[] = 'Value: ' . $mapped_entry['Value'];
             }
