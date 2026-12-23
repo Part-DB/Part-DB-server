@@ -810,4 +810,22 @@ final class BOMImporterTest extends WebTestCase
 
         return $categories[0];
     }
+
+    public function testStringToBOMEntriesKiCADSchematicKeepsZeroValue(): void
+    {
+        $bom_entries = $this->service->stringToBOMEntries("Reference,Value,Footprint,Quantity\nR1,0,R_0603,1", [
+            'type' => 'kicad_schematic',
+            'field_mapping' => [
+                'Reference' => 'Designator',
+                'Value' => 'Value',
+                'Footprint' => 'Package',
+                'Quantity' => 'Quantity',
+            ],
+            'delimiter' => ',',
+        ]);
+
+        $this->assertCount(1, $bom_entries);
+        $this->assertSame('0 (R_0603)', $bom_entries[0]->getName());
+        $this->assertStringContainsString('Value: 0', $bom_entries[0]->getComment());
+    }
 }

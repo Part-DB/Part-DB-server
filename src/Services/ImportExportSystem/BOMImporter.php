@@ -326,11 +326,11 @@ class BOMImporter
 
             // Use the first non-empty value, or 'Unknown Component' if all are empty
             $name = '';
-            if (!empty($mpn)) {
+            if ($mpn !== '') {
                 $name = $mpn;
-            } elseif (!empty($designation)) {
+            } elseif ($designation !== '') {
                 $name = $designation;
-            } elseif (!empty($value)) {
+            } elseif ($value !== '') {
                 $name = $value;
             } else {
                 $name = 'Unknown Component';
@@ -701,7 +701,8 @@ class BOMImporter
             // Collect all non-empty values for this target
             foreach ($field_data as $data) {
                 $value = trim($data['value']);
-                if (!empty($value)) {
+                //Do not use empty() here, as "0" is a valid value (e.g. for 0 Ohm resistors)
+                if ($value !== '') {
                     $non_empty_values[] = $value;
                 }
                 $values[] = $value;
