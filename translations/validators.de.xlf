@@ -367,5 +367,29 @@
         <target>Es sind nur HTTP- und HTTPS-URLs erlaubt.</target>
       </segment>
     </unit>
+    <unit id="gAhzIA9" name="validator.isSelectable">
+      <segment state="translated">
+        <source>validator.isSelectable</source>
+        <target>Das Element "{{ full_path }}" ist als nicht auswählbar markiert und kann hier nicht verwendet werden.</target>
+      </segment>
+    </unit>
+    <unit id="djIyQLw" name="validator.selected_theme_is_invalid">
+      <segment state="translated">
+        <source>validator.selected_theme_is_invalid</source>
+        <target>Das ausgewählte Theme ist ungültig.</target>
+      </segment>
+    </unit>
+    <unit id="6WGxMSK" name="validator.project_build.lot_must_not_smaller_0">
+      <segment state="translated">
+        <source>validator.project_build.lot_must_not_smaller_0</source>
+        <target>Die zu entnehmende Menge darf nicht negativ sein!</target>
+      </segment>
+    </unit>
+    <unit id="6R0PBce" name="validator.project_build.lot_must_not_bigger_than_stock">
+      <segment state="translated">
+        <source>validator.project_build.lot_must_not_bigger_than_stock</source>
+        <target>Die zu entnehmende Menge darf nicht größer als die verfügbare Menge dieses Bestands sein!</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
