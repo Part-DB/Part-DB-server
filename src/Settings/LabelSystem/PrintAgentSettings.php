@@ -39,4 +39,10 @@ class PrintAgentSettings
         description: new TM("settings.label_system.print_agent.enabled.help"),
     )]
     public bool $localPrintAgentEnabled = false;
+
+    #[SettingsParameter(
+        label: new TM("settings.label_system.print_agent.jobs_enabled"),
+        description: new TM("settings.label_system.print_agent.jobs_enabled.help"),
+    )]
+    public bool $printJobsEnabled = false;
 }
