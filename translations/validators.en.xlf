@@ -145,6 +145,12 @@
         <target>You can not add a project's own build part to the BOM.</target>
       </segment>
     </unit>
+    <unit id="lMLDQ7f" name="project.bom_entry.circular_builds_part">
+      <segment state="translated">
+        <source>project.bom_entry.circular_builds_part</source>
+        <target>You can not add this build part, as its project already uses this project (directly or indirectly).</target>
+      </segment>
+    </unit>
     <unit id="asBxPxe" name="project.bom_has_to_include_all_subelement_parts">
       <segment state="translated">
         <source>project.bom_has_to_include_all_subelement_parts</source>
@@ -359,6 +365,36 @@
       <segment state="translated">
         <source>validator.import.create_permission_required</source>
         <target>"%name%": Importing this would create "%element%", which you do not have the permission to create.</target>
+      </segment>
+    </unit>
+    <unit id="6hDxDO0" name="validator.url.only_http_https">
+      <segment state="translated">
+        <source>validator.url.only_http_https</source>
+        <target>Only HTTP and HTTPS URLs are allowed.</target>
+      </segment>
+    </unit>
+    <unit id="gAhzIA9" name="validator.isSelectable">
+      <segment state="translated">
+        <source>validator.isSelectable</source>
+        <target>The element "{{ full_path }}" is marked as not selectable and can not be used here.</target>
+      </segment>
+    </unit>
+    <unit id="djIyQLw" name="validator.selected_theme_is_invalid">
+      <segment state="translated">
+        <source>validator.selected_theme_is_invalid</source>
+        <target>The selected theme is invalid.</target>
+      </segment>
+    </unit>
+    <unit id="6WGxMSK" name="validator.project_build.lot_must_not_smaller_0">
+      <segment state="translated">
+        <source>validator.project_build.lot_must_not_smaller_0</source>
+        <target>The quantity to withdraw must not be negative!</target>
+      </segment>
+    </unit>
+    <unit id="6R0PBce" name="validator.project_build.lot_must_not_bigger_than_stock">
+      <segment state="translated">
+        <source>validator.project_build.lot_must_not_bigger_than_stock</source>
+        <target>The quantity to withdraw must not be larger than the available stock of this lot!</target>
       </segment>
     </unit>
   </file>
