@@ -361,5 +361,11 @@
         <target>"%name%": Importing this would create "%element%", which you do not have the permission to create.</target>
       </segment>
     </unit>
+    <unit id="6hDxDO0" name="validator.url.only_http_https">
+      <segment state="translated">
+        <source>validator.url.only_http_https</source>
+        <target>Only HTTP and HTTPS URLs are allowed.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
