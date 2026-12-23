@@ -115,4 +115,21 @@ class GenericWebProviderTest extends TestCase
 
         self::assertSame('Example part', $part->name);
     }
+
+    public function testUnsafeCanonicalUrlIsIgnored(): void
+    {
+        $html = '<html><head><title>Part</title><link rel="canonical" href="javascript:alert(1)"></head></html>';
+        $helper = (new \ReflectionClass(CreateFromUrlHelper::class))->newInstanceWithoutConstructor();
+        $provider = new GenericWebProvider(
+            new MockHttpClient(new MockResponse($html)),
+            SettingsTestHelper::createSettingsDummy(GenericWebProviderSettings::class),
+            $helper,
+            $this->createMock(SubmittedPageStorage::class),
+        );
+
+        $part = $provider->getDetails('https://8.8.8.8/product', [GenericWebProvider::OPTION_SKIP_DELEGATION => true]);
+
+        self::assertSame('https://8.8.8.8/product', $part->provider_id);
+        self::assertSame('https://8.8.8.8/product', $part->provider_url);
+    }
 }
