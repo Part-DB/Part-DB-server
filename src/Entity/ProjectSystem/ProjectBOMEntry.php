@@ -48,6 +48,7 @@ use Brick\Math\BigDecimal;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -62,8 +63,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     operations: [
         new Get(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("read", object)',),
         new GetCollection(uriTemplate: '/project_bom_entries.{_format}', security: 'is_granted("@projects.read") and is_granted("@parts.read")',),
-        new Post(uriTemplate: '/project_bom_entries.{_format}', securityPostDenormalize: 'is_granted("create", object)',),
-        new Patch(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("edit", object)',),
+        new Post(uriTemplate: '/project_bom_entries.{_format}', securityPostDenormalize: 'is_granted("create", object)',
+            validationContext: ['groups' => ['Default', 'bom_entry_api']]),
+        new Patch(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("edit", object)',
+            validationContext: ['groups' => ['Default', 'bom_entry_api']]),
         new Delete(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("delete", object)',),
         new GetCollection(
             uriTemplate: '/projects/{id}/bom.{_format}',
@@ -79,6 +82,9 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiFilter(LikeFilter::class, properties: ["name", "comment", 'mountnames'])]
 #[ApiFilter(RangeFilter::class, properties: ['quantity'])]
 #[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified', 'quantity'])]
+//Only for the API, which writes single entries. The forms and imports validate the whole BOM of the project instead
+//(see Project::$bom_entries), as a check against the database would fail for entries replaced in the same request.
+#[UniqueEntity(fields: ['project', 'part'], message: 'project.bom_entry.part_already_in_bom', errorPath: 'part', groups: ['bom_entry_api'])]
 class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInterface, TimeStampableInterface
 {
     use TimestampTrait;
