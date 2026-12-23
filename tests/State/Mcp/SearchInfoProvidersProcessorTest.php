@@ -57,7 +57,8 @@ final class SearchInfoProvidersProcessorTest extends TestCase
 
         $dtoToEntityConverter = new DTOtoEntityConverter(
             $this->createMock(EntityManagerInterface::class),
-            SettingsTestHelper::createSettingsDummy(LocalizationSettings::class)
+            SettingsTestHelper::createSettingsDummy(LocalizationSettings::class),
+            SettingsTestHelper::createSettingsDummy(InfoProviderGeneralSettings::class),
         );
 
         //These tests do not exercise the provider rate limit, so it is switched off here
