@@ -67,6 +67,17 @@
     {% endif %}
 {% endmacro %}
 
+{# Shows until when the supply of a part or project is secured. Shown in a warning color, when this date has passed. #}
+{% macro supply_secured_badge(element, class="badge") %}
+    {% if element.supplySecuredUntil %}
+        <span class="{{ class }} {{ element.supplySecuredExpired ? 'text-bg-warning' : 'text-bg-info' }}"
+              title="{% trans %}supply_secured.until{% endtrans %}{% if element.supplySecuredNote is not empty %}: {{ element.supplySecuredNote }}{% endif %}">
+            <i class="fa-solid fa-shield-halved fa-fw"></i>
+            {% trans %}supply_secured.until{% endtrans %} {{ element.supplySecuredUntil|format_date('medium', timezone='UTC') }}
+        </span>
+    {% endif %}
+{% endmacro %}
+
 {% macro project_status_to_badge(status, class="badge") %}
     {% if status is not empty %}
         {% set color = " bg-secondary" %}

@@ -57,6 +57,7 @@ use App\Entity\Parts\PartTraits\EDATrait;
 use App\Entity\Parts\PartTraits\InstockTrait;
 use App\Entity\Parts\PartTraits\ManufacturerTrait;
 use App\Entity\Parts\PartTraits\OrderTrait;
+use App\Entity\Base\SupplySecuredTrait;
 use App\Entity\Parts\PartTraits\ProjectTrait;
 use App\EntityListeners\TreeCacheInvalidationListener;
 use App\Mcp\DTO\AddPartAttachmentInput;
@@ -286,6 +287,7 @@ class Part extends AttachmentContainingDBElement
     use InstockTrait;
     use ManufacturerTrait;
     use OrderTrait;
+    use SupplySecuredTrait;
     use ParametersTrait;
     use ProjectTrait;
     use AssociationTrait;

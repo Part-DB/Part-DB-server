@@ -340,6 +340,12 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         }
 
         $this->csh
+            //New columns are added at the end, as the browsers save the ordering by the column index
+            ->add('supplySecuredUntil', LocaleDateTimeColumn::class, [
+                'label' => $this->translator->trans('supply_secured.until'),
+                'timeFormat' => 'none',
+                'timezone' => 'UTC',
+            ])
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
                 'orderable' => false,

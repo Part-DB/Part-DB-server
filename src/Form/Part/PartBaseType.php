@@ -50,9 +50,11 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\ResetType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -275,6 +277,23 @@ class PartBaseType extends AbstractType
         $orderdetailPrototype->setPricesIncludesVAT($this->localizationSettings->pricesIncludeTaxByDefault);
 
         //Orderdetails section
+        $builder->add('supplySecuredUntil', DateType::class, [
+            'label' => 'supply_secured.until',
+            'help' => 'part.edit.supply_secured_until.help',
+            'widget' => 'single_text',
+            'input' => 'datetime_immutable',
+            //The date is stored as midnight UTC and must not be shifted by the timezone of the user
+            'model_timezone' => 'UTC',
+            'view_timezone' => 'UTC',
+            'required' => false,
+        ]);
+        $builder->add('supplySecuredNote', TextareaType::class, [
+            'label' => 'supply_secured.note',
+            'help' => 'supply_secured.note.help',
+            'required' => false,
+            'empty_data' => '',
+            'attr' => ['rows' => 2],
+        ]);
         $builder->add('orderdetails', CollectionType::class, [
             'entry_type' => OrderdetailType::class,
             'reindex_enable' => true,
