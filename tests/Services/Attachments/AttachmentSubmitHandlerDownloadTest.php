@@ -33,6 +33,7 @@ use App\Services\Attachments\SVGSanitizer;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\InfoProviderSystem\UploadedDocumentStorage;
 use App\Settings\SystemSettings\AttachmentsSettings;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -147,5 +148,35 @@ final class AttachmentSubmitHandlerDownloadTest extends KernelTestCase
         $this->assertCount(1, $files);
         $this->assertStringEndsWith('.pdf', $files[0]);
         $this->assertSame('%PDF-1.4 content', file_get_contents($this->folder.DIRECTORY_SEPARATOR.$files[0]));
+    }
+
+    public static function contentDispositionProvider(): \Generator
+    {
+        yield 'quoted' => ['attachment; filename="report.pdf"', 'report.pdf'];
+        yield 'unquoted with further parameters' => ['attachment; filename=report.pdf; size=3', 'report.pdf'];
+        yield 'unquoted with spaces' => ['attachment; filename=my report.pdf', 'my report.pdf'];
+        yield 'semicolon inside quotes' => ['inline; filename="a;b.pdf"', 'a;b.pdf'];
+        yield 'extended parameter' => ["attachment; filename*=UTF-8''%C3%9Cbersicht.pdf", 'Übersicht.pdf'];
+        yield 'extended parameter wins' => ["attachment; filename=\"fallback.pdf\"; filename*=UTF-8''%C3%9C.pdf", 'Ü.pdf'];
+        yield 'latin1 extended parameter' => ["attachment; filename*=ISO-8859-1''%DC.pdf", 'Ü.pdf'];
+        yield 'path' => ['attachment; filename="../x/report.pdf"', 'report.pdf'];
+        yield 'windows path' => ['attachment; filename="C:\\\\temp\\\\report.pdf"', 'report.pdf'];
+        yield 'encoded path' => ["attachment; filename*=UTF-8''..%2Fx%2Freport.pdf", 'report.pdf'];
+        //Without a usable name, the one from the URL is used
+        yield 'no filename' => ['attachment', 'datasheet.pdf'];
+        yield 'only a path' => ['attachment; filename="../"', 'datasheet.pdf'];
+    }
+
+    #[DataProvider('contentDispositionProvider')]
+    public function testFilenameFromContentDisposition(string $header, string $expected): void
+    {
+        $response = new MockResponse('%PDF-1.4 content', ['response_headers' => ['Content-Disposition' => $header]]);
+        $attachment = $this->createAttachment();
+
+        $this->createHandler(new MockHttpClient($response))
+            ->handleUpload($attachment, new AttachmentUpload(file: null, downloadUrl: true));
+
+        $this->assertSame($expected, $attachment->getFilename());
+        $this->assertStringEndsWith('.pdf', (string) $attachment->getInternalPath());
     }
 }
