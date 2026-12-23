@@ -51,7 +51,10 @@ export default class extends Controller {
     static targets = ['dt'];
 
     static values = {
-        stateSaveTag: String
+        stateSaveTag: String,
+        //An identifier of the default columns configured by the administrator. A saved state, which was saved for other
+        //default columns, is discarded, as it refers to the columns by their position and would hide new default columns.
+        defaultColumns: String,
     };
 
     /** The datatable instance associated with this controller instance */
@@ -87,9 +90,13 @@ export default class extends Controller {
     }
 
     stateSaveCallback(settings, data) {
+        if (this.hasDefaultColumnsValue) {
+            data.defaultColumns = this.defaultColumnsValue;
+        }
+
         if (this.hasRequestedOrder()) {
             //Keep the ordering the user has chosen for the tables, instead of saving the one requested by the URL
-            const saved_order = this._loadSavedState()?.order;
+            const saved_order = this._loadValidSavedState()?.order;
             if (saved_order) {
                 data.order = saved_order;
             } else {
@@ -109,8 +116,22 @@ export default class extends Controller {
         return JSON.parse(json);
     }
 
-    stateLoadCallback() {
+    /**
+     * Returns the saved state, or null if there is none or it was saved for other default columns (or before they were
+     * tracked): it refers to the columns by their position, so its column settings and ordering are no longer valid.
+     */
+    _loadValidSavedState() {
         const data = this._loadSavedState();
+
+        if (data && this.hasDefaultColumnsValue && data.defaultColumns !== this.defaultColumnsValue) {
+            return null;
+        }
+
+        return data;
+    }
+
+    stateLoadCallback() {
+        const data = this._loadValidSavedState();
 
         if (data) {
             //Do not save the start value (current page), as we want to always start at the first page on a page reload
