@@ -23,26 +23,21 @@ declare(strict_types=1);
 
 namespace App\Services\LabelSystem\BarcodeScanner;
 
-use GtinValidation\GtinValidator;
+use App\Helpers\GTIN;
 
 readonly class GTINBarcodeScanResult implements BarcodeScanResultInterface
 {
-
-    private GtinValidator $validator;
-
     public function __construct(
         public string $gtin,
     ) {
-        $this->validator = new GtinValidator($this->gtin);
     }
 
     public function getDecodedForInfoMode(): array
     {
-        $obj = $this->validator->getGtinObject();
         return [
             'GTIN' => $this->gtin,
-            'GTIN type' => $obj->getType(),
-            'Valid' => $this->validator->isValid() ? 'Yes' : 'No',
+            'GTIN type' => GTIN::getType($this->gtin) ?? 'Invalid GTIN',
+            'Valid' => GTIN::isValid($this->gtin) ? 'Yes' : 'No',
         ];
     }
 
@@ -53,10 +48,6 @@ readonly class GTINBarcodeScanResult implements BarcodeScanResultInterface
      */
     public static function isValidGTIN(string $input): bool
     {
-        try {
-            return (new GtinValidator($input))->isValid();
-        } catch (\Exception $e) {
-            return false;
-        }
+        return GTIN::isValid($input);
     }
 }

@@ -134,7 +134,6 @@
         "symfony/yaml": "8.2.*",
         "symplify/easy-coding-standard": "^13.0",
         "tecnickcom/tc-lib-barcode": "^2.1.4",
-        "tiendanube/gtinvalidation": "^1.0",
         "twig/cssinliner-extra": "^3.0",
         "twig/extra-bundle": "^3.8",
         "twig/html-extra": "^3.8",

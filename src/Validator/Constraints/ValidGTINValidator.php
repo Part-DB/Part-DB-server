@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace App\Validator\Constraints;
 
-use GtinValidation\GtinValidator;
+use App\Helpers\GTIN;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -45,8 +45,7 @@ class ValidGTINValidator extends ConstraintValidator
             throw new UnexpectedTypeException($value, 'string');
         }
 
-        $gtinValidator = new GtinValidator($value);
-        if (!$gtinValidator->isValid()) {
+        if (!GTIN::isValid($value)) {
             $this->context->buildViolation('validator.invalid_gtin')
                 ->addViolation();
         }
