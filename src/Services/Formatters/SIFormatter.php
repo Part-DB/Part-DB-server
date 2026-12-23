@@ -99,7 +99,7 @@ class SIFormatter
         [$divisor, $symbol] = $this->getPrefixByMagnitude($this->getMagnitude($value));
         $value /= $divisor;
         //Build the format string, e.g.: %.2d km
-        $format_string = '' !== $unit || '' !== $symbol ? '%.'.$decimals.'f '.$symbol.$unit : '%.'.$decimals.'f';
+        $format_string = '' !== $unit || '' !== $symbol ? '%.'.$decimals.'f '.$symbol.str_replace('%', '%%', $unit) : '%.'.$decimals.'f';
 
         return sprintf($format_string, $value);
     }
