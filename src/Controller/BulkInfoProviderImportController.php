@@ -45,6 +45,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/tools/bulk_info_provider_import')]
@@ -478,6 +479,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/delete', name: 'bulk_info_provider_delete', methods: ['DELETE'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function deleteJob(int $jobId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -497,6 +499,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/stop', name: 'bulk_info_provider_stop', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function stopJob(int $jobId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -547,6 +550,7 @@ class BulkInfoProviderImportController extends AbstractController
 
 
     #[Route('/job/{jobId}/part/{partId}/mark-completed', name: 'bulk_info_provider_mark_completed', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function markPartCompleted(int $jobId, int $partId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -573,6 +577,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/mark-skipped', name: 'bulk_info_provider_mark_skipped', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function markPartSkipped(int $jobId, int $partId, Request $request): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -601,6 +606,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/mark-pending', name: 'bulk_info_provider_mark_pending', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function markPartPending(int $jobId, int $partId): Response
     {
         $job = $this->validateJobAccess($jobId);
@@ -622,6 +628,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/research', name: 'bulk_info_provider_research_part', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function researchPart(int $jobId, int $partId): JsonResponse
     {
         $job = $this->validateJobAccess($jobId);
@@ -686,6 +693,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/part/{partId}/quick-apply', name: 'bulk_info_provider_quick_apply', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function quickApply(
         int $jobId,
         int $partId,
@@ -778,6 +786,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/quick-apply-all', name: 'bulk_info_provider_quick_apply_all', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function quickApplyAll(
         int $jobId,
         PartInfoRetriever $infoRetriever,
@@ -876,6 +885,7 @@ class BulkInfoProviderImportController extends AbstractController
     }
 
     #[Route('/job/{jobId}/research-all', name: 'bulk_info_provider_research_all', methods: ['POST'])]
+    #[IsCsrfTokenValid('bulk_info_provider_import', 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function researchAllParts(int $jobId): JsonResponse
     {
         $job = $this->validateJobAccess($jobId);

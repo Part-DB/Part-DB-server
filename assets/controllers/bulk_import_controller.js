@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
-import { generateCsrfHeaders } from "./csrf_protection_controller"
 
 export default class extends Controller {
     static targets = ["progressBar", "progressText"]
     static values = {
+        csrfToken: String,
         jobId: Number,
         partId: Number,
         researchUrl: String,
@@ -28,14 +28,8 @@ export default class extends Controller {
     getHeaders() {
         const headers = {
             'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-
-        // Add CSRF headers if available
-        const form = document.querySelector('form')
-        if (form) {
-            const csrfHeaders = generateCsrfHeaders(form)
-            Object.assign(headers, csrfHeaders)
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': this.csrfTokenValue
         }
 
         return headers
