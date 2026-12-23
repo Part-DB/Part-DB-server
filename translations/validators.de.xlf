@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="validators.en">
+  <file id="validators.de">
     <unit id="cRbk.cm" name="part.master_attachment.must_be_picture">
       <segment state="translated">
         <source>part.master_attachment.must_be_picture</source>
@@ -353,6 +353,12 @@
       <segment state="translated">
         <source>validator.import.twig_mode_permission_required</source>
         <target>"%name%": Sie sind nicht berechtigt, Labelprofile zu importieren, die den Twig-Modus verwenden. Hierfür wird die Berechtigung "Twig-Modus benutzen" benötigt.</target>
+      </segment>
+    </unit>
+    <unit id="XE1A_KF" name="validator.import.create_permission_required">
+      <segment state="translated">
+        <source>validator.import.create_permission_required</source>
+        <target>"%name%": Beim Importieren würde "%element%" neu angelegt werden, wofür Sie nicht die erforderliche Berechtigung besitzen.</target>
       </segment>
     </unit>
   </file>
