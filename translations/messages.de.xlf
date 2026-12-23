@@ -15504,6 +15504,18 @@ Buerklin-API-Authentication-Server:
         <target>Sie können diesen Zugriff jederzeit in Ihren Benutzereinstellungen widerrufen.</target>
       </segment>
     </unit>
+    <unit id="WS_iRTc" name="oauth.authorize.redirect_uri">
+      <segment state="translated">
+        <source>oauth.authorize.redirect_uri</source>
+        <target>Nach Ihrer Entscheidung werden Sie an die folgende Adresse weitergeleitet. Mit der Genehmigung erhält derjenige, der diese Adresse kontrolliert, den Zugriff:</target>
+      </segment>
+    </unit>
+    <unit id="iD8abJn" name="oauth.authorize.self_registered_warning">
+      <segment state="translated">
+        <source>oauth.authorize.self_registered_warning</source>
+        <target>Diese Anwendung hat sich selbst registriert, ihr Name wurde daher von niemandem überprüft. Genehmigen Sie sie nur, wenn Sie die Verbindung gerade selbst gestartet haben und die oben angegebene Adresse kennen.</target>
+      </segment>
+    </unit>
     <unit id="qfC3t6R" name="oauth.authorize.approve">
       <segment state="translated">
         <source>oauth.authorize.approve</source>
@@ -17290,24 +17302,6 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>perm.custom_views.share</source>
         <target>Ansichten mit allen Benutzern teilen</target>
-      </segment>
-    </unit>
-    <unit id="zOou9bU" name="user.delete.anonymous_not_allowed">
-      <segment state="translated">
-        <source>user.delete.anonymous_not_allowed</source>
-        <target>Der anonyme Benutzer kann nicht gelöscht werden, da er benötigt wird, um die Berechtigungen von nicht eingeloggten Besuchern zu prüfen.</target>
-      </segment>
-    </unit>
-    <unit id="bILRB0o" name="user.delete.self_not_allowed">
-      <segment state="translated">
-        <source>user.delete.self_not_allowed</source>
-        <target>Sie können Ihren eigenen Benutzeraccount nicht löschen.</target>
-      </segment>
-    </unit>
-    <unit id="gPXY_XU" name="log.undo.missing_data">
-      <segment state="translated">
-        <source>log.undo.missing_data</source>
-        <target>Dies kann nicht rückgängig gemacht oder zurückgesetzt werden, da der Logeintrag nicht die benötigten Daten enthält oder ein Element, von dem es abhängt, nicht mehr existiert.</target>
       </segment>
     </unit>
   </file>
