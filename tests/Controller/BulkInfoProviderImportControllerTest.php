@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use App\Services\InfoProviderSystem\BulkInfoProviderService;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchFieldMappingDTO;
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
@@ -1968,6 +1969,40 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
 
         $this->cleanupJob($entityManager, $jobId);
+    }
+
+    public function testResearchPartNotBelongingToJob(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $user = $entityManager->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        [$jobPart, $otherPart] = $this->getTestParts($entityManager, [1, 2]);
+
+        $job = $this->createJobWithSearchResults($entityManager, $user, [$jobPart]);
+        $jobId = $job->getId();
+
+        $client->request('POST', '/en/tools/bulk_info_provider_import/job/' . $jobId . '/part/' . $otherPart->getId() . '/research');
+        $this->assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+
+        $this->cleanupJob($entityManager, $jobId);
+    }
+
+    #[TestWith(['step1'])]
+    #[TestWith(['refresh'])]
+    public function testPartsMustBeReadable(string $route): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $user = $entityManager->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        $user->getPermissions()->setPermissionValue('parts', 'read', false);
+        $entityManager->flush();
+
+        $client->request('GET', '/en/tools/bulk_info_provider_import/' . $route . '?ids=1');
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
 
     public function testResearchAllNonExistentJob(): void

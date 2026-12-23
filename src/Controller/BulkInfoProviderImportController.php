@@ -156,6 +156,16 @@ class BulkInfoProviderImportController extends AbstractController
         }
     }
 
+    /**
+     * @param Part[] $parts
+     */
+    private function denyAccessUnlessPartsReadable(array $parts): void
+    {
+        foreach ($parts as $part) {
+            $this->denyAccessUnlessGranted('read', $part);
+        }
+    }
+
     private function validateJobAccess(int $jobId): ?BulkInfoProviderImportJob
     {
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
@@ -205,6 +215,7 @@ class BulkInfoProviderImportController extends AbstractController
         $partIds = explode(',', $ids);
         $partRepository = $this->entityManager->getRepository(Part::class);
         $parts = $partRepository->getElementsFromIDArray($partIds);
+        $this->denyAccessUnlessPartsReadable($parts);
 
         if (empty($parts)) {
             $this->addFlash('error', 'No valid parts found for bulk import');
@@ -347,6 +358,7 @@ class BulkInfoProviderImportController extends AbstractController
         }
 
         $parts = $this->entityManager->getRepository(Part::class)->getElementsFromIDArray(explode(',', $ids));
+        $this->denyAccessUnlessPartsReadable($parts);
 
         if ($parts === []) {
             $this->addFlash('error', 'No valid parts found for bulk refresh');
@@ -621,6 +633,11 @@ class BulkInfoProviderImportController extends AbstractController
         if (!$part) {
             return $this->createErrorResponse('Part not found', 404, ['part_id' => $partId]);
         }
+
+        if (!$job->getJobParts()->exists(static fn(int $key, BulkInfoProviderImportJobPart $jobPart): bool => $jobPart->getPart() === $part)) {
+            return $this->createErrorResponse('Part does not belong to this job', 404, ['job_id' => $jobId, 'part_id' => $partId]);
+        }
+        $this->denyAccessUnlessGranted('read', $part);
 
         // Only refresh if the entity might be stale (optional optimization)
         if ($this->entityManager->getUnitOfWork()->isScheduledForUpdate($part)) {
