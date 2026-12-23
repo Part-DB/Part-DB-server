@@ -31,8 +31,9 @@ const CONFIG = {
 /**
  * Sanitizes HTML originating from user content (e.g. rendered markdown), so that it can be safely inserted into the page.
  * @param {string} html
+ * @param {string[]} forbidTags Additional tags which should be removed
  * @returns {string}
  */
-export function sanitizeUserHtml(html) {
-    return DOMPurify.sanitize(html, CONFIG);
+export function sanitizeUserHtml(html, forbidTags = []) {
+    return DOMPurify.sanitize(html, {...CONFIG, FORBID_TAGS: [...CONFIG.FORBID_TAGS, ...forbidTags]});
 }

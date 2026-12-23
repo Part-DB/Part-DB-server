@@ -256,6 +256,15 @@ Editor.defaultConfig = {
             {
                 name: /.*/,
                 attributes: /^on.*/i
+            },
+            //The content is rendered inside our page, and label profiles may be edited by other users. So it must not be able to start
+            //our Stimulus controllers via data attributes, or to add forms and fields to the page. Neither has a use on a label.
+            {
+                name: /.*/,
+                attributes: /^data-.*/i
+            },
+            {
+                name: /^(form|fieldset|input|button|select|textarea|iframe|object|embed)$/i,
             }
         ]
     },
