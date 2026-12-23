@@ -78,8 +78,16 @@ the group a user has (if no group is chosen, it equals forbid)
 ### Anonymous user
 
 The `anonymous` user is special, as its settings and permissions are used for everybody who is not logged in. By default,
-the anonymous user has read capabilities for your parts. If your Part-DB instance is publicly available you maybe want
-to restrict the permissions.
+the anonymous user has no permissions, so everybody has to log in before they can see anything.
+
+If you want to allow access without login (e.g. in a trusted network), edit the `anonymous` user and assign it to the
+`readonly` group, or give it only the permissions you want. Keep in mind that everybody who can reach your Part-DB
+instance gets these permissions.
+
+{: .note }
+> Installations which were created with a Part-DB version before 3.0 gave the anonymous user read access by default (via
+> the `readonly` group). This is not changed by an update, so check the permissions of the `anonymous` user, if you do not
+> want that.
 
 ### Groups
 

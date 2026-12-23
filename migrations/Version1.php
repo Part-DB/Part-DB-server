@@ -155,7 +155,7 @@ EOD;
              `perms_storelocations`,`perms_footprints`,`perms_categories`,
              `perms_suppliers`,`perms_manufacturers`,`perms_attachement_types`,
              `perms_tools`)
-              VALUES (1,'anonymous','','','','','',0,2,21844,20480,0,0,0,0,0,21840,21840,
+              VALUES (1,'anonymous','','','','','',0,NULL,21844,20480,0,0,0,0,0,21840,21840,
              21840,21840,
              21840,21840,21840,21840,21840,21520,21520,21520,20480,21520,20480,
              20480,20480,20480,20480,21504,20480),

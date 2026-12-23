@@ -248,7 +248,8 @@ like access rights, the password, and other things. For security reasons, every 
 their own personal account with a secret password. This allows to track activity of the users via the log.
 
 There is a special user called `anonymous`, whose access rights are used to determine what a non-logged-in user can do.
-Normally the anonymous user should be the most restricted user.
+Normally the anonymous user should be the most restricted user. By default, it has no permissions, so a login is required
+to access anything.
 
 For simplification of access management users can be assigned to groups.
 

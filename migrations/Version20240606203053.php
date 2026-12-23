@@ -230,7 +230,7 @@ final class Version20240606203053 extends AbstractMultiPlatformMigration impleme
                              "currency_id", "settings", "disabled", "backup_codes", "trusted_device_cookie_version",
                             "permissions_data", "saml_user", "about_me"
                              ) VALUES
-            (1, 2, 'anonymous', '', FALSE, '', '', '', '', NULL, NULL, NULL, '', '', NULL, '{}', FALSE, 'null', 0, 'null', FALSE, ''),
+            (1, NULL, 'anonymous', '', FALSE, '', '', '', '', NULL, NULL, NULL, '', '', NULL, '{}', FALSE, 'null', 0, 'null', FALSE, ''),
             (2, 1, 'admin', '{$admin_pw}', TRUE, '', '', '', '', NULL, NULL, NULL, '', '', NULL, '{}', FALSE, 'null', 0, '{$admin}', FALSE, '')
         EOD;
         $this->addSql($sql);
