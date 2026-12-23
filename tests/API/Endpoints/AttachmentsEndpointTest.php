@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Tests\API\AuthenticatedApiTestCase;
 
 final class AttachmentsEndpointTest extends AuthenticatedApiTestCase
@@ -167,5 +168,34 @@ final class AttachmentsEndpointTest extends AuthenticatedApiTestCase
     {
         $response = static::createAuthenticatedClient()->request('DELETE', '/api/attachments/1');
         self::assertResponseIsSuccessful();
+    }
+
+    public static function fileTypeFilterProvider(): \Generator
+    {
+        yield 'allowed extension' => ['report.PDF', 201];
+        yield 'other extension' => ['report.csv', 422];
+        yield 'without extension' => ['report', 422];
+        yield 'without filename' => [null, 422];
+    }
+
+    #[DataProvider('fileTypeFilterProvider')]
+    public function testUploadMustMatchFileTypeFilter(?string $filename, int $status): void
+    {
+        $client = static::createAuthenticatedClient();
+        $client->disableReboot();
+        $client->request('PATCH', '/api/attachment_types/1', [
+            'json' => ['filetype_filter' => '.pdf'],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $client->request('POST', '/api/attachments', ['json' => [
+            'name' => 'test',
+            'element' => '/api/parts/1',
+            'attachment_type' => '/api/attachment_types/1',
+            'upload' => array_filter(['data' => 'data:@file/octet-stream;base64,LS0gcGhwTXlB', 'filename' => $filename]),
+        ]]);
+
+        self::assertResponseStatusCodeSame($status);
     }
 }

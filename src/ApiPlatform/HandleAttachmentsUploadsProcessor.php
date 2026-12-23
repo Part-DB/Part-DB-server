@@ -28,9 +28,11 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Attachments\Attachment;
 use App\Services\Attachments\AttachmentSubmitHandler;
+use App\Services\Attachments\FileTypeFilterTools;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
  * This state processor handles the upload property set on the deserialized attachment entity and
@@ -44,6 +46,7 @@ final readonly class HandleAttachmentsUploadsProcessor implements ProcessorInter
         #[Autowire(service: 'api_platform.doctrine.orm.state.remove_processor')]
         private ProcessorInterface $removeProcessor,
         private AttachmentSubmitHandler $attachmentSubmitHandler,
+        private FileTypeFilterTools $fileTypeFilterTools,
         private Security $security,
     ) {
 
@@ -67,6 +70,15 @@ final readonly class HandleAttachmentsUploadsProcessor implements ProcessorInter
             if ($upload->private !== null && $upload->private !== $data->isSecure()
                 && !$this->security->isGranted('@attachments.show_private')) {
                 throw new AccessDeniedHttpException('You are not allowed to change the privacy of attachments!');
+            }
+
+            //Same restriction as for uploads in the web form: The file must match the filter of the attachment type.
+            //Like there, downloaded files are not checked.
+            $filter = $data->getAttachmentType()?->getFiletypeFilter() ?? '';
+            if ($upload->data !== null && !$this->fileTypeFilterTools->isExtensionAllowed($filter,
+                pathinfo($upload->filename ?? '', PATHINFO_EXTENSION))) {
+                throw new UnprocessableEntityHttpException(sprintf(
+                    'The attachment type does not allow this file type. The filename must match the filter "%s".', $filter));
             }
 
             $this->attachmentSubmitHandler->handleUpload($data, $upload);
