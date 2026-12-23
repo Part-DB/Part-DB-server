@@ -23,10 +23,14 @@ declare(strict_types=1);
 namespace App\Services\ImportExportSystem;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
+use App\Entity\LabelSystem\LabelProcessMode;
+use App\Entity\LabelSystem\LabelProfile;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\Tag;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\User;
@@ -259,6 +263,9 @@ final readonly class EntityImporter
         //Validate the entities
         $errors = [];
 
+        //New elements, which the user is not allowed to create, but which the denormalizers have already persisted
+        $forbidden = [];
+
         //Iterate over each $entity write it to DB.
         foreach ($entities as $key => $entity) {
             //Ensure that entity is a NamedDBElement
@@ -273,6 +280,18 @@ final readonly class EntityImporter
                 $entity instanceof Project ? ['Default', 'project_bom'] : null
             );
             $tmp->addAll($this->checkPermissionRelevantFields($entity, $permissionContext));
+
+            $visited = new \SplObjectStorage();
+            //Elements passed in by the caller are not created by the import
+            foreach ([$options['part_category'], $options['parent']] as $given) {
+                if ($given !== null) {
+                    $visited->offsetSet($given);
+                }
+            }
+            foreach ($this->findForbiddenNewElements($entity, $options['class'], $visited) as $element) {
+                $forbidden[] = $element;
+                $tmp->add($this->createCreateViolation($entity, $element));
+            }
 
             if (count($tmp) > 0) { //Log validation errors to global log.
                 $name = $entity instanceof AbstractStructuralDBElement ? $entity->getFullPath() : $entity->getName();
@@ -291,15 +310,20 @@ final readonly class EntityImporter
             }
         }
 
+        //Ensure that the forbidden elements are never written to the database
+        foreach ($forbidden as $element) {
+            $this->discardEntity($element);
+        }
+
         return $entities;
     }
 
     /**
-     * Checks that the imported entity does not change fields which affect the permissions of users, unless the current
-     * user is allowed to edit permissions. Importing is otherwise only guarded by the "import" permission, which
-     * must not allow privilege escalation (e.g. by putting a new user into the admins group).
+     * Checks that the imported entity does not set fields, for which the current user lacks the required permission.
+     * Importing is otherwise only guarded by the "import" permission, which must not allow privilege escalation (e.g.
+     * by putting a new user into the admins group, or by creating a label profile using Twig mode).
      * @param  AbstractNamedDBElement  $entity
-     * @param  array{users: bool, groups: bool}  $permissionContext  The result of getPermissionContext()
+     * @param  array{users: bool, groups: bool, twig: bool}  $permissionContext  The result of getPermissionContext()
      * @return ConstraintViolationListInterface
      */
     private function checkPermissionRelevantFields(AbstractNamedDBElement $entity, array $permissionContext): ConstraintViolationListInterface
@@ -326,18 +350,77 @@ final readonly class EntityImporter
             $this->checkGroupParentsRecursively($entity, $violations);
         }
 
+        //Twig mode circumvents the normal permission system, so only users with the permission may create such templates
+        if ($entity instanceof LabelProfile && !$permissionContext['twig']
+            && $entity->getOptions()->getProcessMode() === LabelProcessMode::TWIG) {
+            $violations->add(new ConstraintViolation(
+                $this->translator->trans('validator.import.twig_mode_permission_required', [
+                    '%name%' => $entity->getName(),
+                ], 'validators'),
+                null, [], $entity, 'options.process_mode', null
+            ));
+        }
+
         return $violations;
     }
 
     /**
-     * Determines whether the current user may edit the permissions of users and groups.
-     * @return array{users: bool, groups: bool}
+     * Returns all new data structures (categories, suppliers, etc.) referenced by the given entity, which the current
+     * user is not allowed to create. Elements of the imported class itself are covered by the import permission.
+     * Tags are excluded, as they can be created by everybody who may assign them.
+     *
+     * @param  class-string  $importClass
+     * @param  \SplObjectStorage<object, mixed>  $visited
+     * @return AbstractStructuralDBElement[]
+     */
+    private function findForbiddenNewElements(object $entity, string $importClass, \SplObjectStorage $visited): array
+    {
+        if ($visited->offsetExists($entity)) {
+            return [];
+        }
+        $visited->offsetSet($entity);
+
+        $forbidden = [];
+        if ($entity instanceof AbstractStructuralDBElement && $entity->getID() === null
+            && !$entity instanceof $importClass && !$entity instanceof Tag
+            && !$this->authorizationChecker->isGranted('create', $entity)) {
+            $forbidden[] = $entity;
+        }
+
+        $metadata = $this->em->getClassMetadata($entity::class);
+        foreach ($metadata->getAssociationNames() as $association) {
+            $value = $metadata->getFieldValue($entity, $association);
+            foreach (is_iterable($value) ? $value : [$value] as $related) {
+                //Existing elements do not get created, so we do not have to look further there
+                if ($related instanceof AbstractDBElement && $related->getID() === null) {
+                    array_push($forbidden, ...$this->findForbiddenNewElements($related, $importClass, $visited));
+                }
+            }
+        }
+
+        return $forbidden;
+    }
+
+    private function createCreateViolation(AbstractNamedDBElement $entity, AbstractStructuralDBElement $element): ConstraintViolation
+    {
+        $message = $this->translator->trans('validator.import.create_permission_required', [
+            '%name%' => $entity->getName(),
+            '%element%' => $element->getFullPath(),
+        ], 'validators');
+
+        return new ConstraintViolation($message, null, [], $entity, null, null);
+    }
+
+    /**
+     * Determines whether the current user may edit the permissions of users and groups, and may use Twig mode in labels.
+     * @return array{users: bool, groups: bool, twig: bool}
      */
     private function getPermissionContext(): array
     {
         return [
             'users' => $this->authorizationChecker->isGranted('@users.edit_permissions'),
             'groups' => $this->authorizationChecker->isGranted('@groups.edit_permissions'),
+            'twig' => $this->authorizationChecker->isGranted('@labels.use_twig'),
         ];
     }
 

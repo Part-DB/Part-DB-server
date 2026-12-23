@@ -143,4 +143,16 @@ final class PartParameterTest extends TestCase
         $param->setValueText($text);
         $this->assertSame($expected, $param->getFormattedValue(true));
     }
+
+    public function testFormattedValueWithZeroAsLimit(): void
+    {
+        $param = new PartParameter();
+        $param->setValueTypical(5);
+        $param->setValueMin(0);
+        $this->assertSame('5 (min. 0)', $param->getFormattedValue());
+
+        $param->setValueMin(null);
+        $param->setValueMax(0);
+        $this->assertSame('5 (max. 0)', $param->getFormattedValue());
+    }
 }

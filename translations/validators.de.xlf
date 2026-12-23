@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="validators.en">
+  <file id="validators.de">
     <unit id="cRbk.cm" name="part.master_attachment.must_be_picture">
       <segment state="translated">
         <source>part.master_attachment.must_be_picture</source>
@@ -143,6 +143,12 @@
       <segment state="translated">
         <source>project.bom_entry.can_not_add_own_builds_part</source>
         <target>Die BOM eines Projektes kann nicht das eigene Produktionsbauteil enthalten!</target>
+      </segment>
+    </unit>
+    <unit id="lMLDQ7f" name="project.bom_entry.circular_builds_part">
+      <segment state="translated">
+        <source>project.bom_entry.circular_builds_part</source>
+        <target>Sie können dieses Produktionsbauteil nicht hinzufügen, da dessen Projekt bereits dieses Projekt verwendet (direkt oder indirekt).</target>
       </segment>
     </unit>
     <unit id="asBxPxe" name="project.bom_has_to_include_all_subelement_parts">
@@ -347,6 +353,48 @@
       <segment state="translated">
         <source>tag.name.no_comma</source>
         <target>Ein Tag-Name darf kein Komma enthalten, da Tags durch Kommas getrennt werden.</target>
+      </segment>
+    </unit>
+    <unit id="xgZOUpW" name="validator.import.twig_mode_permission_required">
+      <segment state="translated">
+        <source>validator.import.twig_mode_permission_required</source>
+        <target>"%name%": Sie sind nicht berechtigt, Labelprofile zu importieren, die den Twig-Modus verwenden. Hierfür wird die Berechtigung "Twig-Modus benutzen" benötigt.</target>
+      </segment>
+    </unit>
+    <unit id="XE1A_KF" name="validator.import.create_permission_required">
+      <segment state="translated">
+        <source>validator.import.create_permission_required</source>
+        <target>"%name%": Beim Importieren würde "%element%" neu angelegt werden, wofür Sie nicht die erforderliche Berechtigung besitzen.</target>
+      </segment>
+    </unit>
+    <unit id="6hDxDO0" name="validator.url.only_http_https">
+      <segment state="translated">
+        <source>validator.url.only_http_https</source>
+        <target>Es sind nur HTTP- und HTTPS-URLs erlaubt.</target>
+      </segment>
+    </unit>
+    <unit id="gAhzIA9" name="validator.isSelectable">
+      <segment state="translated">
+        <source>validator.isSelectable</source>
+        <target>Das Element "{{ full_path }}" ist als nicht auswählbar markiert und kann hier nicht verwendet werden.</target>
+      </segment>
+    </unit>
+    <unit id="djIyQLw" name="validator.selected_theme_is_invalid">
+      <segment state="translated">
+        <source>validator.selected_theme_is_invalid</source>
+        <target>Das ausgewählte Theme ist ungültig.</target>
+      </segment>
+    </unit>
+    <unit id="6WGxMSK" name="validator.project_build.lot_must_not_smaller_0">
+      <segment state="translated">
+        <source>validator.project_build.lot_must_not_smaller_0</source>
+        <target>Die zu entnehmende Menge darf nicht negativ sein!</target>
+      </segment>
+    </unit>
+    <unit id="6R0PBce" name="validator.project_build.lot_must_not_bigger_than_stock">
+      <segment state="translated">
+        <source>validator.project_build.lot_must_not_bigger_than_stock</source>
+        <target>Die zu entnehmende Menge darf nicht größer als die verfügbare Menge dieses Bestands sein!</target>
       </segment>
     </unit>
   </file>

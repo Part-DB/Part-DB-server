@@ -210,7 +210,11 @@ class Currency extends AbstractStructuralDBElement
             return null;
         }
 
-        return BigDecimal::one()->dividedBy($tmp, $tmp->getScale(), RoundingMode::HalfUp);
+        //The larger the exchange rate, the more decimal places its inverse needs to keep the same precision
+        $integer_digits = strlen((string) $tmp->toScale(0, RoundingMode::Down));
+        $scale = max($tmp->getScale(), self::PRICE_SCALE) + $integer_digits - 1;
+
+        return BigDecimal::one()->dividedBy($tmp, $scale, RoundingMode::HalfUp);
     }
 
     /**

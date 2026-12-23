@@ -71,7 +71,7 @@ class AmountFormatter
 
         //Otherwise just output it
         if (!empty($options['unit'])) {
-            $format_string = '%.'.$options['decimals'].'f '.$options['unit'];
+            $format_string = '%.'.$options['decimals'].'f '.str_replace('%', '%%', $options['unit']);
         } else { //Don't add space after number if no unit was specified
             $format_string = '%.'.$options['decimals'].'f';
         }

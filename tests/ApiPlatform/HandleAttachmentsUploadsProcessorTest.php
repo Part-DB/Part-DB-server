@@ -29,6 +29,7 @@ use App\ApiPlatform\HandleAttachmentsUploadsProcessor;
 use App\Entity\Attachments\AttachmentUpload;
 use App\Entity\Attachments\PartAttachment;
 use App\Services\Attachments\AttachmentSubmitHandler;
+use App\Services\Attachments\FileTypeFilterTools;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -50,7 +51,7 @@ final class HandleAttachmentsUploadsProcessorTest extends TestCase
         $persist->method('process')->willReturnArgument(0);
 
         return new HandleAttachmentsUploadsProcessor($persist, self::createStub(ProcessorInterface::class),
-            $submitHandler, $security);
+            $submitHandler, self::createStub(FileTypeFilterTools::class), $security);
     }
 
     private function createAttachment(bool $secure, ?bool $requestedPrivate): PartAttachment

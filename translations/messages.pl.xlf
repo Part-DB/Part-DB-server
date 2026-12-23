@@ -6314,6 +6314,18 @@ Element 3</target>
         <target>Waluta nadal zawiera szczegóły cenowe. Musisz zmienić ich walutę, aby móc usunąć ten element.</target>
       </segment>
     </unit>
+    <unit id="zOou9bU" name="user.delete.anonymous_not_allowed">
+      <segment state="translated">
+        <source>user.delete.anonymous_not_allowed</source>
+        <target>Anonimowy użytkownik nie może zostać usunięty, ponieważ jest potrzebny do sprawdzania uprawnień niezalogowanych gości.</target>
+      </segment>
+    </unit>
+    <unit id="bILRB0o" name="user.delete.self_not_allowed">
+      <segment state="translated">
+        <source>user.delete.self_not_allowed</source>
+        <target>Nie możesz usunąć własnego konta użytkownika.</target>
+      </segment>
+    </unit>
     <unit id="nak8YJ9" name="entity.delete.must_not_contain_users">
       <segment state="translated">
         <source>entity.delete.must_not_contain_users</source>
@@ -16919,6 +16931,12 @@ Serwer autoryzacji Buerklin API:
       <segment state="translated">
         <source>project.build.flash.builds_lot_not_addable</source>
         <target>Konstrukcje nie mogą zostać dodane do wybranej partii części, ponieważ jej ilość jest nieznana lub jej miejsce przechowywania jest pełne. Wybierz inną partię części, lub zezwól na utworzenie nowej.</target>
+      </segment>
+    </unit>
+    <unit id="gPXY_XU" name="log.undo.missing_data">
+      <segment state="translated">
+        <source>log.undo.missing_data</source>
+        <target>To nie może zostać cofnięte lub przywrócone, ponieważ dziennik nie zawiera wymaganych danych, lub element, od którego to zależy, już nie istnieje.</target>
       </segment>
     </unit>
     <unit id="sy83LQE" name="log.undo.blocked_by_reservations">

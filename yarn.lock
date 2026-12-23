@@ -831,458 +831,458 @@
     hashery "^3.0.2"
     keyv "^5.6.0"
 
-"@ckeditor/ckeditor5-adapter-ckfinder@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-adapter-ckfinder/-/ckeditor5-adapter-ckfinder-49.3.1.tgz#f23d7064b2b7c80f339944c64af5b765b8759ab2"
-  integrity sha512-u7GNC1EGjPxbGf4Tr5uXEqRxkjmxSpvPlOmm9BGZa33vtVaMa58TJwhZ2QoPfZu9GHjAp0ue0YpzrH1JS2YDXA==
+"@ckeditor/ckeditor5-adapter-ckfinder@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-adapter-ckfinder/-/ckeditor5-adapter-ckfinder-49.3.2.tgz#835cfc467aa19e662e4a659902fe2dbbf7f7ee47"
+  integrity sha512-2OZvE3bzuGl7sPoxBELMU/SRkD8bpC/OkVXfT1JjsaIj14+QYzakndwG/6Rw5RDgjEEYLi3F39jSIP583jB7Yw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-upload" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-upload" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-alignment@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-alignment/-/ckeditor5-alignment-49.3.1.tgz#26aba7b8cff2b2d17b0b95e8cebd0c74b53112be"
-  integrity sha512-0reXUOfhYNhk1aT6D6oKuB0+e3VwUibujDXjh9oLP0DCjYKgquFANNjvIwUVfFHzsHd/qD/vbXW1FimSxXq0OQ==
+"@ckeditor/ckeditor5-alignment@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-alignment/-/ckeditor5-alignment-49.3.2.tgz#8c5b6ea726ca96234833ac6918676bd855cd8673"
+  integrity sha512-G/RHzhGAPdw567AOOVhe2Ey12n/WKopKG/GCAeEYtihnHy0e7g5tn5noPPGDP5/eXwwm3PhioGBBrT726moFmg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-autoformat@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-autoformat/-/ckeditor5-autoformat-49.3.1.tgz#49f86318f44f0070dda497ec6418eb99885d065d"
-  integrity sha512-X6t8anzCui0BCGLdvv/HRaaJVJrxa5Sgrke0prhZZG3laIoCsAOgUsKFl9Cl3tcTVo0vgOQ1uWAV92JhjJGtCQ==
+"@ckeditor/ckeditor5-autoformat@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-autoformat/-/ckeditor5-autoformat-49.3.2.tgz#84297305018c2239755382680b946c9ecb21512e"
+  integrity sha512-Ru18fJN0iwQCkHu1BEUiGkGb7SY+k6ZFv50fF2jLKUu8mM3BgCYBv7Wn1LtJJwQE7Kv5ffbq1RdI5ocaN09H2A==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-heading" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-heading" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-autosave@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-autosave/-/ckeditor5-autosave-49.3.1.tgz#1f5cd36cb41f0feaf8523f4f202ec7b65e59f1e7"
-  integrity sha512-J9soss7Rkf+78i4HY/oLHYSjf4JcHoB3kjfbTGUmL0iJD3772SfeIpqGkgTaOOV2ukymgmishjTNjIyIHjWlyg==
+"@ckeditor/ckeditor5-autosave@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-autosave/-/ckeditor5-autosave-49.3.2.tgz#9c0913eb4672bd8aeb0d330cf6b9ae34939fb2ac"
+  integrity sha512-jCpN7iVMzCHifzNg3Itf4XUn/B62qykzE5EUK+/lk/azwI1r64sI6XPN/k3eycAeNgZMJRv8GVEEoPITF6c2og==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-basic-styles@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-basic-styles/-/ckeditor5-basic-styles-49.3.1.tgz#9e8d3431360a9dd389ad98410ed5e1caf414e053"
-  integrity sha512-MQuIKegy6VTsxi+yjJCrRXqjteYbjEgMmeo3vnBGyRYKOBq4irnYUECVTS47hAoH+twUJ4Qu/AnRFWwoPK4mig==
+"@ckeditor/ckeditor5-basic-styles@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-basic-styles/-/ckeditor5-basic-styles-49.3.2.tgz#1faa8df0530d77e01c1c0868d440ea4c942dd289"
+  integrity sha512-moRZfIGBnYxMp03pTJaRAcQNjkvILHM7aU6VQaeDwA2kpf5j4zJ74mFbZD/6dg4kWjxh9uk84hsT65quf8kjhw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-block-quote@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-block-quote/-/ckeditor5-block-quote-49.3.1.tgz#8aed6e97da5a6eb57705572198a4d67c4bc7e068"
-  integrity sha512-ho3bIq+Bg44O29EdhvzupJARBw6iHHsnje3Uc07vbBUAnffck4fWre1IIT7p9Ers1kNVYnhE14GDrG/e75zqow==
+"@ckeditor/ckeditor5-block-quote@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-block-quote/-/ckeditor5-block-quote-49.3.2.tgz#00ccd827dc294c2d515af97c57765a1783f04b56"
+  integrity sha512-/WLpcsdBvx6cNGtznce5tMmotzWQoDEKxp65dkRnNf237fzUVnKX1gBMQdd64mLu+EAvEvsls4asit2+OjrYOg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-bookmark@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-bookmark/-/ckeditor5-bookmark-49.3.1.tgz#85589a446d8ed84dae3a32bd6e0f6d2248cf044f"
-  integrity sha512-lCVh8AFrls3WHI3W+3JNEMuxbYXpIAmiEG6vRkguGcElXGbrbAqgbLB5QhGLq4E6heYn/5KvP1ISraeoAH0i1g==
+"@ckeditor/ckeditor5-bookmark@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-bookmark/-/ckeditor5-bookmark-49.3.2.tgz#d06b7f7a19741fdeef41fbb65dd79b14e732b5f6"
+  integrity sha512-s8gJqOL+H7JtrdLJAlIh1s33WaGA4NRWxaHox/8DWcarzhpPvSsgDA2ljg0E9MUkqEyLcg8hO9Whqd5NprEDow==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-link" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-link" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
 
-"@ckeditor/ckeditor5-ckbox@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-ckbox/-/ckeditor5-ckbox-49.3.1.tgz#0a04c2974aeaf1155532206fa1d65cf6db4f9c84"
-  integrity sha512-BnQ5V9pSiWTlhgYrFFoH+T5i/Dz5FcNi5U5EqVihaDG4xhSETUUXCXjIbJ0k/yRs/A9sPZ96lg80g9QmGmjrnw==
+"@ckeditor/ckeditor5-ckbox@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-ckbox/-/ckeditor5-ckbox-49.3.2.tgz#ee4689a99ddf5eb98f14e72539f640af1fcfebfc"
+  integrity sha512-SPoUrNwgFtro9aV6UfE0+7MVKJNITGMDz9GCBKcZGj7HoHRTyWZo9We6v4oa/YjcfubVgGGROpCHcvV/P4Pssg==
   dependencies:
-    "@ckeditor/ckeditor5-cloud-services" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-image" "49.3.1"
-    "@ckeditor/ckeditor5-link" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-upload" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-cloud-services" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-image" "49.3.2"
+    "@ckeditor/ckeditor5-link" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-upload" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     blurhash "2.0.5"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-ckfinder@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-ckfinder/-/ckeditor5-ckfinder-49.3.1.tgz#cc8cd2bf471387e69799db48cbb53077f6c09598"
-  integrity sha512-VxrP4j2roo1vZ7ZwI0iJjygMKCihfX+17C284gGjEV0EgBxb9Ngzgw9nYfsUJYRipZsscl9y0cj0WUmaoYNvrg==
+"@ckeditor/ckeditor5-ckfinder@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-ckfinder/-/ckeditor5-ckfinder-49.3.2.tgz#d1a8f0058f5f34db61d095094aacd34b739f1556"
+  integrity sha512-5xqrGqWnMuxuQ2yFV1WOSQ419crpGEEy47IHQy0QLPfuJKWKgg5yrOsc1qMbHE/n/DAUCjrO016Z428UU9KpAQ==
   dependencies:
-    "@ckeditor/ckeditor5-adapter-ckfinder" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-image" "49.3.1"
-    "@ckeditor/ckeditor5-link" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-adapter-ckfinder" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-image" "49.3.2"
+    "@ckeditor/ckeditor5-link" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-clipboard@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-clipboard/-/ckeditor5-clipboard-49.3.1.tgz#9817fd1bf706aeb754ab432c4cb90f578c2a92f3"
-  integrity sha512-qo/DhJolFKFKGIKzU/bX2LCTgwjMnqc+sC8ciPO51cQrURXoHgM+VZNZzyVJAiXf5sLZ1wrA1U7Qs9Q3ZxOAlw==
+"@ckeditor/ckeditor5-clipboard@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-clipboard/-/ckeditor5-clipboard-49.3.2.tgz#2475bd356797e828a3eedcc57b4ec2edca7dc8c0"
+  integrity sha512-DFmULwPXMwsud0T3puW2/upuzTFBQbn5ytjS4ZtXCNOydPOoSkM+39CGfCpffLvwvh95TFXpfOykEvBElhanRA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-cloud-services@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-cloud-services/-/ckeditor5-cloud-services-49.3.1.tgz#1079e7b506d156b28746372a9831209e44afb5e6"
-  integrity sha512-gQD8AsNqwfReIyLx+NkHOpWQUTC6HtOjBm/NVwAaGCEqKEH7FvgG19gc/cMdtLE2gvIEM3L3+MZ5U1Th/Rij2w==
+"@ckeditor/ckeditor5-cloud-services@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-cloud-services/-/ckeditor5-cloud-services-49.3.2.tgz#d7e1700f094dd8269765faf07476e5a220e696bb"
+  integrity sha512-/onrbGIjHwC8E7B4xDItDCrrxRUwx2xwhpC1OQ93qSeIOeNsBpNGuGhMtL6BiDRlxgxqyg82Y+OVR/JFXk1FgQ==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-upload" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-upload" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-code-block@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-code-block/-/ckeditor5-code-block-49.3.1.tgz#e7a93ebe2ab355a3ac96a85d956805924f073112"
-  integrity sha512-6SI5pyC/k5YLA1itUKA6LWn6GPlIcFuvuYzmFoSvOwLnLyU2rS/ysFpxL9rvBvh3oErtqF76lkp+Y67+5b4U2g==
+"@ckeditor/ckeditor5-code-block@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-code-block/-/ckeditor5-code-block-49.3.2.tgz#9b41129ad3d1f537be0dd3f4166e5dfb4e2a020c"
+  integrity sha512-IpjORzwLsrezSbeJZJdul6XdnTx3qit9Ov2H5VdqiZcQ4RtsS2w5bJLI+eHIYfJ9Nj63U9krTpmgGjYJ4A4vVg==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-core@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-core/-/ckeditor5-core-49.3.1.tgz#39b9ac91455fb25e461c724cdf68989cb2aa7cbb"
-  integrity sha512-fmqoclBmUXQJQANvOFy80/oIbk9moWetI1vHflgcjAJEc7SOvctYFtmLVPLg0DGEXOWYSKHwnDWSY147sVJljg==
+"@ckeditor/ckeditor5-core@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-core/-/ckeditor5-core-49.3.2.tgz#36ecd2a43fdb48c2dd4d31a254b077966f12a3e6"
+  integrity sha512-ioqq1HbIFL2yOTr6yKaGauYxE/yDLDp3NIXHKm3Uo/NWEmJDDLwN/+gh4/AwTVZfuzPmWYT85qmK1FinHWetlg==
   dependencies:
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-easy-image@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-easy-image/-/ckeditor5-easy-image-49.3.1.tgz#69347c2509348c2c349295ec15e9b90649cb1010"
-  integrity sha512-HMxnGcJZf+158Kz8dq7SHS8A6f3Ow4IIm5TzW4f2Oyk/EDIwAE6V0mUVI4Q+qMwuqovNaFAdFr3qpC9mG0ldaQ==
+"@ckeditor/ckeditor5-easy-image@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-easy-image/-/ckeditor5-easy-image-49.3.2.tgz#52b1a98124375aa9e731ff83e1fe675caad46549"
+  integrity sha512-lVbizLuQNgKiXXP1P/ZmAqo2OXm7X/o5iQ6oyw/RGna7RLRMJRCwv9lEJNgIhqtjph9dX69n2aMwOahlc3liWg==
   dependencies:
-    "@ckeditor/ckeditor5-cloud-services" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-image" "49.3.1"
-    "@ckeditor/ckeditor5-upload" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-cloud-services" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-image" "49.3.2"
+    "@ckeditor/ckeditor5-upload" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-editor-balloon@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-balloon/-/ckeditor5-editor-balloon-49.3.1.tgz#290df6e2d24f02116c28acc99c91bd090c26904a"
-  integrity sha512-Cu5HLG+EfCh6b1hW6YaQtj3WAM71LqYU6IHDz1zilrQjposNJ358w86N0++iW2j5GtvHo13InGc85EclupWvRw==
+"@ckeditor/ckeditor5-editor-balloon@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-balloon/-/ckeditor5-editor-balloon-49.3.2.tgz#6a202ca3ceb81bbef6f296e62b9e68ff6a429d91"
+  integrity sha512-Qckh2L+hK9rFbkStQgGvgReYxbwk/I4vPDjVezh9nCxMh9TZYF9HSJaFCM6LnrPHpBz7X9EeEFRM5ncxuK9R1A==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-editor-classic@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-classic/-/ckeditor5-editor-classic-49.3.1.tgz#fe411f04b939c7f327475cf458189ccb858eb833"
-  integrity sha512-XS0SHi//xs6ktw2vU8rk9DETfd6aCsc1Eo7Ahv+SnjLL2peukJDL97KkIpX0CMI9m1GCgU5J2egOSJelJYuy5w==
+"@ckeditor/ckeditor5-editor-classic@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-classic/-/ckeditor5-editor-classic-49.3.2.tgz#b2a6f5fd5792b9ab557075b38190eb7a7c0febe9"
+  integrity sha512-fLobk/XLzrWrCt0fh/O6ubVIWqkIH9TmBIasrTpqahyLiatzL4lRJSmYTSKpxjOv61qji+cZLajYLr3POQJxrQ==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-editor-decoupled@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-decoupled/-/ckeditor5-editor-decoupled-49.3.1.tgz#3445e24b087f97a1433066c8417342dcf0bdee9d"
-  integrity sha512-jf+f2srNbLUNXUBo6u+XcFagvI/KqW7b/NsDOdFyPFP8IbEGzZgfPxxSM56t/Hue8M9q1Oskwincos/PLmip5w==
+"@ckeditor/ckeditor5-editor-decoupled@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-decoupled/-/ckeditor5-editor-decoupled-49.3.2.tgz#4775280243eff341f6519e028edcf61c4d7f6f37"
+  integrity sha512-wA2ONqDpDIXXiab5SpwWJrzW6U++R2j3KhOJGswce0b+95iP0n307/njQIHiEZ1WZymqKJZYjMWO+yw+chi8Mw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-editor-inline@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-inline/-/ckeditor5-editor-inline-49.3.1.tgz#7748cb9c16f0a14a81bc18122e6bf28979316951"
-  integrity sha512-Dttjj1nShlCUswiDgv/DdwnV/lZjyfrVC/WufG6RI9ICf1TM55bGJhQ60Awz7JIhLNymUGTJOWAyY1Y2BJCWSg==
+"@ckeditor/ckeditor5-editor-inline@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-inline/-/ckeditor5-editor-inline-49.3.2.tgz#635eab4aeaefad24fe1ac2f38e0bba027356825f"
+  integrity sha512-bVhq413rxxPYBm5IuNKUhMzEZTqe2nTsnQmOa+mvnKHvk+/qYivozynW03FFdiiriLZyXdtyN77QfA5dtKgZMQ==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-editor-multi-root@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-multi-root/-/ckeditor5-editor-multi-root-49.3.1.tgz#35f4984870f02c67b54dfeccf33eeb1ddba5a598"
-  integrity sha512-d5a6ime8kJrYgPOgiuGE/Wvji4UP0kwU/GLIE/xq9DySnY2cxDaWsWc7aI68VGxW7J33ZBxqsSUJqyKp6lN65A==
+"@ckeditor/ckeditor5-editor-multi-root@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-editor-multi-root/-/ckeditor5-editor-multi-root-49.3.2.tgz#e8831e05ce56a3e191d7d2e7058d89e8aa6a36d4"
+  integrity sha512-wfmt+Zzq1YJHAnXUW6ILCCGfqn8rtQyNmA/iNjHi9o2nx4y1hucsdwbYq/YYiYranRtg5zU63Dn053xsVOBoiw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-emoji@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-emoji/-/ckeditor5-emoji-49.3.1.tgz#08459b04f16b116882e1c9b0ecc3a6c4654a8bb2"
-  integrity sha512-RDmHmqOynRffTBPfVHR6XqrG3TNjh4NmcK9MmHpbbkCkfyGuN9prbXoLp4Dk+0tYeyWmK7bBCZWAe1Jh7ULGwQ==
+"@ckeditor/ckeditor5-emoji@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-emoji/-/ckeditor5-emoji-49.3.2.tgz#7421e86d9cce168ea22ad357603340591505d413"
+  integrity sha512-46+NiWhp3BTSh5kKen7FtdyhM1G24t9nP7QLieasB4ndRclAY8hGwtYVFgSOFS4jsWLxaYUItXydEuOCqOnuQA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-mention" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-mention" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
     fuzzysort "3.1.0"
 
-"@ckeditor/ckeditor5-engine@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-engine/-/ckeditor5-engine-49.3.1.tgz#56ae33ad05bd959967fae2ffb8ea26d036fdb95c"
-  integrity sha512-q5XWVI9eB354J9Zu/ND4cpg2c7+PHntn1bVKQjD7BF8KLdhNvGWkc1gLgreRGeFWsT0pFbKjyoitdcsFV1In5g==
+"@ckeditor/ckeditor5-engine@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-engine/-/ckeditor5-engine-49.3.2.tgz#6cf848a06be1b77c8dcfb168cba3fda27616c014"
+  integrity sha512-hF+UhVN5Db0J5oztbQf+cXs/J3VSK0hMdWnLdaECAuEuzruSZa04gHCfEgU0qHW7gMiR26edNWXtUkJ3N+dhfw==
   dependencies:
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-enter@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-enter/-/ckeditor5-enter-49.3.1.tgz#335d95097ac4819f2d7ea5adebbdfc4dd685b582"
-  integrity sha512-KCmnhKrWMs0pOOwlR8FmC9+ENjFq4ZQ+8mJtxLMSULe4o5dSR5aiEwcM+qHNHIxV81DJGxMMBr4d+srcTdQC4Q==
+"@ckeditor/ckeditor5-enter@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-enter/-/ckeditor5-enter-49.3.2.tgz#4d3f0cb58be30a059d1803a992408cc62e092a90"
+  integrity sha512-EutS/N29rUC6+eVhJjXYYZ0vNgZrm//ueoR+IH8/xBeUy5xstWgGnln09RFnosaNe6w7qWopVdWWSmNhfU62kA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-essentials@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-essentials/-/ckeditor5-essentials-49.3.1.tgz#bfc35e8304ae3becf31998c6d9b8a39ee341dc28"
-  integrity sha512-igoUoyGIb/BUh/j1O5ExsqNCWhygmdGnbcQ0T4HncJYuGyGIG+MbwFIRuDajd++YOZ7ya6kPwxb7hbkl/fE0SA==
+"@ckeditor/ckeditor5-essentials@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-essentials/-/ckeditor5-essentials-49.3.2.tgz#8a9692476847233435acf3ca9c1b5d617ce6126f"
+  integrity sha512-ltIGCJiI3hlpFgtmgK+SH3q8RIV5cZnYqoo+UTdafKs7Y5UmbQ5nyQLqwGBqH4xewAU+N69+yKjL83gcjVuJng==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-select-all" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-undo" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-select-all" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-undo" "49.3.2"
 
-"@ckeditor/ckeditor5-find-and-replace@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-find-and-replace/-/ckeditor5-find-and-replace-49.3.1.tgz#4fac4331eac4de8701d60f5334660ef1b2ac4069"
-  integrity sha512-AOJXWVUtAqWj86r6JyNqpsSwjJJo5OYAPM7mclS/cslAT7jNe2NOT231eqxBH/iFD5BoArhbGBZWwT9yG53XKQ==
+"@ckeditor/ckeditor5-find-and-replace@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-find-and-replace/-/ckeditor5-find-and-replace-49.3.2.tgz#b44c4bd8a7eca9a0f1502bf15d2f8be9e32712a6"
+  integrity sha512-CHPhQk6mZ5RZZQ3eUQY6Q/+rhm/IjCYPDRKG/0xdq2p5Wfv3bOVa6yt/MAMZJTeAbDYMAsRZl7sPBwqysxJHKA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-font@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-font/-/ckeditor5-font-49.3.1.tgz#57df806a248d6fbd7cfef218b6e563a3aa63a9f1"
-  integrity sha512-Y7dC6i1ojBdFT+8xYQSYHbI8kiIUGmpVWhcZKPpyR/IP8EeSASuhLcLSZdSgjfR40MER8Cd6C+wllQHRnp/6jw==
+"@ckeditor/ckeditor5-font@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-font/-/ckeditor5-font-49.3.2.tgz#39c82c43ac08e79ed3844550eb606684b8b4ed5e"
+  integrity sha512-y8bC8YgronS+HflM6YZcjHXu2Su9KwHBOv0TzFXgh7crHjwXU06JZNl3bVav2SLIWouo8px0bxhYnkg+zb+Dkg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-fullscreen@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-fullscreen/-/ckeditor5-fullscreen-49.3.1.tgz#7ade9804fb8f647923b46b5205fa35a35748dbe4"
-  integrity sha512-sFD+4vcCRbFOXU+N25x+8GrNbBfjWS/2lSU9iqpS/T8B2rPw4G1IbmazEu1AATKO6nOHROhILmO8Gl9yzXdvow==
+"@ckeditor/ckeditor5-fullscreen@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-fullscreen/-/ckeditor5-fullscreen-49.3.2.tgz#9a2700c111185ecd45714ef66d6f7a58a4701f6e"
+  integrity sha512-xQWSDzXSeIYbX1wXmuOwodQIhwJzRqkvvRQI4xQiZy3VuQgmmrGesx6dPzBQFsCMgtW21TVbbht/jIokLKBWWQ==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-editor-classic" "49.3.1"
-    "@ckeditor/ckeditor5-editor-decoupled" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-editor-classic" "49.3.2"
+    "@ckeditor/ckeditor5-editor-decoupled" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-heading@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-heading/-/ckeditor5-heading-49.3.1.tgz#ed801bf217f7f11df4102690dd6f22ab576e8b76"
-  integrity sha512-i0EYpBahMy0rsSiGR0AC8aksV5W/gfhUUBtWPFgQZOK0rfjhnmaHgaUkDcEZ+yuiSNRnqPOcBc0vpeXjcOUuZQ==
+"@ckeditor/ckeditor5-heading@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-heading/-/ckeditor5-heading-49.3.2.tgz#515be9ffa4e74836b272037b6167ea5959380594"
+  integrity sha512-kbOLcSO+Bm1wKFUs2fp+jGCpUfLAiNvQkgwanffyErPHHiE+N4FNWPsW6afHcTd5rSOtkq9G67xyuKGqrn3jwA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-paragraph" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-paragraph" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-highlight@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-highlight/-/ckeditor5-highlight-49.3.1.tgz#9e9fab31e865ee09d277cb066d3246e6f7d06d6f"
-  integrity sha512-ARkmpkCT3eIuXlLub/cXnb7hEqjgLdf5ixjJHn/u6qLbHEOd3TCrV74yFpNDY0t3YepgJdRioATSuY1RffYlYw==
+"@ckeditor/ckeditor5-highlight@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-highlight/-/ckeditor5-highlight-49.3.2.tgz#498743e28f4a122634aefc8a86b269c0f4ab4fe2"
+  integrity sha512-S4rPGMZYxiR/Y2/9nYy1dx3bVnKDmhwjT91kFdG43ULj1Lwovu9Ny+3Vk9PZEpmhhWRWhMdE8ODcJ5FbBk9/ug==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-horizontal-line@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-horizontal-line/-/ckeditor5-horizontal-line-49.3.1.tgz#933bbefd4511845bae3b772b405238399c23e65d"
-  integrity sha512-t6ooeCKdHG1ns4DQuVVnU0F1fkBy7AYHM18robFw+yuoXV8yAOiybSLxPgnsFmzhyD7Mc4dqzzTrAvwtF6ZiVw==
+"@ckeditor/ckeditor5-horizontal-line@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-horizontal-line/-/ckeditor5-horizontal-line-49.3.2.tgz#7894dc185fcf5ddc7249f29a5c9dc8ff66a43891"
+  integrity sha512-eV7BKOn9QHUTGFYPjuyrrj72x/1v8Eo3SKsK3s37xxG9wdHql2Xu7EOYsHM4LNb8KZk5a3fUce3paSXVH4ugWw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
 
-"@ckeditor/ckeditor5-html-embed@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-html-embed/-/ckeditor5-html-embed-49.3.1.tgz#53785f561a65d2ef6726eed9fa927da559d2ff96"
-  integrity sha512-O1BjyMFjohaMw1ccnLFXMlh+dGiMR2Gqnlga+gbYtsRw4w/JaLiYZzp4LJsWYWWic3uHbhIZwKIJgZ/fDv8LpA==
+"@ckeditor/ckeditor5-html-embed@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-html-embed/-/ckeditor5-html-embed-49.3.2.tgz#ce39668e1099d2d7c4c5946a0c50aab0d8198562"
+  integrity sha512-KbS/yXGe5cKcR9VgHgq2vdRanYur34o8OplPuTrqoAp9/HTWmoeMSVmuxJSYCnDhrBEi+i3z+PZfEA36Xwl1gg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
 
-"@ckeditor/ckeditor5-html-support@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-html-support/-/ckeditor5-html-support-49.3.1.tgz#8a914c8ed78a76b0fb8d290537ea9fc675d99bd1"
-  integrity sha512-haLXDCnwIZvXOrfiKNNSWyA9xPSwmYEfLSICXpaj7UeZaklMx2SxldzrVWJyK7s2zLKyxLlIu37TuEqgIPsQEw==
+"@ckeditor/ckeditor5-html-support@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-html-support/-/ckeditor5-html-support-49.3.2.tgz#032eb4eed493b1365ae6ac4367b8bf72b72fb423"
+  integrity sha512-uFO89zbLoxJFL+Qjsfm2bw2ZAxUtBZmbkjS5QKWAbzH9OKQd/nv0osnbmGb7YjecJLZZ9Is6Noa8ksNsgFTzZQ==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-heading" "49.3.1"
-    "@ckeditor/ckeditor5-image" "49.3.1"
-    "@ckeditor/ckeditor5-list" "49.3.1"
-    "@ckeditor/ckeditor5-remove-format" "49.3.1"
-    "@ckeditor/ckeditor5-table" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-heading" "49.3.2"
+    "@ckeditor/ckeditor5-image" "49.3.2"
+    "@ckeditor/ckeditor5-list" "49.3.2"
+    "@ckeditor/ckeditor5-remove-format" "49.3.2"
+    "@ckeditor/ckeditor5-table" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-icons@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-icons/-/ckeditor5-icons-49.3.1.tgz#929a9026bd0f2886d91baa076013e7d1b01851ed"
-  integrity sha512-WgdsATEIfZbPtFR3z/HZ3aV7NFWAyuE77Yzb5U50UBixSgkvSxredE3/jkT+F3PQ18Ym4A3ns5Z+ejmifxbpmw==
+"@ckeditor/ckeditor5-icons@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-icons/-/ckeditor5-icons-49.3.2.tgz#5d441dd8ad9c55421617bb2e31d767f0c7d71d82"
+  integrity sha512-wE+0Ghc0v6w5ImToUT65KMuOd4qLV4KiQbl8RADYC7KFdiG1zdLeCMEGuIGFj5dmxIfwXKRiJHCqL6z/Ux4V8g==
 
-"@ckeditor/ckeditor5-image@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-image/-/ckeditor5-image-49.3.1.tgz#7bd08cbaf28759b55a5c0ee8c02462d4aa42fff6"
-  integrity sha512-QbU1rjDJv0CGUMEXfqKMwp2yWB6n4B091kWqLSgs+7QlHtWb1UbCstUJruu1oc9pF0YWF1VTCynf6Q8ACvhSiA==
+"@ckeditor/ckeditor5-image@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-image/-/ckeditor5-image-49.3.2.tgz#9b3c7139e076d63d98a7bbdc421b75e63a61c78c"
+  integrity sha512-g2B7dQC5ZW/dPefklvhwIA9nNAY3GJdxUMomctjopqbwYsvsxYzWOSNoOV8IZpoqKqZrfvLdocy6b4FmN9GDgA==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-undo" "49.3.1"
-    "@ckeditor/ckeditor5-upload" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-undo" "49.3.2"
+    "@ckeditor/ckeditor5-upload" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-indent@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-indent/-/ckeditor5-indent-49.3.1.tgz#59a16e76bfa408562f971bc0d81a2d0c6c1dc459"
-  integrity sha512-MjDso/8qcSm+H/v/vgT6YhePegvgPMNQ7KbkzOV+aPwep7tp3m4SRCPMqce+OGETYe7shivcie24PFFJHDaZBg==
+"@ckeditor/ckeditor5-indent@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-indent/-/ckeditor5-indent-49.3.2.tgz#6b0311fa1edd49da6896358a179660b1db713275"
+  integrity sha512-LpWg8n4BXRFwbCa8FBwxnhUqTEqgNd4pWsMyx0drxJDSoeMMm5j8s4IHhKJ5irGanTtXUWO9Zdxv3AIOb3ntWg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-heading" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-list" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-heading" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-list" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-language@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-language/-/ckeditor5-language-49.3.1.tgz#72e14425e820eaa43abfa9b7ee5d1902fe24fc62"
-  integrity sha512-wahDGh8bZJ7xyfjRSgrWsKVzWzzsOTPQ14uaJawoo1/kcwF66kqDQQMx4oWbzJb/OM7voHMtfASqDGzhdBcaLQ==
+"@ckeditor/ckeditor5-language@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-language/-/ckeditor5-language-49.3.2.tgz#132d7d051b461dff86e44164bcfce366e248673e"
+  integrity sha512-ilDwPnUJt+h0cioeE0XpVLebovn1RHaBybGKpNOTxyWLAhA2SwRmgjVKKQnOU42wh7UWu7K4W9KEywFOqgejew==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-link@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-link/-/ckeditor5-link-49.3.1.tgz#2adec3db03072d348a97034fd0ecb28b0eb81a2f"
-  integrity sha512-YiRlUf81e3agw7zyqgDWpD7t+G/ekQkyNKdzrt+iEm5XFblko+Jx0dZ/Ndft2BaKaF8AvGMpOVoD166burq3Mg==
+"@ckeditor/ckeditor5-link@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-link/-/ckeditor5-link-49.3.2.tgz#1507cd90053b8df75e9d04aec390a7475b3e939f"
+  integrity sha512-Ym0jlRe3BfdPKQsmZmts/wjpZ8LgwEpZuPk8mjBm8hsHY4sHDICzGJ8gwFXilpcf/uGD4zuejyUCTHEQ+ENb9Q==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-image" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-image" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-list@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-list/-/ckeditor5-list-49.3.1.tgz#8011cf91501ee672e0be6d4d8ce6f56fd38bd363"
-  integrity sha512-4VMw+VpDHeGrP6GUaK2CgP5pIJpnGS80etaQ//wVM4WH6KtETmSGUDpVnKL03VWM2gAJi88M/S78lMw12qc7Kg==
+"@ckeditor/ckeditor5-list@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-list/-/ckeditor5-list-49.3.2.tgz#ac665e171121019f1239bc10dce6ee38da11fa38"
+  integrity sha512-91T2BnsfG9ywe3cwx0mWelfUfXhlc5OB6cyKMm4izPESoMRIZujlM5sXDOqAaMsxfEn0HypC1MHcknni3T2w/Q==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-font" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-font" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-markdown-gfm@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-markdown-gfm/-/ckeditor5-markdown-gfm-49.3.1.tgz#d342b703cd6ac750e448fc12bdc66ba7b70a4df7"
-  integrity sha512-/YsSZYShZ9wUmVxI93+d9LuKntV+CgJ8GnY3yX2FiWEFivd+JNDEMPtyhF+SqEdqGOE0mVYMQbN0rdEgHwSNWQ==
+"@ckeditor/ckeditor5-markdown-gfm@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-markdown-gfm/-/ckeditor5-markdown-gfm-49.3.2.tgz#f5ebf00697b362922ffb73ebe459c79f97208c01"
+  integrity sha512-RIdppNjQPkC5s+kqs88GfwVuM0/IlmmyAGQF327ayDkmrzS5EZPPJ0j6IWTvWXo7iA5E99hDpfrz1QAgMteyeA==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     hast-util-from-dom "5.0.1"
     hast-util-to-html "9.0.5"
     hastscript "9.0.1"
@@ -1296,250 +1296,250 @@
     unified "11.0.5"
     unist-util-visit "5.0.0"
 
-"@ckeditor/ckeditor5-media-embed@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-media-embed/-/ckeditor5-media-embed-49.3.1.tgz#196dd740030351a6a88399be5eba7fb31d445b6a"
-  integrity sha512-OLhRRhbWBPpewfRYxNJ3ZZ9f4Z5ATej+WsfPsoDcRbbvszQsXHzLCIiaPq/qq8qi6jdgbn2AAVNpK+TOBAKT3Q==
+"@ckeditor/ckeditor5-media-embed@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-media-embed/-/ckeditor5-media-embed-49.3.2.tgz#4625dcd8d50e262a9ba8b49dc5e972c92406e390"
+  integrity sha512-y11X2LAR2Eb7jOa1+gIG6FMSpHsY2g3v2HLGc4iF1uml5rnsXF7w1m65ZlrdwIJ9hSCeMfVwWsf74DjltRVZpQ==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-undo" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-undo" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
 
-"@ckeditor/ckeditor5-mention@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-mention/-/ckeditor5-mention-49.3.1.tgz#58c6c76aec7272fd970b7bf55a12b3722dec7b57"
-  integrity sha512-z9oGxk6bx2I02IdQEagf+DsT4DzeqiKQzUJqZF9VVaAq10FpkFVSo6SqrgBSFM04u1g2mtKv3j5Z1luo/ItdsA==
+"@ckeditor/ckeditor5-mention@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-mention/-/ckeditor5-mention-49.3.2.tgz#43e04407476bc9da2539ace573e360b496a17577"
+  integrity sha512-97k1t4IAfyBZsOrpjwQM/+Idt2ueM7Ku49XhNOmNp1BV3jR/5Q9/DczOtgsSAFN5zvl4LS5jMBnLWs7EJuOIWw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-minimap@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-minimap/-/ckeditor5-minimap-49.3.1.tgz#6f2d69a1ce156002e9cc537b433f421110bf857a"
-  integrity sha512-PcM5qA7IqnNQlvB83QldUNUVkw6heawrdVr7jrs2Ov5vj0q9dkpZyBqL2bf5uDLu7i6v1swRBj0wpQ6vwYV/Ag==
+"@ckeditor/ckeditor5-minimap@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-minimap/-/ckeditor5-minimap-49.3.2.tgz#214f0df5e2f9c836d00a356919042e0fb6b28a4d"
+  integrity sha512-UmN26kvuTY68ntgZVswQPPodfO2pLd2WB7shssbztZPU5YJKesb4t7pm3ozOLGMppjOCpNlZRqVI6mqb7egCpA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-page-break@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-page-break/-/ckeditor5-page-break-49.3.1.tgz#f475177592df348b2aa2d614fc4bb6dd313567a6"
-  integrity sha512-6lf2B3zOOwAbdUcuVWQVm8iIpaIfBaHRorx4QBuuv6LPQ6EG3Vl5W6jFsWLmD0B0CWVHA3gdkUmge8XBi6OJiw==
+"@ckeditor/ckeditor5-page-break@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-page-break/-/ckeditor5-page-break-49.3.2.tgz#c795b761fb5bbd016288cf9e617ff66083502646"
+  integrity sha512-iq7NAQo/ZQA2OKI6BwUXofoIBelpQ7J3XrXwXNUEhKEmPcAuISiTN5DyXCTB3l8uwnMdWghRx2nAt9tv/CCfVA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
 
-"@ckeditor/ckeditor5-paragraph@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-paragraph/-/ckeditor5-paragraph-49.3.1.tgz#2f955fcdaf28e6c31ca741e6f9c5f5965a7a1d72"
-  integrity sha512-LBF6aYtgJMw7btX+iamCIXnfoAv5KyX2rS4mG9PhwViZnm/+rVDqw22e7/77rbKYgnsCGEpOJK/oNblso/NEuQ==
+"@ckeditor/ckeditor5-paragraph@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-paragraph/-/ckeditor5-paragraph-49.3.2.tgz#4dd935a8b692105fd703d13b68fd7df6abc9c4ed"
+  integrity sha512-ydDA1mwLkkSrxCf720XyMNXwB8ndtlVx+iz6YY3phLoKx5wOxKox+2xIlzrDjH7DORd3xvvkshXx6DR+Vsh3Zw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-paste-from-office@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-paste-from-office/-/ckeditor5-paste-from-office-49.3.1.tgz#bbb45f29c2f5463e5e6f1bbc7e35721b1a42ea4b"
-  integrity sha512-Zxjle4aL9zSHcH72dlzChqM9QUw5pPNaJ0menuey3HarcRptTFSEV9y0jreh25WpMREChTqtJ8edoL4dMoIzJg==
+"@ckeditor/ckeditor5-paste-from-office@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-paste-from-office/-/ckeditor5-paste-from-office-49.3.2.tgz#87bec58c48977805bba1a6b5dac1d74eab734308"
+  integrity sha512-c+d8UPASqJWTUE7wOC2ajqs+NBgBE+pt2VepBVyp3+iUOlh7D8mkJXi0c44hoSQXpCnAScrqQhJag2WCbqJKxQ==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-remove-format@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-remove-format/-/ckeditor5-remove-format-49.3.1.tgz#c8a20ee13ea80ddc211ed17af9aade3b8e4ca588"
-  integrity sha512-7rt4ycVOWbIL0M8N+pMkxqwQ+lccIltlCYIELYK2a8EOTrUhB92+EKcJa2Dba8CP3QoIAq2umYOd68Fsj4qI6A==
+"@ckeditor/ckeditor5-remove-format@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-remove-format/-/ckeditor5-remove-format-49.3.2.tgz#9728bb6a15351ca21bbb27cb384884dd371cc67f"
+  integrity sha512-Wzs+RgZO+bBLosj3aQXzpGikkYAcT9aQuYKBA/otdPBZR++weP+4yR826ZH1lH8kWn1XkXXbW7o0J2TYgX4VJw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-restricted-editing@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-restricted-editing/-/ckeditor5-restricted-editing-49.3.1.tgz#8f75b245d84f4029e94fc13e17a088352cc9ef72"
-  integrity sha512-so2h8TVYVogiGZLRFXEoxo8MI5E6MJ5lUJxINvW4SMJRtiCQuZrhXZIXMrne2ahmOlyZfv3YOzlJFDoF+Ls7MA==
+"@ckeditor/ckeditor5-restricted-editing@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-restricted-editing/-/ckeditor5-restricted-editing-49.3.2.tgz#9094cd086d5a701c361525c04bff331e72be114c"
+  integrity sha512-zNnrvmi8eifcTmPxg7yKQLdrvBofosgNBmdFBAqgKQ/eA7+Dd6QdDnBs+6pRmElH7neTqtbRcmuT58YD8bN6tg==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-select-all@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-select-all/-/ckeditor5-select-all-49.3.1.tgz#3c2e74f1d717a0c8a883b12b6bd0de6bf8b20d14"
-  integrity sha512-HNomcVSFO/cz/MEVu/6oJVT2jDdU5C6/RActbGGFD0t+Jn+3CynhmEkF0U9w+3FcIflWRKIXBoUodgY+UlnqAg==
+"@ckeditor/ckeditor5-select-all@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-select-all/-/ckeditor5-select-all-49.3.2.tgz#3e0af32a7a090dcf1f0f87d871c2f69f642cd355"
+  integrity sha512-mwdRxTGgSrWJkvqhIlPkPVu9b3PHNUmG1zjHP4pq1spw3nbkvbmOoaTWoJigzSywDzIGRQlhiJj45+baWNk0Gg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-show-blocks@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-show-blocks/-/ckeditor5-show-blocks-49.3.1.tgz#713bf410d61ff408d9e2bbfc9a024da5e82dcc9e"
-  integrity sha512-eHpRiRFBnRnFgGi3I6flk7E2tCPxsa+Pxk9XEqnAbNQ+L2Vgj8kUePN1tiqsH/cBTgNpajbzJ4p6tkq8ElzPFw==
+"@ckeditor/ckeditor5-show-blocks@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-show-blocks/-/ckeditor5-show-blocks-49.3.2.tgz#9aeb4b2f21a28273d299fc2aa86a52d387ffc7cb"
+  integrity sha512-yu2JSfiNwFxU+4wjngRIgxne30vvZgB2JP1d5YxFfDs0VM85yNtqmYpHc1VVbhtJKfKma7buvm8KUu+GNSrH0Q==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-source-editing@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-source-editing/-/ckeditor5-source-editing-49.3.1.tgz#f5d9558aae0b176a4c8db27fec5283b191678192"
-  integrity sha512-pIf/7Z6DEn6PFUNDbUZPZ9AfNfa3UFck5ZVnR+oqEiIf3TRBER7Id7rcy8MwFYVqV1qmpgNL1smQxhld8jRfHQ==
+"@ckeditor/ckeditor5-source-editing@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-source-editing/-/ckeditor5-source-editing-49.3.2.tgz#fa52db3412316f1219043f24cbd8b28c491b2861"
+  integrity sha512-qk5XD/6ozhEI2BLFeUNTiYMI2OBOYuvWfUs5nBMqmlfMutKmtIyObMGSOOd63YlEyD+HhyshLgL403izhWqMDg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-special-characters@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-special-characters/-/ckeditor5-special-characters-49.3.1.tgz#a892e9b2c0288e4cfd76c268e8879dcb37c96178"
-  integrity sha512-EpYFES2Poa0i553IEa8SS5Uwv4gaL9JkOurU2ilAsKapSrvnK080GxFNSipC90c/b59DcFal5w2QuXGD/+wc7w==
+"@ckeditor/ckeditor5-special-characters@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-special-characters/-/ckeditor5-special-characters-49.3.2.tgz#7fdebc9e3eb38bd27295af53d0a80c715f0e0874"
+  integrity sha512-7sqyQPlEJm1lrSnnvFfvq7EVdYraXoNDClZJQfrXdxbi4KvfXgrphOTaHhE7zWhVrIT4MziEA98k821g4aGZUw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-style@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-style/-/ckeditor5-style-49.3.1.tgz#25992401e2719ee17ec67860a1dfc4bacab7e3f2"
-  integrity sha512-ozPyx7v5aJL0acbCsITLz34zYH3DsU+FxGGfizZP++vad7phABS8s55js6iXMSgr6+iLDuEiTQ2BHDt1VsY76A==
+"@ckeditor/ckeditor5-style@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-style/-/ckeditor5-style-49.3.2.tgz#55d75731a3fd9d410b10b4a6e5d4c87475fdb6a3"
+  integrity sha512-SxWTWC1pwCKAs8RLIMvFHT2oY9C7fej11aNU8iRIZ2Nxn/ZjMh0uJcgH1Momq190QKJykDIPycb6PEtzF2c/2Q==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-html-support" "49.3.1"
-    "@ckeditor/ckeditor5-list" "49.3.1"
-    "@ckeditor/ckeditor5-table" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-html-support" "49.3.2"
+    "@ckeditor/ckeditor5-list" "49.3.2"
+    "@ckeditor/ckeditor5-table" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-table@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-table/-/ckeditor5-table-49.3.1.tgz#4ff1e1293e439be92c0a6c6c1b9b35344401b105"
-  integrity sha512-AKZwkD4QibSFHl8cS91RS/zW95zfCsGMArN8f4PBcpVrBJ77kObFVazbIH1hCW0Cu7wI5IfimM4n7TTH0a4fEw==
+"@ckeditor/ckeditor5-table@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-table/-/ckeditor5-table-49.3.2.tgz#4c6f79ea304aaed4bd40b63ab12ca048ccd158df"
+  integrity sha512-eRBzEEeocLoAkyr4jasXAvbIMRtPsVx+0YnfI6kYIRB5We9BVaH2t473ZSVUwMGpOKYatgpaDafis8qBdAAyXQ==
   dependencies:
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-typing@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-typing/-/ckeditor5-typing-49.3.1.tgz#007784872f9757a1f7bfa6ebc4f8a3a885334990"
-  integrity sha512-A+zZjzVXU6n7hLgXuvdooPezVGcwJMazieEJsBcMb6LZ+obQirGmF2AyLjcaFdUoxEHGrQbkp3L+FOHGBdyN7Q==
+"@ckeditor/ckeditor5-typing@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-typing/-/ckeditor5-typing-49.3.2.tgz#535e4ea5e7d1ca30fe52458f9b9b27d84a51d19e"
+  integrity sha512-Czn7EtnHyhR/imbfpGRDcTpqUTApJYU5C8ewLveUiSRVuVAdrA/LeO6SnWGwzH2thcsTAalsNREHejpz/xzTyg==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-ui@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-ui/-/ckeditor5-ui-49.3.1.tgz#08826b4fa007389ddde219a1674ecb87f14def94"
-  integrity sha512-FF03O3pahd7ohdm3iglji5pUhicOxBFmbRwACeHpjFCE1IaiEX4S64CQ7NPZwFNxXTrWBPZiSdf6MSN6qP+P6g==
+"@ckeditor/ckeditor5-ui@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-ui/-/ckeditor5-ui-49.3.2.tgz#73e951ae2533b8fc3fc3b08a2183af6a81275bac"
+  integrity sha512-1qUzRmt20UZKQfW/PqeKy6zrxnHiykl6Q6YiTkkJ1Iu+3sn9tIY+T6ihoizofwWPwsfmEO9HLNGDMxYo6ApmzA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-editor-multi-root" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-editor-multi-root" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     "@types/color-convert" "2.0.4"
     color-convert "3.1.0"
     color-parse "2.0.2"
     es-toolkit "1.54.0"
     vanilla-colorful "0.7.2"
 
-"@ckeditor/ckeditor5-undo@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-undo/-/ckeditor5-undo-49.3.1.tgz#c287fec740fb0aebdb8def8923554b5d72d8c657"
-  integrity sha512-TWAc0uZDzxLlqJMYmtLXuj7RqUUwsz6Q/g+AorL8caqoLAgtsWUM/gKuUpqVq4DTddBG4NBMJtAiYXg0ffH84A==
+"@ckeditor/ckeditor5-undo@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-undo/-/ckeditor5-undo-49.3.2.tgz#4073bd3f69f0aa4b86fadf2718dc051553ca0459"
+  integrity sha512-qgdskS8fkhYr4nYj9Cj4afnnm8rLx3Y03n8spItYsYMwZo4ziAQEgUeM9CvILPKgEqbHopibXiVk7SK+71QFmQ==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-upload@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-upload/-/ckeditor5-upload-49.3.1.tgz#72420fc9e01972bf5700d4bc65e4476e79bb9f25"
-  integrity sha512-Ka0Ubz0xujGsD+ivgtE06SGN0fgJyh6UxnjmT8qZ8bryEvRMb6r/lFLQRmn4wzFppKZf5OkxiIC0DHiAVGQt2A==
+"@ckeditor/ckeditor5-upload@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-upload/-/ckeditor5-upload-49.3.2.tgz#47b7880a738f7d71a7c84fe6a0f383232d156b29"
+  integrity sha512-+y1+nNWlGZ5cIQfi8PwRVCWSoZPK1EzfAjlwfdQR5Q/L1Frdq+j/EjeeVVJ/VfM3f68H+wfxFJZSQ8bZWxNURw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
 
-"@ckeditor/ckeditor5-utils@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-utils/-/ckeditor5-utils-49.3.1.tgz#72ab29535266b0ab65324425e3f949049d969ef9"
-  integrity sha512-jo81LLrcI/ZVS7dsmIsesXcKsyw1JvsH+Wb8UiWwQbBeVi8oczpQ61mUKjK6ov64Xhx7LcsFKxRVK7C58Rxk5w==
+"@ckeditor/ckeditor5-utils@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-utils/-/ckeditor5-utils-49.3.2.tgz#508ff8bc538948d81dd03fe8442f99ba53083465"
+  integrity sha512-Bnp8ARwTt014SRe4U5V1g8i2pUIBwU+rwMop/7+dJtj1wrVJKTzXsuTYNeuK7a0rorEl8GElQF4+JiWQERtpKA==
   dependencies:
-    "@ckeditor/ckeditor5-ui" "49.3.1"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-widget@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-widget/-/ckeditor5-widget-49.3.1.tgz#96c0aefffb27f2b15365a039ac0532985aaffab1"
-  integrity sha512-oKdUlRDxxWwFaLuu5hPfbqg8eUbjJvjNNnqf9J58jdcBF0txS02dUCpkX5KFlmmURXEfj2S3STkRJ8lS4W3lhg==
+"@ckeditor/ckeditor5-widget@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-widget/-/ckeditor5-widget-49.3.2.tgz#4d972b1f8e96e70b9a0d232066be8797628a931d"
+  integrity sha512-Rg0q92vdFurcsCIokEmNXKXAutUQtjVjIddVuXrEYqX+17frWtpOxOexnm8GeV/L5Q0fYHmUznCaQJHJrKKZRw==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
-"@ckeditor/ckeditor5-word-count@49.3.1":
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-word-count/-/ckeditor5-word-count-49.3.1.tgz#7a3a3770e3c248168800ab2bd1dfb4c47a73788a"
-  integrity sha512-aKRWtj7RIEeSefHt+zB37bQbYyZnwgpehwC6m1e/80h/0EGWtSSoWzeitY7xhdfBLovh81gwYocbte43xrFTcA==
+"@ckeditor/ckeditor5-word-count@49.3.2":
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/@ckeditor/ckeditor5-word-count/-/ckeditor5-word-count-49.3.2.tgz#9d5b8062b5eb0fc42c376e5fd1cd7e6e239d1cf2"
+  integrity sha512-wqyRjR0bToxzhwJ52cTZZMTVH6t/wAWSowgU8Brq2iRWxWVN1w/dpYbLIxvB/6FrBvziYDVTNNSfBQCOz9JHwA==
   dependencies:
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
     es-toolkit "1.54.0"
 
 "@colordx/core@^5.4.3":
@@ -1702,10 +1702,10 @@
   resolved "https://registry.yarnpkg.com/@humanwhocodes/retry/-/retry-0.4.3.tgz#c2b9d2e374ee62c586d3adbea87199b1d7a7a6ba"
   integrity sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==
 
-"@isaacs/nonrecursive-glob-match@^1.1.8":
-  version "1.1.9"
-  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.9.tgz#6e63c958c88f35333f78206f7c8660e2ea374de3"
-  integrity sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==
+"@isaacs/nonrecursive-glob-match@^1.1.10":
+  version "1.1.10"
+  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.10.tgz#b3087b177b0e6530bdfc550cd26a56e1ed18d338"
+  integrity sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==
 
 "@jbtronics/bs-treeview@^1.0.1":
   version "1.0.7"
@@ -2253,10 +2253,10 @@ barcode-detector@^3.0.0, barcode-detector@^3.0.5:
   dependencies:
     zxing-wasm "3.1.9"
 
-baseline-browser-mapping@^2.11.37:
-  version "2.11.45"
-  resolved "https://registry.yarnpkg.com/baseline-browser-mapping/-/baseline-browser-mapping-2.11.45.tgz#eb6340ef1cd166acfbca0eb4b9cd58e06be14bc4"
-  integrity sha512-jGxu1T0sEMbUclTZUWjvzFS07g157xXDJsNtift5Tj/j1anqGYRDV9YriaNBWImKyzOMvKS4VLP7azfl4D4gWQ==
+baseline-browser-mapping@^2.11.45:
+  version "2.11.46"
+  resolved "https://registry.yarnpkg.com/baseline-browser-mapping/-/baseline-browser-mapping-2.11.46.tgz#71f6ce7c9f367ce5c729c4eac29ed6291593a61f"
+  integrity sha512-Jk24mGVzPSBapc3c6BQYCfVl0utM/TSF2m45rv7N751py9N6Xyfu+gDyAXEUxxREstjLmpCgHq4ucYuQaP9BQQ==
 
 big.js@^5.2.2:
   version "5.2.2"
@@ -2283,7 +2283,7 @@ bootswatch@^5.1.3:
   resolved "https://registry.yarnpkg.com/bootswatch/-/bootswatch-5.3.8.tgz#534538ce50285e52cb715823f8b4d734f73956e7"
   integrity sha512-88mnH9tv+x6DV+scBxYFOpM4YSDVhyfEgbhqaEfvkHNctKI9qRcACxIP9nmBZ5mSeLXtsgax1VsRkUs1eWjlAQ==
 
-brace-expansion@^5.0.12:
+brace-expansion@^5.1.6:
   version "5.1.6"
   resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.1.6.tgz#a02ee8a59184a210f9af961ee23db89191a1e107"
   integrity sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==
@@ -2296,14 +2296,14 @@ brotli@^2.2.0:
   integrity sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w==
 
 browserslist@^4.0.0, browserslist@^4.24.0, browserslist@^4.28.1, browserslist@^4.28.2, browserslist@^4.29.6:
-  version "4.29.6"
-  resolved "https://registry.yarnpkg.com/browserslist/-/browserslist-4.29.6.tgz#1a1873937c88f82aca6d0ae6ebba262d971a3b16"
-  integrity sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==
+  version "4.30.0"
+  resolved "https://registry.yarnpkg.com/browserslist/-/browserslist-4.30.0.tgz#4af79140dc2d9771b4adbb4ffb87f65b71dab84d"
+  integrity sha512-t4ozzUM4hG9tl8A7aKwCVFmXBSbKDkYeduivsnuYQ50ZremInN4uYkxAq4AnwqLxOp03cC4cMf3Dl2VkCxOUEQ==
   dependencies:
-    baseline-browser-mapping "^2.11.37"
-    caniuse-lite "^1.0.30001826"
-    electron-to-chromium "^1.5.486"
-    node-releases "^2.0.64"
+    baseline-browser-mapping "^2.11.45"
+    caniuse-lite "^1.0.30001835"
+    electron-to-chromium "^1.5.513"
+    node-releases "^2.0.70"
     update-browserslist-db "^1.4.0"
 
 bs-custom-file-input@^1.3.4:
@@ -2337,7 +2337,7 @@ caniuse-api@^3.0.0:
     lodash.memoize "^4.1.2"
     lodash.uniq "^4.5.0"
 
-caniuse-lite@^1.0.0, caniuse-lite@^1.0.30001826:
+caniuse-lite@^1.0.0, caniuse-lite@^1.0.30001835:
   version "1.0.30001835"
   resolved "https://registry.yarnpkg.com/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz#531bb9317d0e57b67c7eb6c8a2b433a63f8f1801"
   integrity sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==
@@ -2368,69 +2368,69 @@ chrome-trace-event@^1.0.2:
   integrity sha512-rNjApaLzuwaOTjCiT8lSDdGN1APCiqkChLMJxJPWLunPAt5fy8xgU9/jNOchV84wfIxrA0lRQB7oCT8jrn/wrQ==
 
 ckeditor5@^49.1.0:
-  version "49.3.1"
-  resolved "https://registry.yarnpkg.com/ckeditor5/-/ckeditor5-49.3.1.tgz#ddc5d84620cca01876641b0556d35ebc52ea9a7e"
-  integrity sha512-kuVcw8sRV6rTEaagVyQjGPhXPJ+cjYinwZsFBJBHCfJYIySG1qLj1o5GB1f0aDm5ttopFsej9E/soAisEuGpMw==
+  version "49.3.2"
+  resolved "https://registry.yarnpkg.com/ckeditor5/-/ckeditor5-49.3.2.tgz#b61483f0a7ca15338a6e1ea8092dd1bb33459b72"
+  integrity sha512-Qe/4JBacJzGbkZzpbdfDSvjmMH93jmWjzojYxfKTB6LE3BdiEtZ/ROqc8TWHO0zCNqgs16ylB2/VCHZEa5Q9kw==
   dependencies:
-    "@ckeditor/ckeditor5-adapter-ckfinder" "49.3.1"
-    "@ckeditor/ckeditor5-alignment" "49.3.1"
-    "@ckeditor/ckeditor5-autoformat" "49.3.1"
-    "@ckeditor/ckeditor5-autosave" "49.3.1"
-    "@ckeditor/ckeditor5-basic-styles" "49.3.1"
-    "@ckeditor/ckeditor5-block-quote" "49.3.1"
-    "@ckeditor/ckeditor5-bookmark" "49.3.1"
-    "@ckeditor/ckeditor5-ckbox" "49.3.1"
-    "@ckeditor/ckeditor5-ckfinder" "49.3.1"
-    "@ckeditor/ckeditor5-clipboard" "49.3.1"
-    "@ckeditor/ckeditor5-cloud-services" "49.3.1"
-    "@ckeditor/ckeditor5-code-block" "49.3.1"
-    "@ckeditor/ckeditor5-core" "49.3.1"
-    "@ckeditor/ckeditor5-easy-image" "49.3.1"
-    "@ckeditor/ckeditor5-editor-balloon" "49.3.1"
-    "@ckeditor/ckeditor5-editor-classic" "49.3.1"
-    "@ckeditor/ckeditor5-editor-decoupled" "49.3.1"
-    "@ckeditor/ckeditor5-editor-inline" "49.3.1"
-    "@ckeditor/ckeditor5-editor-multi-root" "49.3.1"
-    "@ckeditor/ckeditor5-emoji" "49.3.1"
-    "@ckeditor/ckeditor5-engine" "49.3.1"
-    "@ckeditor/ckeditor5-enter" "49.3.1"
-    "@ckeditor/ckeditor5-essentials" "49.3.1"
-    "@ckeditor/ckeditor5-find-and-replace" "49.3.1"
-    "@ckeditor/ckeditor5-font" "49.3.1"
-    "@ckeditor/ckeditor5-fullscreen" "49.3.1"
-    "@ckeditor/ckeditor5-heading" "49.3.1"
-    "@ckeditor/ckeditor5-highlight" "49.3.1"
-    "@ckeditor/ckeditor5-horizontal-line" "49.3.1"
-    "@ckeditor/ckeditor5-html-embed" "49.3.1"
-    "@ckeditor/ckeditor5-html-support" "49.3.1"
-    "@ckeditor/ckeditor5-icons" "49.3.1"
-    "@ckeditor/ckeditor5-image" "49.3.1"
-    "@ckeditor/ckeditor5-indent" "49.3.1"
-    "@ckeditor/ckeditor5-language" "49.3.1"
-    "@ckeditor/ckeditor5-link" "49.3.1"
-    "@ckeditor/ckeditor5-list" "49.3.1"
-    "@ckeditor/ckeditor5-markdown-gfm" "49.3.1"
-    "@ckeditor/ckeditor5-media-embed" "49.3.1"
-    "@ckeditor/ckeditor5-mention" "49.3.1"
-    "@ckeditor/ckeditor5-minimap" "49.3.1"
-    "@ckeditor/ckeditor5-page-break" "49.3.1"
-    "@ckeditor/ckeditor5-paragraph" "49.3.1"
-    "@ckeditor/ckeditor5-paste-from-office" "49.3.1"
-    "@ckeditor/ckeditor5-remove-format" "49.3.1"
-    "@ckeditor/ckeditor5-restricted-editing" "49.3.1"
-    "@ckeditor/ckeditor5-select-all" "49.3.1"
-    "@ckeditor/ckeditor5-show-blocks" "49.3.1"
-    "@ckeditor/ckeditor5-source-editing" "49.3.1"
-    "@ckeditor/ckeditor5-special-characters" "49.3.1"
-    "@ckeditor/ckeditor5-style" "49.3.1"
-    "@ckeditor/ckeditor5-table" "49.3.1"
-    "@ckeditor/ckeditor5-typing" "49.3.1"
-    "@ckeditor/ckeditor5-ui" "49.3.1"
-    "@ckeditor/ckeditor5-undo" "49.3.1"
-    "@ckeditor/ckeditor5-upload" "49.3.1"
-    "@ckeditor/ckeditor5-utils" "49.3.1"
-    "@ckeditor/ckeditor5-widget" "49.3.1"
-    "@ckeditor/ckeditor5-word-count" "49.3.1"
+    "@ckeditor/ckeditor5-adapter-ckfinder" "49.3.2"
+    "@ckeditor/ckeditor5-alignment" "49.3.2"
+    "@ckeditor/ckeditor5-autoformat" "49.3.2"
+    "@ckeditor/ckeditor5-autosave" "49.3.2"
+    "@ckeditor/ckeditor5-basic-styles" "49.3.2"
+    "@ckeditor/ckeditor5-block-quote" "49.3.2"
+    "@ckeditor/ckeditor5-bookmark" "49.3.2"
+    "@ckeditor/ckeditor5-ckbox" "49.3.2"
+    "@ckeditor/ckeditor5-ckfinder" "49.3.2"
+    "@ckeditor/ckeditor5-clipboard" "49.3.2"
+    "@ckeditor/ckeditor5-cloud-services" "49.3.2"
+    "@ckeditor/ckeditor5-code-block" "49.3.2"
+    "@ckeditor/ckeditor5-core" "49.3.2"
+    "@ckeditor/ckeditor5-easy-image" "49.3.2"
+    "@ckeditor/ckeditor5-editor-balloon" "49.3.2"
+    "@ckeditor/ckeditor5-editor-classic" "49.3.2"
+    "@ckeditor/ckeditor5-editor-decoupled" "49.3.2"
+    "@ckeditor/ckeditor5-editor-inline" "49.3.2"
+    "@ckeditor/ckeditor5-editor-multi-root" "49.3.2"
+    "@ckeditor/ckeditor5-emoji" "49.3.2"
+    "@ckeditor/ckeditor5-engine" "49.3.2"
+    "@ckeditor/ckeditor5-enter" "49.3.2"
+    "@ckeditor/ckeditor5-essentials" "49.3.2"
+    "@ckeditor/ckeditor5-find-and-replace" "49.3.2"
+    "@ckeditor/ckeditor5-font" "49.3.2"
+    "@ckeditor/ckeditor5-fullscreen" "49.3.2"
+    "@ckeditor/ckeditor5-heading" "49.3.2"
+    "@ckeditor/ckeditor5-highlight" "49.3.2"
+    "@ckeditor/ckeditor5-horizontal-line" "49.3.2"
+    "@ckeditor/ckeditor5-html-embed" "49.3.2"
+    "@ckeditor/ckeditor5-html-support" "49.3.2"
+    "@ckeditor/ckeditor5-icons" "49.3.2"
+    "@ckeditor/ckeditor5-image" "49.3.2"
+    "@ckeditor/ckeditor5-indent" "49.3.2"
+    "@ckeditor/ckeditor5-language" "49.3.2"
+    "@ckeditor/ckeditor5-link" "49.3.2"
+    "@ckeditor/ckeditor5-list" "49.3.2"
+    "@ckeditor/ckeditor5-markdown-gfm" "49.3.2"
+    "@ckeditor/ckeditor5-media-embed" "49.3.2"
+    "@ckeditor/ckeditor5-mention" "49.3.2"
+    "@ckeditor/ckeditor5-minimap" "49.3.2"
+    "@ckeditor/ckeditor5-page-break" "49.3.2"
+    "@ckeditor/ckeditor5-paragraph" "49.3.2"
+    "@ckeditor/ckeditor5-paste-from-office" "49.3.2"
+    "@ckeditor/ckeditor5-remove-format" "49.3.2"
+    "@ckeditor/ckeditor5-restricted-editing" "49.3.2"
+    "@ckeditor/ckeditor5-select-all" "49.3.2"
+    "@ckeditor/ckeditor5-show-blocks" "49.3.2"
+    "@ckeditor/ckeditor5-source-editing" "49.3.2"
+    "@ckeditor/ckeditor5-special-characters" "49.3.2"
+    "@ckeditor/ckeditor5-style" "49.3.2"
+    "@ckeditor/ckeditor5-table" "49.3.2"
+    "@ckeditor/ckeditor5-typing" "49.3.2"
+    "@ckeditor/ckeditor5-ui" "49.3.2"
+    "@ckeditor/ckeditor5-undo" "49.3.2"
+    "@ckeditor/ckeditor5-upload" "49.3.2"
+    "@ckeditor/ckeditor5-utils" "49.3.2"
+    "@ckeditor/ckeditor5-widget" "49.3.2"
+    "@ckeditor/ckeditor5-word-count" "49.3.2"
 
 clipboard@^2.0.4:
   version "2.0.11"
@@ -2896,10 +2896,10 @@ domutils@^3.2.2:
     domelementtype "^2.3.0"
     domhandler "^5.0.3"
 
-electron-to-chromium@^1.5.486:
-  version "1.5.513"
-  resolved "https://registry.yarnpkg.com/electron-to-chromium/-/electron-to-chromium-1.5.513.tgz#b15f803f35555c0c323feac2ab0b64b0aeebc91a"
-  integrity sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==
+electron-to-chromium@^1.5.513:
+  version "1.5.514"
+  resolved "https://registry.yarnpkg.com/electron-to-chromium/-/electron-to-chromium-1.5.514.tgz#78cbd76cbd3086115a15d9f0ead9e6ba5397b648"
+  integrity sha512-RXFaN3odEsS5dAlmZ2k3HJ506RnVpTNBDobgViNgEQ5oz2OFAgOvB1DNgbdz/uff65MD5ngGKF8s3m3anj9uSw==
 
 emoji-regex@^8.0.0:
   version "8.0.0"
@@ -3160,9 +3160,9 @@ glob-parent@^6.0.2:
     is-glob "^4.0.3"
 
 globals@^17.12.0:
-  version "17.15.0"
-  resolved "https://registry.yarnpkg.com/globals/-/globals-17.15.0.tgz#7d310b41777bcaa28fd4dfe893d6cf0c9250ca49"
-  integrity sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==
+  version "17.15.1"
+  resolved "https://registry.yarnpkg.com/globals/-/globals-17.15.1.tgz#3499d63c794f56c0cc0b90470fa578306d1e40b3"
+  integrity sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==
 
 good-listener@^1.2.2:
   version "1.2.2"
@@ -3379,9 +3379,9 @@ hookified@^1.15.0:
   integrity sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==
 
 hookified@^3.0.4, hookified@^3.1.0, hookified@^3.3.0:
-  version "3.3.0"
-  resolved "https://registry.yarnpkg.com/hookified/-/hookified-3.3.0.tgz#b6e23328ea16656a0ee929757809f11cbcd54375"
-  integrity sha512-7itCHBx6OrPuJRWo+0DpqQUg5D065a+njwbfZnjg6+Hkhvrsgbo5B9ZLRVn6EaAIzy94pqPp9YuOPPtfQsBg0Q==
+  version "3.3.1"
+  resolved "https://registry.yarnpkg.com/hookified/-/hookified-3.3.1.tgz#cf80b19b593f0fed2ac58abe3da001fcff55160c"
+  integrity sha512-ORUEDMQ9CkwDKKg4hAwMiCQ4famgD9kSsVzpfsDlyviBRWJ1As3M9yaJvpIH702Ru7MJGFnOLeabeHKxwqE/5A==
 
 htm@^3.1.1:
   version "3.1.1"
@@ -3673,9 +3673,9 @@ marked-mangle@^1.0.1:
   integrity sha512-Hv6l5ryJyC9sQreqFVrsstl/Bw9tQB05lcPLLJKW6e+LcSQj8vhMA/6edcOSh3umV5mK3uTcMrvvoCiAxVyy3g==
 
 marked@^18.0.0:
-  version "18.4.2"
-  resolved "https://registry.yarnpkg.com/marked/-/marked-18.4.2.tgz#ba1522a70188a1dd59123e43b336da492ffbc64b"
-  integrity sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==
+  version "18.4.4"
+  resolved "https://registry.yarnpkg.com/marked/-/marked-18.4.4.tgz#97a2d6697c78b0ce518b27dcbe464f9ca2fb4008"
+  integrity sha512-ckL5Z3LCJOwBqkBvc8CyXeLTQEuudO3UPs7aqAt//ffRQX8vsX/T5aIHmyl4ppMXUwQbZCRzGCQVtlYRgPbGkA==
 
 mdast-util-find-and-replace@^3.0.0:
   version "3.0.5"
@@ -4138,12 +4138,12 @@ mini-css-extract-plugin@^2.6.0:
     tapable "^2.2.1"
 
 minimatch@^11.0.5:
-  version "11.0.19"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.19.tgz#6b3ea411288e14e0485f7eed50ac8356f0b1cc40"
-  integrity sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==
+  version "11.0.22"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.22.tgz#eef35019c2e2b3b780b7086ff562538de56e56d0"
+  integrity sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==
   dependencies:
-    "@isaacs/nonrecursive-glob-match" "^1.1.8"
-    brace-expansion "^5.0.12"
+    "@isaacs/nonrecursive-glob-match" "^1.1.10"
+    brace-expansion "^5.1.6"
 
 minimizer-webpack-plugin@^5.16.1, minimizer-webpack-plugin@^5.6.1:
   version "5.16.2"
@@ -4186,7 +4186,7 @@ node-notifier@^9.0.0:
     uuid "^8.3.0"
     which "^2.0.2"
 
-node-releases@^2.0.64:
+node-releases@^2.0.70:
   version "2.0.70"
   resolved "https://registry.yarnpkg.com/node-releases/-/node-releases-2.0.70.tgz#d892183cbd118108b63c1abf2e7f285dedade473"
   integrity sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==
@@ -4283,9 +4283,9 @@ picocolors@^1.0.0, picocolors@^1.1.0, picocolors@^1.1.1:
   integrity sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==
 
 png-js@^3.0.0:
-  version "3.0.0"
-  resolved "https://registry.yarnpkg.com/png-js/-/png-js-3.0.0.tgz#a04d18d1492d49efae40447ef41aa572cdaa0d88"
-  integrity sha512-4cXXV2NPgaYdSpa/HrA3bdB9/eJrJppUW2kCYpQkmWOY9/J0B2tKa0EsDymImaDZidoV7hnp8Qx6W6vqodDXwg==
+  version "3.2.0"
+  resolved "https://registry.yarnpkg.com/png-js/-/png-js-3.2.0.tgz#35bf87201ec2ba9a00f7edd463b59d8e2b798465"
+  integrity sha512-lIzLljIegb24uAu6BSvetgOpkzCRCi7P80R7CYQpdywbjR3/PDxi7mCode4+e5gLx4Bw1RxycMHNVAVHe9NmHQ==
   dependencies:
     fflate "^0.8.3"
 
@@ -4800,9 +4800,9 @@ semver@^7.3.2, semver@^7.6.3:
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
 
 serialize-javascript@^7.0.3:
-  version "7.1.5"
-  resolved "https://registry.yarnpkg.com/serialize-javascript/-/serialize-javascript-7.1.5.tgz#705b6c784c53c6012390b0698f9f874baafd65d3"
-  integrity sha512-8YxzXvpSvNitephSjF3hUd6xaNJJx8IPXFldxorGn38OqGkRzzSjtzoa2R5BD54jZrZ7kIb3df+oeOzWXEQ+bw==
+  version "7.1.6"
+  resolved "https://registry.yarnpkg.com/serialize-javascript/-/serialize-javascript-7.1.6.tgz#79b13a5eabbad89d26e31f3621c516ac49134568"
+  integrity sha512-ig+UqQwIFgDLXrhdgJBMEvLQ7SwEDlIy7gOdt/7hhqzivcYAbh/VuAtImD0RjEr5UMO2/elTYnurrdMvZOWhRA==
 
 setimmediate@^1.0.5:
   version "1.0.5"
@@ -5244,9 +5244,9 @@ webpack-sources@^3.3.3, webpack-sources@^3.8.0:
   integrity sha512-OjcooOB+EABwfODAWGMN+SU8RLET9q1maeasrRq1gHprkMwRV0N6xwEOrZsHyZPuNFBaY6StBn9TZUIOgXPHig==
 
 webpack@^5.82:
-  version "5.114.1"
-  resolved "https://registry.yarnpkg.com/webpack/-/webpack-5.114.1.tgz#9f3c227ba36429fe16b93436720c475fbad9e265"
-  integrity sha512-4Qn2TjFK4qojchebykPuxbCMuivN1Ohzr7TtjfsnAsILgHoLBEhEXySI5TaHItJwJMpeyzXcMr889+tRVl5TSg==
+  version "5.114.2"
+  resolved "https://registry.yarnpkg.com/webpack/-/webpack-5.114.2.tgz#234395472c060dbd185490afeaa6d2aed2367433"
+  integrity sha512-2AQAmMaht1vlg1IVmge7XN4NHKCLjSy4WxrvfmKRODUksGi/OpOJh8uHUzuGCLfk5dDdD5rYNwRIEt3vbXdsOA==
   dependencies:
     "@types/estree" "^1.0.8"
     "@types/json-schema" "^7.0.15"

@@ -112,7 +112,13 @@ final class DTOtoEntityConverter
         $entity->setSupplierProductUrl($dto->product_url ?? '');
 
         $entity->setSupplier($this->getOrCreateEntityNonNull(Supplier::class, $dto->distributor_name));
+        //An orderdetail can only have one price per quantity, so keep the first one (e.g. if multiple currencies are given)
+        $quantities = [];
         foreach ($dto->prices as $price) {
+            if (in_array($price->minimum_discount_amount, $quantities, true)) {
+                continue;
+            }
+            $quantities[] = $price->minimum_discount_amount;
             $entity->addPricedetail($this->convertPrice($price));
         }
 

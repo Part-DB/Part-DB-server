@@ -9,10 +9,12 @@ use Spatie\DbDumper\Databases\PostgreSql;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpZip\Constants\ZipCompressionMethod;
 use PhpZip\Exception\ZipException;
 use PhpZip\ZipFile;
+use Spatie\DbDumper\Databases\MariaDb;
 use Spatie\DbDumper\Databases\MySql;
 use Spatie\DbDumper\DbDumper;
 use Symfony\Component\Console\Command\Command;
@@ -22,6 +24,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Process\ExecutableFinder;
 
 #[AsCommand('partdb:backup', 'Backup the files and the database of Part-DB')]
 class BackupCommand extends Command
@@ -149,6 +152,22 @@ class BackupCommand extends Command
         }
     }
 
+    /**
+     * MariaDB deprecated the "mysqldump" name, so use the tool matching the server, if it is installed.
+     */
+    private function createMySQLDumper(AbstractMySQLPlatform $platform): MySql
+    {
+        [$preferred, $fallback] = $platform instanceof MariaDBPlatform ? [MariaDb::class, MySql::class] : [MySql::class, MariaDb::class];
+        $binaries = [MariaDb::class => 'mariadb-dump', MySql::class => 'mysqldump'];
+
+        $finder = new ExecutableFinder();
+        if ($finder->find($binaries[$preferred]) === null && $finder->find($binaries[$fallback]) !== null) {
+            return $fallback::create();
+        }
+
+        return $preferred::create();
+    }
+
     private function runSQLDumper(DbDumper $dumper, ZipFile $zip, array $connectionParams): void
     {
         $this->configureDumper($connectionParams, $dumper);
@@ -173,11 +192,12 @@ class BackupCommand extends Command
         $platform = $connection->getDatabasePlatform();
         if ($platform instanceof AbstractMySQLPlatform) {
             try {
-                $io->note('MySQL database detected. Dump DB to SQL using mysqldump...');
-                $this->runSQLDumper(MySql::create()->includeRoutines(), $zip, $params);
+                $dumper = $this->createMySQLDumper($platform);
+                $io->note('MySQL database detected. Dump DB to SQL using '.($dumper instanceof MariaDb ? 'mariadb-dump' : 'mysqldump').'...');
+                $this->runSQLDumper($dumper->includeRoutines(), $zip, $params);
             } catch (\Exception $e) {
                 $io->error('Could not dump database: '.$e->getMessage());
-                $io->error('This can maybe be fixed by installing the mysqldump binary and adding it to the PATH variable!');
+                $io->error('This can maybe be fixed by installing the mariadb-dump or mysqldump binary and adding it to the PATH variable!');
 
                 return false;
             }

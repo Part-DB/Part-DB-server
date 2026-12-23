@@ -680,4 +680,26 @@ final class PartMergerTest extends KernelTestCase
         $this->assertSame('https://example.invalid/new/datasheet.pdf',
             $merged->getAttachments()->first()->getExternalPath());
     }
+
+    public function testAssociationsBetweenTheMergedPartsAreRemoved(): void
+    {
+        $target = (new Part())->setName('Target');
+        $other = (new Part())->setName('Other');
+        $third = (new Part())->setName('Third');
+
+        foreach ([[$target, $other], [$other, $target], [$other, $third]] as [$owner, $associated]) {
+            $association = new PartAssociation();
+            $association->setType(AssociationType::COMPATIBLE);
+            $association->setOther($associated);
+            $owner->addAssociatedPartsAsOwner($association);
+            $associated->getAssociatedPartsAsOther()->add($association);
+        }
+
+        $merged = $this->merger->merge($target, $other);
+
+        //Only the association with the uninvolved part is left
+        $associations = $merged->getAssociatedPartsAsOwner()->toArray();
+        $this->assertCount(1, $associations);
+        $this->assertSame($third, reset($associations)->getOther());
+    }
 }

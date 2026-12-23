@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Services\InfoProviderSystem\ProviderErrorMessage;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\LogDataTable;
@@ -511,7 +512,7 @@ final class PartController extends AbstractController
             ]));
         } elseif ($e instanceof ClientException) {
             $this->addFlash('error', t('info_providers.search.error.client_exception'));
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', ProviderErrorMessage::fromException($e));
         } else {
             $this->addFlash('error', t('info_providers.search.error.transport_exception'));
         }

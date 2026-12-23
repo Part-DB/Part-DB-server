@@ -55,7 +55,7 @@ class PrettyBoolColumn extends AbstractColumn
         }
 
         if ($value === null) {
-            return '<span class="badge bg-secondary>"<i class="fa-solid fa-circle-question fa-fw"></i> '
+            return '<span class="badge bg-secondary"><i class="fa-solid fa-circle-question fa-fw"></i> '
                 . $this->translator->trans('bool.unknown')
                 . '</span>';
         }

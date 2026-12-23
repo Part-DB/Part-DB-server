@@ -104,7 +104,7 @@ readonly class OAuthClientGrantPreferenceManager
 
         // Only flush if the last-used date actually changed by more than 10 minutes (or was never set) -
         // otherwise every single API request would trigger a write.
-        if (null === $lastUsedAt || $lastUsedAt->diff($now)->i > 10 || $lastUsedAt->diff($now)->days > 0) {
+        if (null === $lastUsedAt || $now->getTimestamp() - $lastUsedAt->getTimestamp() > 600) {
             $this->entityManager->flush();
         }
     }

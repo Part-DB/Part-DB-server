@@ -1557,6 +1557,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             csrf_token_id?: scalar|Param|null, // Default: "two_factor"
  *             csrf_header?: scalar|Param|null, // Default: null
  *             csrf_token_manager?: scalar|Param|null, // Default: "scheb_two_factor.csrf_token_manager"
+ *             time_limit?: scalar|Param|null, // Default: 300
  *             provider?: scalar|Param|null, // Default: null
  *         },
  *     }>,
@@ -1923,6 +1924,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     clock?: bool|array{
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
  *     },
+ *     clock?: bool|array{
+ *         enabled?: bool|Param, // Default: false
+ *     },
  *     html?: bool|array{
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
  *     },
@@ -1970,7 +1974,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     length?: scalar|Param|null, // Default: 5
  *     width?: scalar|Param|null, // Default: 130
  *     height?: scalar|Param|null, // Default: 50
- *     font?: scalar|Param|null, // Default: "/home/jan/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
+ *     font?: scalar|Param|null, // Default: "/home/janb/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
  *     keep_value?: scalar|Param|null, // Default: false
  *     charset?: scalar|Param|null, // Default: "abcdefhjkmnprstuvwxyz23456789"
  *     as_file?: scalar|Param|null, // Default: false

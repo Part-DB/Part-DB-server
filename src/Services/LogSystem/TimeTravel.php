@@ -23,9 +23,6 @@ declare(strict_types=1);
 namespace App\Services\LogSystem;
 
 use App\Entity\Attachments\AttachmentType;
-use App\Entity\ProjectSystem\PlannedBuild;
-use App\Entity\ProjectSystem\ProjectBOMEntry;
-use App\Entity\Parts\PartLot;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Contracts\TimeStampableInterface;
@@ -33,8 +30,11 @@ use App\Entity\Contracts\TimeTravelInterface;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
+use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\User;
 use App\Repository\LogEntryRepository;
 use App\Repository\Parts\TagRepository;
 use App\Services\EntitySystem\EntityConfigRegistry;
@@ -43,8 +43,10 @@ use DateTime;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\MappingException;
+use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Exception;
 use InvalidArgumentException;
 use ReflectionClass;
@@ -88,11 +90,17 @@ class TimeTravel
     /**
      * Revert the given element to the state it has on the given timestamp.
      *
+     * Associated elements are reverted too, except for users and groups: They are only reverted, if they are passed as
+     * $element directly, as the caller only checks the permissions for that element.
+     *
      * @param AbstractDBElement[] $reverted_elements The elements which were already reverted
+     * @param (\Closure(AbstractDBElement): bool)|null $may_revert Decides whether an associated element may be reverted
+     * (or removed) too. This does not apply to $element itself, which the caller has to check. If null, all associated
+     * elements are reverted, which is only safe if the changes are not written to the database.
      *
      * @throws Exception
      */
-    public function revertEntityToTimestamp(AbstractDBElement $element, \DateTimeInterface $timestamp, array $reverted_elements = []): void
+    public function revertEntityToTimestamp(AbstractDBElement $element, \DateTimeInterface $timestamp, array $reverted_elements = [], ?\Closure $may_revert = null): void
     {
         if (!$element instanceof TimeStampableInterface) {
             throw new InvalidArgumentException('$element must have a Timestamp!');
@@ -127,7 +135,7 @@ class TimeTravel
                     $logEntry->getDeletedElementID()
                 );
                 if ($this->repo->getElementExistedAtTimestamp($undeleted, $timestamp)) {
-                    $this->revertEntityToTimestamp($undeleted, $timestamp, $reverted_elements);
+                    $this->revertEntityToTimestamp($undeleted, $timestamp, $reverted_elements, $may_revert);
                     $collection = $this->getField($element, $logEntry->getCollectionName());
                     if ($collection instanceof Collection) {
                         $collection->add($undeleted);
@@ -139,7 +147,7 @@ class TimeTravel
         //The tags are the owning side of their association, so they are not reverted below. As renaming a tag does not
         //change the parts, their history does not contain the old names, which are taken from the tags' history instead
         if ($element instanceof Part) {
-            $this->revertTagsToTimestamp($element, $timestamp, $reverted_elements);
+            $this->revertTagsToTimestamp($element, $timestamp, $reverted_elements, $may_revert);
         }
 
         // Revert any of the associated elements
@@ -149,9 +157,15 @@ class TimeTravel
             if (
                 ($element instanceof AbstractStructuralDBElement && ('parts' === $field || 'children' === $field))
                 || ($element instanceof AttachmentType && 'attachments' === $field)
-                //Reservations of planned builds are not historized (they have no timestamps), so they can not be reverted
-                || (($element instanceof PartLot || $element instanceof ProjectBOMEntry || $element instanceof PlannedBuild) && 'reservations' === $field)
+                //Elements without a history (e.g. API tokens, alternative names or reservations) can not be reverted
+                || !$this->hasHistory($mapping['targetEntity'])
             ) {
+                continue;
+            }
+
+            //Never revert users and groups via an association (e.g. the owner of a storage location), as this would allow
+            //to restore revoked permissions without having any permission on users or groups (GHSA-9mm5-qx45-47h4)
+            if (is_a($mapping['targetEntity'], User::class, true) || is_a($mapping['targetEntity'], Group::class, true)) {
                 continue;
             }
 
@@ -161,8 +175,9 @@ class TimeTravel
                 || ClassMetadata::ONE_TO_ONE === $mapping['type']
             ) {
                 $target_element = $this->getField($element, $field);
-                if (null !== $target_element && $element->getLastModified() > $timestamp) {
-                    $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements);
+                if (null !== $target_element && $element->getLastModified() > $timestamp
+                    && ($may_revert === null || $may_revert($target_element))) {
+                    $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements, $may_revert);
                 }
             } elseif ( //Revert *_TO_MANY associations (collection properties)
                 (ClassMetadata::MANY_TO_MANY === $mapping['type']
@@ -174,7 +189,8 @@ class TimeTravel
                     continue;
                 }
                 foreach ($target_elements as $target_element) {
-                    if (null !== $target_element && $element->getLastModified() >= $timestamp) {
+                    if (null !== $target_element && $element->getLastModified() >= $timestamp
+                        && ($may_revert === null || $may_revert($target_element))) {
                         //Remove the element from collection, if it did not exist at $timestamp
                         if (!$this->repo->getElementExistedAtTimestamp(
                                 $target_element,
@@ -182,11 +198,30 @@ class TimeTravel
                             ) && $target_elements instanceof Collection) {
                             $target_elements->removeElement($target_element);
                         }
-                        $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements);
+                        $this->revertEntityToTimestamp($target_element, $timestamp, $reverted_elements, $may_revert);
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Checks if a history is recorded for elements of the given class, so that they can be reverted.
+     * @param class-string $class
+     */
+    private function hasHistory(string $class): bool
+    {
+        if (!is_a($class, AbstractDBElement::class, true) || !is_a($class, TimeStampableInterface::class, true)) {
+            return false;
+        }
+
+        try {
+            LogTargetType::fromElementClass($class);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -196,9 +231,10 @@ class TimeTravel
      * have them anymore. They are replaced with the existing tag of that name, so that its history is applied, too.
      *
      * @param AbstractDBElement[] $reverted_elements
+     * @param (\Closure(AbstractDBElement): bool)|null $may_revert
      * @throws Exception
      */
-    private function revertTagsToTimestamp(Part $part, \DateTimeInterface $timestamp, array $reverted_elements): void
+    private function revertTagsToTimestamp(Part $part, \DateTimeInterface $timestamp, array $reverted_elements, ?\Closure $may_revert): void
     {
         /** @var TagRepository $tagRepo */
         $tagRepo = $this->em->getRepository(Tag::class);
@@ -217,7 +253,9 @@ class TimeTravel
                 $tag = $existing;
             }
 
-            $this->revertEntityToTimestamp($tag, $timestamp, $reverted_elements);
+            if ($may_revert === null || $may_revert($tag)) {
+                $this->revertEntityToTimestamp($tag, $timestamp, $reverted_elements, $may_revert);
+            }
         }
     }
 
@@ -286,7 +324,7 @@ class TimeTravel
             //The sub fields are handled in the setField method
             if (isset($metadata->fieldMappings[$field])) {
                 //We need to convert the string to a BigDecimal first
-                if (!$data instanceof BigDecimal && ('big_decimal' === $metadata->getFieldMapping($field)->type)) {
+                if ($data !== null && !$data instanceof BigDecimal && ('big_decimal' === $metadata->getFieldMapping($field)->type)) {
                     $data = is_float($data) ? BigDecimal::fromFloatShortest($data) : BigDecimal::of($data);
                 }
 
@@ -308,13 +346,38 @@ class TimeTravel
                 $target_class = $mapping['targetEntity'];
                 //Try to extract the old ID:
                 if (is_array($data) && isset($data['@id'])) {
-                    $entity = $this->em->getReference($target_class, $data['@id']);
+                    $entity = $this->em->find($target_class, $data['@id']);
+                    //If the old element does not exist anymore, the association is cleared. If this is not possible, use a
+                    //reference, as the element could be restored later
+                    if ($entity === null && !$this->isNullableAssociation($element, $mapping)) {
+                        $entity = $this->em->getReference($target_class, $data['@id']);
+                    }
                     $this->setField($element, $field, $entity);
+                } elseif ($data === null && $this->isNullableAssociation($element, $mapping)) {
+                    $this->setField($element, $field, null);
                 }
             }
         }
 
         $this->setField($element, 'lastModified', $logEntry->getTimestamp());
+    }
+
+    /**
+     * Checks if the given association is stored in the given element, and can be empty.
+     */
+    private function isNullableAssociation(AbstractDBElement $element, AssociationMapping $mapping): bool
+    {
+        if (!$mapping instanceof ToOneOwningSideMapping) {
+            return false;
+        }
+
+        foreach ($mapping->joinColumns as $joinColumn) {
+            if ($joinColumn->nullable === false) {
+                return false;
+            }
+        }
+
+        return (new ReflectionClass($element::class))->getProperty($mapping->fieldName)->getType()?->allowsNull() ?? true;
     }
 
     protected function getField(AbstractDBElement $element, string $field): mixed

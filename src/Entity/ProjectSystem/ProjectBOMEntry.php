@@ -48,6 +48,7 @@ use Brick\Math\BigDecimal;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -61,15 +62,17 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiResource(
     operations: [
         new Get(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("read", object)',),
-        new GetCollection(uriTemplate: '/project_bom_entries.{_format}', security: 'is_granted("@projects.read")',),
-        new Post(uriTemplate: '/project_bom_entries.{_format}', securityPostDenormalize: 'is_granted("create", object)',),
-        new Patch(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("edit", object)',),
+        new GetCollection(uriTemplate: '/project_bom_entries.{_format}', security: 'is_granted("@projects.read") and is_granted("@parts.read")',),
+        new Post(uriTemplate: '/project_bom_entries.{_format}', securityPostDenormalize: 'is_granted("create", object)',
+            validationContext: ['groups' => ['Default', 'bom_entry_api']]),
+        new Patch(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("edit", object)',
+            validationContext: ['groups' => ['Default', 'bom_entry_api']]),
         new Delete(uriTemplate: '/project_bom_entries/{id}.{_format}', security: 'is_granted("delete", object)',),
         new GetCollection(
             uriTemplate: '/projects/{id}/bom.{_format}',
             uriVariables: ['id' => new Link(fromProperty: 'bom_entries', fromClass: Project::class)],
             openapi: new Operation(summary: 'Retrieves the BOM entries of the given project.'),
-            security: 'is_granted("@projects.read")'
+            security: 'is_granted("@projects.read") and is_granted("@parts.read")'
         ),
     ],
     normalizationContext: ['groups' => ['bom_entry:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
@@ -79,6 +82,9 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ApiFilter(LikeFilter::class, properties: ["name", "comment", 'mountnames'])]
 #[ApiFilter(RangeFilter::class, properties: ['quantity'])]
 #[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified', 'quantity'])]
+//Only for the API, which writes single entries. The forms and imports validate the whole BOM of the project instead
+//(see Project::$bom_entries), as a check against the database would fail for entries replaced in the same request.
+#[UniqueEntity(fields: ['project', 'part'], message: 'project.bom_entry.part_already_in_bom', errorPath: 'part', groups: ['bom_entry_api'])]
 class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInterface, TimeStampableInterface
 {
     use TimestampTrait;
@@ -365,9 +371,46 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
                 }
                 $current_project = $current_project->getParent();
             }
+
+            //Check that the sub project does not (indirectly) use this project again
+            if ($this->project instanceof Project && $associated_project !== $this->project
+                && $this->isUsedByProject($this->project, $associated_project)) {
+                $context->buildViolation('project.bom_entry.circular_builds_part')
+                    ->atPath('part')
+                    ->addViolation();
+            }
         }
     }
 
+
+    /**
+     * Checks whether the BOM of the given project contains the builds part of the searched project, either directly or
+     * via the builds parts of other projects.
+     */
+    private function isUsedByProject(Project $searched, Project $project): bool
+    {
+        $visited = [];
+        $queue = [$project];
+        while ($queue !== []) {
+            $current = array_pop($queue);
+            if (isset($visited[spl_object_id($current)])) {
+                continue;
+            }
+            $visited[spl_object_id($current)] = true;
+
+            foreach ($current->getBomEntries() as $entry) {
+                $sub_project = $entry->getPart()?->getBuiltProject();
+                if ($sub_project === $searched) {
+                    return true;
+                }
+                if ($sub_project instanceof Project) {
+                    $queue[] = $sub_project;
+                }
+            }
+        }
+
+        return false;
+    }
 
     public function getComparableFields(): array
     {

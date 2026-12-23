@@ -17,7 +17,7 @@ scheb_two_factor:
         lifetime: 5184000              # Lifetime of the trusted device token
         extend_lifetime: false         # Automatically extend lifetime of the trusted cookie on re-login
         cookie_name: trusted_device    # Name of the trusted device cookie
-        cookie_secure: false           # Set the 'Secure' (HTTPS Only) flag on the trusted device cookie
+        cookie_secure: auto            # Set the 'Secure' (HTTPS Only) flag on the trusted device cookie, if the request uses HTTPS
         cookie_same_site: "lax"        # The same-site option of the cookie, can be "lax" or "strict"
 
     security_tokens:

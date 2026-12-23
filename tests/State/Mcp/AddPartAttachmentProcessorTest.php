@@ -307,4 +307,43 @@ class AddPartAttachmentProcessorTest extends WebTestCase
         yield 'both' => [new AddPartAttachmentInput(partId: 1, attachmentTypeId: 1, url: 'https://example.com/a.jpg', data: 'AAAA', filename: 'a.jpg')];
         yield 'data without filename' => [new AddPartAttachmentInput(partId: 1, attachmentTypeId: 1, data: 'AAAA')];
     }
+
+    public static function disallowedFileProvider(): \Generator
+    {
+        yield 'other extension' => ['photo.png'];
+        yield 'without extension' => ['datasheet'];
+        yield 'without filename' => [null];
+    }
+
+    #[DataProvider('disallowedFileProvider')]
+    public function testRejectsDataNotAllowedByTheFileTypeFilter(?string $filename): void
+    {
+        $this->type->setFiletypeFilter('.pdf');
+        $this->em->flush();
+
+        $result = $this->process(new AddPartAttachmentInput(
+            partId: $this->part->getID(),
+            attachmentTypeId: $this->type->getID(),
+            data: self::PNG_BASE64,
+            filename: $filename,
+        ));
+
+        $this->assertErrorResult($result, 'does not allow this file type');
+    }
+
+    public function testAcceptsDataAllowedByTheFileTypeFilter(): void
+    {
+        $this->type->setFiletypeFilter('.pdf,.png');
+        $this->em->flush();
+
+        $result = $this->process(new AddPartAttachmentInput(
+            partId: $this->part->getID(),
+            attachmentTypeId: $this->type->getID(),
+            data: self::PNG_BASE64,
+            filename: 'Photo.PNG',
+        ));
+
+        self::assertInstanceOf(Part::class, $result);
+        self::assertTrue($result->getAttachments()->first()->hasInternal());
+    }
 }

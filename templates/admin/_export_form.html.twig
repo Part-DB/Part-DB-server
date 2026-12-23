@@ -19,7 +19,7 @@
             <select class="form-select" name="level">
                 <option value="simple">{% trans %}export.level.simple{% endtrans %}</option>
                 <option value="extended" selected>{% trans %}export.level.extended{% endtrans %}</option>
-                <option value="full">{% trans %}export.level.full{% endtrans %}</option>
+                <option value="full" {% if (route_base ?? '') == 'project' and not is_granted('@parts.read') %}disabled{% endif %}>{% trans %}export.level.full{% endtrans %}</option>
             </select>
         </div>
     </div>

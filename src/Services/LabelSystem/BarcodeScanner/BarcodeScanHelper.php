@@ -226,7 +226,8 @@ final class BarcodeScanHelper
         $input = str_replace('ß', '-', $input);
 
         //Extract parts from QR code's URL
-        if (preg_match('#^https?://.*/scan/(\w+)/(\d+)/?$#', $input, $matches)) {
+        if (preg_match('#^https?://.*/scan/(\w+)/(\d+)/?$#', $input, $matches)
+            && isset(self::QR_TYPE_MAP[strtolower($matches[1])])) {
             return new LocalBarcodeScanResult(
                 target_type:  self::QR_TYPE_MAP[strtolower($matches[1])],
                 target_id: (int) $matches[2],
@@ -239,8 +240,9 @@ final class BarcodeScanHelper
             $prefix = $matches[1];
             $id = (int) $matches[2];
 
+            //Not an internal barcode, but it could still be one of the other types (e.g. an IPN)
             if (!isset(self::PREFIX_TYPE_MAP[$prefix])) {
-                throw new InvalidArgumentException('Unknown prefix '.$prefix);
+                return null;
             }
 
             return new LocalBarcodeScanResult(
@@ -255,8 +257,9 @@ final class BarcodeScanHelper
             $prefix = $matches[1];
             $id = (int) $matches[2];
 
+            //Not an internal barcode, but it could still be one of the other types (e.g. an IPN)
             if (!isset(self::PREFIX_TYPE_MAP[$prefix])) {
-                throw new InvalidArgumentException('Unknown prefix '.$prefix);
+                return null;
             }
 
             return new LocalBarcodeScanResult(

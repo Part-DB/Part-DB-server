@@ -82,6 +82,9 @@ class ProjectController extends AbstractController
             ->handleRequest($request);
 
         if ($table->isCallback()) {
+            //The BOM table shows the details of the parts. The page itself hides everything related to parts instead
+            $this->denyAccessUnlessGranted('@parts.read');
+
             return $table->getResponse();
         }
 
@@ -172,6 +175,8 @@ class ProjectController extends AbstractController
     public function build(Project $project, Request $request, ProjectBuildHelper $buildHelper, EntityManagerInterface $entityManager): Response
     {
         $this->denyAccessUnlessGranted('read', $project);
+        //The build page shows the parts and their stock
+        $this->denyAccessUnlessGranted('@parts.read');
 
         //If no number of builds is given (or it is invalid), just assume 1
         $number_of_builds = $request->query->getInt('n', 1);
@@ -350,6 +355,8 @@ class ProjectController extends AbstractController
         SerializerInterface $serializer,
     ): Response {
         $this->denyAccessUnlessGranted('read', $project);
+        //The export contains the details of the parts
+        $this->denyAccessUnlessGranted('@parts.read');
 
         /*
          * First run the normal BOM DataTable callback. This applies exactly the
@@ -488,6 +495,7 @@ class ProjectController extends AbstractController
         ValidatorInterface $validator
     ): Response {
         $this->denyAccessUnlessGranted('edit', $project);
+        $this->denyAccessUnlessGranted('@parts.read');
 
         $builder = $this->createFormBuilder();
         $builder->add('file', FileType::class, [
@@ -521,16 +529,12 @@ class ProjectController extends AbstractController
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
 
-            //Clear existing BOM entries if requested
-            if ($form->get('clear_existing_bom')->getData()) {
-                if ($this->hasReservedBomEntries($project)) {
-                    $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
+            //The existing entries are only removed together with saving the new ones, so nothing gets lost on errors
+            $clear_existing = $form->get('clear_existing_bom')->getData();
+            if ($clear_existing && $this->hasReservedBomEntries($project)) {
+                $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
 
-                    return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
-                }
-
-                $project->getBomEntries()->clear();
-                $entityManager->flush();
+                return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
             }
 
             $import_type = $form->get('type')->getData();
@@ -540,7 +544,6 @@ class ProjectController extends AbstractController
                 if (in_array($import_type, ['kicad_schematic', 'generic_csv'], true)) {
                     // Store file content and options in session for field mapping step
                     $file_content = $form->get('file')->getData()->getContent();
-                    $clear_existing = $form->get('clear_existing_bom')->getData();
 
                     $request->getSession()->set('bom_import_data', $file_content);
                     $request->getSession()->set('bom_import_clear', $clear_existing);
@@ -549,9 +552,16 @@ class ProjectController extends AbstractController
                 }
 
                 // For PCB imports, proceed directly
-                $entries = $BOMImporter->importFileIntoProject($form->get('file')->getData(), $project, [
+                $entries = $BOMImporter->fileToBOMEntries($form->get('file')->getData(), [
                     'type' => $import_type,
                 ]);
+
+                if ($clear_existing) {
+                    $project->getBomEntries()->clear();
+                }
+                foreach ($entries as $entry) {
+                    $project->addBomEntry($entry);
+                }
 
                 // Validate the project entries
                 $errors = $validator->validateProperty($project, 'bom_entries', ['project_bom']);
@@ -588,6 +598,7 @@ class ProjectController extends AbstractController
         LoggerInterface $logger
     ): Response {
         $this->denyAccessUnlessGranted('edit', $project);
+        $this->denyAccessUnlessGranted('@parts.read');
 
         // Get stored data from session
         $file_content = $request->getSession()->get('bom_import_data');
@@ -699,30 +710,6 @@ class ProjectController extends AbstractController
                 // Re-detect fields with chosen delimiter
                 $detected_fields = $BOMImporter->detectFields($file_content, $delimiter);
 
-                // Clear existing BOM entries if requested
-                if ($clear_existing) {
-                    if ($this->hasReservedBomEntries($project)) {
-                        $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
-
-                        return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
-                    }
-
-                    $existing_count = $project->getBomEntries()->count();
-                    $logger->info('Clearing existing BOM entries', [
-                        'existing_count' => $existing_count,
-                        'project_id' => $project->getID(),
-                    ]);
-                    $project->getBomEntries()->clear();
-                    $entityManager->flush();
-                    $logger->info('Existing BOM entries cleared');
-                } else {
-                    $existing_count = $project->getBomEntries()->count();
-                    $logger->info('Keeping existing BOM entries', [
-                        'existing_count' => $existing_count,
-                        'project_id' => $project->getID(),
-                    ]);
-                }
-
                 // Validate data before importing
                 $validation_result = $BOMImporter->validateBOMData($file_content, [
                     'type' => 'kicad_schematic',
@@ -790,6 +777,20 @@ class ProjectController extends AbstractController
                     'project_id' => $project->getID(),
                 ]);
 
+                if ($clear_existing) {
+                    if ($this->hasReservedBomEntries($project)) {
+                        $this->addFlash('error', 'project.bom_import.clear_existing_bom.blocked_by_reservations');
+
+                        return $this->redirectToRoute('project_import_bom', ['id' => $project->getID()]);
+                    }
+
+                    $logger->info('Replacing existing BOM entries', [
+                        'existing_count' => $project->getBomEntries()->count(),
+                        'project_id' => $project->getID(),
+                    ]);
+                    $project->getBomEntries()->clear();
+                }
+
                 foreach ($entries as $index => $entry) {
                     $logger->debug("Adding BOM entry {$index} to project", [
                         'name' => $entry->getName(),
@@ -850,6 +851,8 @@ class ProjectController extends AbstractController
         } else {
             $this->denyAccessUnlessGranted('@projects.edit');
         }
+        //The form shows the details of the given parts
+        $this->denyAccessUnlessGranted('@parts.read');
 
         $form = $this->createForm(ProjectAddPartsType::class, null, [
             'project' => $project,

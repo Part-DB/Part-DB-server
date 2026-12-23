@@ -39,6 +39,8 @@
                 </button>
             </li>
         {% endif %}
+        {# The BOM and the builds show the details of the parts #}
+        {% if is_granted('@parts.read') %}
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="bom-tab" data-bs-toggle="tab" data-bs-target="#bom-tab-pane"
                     type="button" role="tab" aria-controls="bom-tab-pane" aria-selected="false">
@@ -54,6 +56,7 @@
                 {% trans %}project.info.builds.label{% endtrans %}
             </button>
         </li>
+        {% endif %}
         {% if is_granted('@planned_builds.create') and is_granted('@parts.read') %}
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="plan-build-tab" data-bs-toggle="tab" data-bs-target="#plan-build-tab-pane"
@@ -94,12 +97,14 @@
                 {% include "projects/info/_subprojects.html.twig" %}
             </div>
         {% endif %}
+        {% if is_granted('@parts.read') %}
         <div class="tab-pane fade" id="bom-tab-pane" role="tabpanel" aria-labelledby="bom-tab" tabindex="0">
             {% include "projects/info/_bom.html.twig" %}
         </div>
         <div class="tab-pane fade" id="builds-tab-pane" role="tabpanel" aria-labelledby="builds-tab" tabindex="0">
             {% include "projects/info/_builds.html.twig" %}
         </div>
+        {% endif %}
         {% if is_granted('@planned_builds.create') and is_granted('@parts.read') %}
             <div class="tab-pane fade" id="plan-build-tab-pane" role="tabpanel" aria-labelledby="plan-build-tab" tabindex="0">
                 {% include "projects/info/_plan_build.html.twig" %}

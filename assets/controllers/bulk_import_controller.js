@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
-import { generateCsrfHeaders } from "./csrf_protection_controller"
 
 export default class extends Controller {
     static targets = ["progressBar", "progressText"]
     static values = {
+        csrfToken: String,
         jobId: Number,
         partId: Number,
         researchUrl: String,
@@ -28,14 +28,8 @@ export default class extends Controller {
     getHeaders() {
         const headers = {
             'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-
-        // Add CSRF headers if available
-        const form = document.querySelector('form')
-        if (form) {
-            const csrfHeaders = generateCsrfHeaders(form)
-            Object.assign(headers, csrfHeaders)
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': this.csrfTokenValue
         }
 
         return headers
@@ -428,13 +422,15 @@ export default class extends Controller {
                  style="top: 20px; right: 20px; z-index: 9999; max-width: 400px;" 
                  id="${alertId}">
                 <i class="fas ${iconClass} me-2"></i>
-                ${message}
-                <button type="button" class="btn-close" onclick="this.parentElement.remove()" aria-label="Close"></button>
+                <span data-toast-message></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         `
         
         // Add alert to body
         document.body.insertAdjacentHTML('beforeend', alertHTML)
+        // The message can contain user content (e.g. part names), so it must be inserted as text and not as HTML
+        document.getElementById(alertId).querySelector('[data-toast-message]').textContent = message
         
         // Auto-remove after 5 seconds
         setTimeout(() => {

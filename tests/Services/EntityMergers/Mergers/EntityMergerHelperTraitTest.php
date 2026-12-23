@@ -181,6 +181,17 @@ final class EntityMergerHelperTraitTest extends KernelTestCase
         $this->assertSame('tag1,tag2,tag3,tag4', $obj1->string_property);
     }
 
+    public function testMergeTagsWithEmptyValues(): void
+    {
+        $obj1 = new MergeTestClass();
+        $obj1->string_property = '';
+        $obj2 = new MergeTestClass();
+        $obj2->string_property = 'R1,R2';
+
+        $this->mergeTags($obj1, $obj2, 'string_property');
+        $this->assertSame('R1,R2', $obj1->string_property);
+    }
+
     public function testAreStringsEqual(): void
     {
         $this->assertTrue($this->areStringsEqual('test', 'test'));
