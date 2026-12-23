@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\Services\ProjectSystem;
 
 use App\Entity\Parts\Part;
+use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
@@ -503,5 +504,20 @@ final class ProjectBuildHelperTest extends WebTestCase
         $result = $this->service->calculateTotalBuildPrice($project, 1);
         $this->assertNotNull($result);
         $this->assertTrue(BigDecimal::of('0.50')->isEqualTo($result));
+    }
+
+    public function testBuildableCountIgnoresFloatingPointNoise(): void
+    {
+        $part = new Part();
+        $part->setPartUnit((new MeasurementUnit())->setIsInteger(false));
+        $lot = new PartLot();
+        $lot->setAmount(0.3);
+        $part->addPartLot($lot);
+        $project = new Project();
+        $project->addBomEntry((new ProjectBOMEntry())->setPart($part)->setQuantity(0.1));
+
+        $this->assertSame(3, $this->service->getMaximumBuildableCount($project));
+        $this->assertSame([], $this->service->getNonBuildableProjectBomEntries($project, 3));
+        $this->assertCount(1, $this->service->getNonBuildableProjectBomEntries($project, 4));
     }
 }

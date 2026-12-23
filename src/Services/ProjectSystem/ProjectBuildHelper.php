@@ -40,6 +40,11 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ProjectBuildHelper
 {
+    /**
+     * The precision amounts are rounded to, to get rid of floating point noise (same as ProjectBuildRequest).
+     */
+    private const AMOUNT_PRECISION = 10;
+
     public function __construct(
         private PartLotWithdrawAddHelper $withdraw_add_helper,
         private PricedetailHelper $pricedetailHelper,
@@ -65,7 +70,7 @@ final readonly class ProjectBuildHelper
 
         $amount_sum = $part->getAvailableAmountSum();
 
-        return (int) floor($amount_sum / $projectBOMEntry->getQuantity());
+        return (int) floor(round($amount_sum / $projectBOMEntry->getQuantity(), self::AMOUNT_PRECISION));
     }
 
     /**
@@ -147,7 +152,7 @@ final readonly class ProjectBuildHelper
 
             $amount_sum = $part->getAvailableAmountSum();
 
-            if ($amount_sum < $bomEntry->getQuantity() * $number_of_builds) {
+            if ($amount_sum < round($bomEntry->getQuantity() * $number_of_builds, self::AMOUNT_PRECISION)) {
                 $non_buildable_entries[] = $bomEntry;
             }
         }
