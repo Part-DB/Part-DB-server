@@ -235,6 +235,23 @@ final class ProjectBuildHelperTest extends WebTestCase
         $this->assertTrue(BigDecimal::of('27.00')->isEqualTo($result));
     }
     
+    public function testCalculateTotalBuildPriceWithProjectsUsingEachOther(): void
+    {
+        $projects = [new Project(), new Project()];
+        $build_parts = [new Part(), new Part()];
+        foreach ($projects as $i => $project) {
+            $project->setBuildPart($build_parts[$i]);
+            $project->addBomEntry((new ProjectBOMEntry())->setPart($this->makePartWithPrice(2.0))->setQuantity(1));
+        }
+        $projects[0]->addBomEntry((new ProjectBOMEntry())->setPart($build_parts[1])->setQuantity(1));
+        $projects[1]->addBomEntry((new ProjectBOMEntry())->setPart($build_parts[0])->setQuantity(1));
+
+        //The circular entry has no price, the rest is still summed up
+        $result = $this->service->calculateTotalBuildPrice($projects[0]);
+        $this->assertNotNull($result);
+        $this->assertTrue(BigDecimal::of('4')->isEqualTo($result));
+    }
+
     public function testCalculateUnitBuildPriceEqualsTotal(): void
     {
         $project = new Project();

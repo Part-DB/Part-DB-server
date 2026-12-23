@@ -232,11 +232,22 @@ final readonly class ProjectBuildHelper
      */
     public function calculateTotalBuildPrice(Project $project, int $number_of_builds = 1, ?Currency $currency = null): ?BigDecimal
     {
+        return $this->calculateTotalBuildPriceRecursive($project, $number_of_builds, $currency, []);
+    }
+
+    /**
+     * @param  Project[]  $parent_projects The projects whose price is currently calculated, and which use the given
+     *                                     project as sub project. Needed to detect projects using each other.
+     */
+    private function calculateTotalBuildPriceRecursive(Project $project, int $number_of_builds, ?Currency $currency, array $parent_projects): ?BigDecimal
+    {
+        $parent_projects[] = $project;
+
         $total = BigDecimal::zero();
         $has_price = false;
 
         foreach ($project->getBomEntries() as $entry) {
-            $unit_price = $this->getBomEntryUnitPrice($entry, $number_of_builds, $currency);
+            $unit_price = $this->getBomEntryUnitPrice($entry, $number_of_builds, $currency, $parent_projects);
             if ($unit_price === null) {
                 continue;
             }
@@ -291,13 +302,21 @@ final readonly class ProjectBuildHelper
     /**
      * Returns the effective unit price for a single piece of the given BOM entry,
      * taking bulk pricing into account for N builds.
+     *
+     * @param  Project[]  $parent_projects
      */
-    private function getBomEntryUnitPrice(ProjectBOMEntry $entry, int $number_of_builds, ?Currency $currency): ?BigDecimal
-    {        
-        if ($entry->getPart() && $entry->getPart()->getBuiltProject() instanceof Project){
-            return $this->calculateTotalBuildPrice($entry->getPart()->getBuiltProject(), 1, $entry->getPriceCurrency());
+    private function getBomEntryUnitPrice(ProjectBOMEntry $entry, int $number_of_builds, ?Currency $currency, array $parent_projects = []): ?BigDecimal
+    {
+        $built_project = $entry->getPart()?->getBuiltProject();
+        if ($built_project instanceof Project) {
+            //If the sub project (indirectly) contains itself, its price can not be determined
+            if (in_array($built_project, $parent_projects, true)) {
+                return null;
+            }
+
+            return $this->calculateTotalBuildPriceRecursive($built_project, 1, $entry->getPriceCurrency(), $parent_projects);
         }
-        
+
         if ($entry->getPart() instanceof Part) {
             $total_qty = $entry->getQuantity() * $number_of_builds;
             $min_order = $this->pricedetailHelper->getMinOrderAmount($entry->getPart());

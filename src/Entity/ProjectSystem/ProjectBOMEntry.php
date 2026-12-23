@@ -371,9 +371,46 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
                 }
                 $current_project = $current_project->getParent();
             }
+
+            //Check that the sub project does not (indirectly) use this project again
+            if ($this->project instanceof Project && $associated_project !== $this->project
+                && $this->isUsedByProject($this->project, $associated_project)) {
+                $context->buildViolation('project.bom_entry.circular_builds_part')
+                    ->atPath('part')
+                    ->addViolation();
+            }
         }
     }
 
+
+    /**
+     * Checks whether the BOM of the given project contains the builds part of the searched project, either directly or
+     * via the builds parts of other projects.
+     */
+    private function isUsedByProject(Project $searched, Project $project): bool
+    {
+        $visited = [];
+        $queue = [$project];
+        while ($queue !== []) {
+            $current = array_pop($queue);
+            if (isset($visited[spl_object_id($current)])) {
+                continue;
+            }
+            $visited[spl_object_id($current)] = true;
+
+            foreach ($current->getBomEntries() as $entry) {
+                $sub_project = $entry->getPart()?->getBuiltProject();
+                if ($sub_project === $searched) {
+                    return true;
+                }
+                if ($sub_project instanceof Project) {
+                    $queue[] = $sub_project;
+                }
+            }
+        }
+
+        return false;
+    }
 
     public function getComparableFields(): array
     {
