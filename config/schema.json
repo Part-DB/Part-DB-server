@@ -6373,7 +6373,7 @@
                     },
                     "font": {
                         "$ref": "#/$defs/types/scalar",
-                        "default": "/home/jan/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
+                        "default": "/home/janb/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
                     },
                     "keep_value": {
                         "$ref": "#/$defs/types/scalar",
@@ -6513,7 +6513,7 @@
                     "length": 5,
                     "width": 130,
                     "height": 50,
-                    "font": "/home/jan/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf",
+                    "font": "/home/janb/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf",
                     "keep_value": false,
                     "charset": "abcdefhjkmnprstuvwxyz23456789",
                     "as_file": false,
@@ -8313,6 +8313,38 @@
                                 "$ref": "#/$defs/types/boolean",
                                 "default": true,
                                 "description": "Whether to enable the visibility of polling interval"
+                            },
+                            "metadata": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null",
+                                        "properties": {
+                                            "enabled": {
+                                                "$ref": "#/$defs/types/boolean",
+                                                "default": false
+                                            },
+                                            "issuer": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "The issuer identifier: an https URL without query or fragment. Required when the metadata are enabled.\nIt may be an environment variable, the endpoint checks it when it is requested.",
+                                                "examples": [
+                                                    "https://auth.example.com"
+                                                ]
+                                            }
+                                        },
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": [
+                                            "boolean"
+                                        ]
+                                    }
+                                ],
+                                "default": {
+                                    "enabled": false,
+                                    "issuer": null
+                                },
+                                "description": "Serves the authorization server metadata document (RFC 8414).\nThe route is opt-in as well: import \"@LeagueOAuth2ServerBundle/config/routes_metadata.php\"."
                             }
                         },
                         "additionalProperties": false
@@ -18055,6 +18087,10 @@
                                         "csrf_token_manager": {
                                             "$ref": "#/$defs/types/scalar",
                                             "default": "scheb_two_factor.csrf_token_manager"
+                                        },
+                                        "time_limit": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": 300
                                         },
                                         "provider": {
                                             "$ref": "#/$defs/types/scalar",

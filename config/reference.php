@@ -1924,9 +1924,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     clock?: bool|array{
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
  *     },
- *     clock?: bool|array{
- *         enabled?: bool|Param, // Default: false
- *     },
  *     html?: bool|array{
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
  *     },
@@ -3659,6 +3656,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enable_device_code_verification_uri_complete_generation?: bool|Param, // Whether to enable the generation of verification_uri_complete // Default: true
  *         device_code_polling_interval?: scalar|Param|null, // How soon (in seconds) can the device code be used to poll for the access token without being throttled // Default: 5
  *         enable_device_code_polling_interval_visibility?: bool|Param, // Whether to enable the visibility of polling interval // Default: true
+ *         metadata?: bool|array{ // Serves the authorization server metadata document (RFC 8414). The route is opt-in as well: import "@LeagueOAuth2ServerBundle/config/routes_metadata.php".
+ *             enabled?: bool|Param, // Resolved at compile time // Default: false
+ *             issuer?: scalar|Param|null, // The issuer identifier: an https URL without query or fragment. Required when the metadata are enabled. It may be an environment variable, the endpoint checks it when it is requested. // Default: null
+ *         },
  *     },
  *     resource_server?: array{
  *         public_key?: scalar|Param|null, // Full path to the public key file How to generate a public key: https://oauth2.thephpleague.com/installation/#generating-public-and-private-keys
