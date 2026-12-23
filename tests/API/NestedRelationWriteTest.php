@@ -89,6 +89,36 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
         self::assertNull($em->getRepository(Category::class)->findOneBy(['name' => 'HACKED']));
     }
 
+    public static function ownAttachmentProvider(): \Generator
+    {
+        yield 'preview picture' => ['/api/parts/1', 'master_picture_attachment', 'Part', '/api/parts/1'];
+        yield '3D model' => ['/api/footprints/1', 'footprint_3d', 'Footprint', '/api/footprints/1'];
+    }
+
+    #[DataProvider('ownAttachmentProvider')]
+    public function testOwnAttachmentCanBeEditedAndIsValidated(string $url, string $property, string $type, string $element): void
+    {
+        $client = self::createAuthenticatedClient();
+        $client->disableReboot();
+        $patch = static fn (array $value) => $client->request('PATCH', $url, [
+            'json' => [$property => $value],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        $iri = $client->request('POST', '/api/attachments', ['json' => ['name' => 'old', 'url' => 'https://example.com/a.jpg',
+            '_type' => $type, 'element' => $element, 'attachment_type' => '/api/attachment_types/1']])->toArray()['@id'];
+        $client->request('PATCH', $url, ['json' => [$property => $iri], 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+        self::assertResponseIsSuccessful();
+
+        $patch(['name' => 'new']);
+        self::assertResponseIsSuccessful();
+
+        $patch(['url' => 'javascript:alert(1)']);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->request('GET', $iri);
+        self::assertJsonContains(['name' => 'new', 'external_path' => 'https://example.com/a.jpg']);
+    }
+
     public function testNewLinkedEntityCanNotBeCreated(): void
     {
         self::createAuthenticatedClient()->request('POST', '/api/parts', ['json' => ['name' => 'New', 'category' => ['name' => 'HACKED']]]);
