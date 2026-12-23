@@ -49,6 +49,9 @@ final readonly class PrintJobManager
     /** A job the agent did not fetch in this time is dropped, so that no labels come out unexpectedly much later */
     public const EXPIRES_AFTER_SECONDS = 3600;
 
+    /** How many of the last jobs of an agent shared by somebody else are searched for those of the current user */
+    private const SEARCHED_SHARED_JOBS = 200;
+
     public function __construct(
         private RemoteClientManagerInterface $clientManager,
         private MessageTrackerInterface $messageTracker,
@@ -61,7 +64,7 @@ final readonly class PrintJobManager
     }
 
     /**
-     * Returns the print agents of the current user. The list is empty if print jobs are disabled, or if the user is not
+     * Returns the print agents the current user can print on: their own ones, then those shared by others. The list is empty if print jobs are disabled, or if the user is not
      * allowed to create labels.
      * @return list<RemoteClient>
      */
@@ -73,7 +76,8 @@ final readonly class PrintJobManager
         }
 
         $agents = [];
-        foreach ($this->clientManager->findByOwner($user) as $client) {
+        $clients = [...$this->clientManager->findByOwner($user), ...$this->entityManager->getRepository(RemoteClient::class)->findSharedByOthers($user)];
+        foreach ($clients as $client) {
             if ($client instanceof RemoteClient && $client->isApproved() && in_array(PrintLabels::TYPE, $client->getCapabilities(), true)) {
                 $agents[] = $client;
             }
@@ -122,7 +126,8 @@ final readonly class PrintJobManager
      */
     public function print(RemoteClient $agent, LabelProfile $profile, LabelSupportedElement $elementType, string $elementIds, ?string $printer = null): int
     {
-        if (!in_array($agent, $this->getAgents(), true)) {
+        $user = $this->security->getUser();
+        if (!$user instanceof User || !in_array($agent, $this->getAgents(), true)) {
             throw new \InvalidArgumentException('The print agent is not available.');
         }
         if ($printer !== null && !in_array($printer, array_column($this->getPrinters($agent), 'id'), true)) {
@@ -136,7 +141,7 @@ final readonly class PrintJobManager
             throw new \InvalidArgumentException('There are no elements with these IDs.');
         }
 
-        //The agent gets the PDF with its owner's token, where this is checked again. But here the user sees the error directly
+        //The agent gets the PDF with its owner's token. On a shared agent, that says nothing about the user who prints
         foreach ([$profile, ...$elements] as $element) {
             if (!$this->security->isGranted('read', $element)) {
                 throw new AccessDeniedException('You are not allowed to read the label profile or one of the elements.');
@@ -144,7 +149,7 @@ final readonly class PrintJobManager
         }
 
         $this->messageBus->dispatch(
-            new PrintLabels($profile->getID() ?? 0, $elementType, $this->normalizeRange($elementIds), $printer),
+            new PrintLabels($profile->getID() ?? 0, $elementType, $this->normalizeRange($elementIds), $user->getID() ?? 0, $printer),
             [new ToClientStamp($agent), new ExpiresAfterStamp(self::EXPIRES_AFTER_SECONDS)]
         );
 
@@ -152,16 +157,23 @@ final readonly class PrintJobManager
     }
 
     /**
-     * Returns the last print jobs of the given agents, newest first.
+     * Returns the last print jobs of the given agents, newest first. Of the agents that others share, these are only the
+     * jobs the current user has sent.
      * @param  list<RemoteClient>  $agents
      * @return list<RemoteMessage>
      */
     public function getRecentJobs(array $agents, int $limit = 25): array
     {
+        $user = $this->security->getUser();
+        if (!$user instanceof User) {
+            return [];
+        }
+
         $jobs = [];
         foreach ($agents as $agent) {
-            foreach ($this->messageTracker->findRecent($agent, $limit) as $message) {
-                if ($message->getType() === PrintLabels::TYPE) {
+            $own = $agent->isOwnedBy($user);
+            foreach ($this->messageTracker->findRecent($agent, $own ? $limit : self::SEARCHED_SHARED_JOBS) as $message) {
+                if ($message->getType() === PrintLabels::TYPE && ($own || ($message->getBody()['sent_by'] ?? null) === $user->getID())) {
                     $jobs[] = $message;
                 }
             }
@@ -169,6 +181,16 @@ final readonly class PrintJobManager
         usort($jobs, static fn (RemoteMessage $a, RemoteMessage $b): int => $b->getCreatedAt() <=> $a->getCreatedAt());
 
         return array_slice($jobs, 0, $limit);
+    }
+
+    /**
+     * Returns the user who has sent the print job, or null if they do not exist anymore.
+     */
+    public function getSender(RemoteMessage $job): ?User
+    {
+        $id = $job->getBody()['sent_by'] ?? null;
+
+        return is_int($id) ? $this->entityManager->find(User::class, $id) : null;
     }
 
     /**

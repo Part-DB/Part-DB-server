@@ -39,12 +39,14 @@ final readonly class PrintLabels
      * @param int $profileId The ID of the label profile to print with
      * @param LabelSupportedElement $elementType The type of the elements to print labels for
      * @param string $elementIds The IDs of the elements as range, e.g. "1,2,5-10"
+     * @param int $sentBy The ID of the user who prints the labels, as others can print on a shared agent too
      * @param string|null $printer The ID of one of the agent's printers, or null to let the agent choose
      */
     public function __construct(
         public int $profileId,
         public LabelSupportedElement $elementType,
         public string $elementIds,
+        public int $sentBy,
         public ?string $printer = null,
     ) {
     }

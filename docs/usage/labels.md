@@ -107,7 +107,13 @@ its user needs the permissions to access the API and to create labels, and to re
 Once the agent has connected, the label menus of parts, part lots and storage locations show a "Print on ..." item under
 each profile, and the label generator shows a "Print on ..." button for saved label profiles. The agent chooses the
 printer by its own rules; in the label generator you can also choose one of its printers yourself. "Tools -> Print agent" lists
-your agents and what became of the last print jobs. Nobody else can see your agents or print on them.
+your agents and what became of the last print jobs. Nobody else can see your agents or print on them, unless you share them.
+
+If several people use the same printer, the user who connected its agent can click "Share" there. Everybody who is allowed
+to create labels can then print on it, also those who join later. They see the jobs they sent themselves, and the agent's
+owner sees all jobs and who sent them. Only the owner can remove the agent or stop sharing it. As the agent gets the labels
+with its owner's API token, both the sender and the owner must be allowed to read the elements. For a printer that belongs
+to nobody in particular, you can create a separate user and connect the agent with a token of that user.
 
 If the agent is offline, a job waits for an hour and is dropped afterwards.
 

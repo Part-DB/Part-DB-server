@@ -46,6 +46,13 @@ class RemoteClient extends AbstractRemoteClient
     #[ORM\JoinColumn(name: 'id_owner', nullable: false, onDelete: 'CASCADE')]
     private ?User $owner = null;
 
+    /**
+     * @var bool Other users can send messages to a shared client too. It still acts with the permissions of its owner, who
+     *           is the only one to manage it.
+     */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $shared = false;
+
     public function getId(): int
     {
         return $this->id;
@@ -62,6 +69,18 @@ class RemoteClient extends AbstractRemoteClient
             throw new \InvalidArgumentException('The owner of a remote client must be a Part-DB user!');
         }
         $this->owner = $owner;
+    }
+
+    public function isShared(): bool
+    {
+        return $this->shared;
+    }
+
+    public function setShared(bool $shared): self
+    {
+        $this->shared = $shared;
+
+        return $this;
     }
 
     public function isOwnedBy(UserInterface $user): bool

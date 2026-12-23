@@ -23,7 +23,9 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\UserSystem\RemoteClient;
+use App\Entity\UserSystem\User;
 use App\Services\LabelSystem\PrintJobManager;
+use RemoteMessenger\Entity\RemoteMessage;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Attribute\AsTwigFunction;
 
@@ -60,6 +62,15 @@ final class PrintJobExtension implements ResetInterface
     public function printAgentOnline(RemoteClient $agent): bool
     {
         return $this->printJobManager->isOnline($agent);
+    }
+
+    /**
+     * Returns the user who has sent a print job, or null if they do not exist anymore.
+     */
+    #[AsTwigFunction("print_job_sender")]
+    public function printJobSender(RemoteMessage $job): ?User
+    {
+        return $this->printJobManager->getSender($job);
     }
 
     public function reset(): void

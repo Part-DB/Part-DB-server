@@ -31,7 +31,14 @@
                     <tbody>
                     {% for agent in agents %}
                         <tr>
-                            <td>{{ agent.displayName }}<br><small class="text-muted">{{ agent.softwareName }} {{ agent.softwareVersion }}</small></td>
+                            <td>
+                                {{ agent.displayName }}
+                                {% if agent.owner is not same as(app.user) %}
+                                    <span class="badge bg-info">{% trans with {'%user%': agent.owner.fullName(true)} %}label_generator.agent.shared_by{% endtrans %}</span>
+                                {% elseif agent.shared %}
+                                    <span class="badge bg-info">{% trans %}label_generator.agent.shared{% endtrans %}</span>
+                                {% endif %}
+                                <br><small class="text-muted">{{ agent.softwareName }} {{ agent.softwareVersion }}</small></td>
                             <td>
                                 {% for printer in print_agent_printers(agent) %}
                                     <div>
@@ -49,10 +56,17 @@
                                 {% endif %}
                             </td>
                             <td class="text-end">
-                                <form method="post" action="{{ path('label_agent_remove', {'agent': agent.id}) }}" data-turbo-confirm="{% trans %}label_generator.agent.remove.confirm{% endtrans %}">
+                                {% if agent.owner is same as(app.user) %}
+                                <form method="post" class="d-inline" action="{{ path('label_agent_share', {'agent': agent.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('print_job') }}">
+                                    <button type="submit" name="shared" value="{{ agent.shared ? 0 : 1 }}" class="btn btn-sm btn-outline-secondary"
+                                            title="{% trans %}label_generator.agent.share.help{% endtrans %}">{{ (agent.shared ? 'label_generator.agent.unshare' : 'label_generator.agent.share')|trans }}</button>
+                                </form>
+                                <form method="post" class="d-inline" action="{{ path('label_agent_remove', {'agent': agent.id}) }}" data-turbo-confirm="{% trans %}label_generator.agent.remove.confirm{% endtrans %}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('print_job') }}">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">{% trans %}label_generator.agent.remove{% endtrans %}</button>
                                 </form>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}
@@ -70,6 +84,7 @@
                         <th>{% trans %}label_generator.print_job.created{% endtrans %}</th>
                         <th>{% trans %}label_generator.print_job.labels{% endtrans %}</th>
                         <th>{% trans %}label_generator.agent.name{% endtrans %}</th>
+                        <th>{% trans %}label_generator.print_job.sent_by{% endtrans %}</th>
                         <th>{% trans %}label_generator.print_job.state{% endtrans %}</th>
                     </tr>
                     </thead>
@@ -83,6 +98,7 @@
                                 </a>
                             </td>
                             <td>{{ job.client.displayName }}</td>
+                            <td>{{ print_job_sender(job).fullName ?? '-' }}</td>
                             <td>
                                 {{ ('label_generator.print_job.state.' ~ job.state.value)|trans }}
                                 {% if job.state.value in ['acknowledged', 'rejected'] %}

@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Repository\UserSystem;
 
 use App\Entity\UserSystem\RemoteClient;
+use App\Entity\UserSystem\User;
 use Doctrine\ORM\EntityRepository;
 use RemoteMessenger\Client\RemoteClientRepositoryInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -38,5 +39,23 @@ class RemoteClientRepository extends EntityRepository implements RemoteClientRep
     public function findByOwner(UserInterface $owner): array
     {
         return $this->findBy(['owner' => $owner], ['name' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /**
+     * Returns the clients which other users share.
+     * @return list<RemoteClient>
+     */
+    public function findSharedByOthers(User $user): array
+    {
+        return $this->createQueryBuilder('client')
+            ->addSelect('owner')
+            ->join('client.owner', 'owner')
+            ->where('client.shared = true')
+            ->andWhere('client.owner != :user')
+            ->setParameter('user', $user)
+            ->orderBy('client.name', 'ASC')
+            ->addOrderBy('client.id', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }

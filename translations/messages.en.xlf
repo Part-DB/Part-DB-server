@@ -17483,13 +17483,13 @@ Buerklin-API Authentication server:
     <unit id="0MAZ_Bi" name="label_generator.agent.jobs_explanation">
       <segment state="translated">
         <source>label_generator.agent.jobs_explanation</source>
-        <target>These print agents fetch print jobs from Part-DB, so you can print on them from any device. An agent appears here once it has connected with one of your API tokens.</target>
+        <target>These print agents fetch print jobs from Part-DB, so you can print on them from any device. An agent appears here once it has connected with one of your API tokens, or if another user shares it.</target>
       </segment>
     </unit>
     <unit id="YPjvVxV" name="label_generator.agent.no_agents">
       <segment state="translated">
         <source>label_generator.agent.no_agents</source>
-        <target>No print agent has connected with one of your API tokens yet.</target>
+        <target>No print agent has connected with one of your API tokens yet, and nobody shares one.</target>
       </segment>
     </unit>
     <unit id="iUFH_aD" name="label_generator.agent.name">
@@ -17556,6 +17556,54 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>settings.label_system.print_agent.jobs_enabled.help</source>
         <target>Print agents can connect to Part-DB with an API token and fetch print jobs. Their users can then print labels from any device, also if the agent is behind a firewall. While it waits for jobs, each agent occupies a PHP worker.</target>
+      </segment>
+    </unit>
+    <unit id="TMP0000" name="label_generator.agent.share">
+      <segment state="translated">
+        <source>label_generator.agent.share</source>
+        <target>Share</target>
+      </segment>
+    </unit>
+    <unit id="TMP0001" name="label_generator.agent.unshare">
+      <segment state="translated">
+        <source>label_generator.agent.unshare</source>
+        <target>Stop sharing</target>
+      </segment>
+    </unit>
+    <unit id="TMP0002" name="label_generator.agent.share.help">
+      <segment state="translated">
+        <source>label_generator.agent.share.help</source>
+        <target>Everybody who is allowed to create labels can print on a shared print agent. Only you can see all its print jobs and remove it.</target>
+      </segment>
+    </unit>
+    <unit id="TMP0003" name="label_generator.agent.shared">
+      <segment state="translated">
+        <source>label_generator.agent.shared</source>
+        <target>Shared</target>
+      </segment>
+    </unit>
+    <unit id="TMP0004" name="label_generator.agent.shared_by">
+      <segment state="translated">
+        <source>label_generator.agent.shared_by</source>
+        <target>Shared by %user%</target>
+      </segment>
+    </unit>
+    <unit id="TMP0005" name="label_generator.agent.shared.success">
+      <segment state="translated">
+        <source>label_generator.agent.shared.success</source>
+        <target>Everybody who is allowed to create labels can now print on %agent%.</target>
+      </segment>
+    </unit>
+    <unit id="TMP0006" name="label_generator.agent.unshared.success">
+      <segment state="translated">
+        <source>label_generator.agent.unshared.success</source>
+        <target>Only you can print on %agent% now.</target>
+      </segment>
+    </unit>
+    <unit id="TMP0007" name="label_generator.print_job.sent_by">
+      <segment state="translated">
+        <source>label_generator.print_job.sent_by</source>
+        <target>Sent by</target>
       </segment>
     </unit>
   </file>

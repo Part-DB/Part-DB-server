@@ -28,6 +28,7 @@ use App\Settings\LabelSystem\PrintAgentSettings;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -40,6 +41,8 @@ final class PrintJobControllerTest extends WebTestCase
 {
     private const AGENT = '/remote-messenger/clients/3f6c1c1e-7f0e-4b43-9f0a-0d2f5a8f1b11';
     private const PART_PAGE = '/en/part/1';
+    private const AGENT_PAGE = '/en/label/agent';
+    private const JOB_ROW = '.card-body h5 + .table-responsive tbody tr';
     private const PRINT_BUTTON = 'button[formaction*="/print/"]';
 
     private KernelBrowser $client;
@@ -70,6 +73,11 @@ final class PrintJobControllerTest extends WebTestCase
     {
         $user = self::getContainer()->get('doctrine')->getRepository(User::class)->findOneBy(['name' => $name]);
         $this->client->loginUser($user);
+    }
+
+    private function getUserId(string $name): int
+    {
+        return self::getContainer()->get('doctrine')->getRepository(User::class)->findOneBy(['name' => $name])->getID();
     }
 
     /**
@@ -117,7 +125,7 @@ final class PrintJobControllerTest extends WebTestCase
         $messages = $this->agentRequest('POST', '/fetch')['messages'];
         self::assertCount(1, $messages);
         self::assertSame('print_labels', $messages[0]['type']);
-        self::assertSame(['profile_id' => 1, 'element_type' => 'part', 'element_ids' => '1', 'printer' => null], $messages[0]['body']);
+        self::assertSame(['profile_id' => 1, 'element_type' => 'part', 'element_ids' => '1', 'sent_by' => $this->getUserId('admin'), 'printer' => null], $messages[0]['body']);
         self::assertSame(3600, strtotime($messages[0]['expires_at']) - strtotime($messages[0]['created_at']));
 
         //The body has all that the agent needs to get the label
@@ -210,6 +218,74 @@ final class PrintJobControllerTest extends WebTestCase
         $this->client->request('POST', $button->getUri(), $button->getPhpValues());
         self::assertGreaterThanOrEqual(400, $this->client->getResponse()->getStatusCode());
         self::assertSame([], $this->agentRequest('POST', '/fetch')['messages']);
+    }
+
+    public function testSharedAgent(): void
+    {
+        $this->registerAgent();
+        $this->login();
+        $this->printFromPartPage();
+        $crawler = $this->client->request('GET', self::AGENT_PAGE);
+        $this->client->submit($crawler->filter('form[action$="/share"] button')->form());
+        self::assertResponseRedirects(self::AGENT_PAGE);
+
+        //Another user can print on it, but not manage it
+        $this->login('user');
+        $this->printFromPartPage();
+        self::assertResponseRedirects(self::PART_PAGE);
+        $crawler = $this->client->request('GET', self::AGENT_PAGE);
+        self::assertSelectorTextContains('.card-body', 'Shared by');
+        self::assertCount(0, $crawler->filter('form[action$="/share"], form[action$="/remove"]'));
+
+        //They see their own job only, the owner sees both
+        self::assertCount(1, $crawler->filter(self::JOB_ROW));
+        self::assertStringContainsString('Test User', $crawler->filter(self::JOB_ROW)->text());
+        $this->login();
+        $crawler = $this->client->request('GET', self::AGENT_PAGE);
+        self::assertCount(2, $crawler->filter(self::JOB_ROW));
+        self::assertStringContainsString('Test User', $crawler->filter(self::JOB_ROW)->first()->text());
+
+        $senders = [];
+        while (($messages = $this->agentRequest('POST', '/fetch')['messages']) !== []) {
+            foreach ($messages as $message) {
+                $senders[] = $message['body']['sent_by'];
+                $this->agentRequest('POST', '/messages/'.$message['id'].'/ack');
+            }
+        }
+        self::assertSame([$this->getUserId('admin'), $this->getUserId('user')], $senders);
+    }
+
+    public function testStopSharing(): void
+    {
+        $this->registerAgent();
+        $this->login();
+        $this->client->submit($this->client->request('GET', self::AGENT_PAGE)->filter('form[action$="/share"] button')->form());
+        $this->login('user');
+        $button = $this->client->request('GET', self::PART_PAGE)->filter('.dropdown-menu '.self::PRINT_BUTTON)->first()->form();
+
+        $this->login();
+        $this->client->submit($this->client->request('GET', self::AGENT_PAGE)->filter('form[action$="/share"] button')->form());
+
+        $this->login('user');
+        $this->client->request('POST', $button->getUri(), $button->getPhpValues());
+        self::assertResponseStatusCodeSame(404);
+        self::assertCount(0, $this->client->request('GET', self::PART_PAGE)->filter(self::PRINT_BUTTON));
+    }
+
+    #[TestWith(['share'])]
+    #[TestWith(['remove'])]
+    public function testOnlyTheOwnerManagesASharedAgent(string $action): void
+    {
+        $this->registerAgent();
+        $this->login();
+        $this->client->submit($this->client->request('GET', self::AGENT_PAGE)->filter('form[action$="/share"] button')->form());
+        $path = $this->client->request('GET', self::AGENT_PAGE)->filter('form[action$="/'.$action.'"]')->attr('action');
+
+        $this->login('user');
+        $token = $this->client->request('GET', self::PART_PAGE)->filter('.dropdown-menu input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', $path, ['_token' => $token, 'shared' => '0']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertGreaterThan(0, $this->client->request('GET', self::PART_PAGE)->filter(self::PRINT_BUTTON)->count());
     }
 
     public function testClientsThatCanNotPrintAreNotOffered(): void
