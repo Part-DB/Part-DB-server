@@ -32,6 +32,7 @@ use League\Bundle\OAuth2ServerBundle\Model\AuthorizationCode;
 use League\Bundle\OAuth2ServerBundle\Model\Client;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
 use League\Bundle\OAuth2ServerBundle\Model\RefreshToken;
+use League\Bundle\OAuth2ServerBundle\Service\CredentialsRevokerInterface;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Grant;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
@@ -61,6 +62,7 @@ class OAuthClientAdminManager
         private readonly ClientManagerInterface $clientManager,
         private readonly ScopeManagerInterface $scopeManager,
         private readonly OAuthRedirectUriValidator $redirectUriValidator,
+        private readonly CredentialsRevokerInterface $credentialsRevoker,
     ) {
     }
 
@@ -129,6 +131,11 @@ class OAuthClientAdminManager
         $client->setActive($active);
 
         $this->clientManager->save($client);
+
+        //Otherwise already issued access tokens would stay valid until they expire
+        if (!$active) {
+            $this->credentialsRevoker->revokeCredentialsForClient($client);
+        }
 
         return $client;
     }
