@@ -68,15 +68,19 @@ final readonly class PartFromProviderWriter
      *
      * @param  string|null  $provider_key The provider to update from, or null to use the one the part was created with
      * @param  string|null  $provider_id  The provider-specific ID, or null to use the one the part was created with
+     * @param  bool  $keep_existing_text If true, an existing name and description of the part are kept, and the ones of
+     * the provider only fill them if they are empty (see PartMerger::CONTEXT_KEEP_EXISTING_TEXT)
      */
-    public function update(Part $part, ?string $provider_key, ?string $provider_id, bool $no_cache, bool $dry_run): InfoProviderPartWriteResult
+    public function update(Part $part, ?string $provider_key, ?string $provider_id, bool $no_cache, bool $dry_run,
+        bool $keep_existing_text = false): InfoProviderPartWriteResult
     {
         [$provider_key, $provider_id] = $this->resolveProviderReference($part, $provider_key, $provider_id);
 
         $dto = $this->infoRetriever->getDetails($provider_key, $provider_id,
             [InfoProviderInterface::OPTION_NO_CACHE => $no_cache]);
 
-        $this->partMerger->merge($part, $this->infoRetriever->dtoToPart($dto));
+        $this->partMerger->merge($part, $this->infoRetriever->dtoToPart($dto),
+            [PartMerger::CONTEXT_KEEP_EXISTING_TEXT => $keep_existing_text]);
 
         $changes = $this->changeSetBuilder->build($part);
 
