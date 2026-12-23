@@ -429,7 +429,7 @@ export default class extends Controller {
                  id="${alertId}">
                 <i class="fas ${iconClass} me-2"></i>
                 <span data-toast-message></span>
-                <button type="button" class="btn-close" onclick="this.parentElement.remove()" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         `
         
