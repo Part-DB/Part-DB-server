@@ -28,6 +28,7 @@ use App\Entity\Parts\Part;
 use App\Entity\UserSystem\User;
 use App\Services\Attachments\AttachmentPathResolver;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -102,6 +103,50 @@ final class AttachmentFileControllerTest extends WebTestCase
         $client->request('GET', '/en/attachment/'.$attachment->getID().'/3d');
 
         $this->assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    /**
+     * The content type is guessed from the file content. Attachments must not be delivered with an active type, as they
+     * could be loaded as script, stylesheet, etc. from our own origin then, which circumvents the CSP.
+     */
+    #[DataProvider('contentTypeProvider')]
+    public function testContentTypeIsSafe(string $content, string $extension, string $expected_type, string $action): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $attachment = $this->createAttachmentWithFile($client, $extension, $content);
+
+        $client->request('GET', '/en/attachment/'.$attachment->getID().'/'.$action);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
+        $content_type = (string) $client->getResponse()->headers->get('Content-Type');
+        $this->assertSame($expected_type, explode(';', $content_type)[0]);
+        $this->assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+    }
+
+    public static function contentTypeProvider(): \Iterator
+    {
+        $files = [
+            //Active content
+            'javascript' => ["\"use strict\";\n(async () => {})();\n", 'txt', 'text/plain'],
+            'html' => ['<!DOCTYPE html><html><body><script>alert(1)</script></body></html>', 'txt', 'text/plain'],
+            'css' => ["@charset \"utf-8\";\nbody { color: red; }\n", 'txt', 'text/plain'],
+            'xml' => ["<?xml version=\"1.0\"?>\n<a><b/></a>\n", 'txt', 'text/plain'],
+            'xhtml' => ["<?xml version=\"1.0\"?>\n<html xmlns=\"http://www.w3.org/1999/xhtml\"><body/></html>", 'txt', 'text/plain'],
+            'php' => ['<?php echo 1;', 'txt', 'text/plain'],
+            'wasm' => ["\0asm\1\0\0\0", 'bin', 'application/octet-stream'],
+
+            //Passive content must keep its type
+            'svg' => ['<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>', 'svg', 'image/svg+xml'],
+            'pdf' => ["%PDF-1.4\n", 'pdf', 'application/pdf'],
+            'csv' => ["a,b,c\n1,2,3\n4,5,6\n", 'csv', 'text/csv'],
+        ];
+
+        foreach ($files as $name => $file) {
+            yield $name.' view' => [...$file, 'view'];
+            yield $name.' download' => [...$file, 'download'];
+        }
     }
 
     /**

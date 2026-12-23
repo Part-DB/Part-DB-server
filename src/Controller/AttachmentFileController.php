@@ -108,7 +108,7 @@ class AttachmentFileController extends AbstractController
         $file_path = $this->helper->toAbsoluteInternalFilePath($attachment);
         $response = new BinaryFileResponse($file_path);
 
-        $response = $this->forbidHTMLContentType($response);
+        $response = $this->forbidActiveContentType($response);
 
         //Set header content disposition, so that the file will be downloaded
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $attachment->getFilename());
@@ -129,7 +129,7 @@ class AttachmentFileController extends AbstractController
         $file_path = $this->helper->toAbsoluteInternalFilePath($attachment);
         $response = new BinaryFileResponse($file_path);
 
-        $response = $this->forbidHTMLContentType($response);
+        $response = $this->forbidActiveContentType($response);
 
         //Set header content disposition, so that the file will be downloaded
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $attachment->getFilename());
@@ -147,17 +147,47 @@ class AttachmentFileController extends AbstractController
         return $response;
     }
 
-    private function forbidHTMLContentType(BinaryFileResponse $response): BinaryFileResponse
+    /**
+     * Ensures that the file is not delivered with a content type, which browsers would treat as active content.
+     * See getSafeContentType() for details.
+     */
+    private function forbidActiveContentType(BinaryFileResponse $response): BinaryFileResponse
     {
-        $mimeType = $response->getFile()->getMimeType();
-
-        if ($mimeType === 'text/html') {
-            $mimeType = 'text/plain';
-        }
-
-        $response->headers->set('Content-Type', $mimeType);
+        $response->headers->set('Content-Type', $this->getSafeContentType($response->getFile()->getMimeType()));
 
         return $response;
+    }
+
+    /**
+     * Returns the content type which should be used to deliver a file with the given (guessed) mime type.
+     * The type is guessed from the file content, so even a file named .txt can be detected as javascript. As attachments
+     * come from our own origin, other pages could load them as script, stylesheet, etc., despite the CSP. Together with
+     * the nosniff header, a harmless content type prevents this.
+     */
+    private function getSafeContentType(?string $mimeType): string
+    {
+        $mimeType = strtolower($mimeType ?? 'application/octet-stream');
+
+        //SVGs must keep their type to be shown as image. Scripts inside them are blocked by the CSP of the response.
+        //CSV files are passive, and browsers should still offer to open them in an external application
+        if (in_array($mimeType, ['image/svg+xml', 'text/plain', 'text/csv'], true)) {
+            return $mimeType;
+        }
+
+        //All other text types (HTML, CSS, javascript, XML, source code, etc.), scripts and everything XML based (XHTML, XSLT, etc.).
+        //The XML check must only match whole suffixes, as the types of office documents contain "openxmlformats"
+        if (str_starts_with($mimeType, 'text/')
+            || preg_match('#(java|ecma|j|live)script|[/+]xml(-|$)|manifest#', $mimeType) === 1) {
+            return 'text/plain';
+        }
+
+        //Binary formats which can be executed by browsers (or their plugins), or can contain HTML documents
+        if (in_array($mimeType, ['application/wasm', 'application/x-shockwave-flash', 'application/java-archive'], true)
+            || str_starts_with($mimeType, 'multipart/')) {
+            return 'application/octet-stream';
+        }
+
+        return $mimeType;
     }
 
     private function checkPermissions(Attachment $attachment): void

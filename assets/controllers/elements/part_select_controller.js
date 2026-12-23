@@ -4,6 +4,7 @@ import "tom-select/dist/css/tom-select.bootstrap5.css";
 import '../../css/components/tom-select_extensions.css';
 import TomSelect from "tom-select";
 import {marked} from "marked";
+import {sanitizeUserHtml} from "../../helpers/sanitize_html";
 import TomSelect_form_reset_handler from '../../tomselect/form_reset_handler/form_reset_handler'
 
 TomSelect.define('form_reset_handler', TomSelect_form_reset_handler)
@@ -69,7 +70,7 @@ export default class extends Controller {
             preload: "focus",
             render: {
                 item: (data, escape) => {
-                    return '<span>' + (data.image ? "<img style='height: 1.5rem; margin-right: 5px;' ' src='" + data.image + "'/>" : "") + escape(data.name) +  '</span>';
+                    return '<span>' + (data.image ? "<img style='height: 1.5rem; margin-right: 5px;' src=\"" + escape(data.image) + "\"/>" : "") + escape(data.name) +  '</span>';
                 },
                 option: (data, escape) => {
                     if(data.text) {
@@ -78,11 +79,11 @@ export default class extends Controller {
 
                     let tmp = '<div class="row m-0">' +
                         "<div class='col-2 p-0 d-flex align-items-center' style='max-width: 80px;'>" +
-                        (data.image ? "<img class='typeahead-image' src='" + data.image + "'/>" : "") +
+                        (data.image ? "<img class='typeahead-image' src=\"" + escape(data.image) + "\"/>" : "") +
                         "</div>" +
                         "<div class='col-10'>" +
                         '<h6 class="m-0">' + escape(data.name) + '</h6>' +
-                        (data.description ? '<p class="m-0">' + marked.parseInline(data.description) + '</p>' : "") +
+                        (data.description ? '<p class="m-0">' + sanitizeUserHtml(marked.parseInline(data.description)) + '</p>' : "") +
                         (data.category ? '<p class="m-0"><span class="fa-solid fa-tag fa-fw"></span> ' + escape(data.category) : "");
 
                     if (data.footprint) { //If footprint is defined for the part show it next to the category

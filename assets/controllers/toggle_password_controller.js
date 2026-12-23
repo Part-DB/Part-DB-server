@@ -19,6 +19,7 @@
 
 import { Controller } from '@hotwired/stimulus';
 import '../css/components/toggle_password.css';
+import { sanitizeUserHtml } from '../helpers/sanitize_html';
 
 export default class extends Controller {
     static values = {
@@ -63,8 +64,19 @@ export default class extends Controller {
         button.classList.add(...this.buttonClassesValue);
         button.setAttribute('tabindex', '-1');
         button.addEventListener('click', this.toggle.bind(this));
-        button.innerHTML = `${this.visibleIcon} ${this.visibleLabelValue}`;
+        this.setButtonContent(button, this.visibleIcon, this.visibleLabelValue);
         return button;
+    }
+
+    /**
+     * Icon and label come from data attributes, so they must not be inserted into the page as unsanitized HTML
+     * @param {HTMLButtonElement} button
+     * @param {string} icon The HTML of the icon
+     * @param {string} label The label as plain text
+     */
+    setButtonContent(button, icon, label) {
+        button.innerHTML = sanitizeUserHtml(icon);
+        button.append(` ${label}`);
     }
 
     /**
@@ -73,9 +85,11 @@ export default class extends Controller {
     toggle(event) {
         this.isDisplayed = !this.isDisplayed;
         const toggleButtonElement = event.currentTarget;
-        toggleButtonElement.innerHTML = this.isDisplayed
-            ? `${this.hiddenIcon} ${this.hiddenLabelValue}`
-            : `${this.visibleIcon} ${this.visibleLabelValue}`;
+        if (this.isDisplayed) {
+            this.setButtonContent(toggleButtonElement, this.hiddenIcon, this.hiddenLabelValue);
+        } else {
+            this.setButtonContent(toggleButtonElement, this.visibleIcon, this.visibleLabelValue);
+        }
         this.element.setAttribute('type', this.isDisplayed ? 'text' : 'password');
         this.dispatchEvent(this.isDisplayed ? 'show' : 'hide', { element: this.element, button: toggleButtonElement });
     }
