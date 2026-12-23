@@ -15506,6 +15506,18 @@ Buerklin-API Authentication server:
         <target>You can revoke this access at any time from your user settings.</target>
       </segment>
     </unit>
+    <unit id="WS_iRTc" name="oauth.authorize.redirect_uri">
+      <segment state="translated">
+        <source>oauth.authorize.redirect_uri</source>
+        <target>After your decision you are redirected to the following address. Approving gives whoever controls it the access:</target>
+      </segment>
+    </unit>
+    <unit id="iD8abJn" name="oauth.authorize.self_registered_warning">
+      <segment state="translated">
+        <source>oauth.authorize.self_registered_warning</source>
+        <target>This application registered itself, so nobody has checked its name. Only approve it, if you have just started the connection yourself and know the address above.</target>
+      </segment>
+    </unit>
     <unit id="qfC3t6R" name="oauth.authorize.approve">
       <segment state="translated">
         <source>oauth.authorize.approve</source>

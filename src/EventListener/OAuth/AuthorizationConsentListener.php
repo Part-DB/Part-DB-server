@@ -23,7 +23,9 @@ declare(strict_types=1);
 namespace App\EventListener\OAuth;
 
 use App\Entity\UserSystem\ApiTokenLevel;
+use App\Entity\UserSystem\DynamicallyRegisteredOAuthClient;
 use App\Services\OAuth\OAuthClientGrantPreferenceManager;
+use Doctrine\ORM\EntityManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
@@ -83,6 +85,7 @@ class AuthorizationConsentListener
         #[Autowire('%league.oauth2_server.refresh_token_ttl.default%')]
         private readonly string $defaultRefreshTokenTtl,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -146,6 +149,10 @@ class AuthorizationConsentListener
 
         $response = new Response($this->twig->render('oauth/authorize.html.twig', [
             'client' => $event->getClient(),
+            //The name can be chosen freely, so show where the access is actually sent to
+            'redirect_uri' => $event->getRedirectUri() ?? implode(', ', array_map(strval(...), $event->getClient()->getRedirectUris())),
+            'self_registered' => null !== $this->entityManager->getRepository(DynamicallyRegisteredOAuthClient::class)
+                ->findOneBy(['client' => $clientIdentifier]),
             'levels' => $requestedLevels,
             'available_levels' => $availableLevels,
             'selected_level' => $existingPreference?->getScopeLevel() ?? $maxLevel,
