@@ -28,6 +28,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Embeddable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use App\Entity\Attachments\Attachment;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -54,6 +55,8 @@ class InfoProviderReference
      */
     #[Column(type: Types::STRING, length: 2048, nullable: true)]
     #[Groups(['provider_reference:read', 'full'])]
+    //The URL is used as link target, so unsafe schemes like javascript: must not be saved
+    #[Assert\Regex(pattern: Attachment::SAFE_EXTERNAL_URL_REGEX, message: 'validator.url.only_http_https')]
     private ?string $provider_url = null;
 
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true,  options: ['default' => null])]

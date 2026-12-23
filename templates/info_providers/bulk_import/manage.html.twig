@@ -11,6 +11,7 @@
 {% block card_content %}
 
     <div data-controller="bulk-job-manage"
+         data-bulk-job-manage-csrf-token-value="{{ csrf_token('bulk_info_provider_import') }}"
          data-bulk-job-manage-delete-url-value="{{ path('bulk_info_provider_delete', {'jobId': '__JOB_ID__'}) }}"
          data-bulk-job-manage-stop-url-value="{{ path('bulk_info_provider_stop', {'jobId': '__JOB_ID__'}) }}"
          data-bulk-job-manage-delete-confirm-message-value="{% trans %}info_providers.bulk_import.confirm_delete_job{% endtrans %}"

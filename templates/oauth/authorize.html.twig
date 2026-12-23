@@ -10,6 +10,18 @@
 {% block card_content %}
     <p>{% trans with {'%client%': client.name} %}oauth.authorize.description{% endtrans %}</p>
 
+    <p>
+        {% trans %}oauth.authorize.redirect_uri{% endtrans %}
+        <code class="text-break" id="oauth_redirect_uri">{{ redirect_uri }}</code>
+    </p>
+
+    {% if self_registered %}
+        <div class="alert alert-warning" role="alert" id="oauth_self_registered">
+            <i class="fa-solid fa-triangle-exclamation fa-fw" aria-hidden="true"></i>
+            {% trans %}oauth.authorize.self_registered_warning{% endtrans %}
+        </div>
+    {% endif %}
+
     {% if levels is not empty %}
         <p>{% trans %}oauth.authorize.scopes_intro{% endtrans %}</p>
         <ul>

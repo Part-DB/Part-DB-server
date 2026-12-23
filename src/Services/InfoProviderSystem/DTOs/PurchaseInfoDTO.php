@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\DTOs;
 
+use App\Entity\Attachments\Attachment;
+
 /**
  * This DTO represents a purchase information for a part (supplier name, order number and prices).
  * @see \App\Tests\Services\InfoProviderSystem\DTOs\PurchaseInfoDTOTest
@@ -32,19 +34,26 @@ readonly class PurchaseInfoDTO
     /** @var bool|null If the prices contain VAT or not. Null if state is unknown. */
     public ?bool $prices_include_vat;
 
+    /** @var string|null An url to the product page of the vendor */
+    public ?string $product_url;
+
     public function __construct(
         public string $distributor_name,
         public string $order_number,
         /** @var PriceDTO[] */
         public array $prices,
         /** @var string|null An url to the product page of the vendor */
-        public ?string $product_url = null,
+        ?string $product_url = null,
         ?bool $prices_include_vat = null,
         /** @var float|null The amount the distributor currently has in stock. Null means that the stock is unknown,
          * which is something different than a stock of 0. */
         public ?float $available_amount = null,
     )
     {
+        //The URL comes from external sources, so drop unsafe ones (like javascript:)
+        $product_url = $product_url === null ? null : trim($product_url);
+        $this->product_url = $product_url !== null && Attachment::isSafeExternalURL($product_url) ? $product_url : null;
+
         //Ensure that the prices are PriceDTO instances
         foreach ($this->prices as $price) {
             if (!$price instanceof PriceDTO) {

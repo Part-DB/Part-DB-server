@@ -41,4 +41,12 @@ final class CurrencyTest extends TestCase
         $currency->setExchangeRate(BigDecimal::of('1.45643'));
         $this->assertSame((string) BigDecimal::of('0.68661'), (string) $currency->getInverseExchangeRate());
     }
+
+    public function testInverseExchangeRateOfLargeRatesIsPrecise(): void
+    {
+        $currency = new Currency();
+        $currency->setExchangeRate(BigDecimal::of('90000.00000'));
+
+        $this->assertSame('0.000011111', (string) $currency->getInverseExchangeRate());
+    }
 }

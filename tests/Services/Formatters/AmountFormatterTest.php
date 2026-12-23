@@ -101,4 +101,14 @@ final class AmountFormatterTest extends WebTestCase
         $this->assertSame('12002.32 m', $this->service->format(12002.32, $meters, ['show_prefix' => false]));
         $this->assertSame('123 m', $this->service->format(123.234, $meters, ['is_integer' => true]));
     }
+
+    public function testFormatUnitWithPercentSign(): void
+    {
+        $percent = new MeasurementUnit();
+        $percent->setIsInteger(false)->setUseSIPrefix(false)->setUnit('%');
+        $this->assertSame('5.00 %', $this->service->format(5.0, $percent));
+
+        $percent->setUseSIPrefix(true);
+        $this->assertSame('5.00 %', $this->service->format(5.0, $percent));
+    }
 }

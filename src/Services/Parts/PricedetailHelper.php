@@ -205,11 +205,12 @@ class PricedetailHelper
         //Convert value in base currency to target currency
         if ($targetCurrency instanceof Currency) {
             //Without an exchange rate we can not calculate the exchange rate
-            if (!$targetCurrency->getExchangeRate() instanceof BigDecimal) {
+            if (!$targetCurrency->getExchangeRate() instanceof BigDecimal || $targetCurrency->getExchangeRate()->isZero()) {
                 return null;
             }
 
-            $val_target = $val_base->multipliedBy($targetCurrency->getInverseExchangeRate());
+            //Divide directly instead of multiplying with the (rounded) inverse exchange rate, to stay precise
+            return $val_base->dividedBy($targetCurrency->getExchangeRate(), Pricedetail::PRICE_PRECISION, RoundingMode::HalfUp);
         }
 
         return $val_target->toScale(Pricedetail::PRICE_PRECISION, RoundingMode::HalfUp);

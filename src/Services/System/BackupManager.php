@@ -23,12 +23,14 @@ declare(strict_types=1);
 namespace App\Services\System;
 
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Shivas\VersioningBundle\Service\VersionManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
@@ -337,8 +339,22 @@ readonly class BackupManager
         if (file_exists($sqlFile)) {
 
             if ($platform instanceof AbstractMySQLPlatform) {
-                // Use mysql command to import - need to use shell to handle input redirection
-                $mysqlCmd = 'mysql';
+                // Use the command line client to import - need to use shell to handle input redirection
+                // MariaDB deprecated the "mysql" name, so use the client matching the server, if it is installed
+                [$preferred, $fallback] = $platform instanceof MariaDBPlatform ? ['mariadb', 'mysql'] : ['mysql', 'mariadb'];
+                $finder = new ExecutableFinder();
+                $mysqlCmd = escapeshellarg($finder->find($preferred) ?? $finder->find($fallback) ?? $preferred);
+
+                // Pass the password via an option file, as command line arguments are visible to other users.
+                // (With the MYSQL_PWD environment variable, MariaDB would not verify the server certificate anymore)
+                if (isset($params['password']) && $params['password']) {
+                    //Only readable by the current user, and deleted automatically when the handle goes out of scope
+                    $credentials = tmpfile();
+                    fwrite($credentials, "[client]\npassword=\"" . addcslashes($params['password'], "\\\"\n\r") . "\"\n");
+                    //This must be the first argument
+                    $mysqlCmd .= ' --defaults-extra-file=' . escapeshellarg(stream_get_meta_data($credentials)['uri']);
+                }
+
                 if (isset($params['host'])) {
                     $mysqlCmd .= ' -h ' . escapeshellarg($params['host']);
                 }
@@ -347,9 +363,6 @@ readonly class BackupManager
                 }
                 if (isset($params['user'])) {
                     $mysqlCmd .= ' -u ' . escapeshellarg($params['user']);
-                }
-                if (isset($params['password']) && $params['password']) {
-                    $mysqlCmd .= ' -p' . escapeshellarg($params['password']);
                 }
                 if (isset($params['dbname'])) {
                     $mysqlCmd .= ' ' . escapeshellarg($params['dbname']);

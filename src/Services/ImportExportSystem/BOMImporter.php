@@ -326,11 +326,11 @@ class BOMImporter
 
             // Use the first non-empty value, or 'Unknown Component' if all are empty
             $name = '';
-            if (!empty($mpn)) {
+            if ($mpn !== '') {
                 $name = $mpn;
-            } elseif (!empty($designation)) {
+            } elseif ($designation !== '') {
                 $name = $designation;
-            } elseif (!empty($value)) {
+            } elseif ($value !== '') {
                 $name = $value;
             } else {
                 $name = 'Unknown Component';
@@ -417,6 +417,12 @@ class BOMImporter
                 $existing_quantity = $existing_entry->getQuantity();
                 $existing_entry->setQuantity($existing_quantity + $quantity);
 
+                // Keep the comment of the merged entry
+                $currentComment = $mapped_entry['Comment'] ?? '';
+                if ($currentComment !== '' && !str_contains($existing_entry->getComment(), $currentComment)) {
+                    $existing_entry->setComment(ltrim($existing_entry->getComment() . ', ' . $currentComment, ', '));
+                }
+
                 // Track footprint variants in comment when merging entries with different packages
                 $currentPackage = trim($mapped_entry['Package'] ?? '');
                 if ($currentPackage !== '' && !str_contains($existing_entry->getComment(), $currentPackage)) {
@@ -450,6 +456,9 @@ class BOMImporter
 
             // Set comment with additional info
             $comment_parts = [];
+            if (isset($mapped_entry['Comment'])) {
+                $comment_parts[] = $mapped_entry['Comment'];
+            }
             if (isset($mapped_entry['Value']) && $mapped_entry['Value'] !== ($mapped_entry['MPN'] ?? '')) {
                 $comment_parts[] = 'Value: ' . $mapped_entry['Value'];
             }
@@ -701,7 +710,8 @@ class BOMImporter
             // Collect all non-empty values for this target
             foreach ($field_data as $data) {
                 $value = trim($data['value']);
-                if (!empty($value)) {
+                //Do not use empty() here, as "0" is a valid value (e.g. for 0 Ohm resistors)
+                if ($value !== '') {
                     $non_empty_values[] = $value;
                 }
                 $values[] = $value;

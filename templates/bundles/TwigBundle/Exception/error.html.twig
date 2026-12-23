@@ -17,7 +17,24 @@
             Consider yourself lucky. You found some rare error code. <br> You should maybe inform your administrator about it...
         {% endblock %}
     </h3>
-    {% block further_actions %}<p class="help_text">You can try to <a href="#" onclick="history.back();return false;">Go Back</a> or <a href="{{ path('homepage') }}">Visit the homepage</a>.</p>{% endblock %}
+    {% block further_actions %}
+        <p class="help_text">You can try to <span id="go-back" hidden><a href="#">Go Back</a> or </span><a href="{{ path('homepage') }}">Visit the homepage</a>.</p>
+        {# Inline, as error pages must not depend on external files. The CSP forbids inline event handlers, so a script with nonce is needed.
+           The link is only shown if the script can run, as it is blocked when the page is shown inside our error dialog or rendered by Turbo #}
+        <script nonce="{{ csp_nonce('script') }}">
+            (function () {
+                var container = document.getElementById('go-back');
+                if (!container || window.history.length < 2) {
+                    return;
+                }
+                container.querySelector('a').addEventListener('click', function (event) {
+                    event.preventDefault();
+                    window.history.back();
+                });
+                container.hidden = false;
+            })();
+        </script>
+    {% endblock %}
     {% block admin_contact %}<p class="help_text">If this error persists, please contact your
         {% if error_page_admin_email is not empty %}
             <a href="mailto:{{ error_page_admin_email }}">administrator.</a>

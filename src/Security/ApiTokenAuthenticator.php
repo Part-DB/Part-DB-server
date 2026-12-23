@@ -80,7 +80,7 @@ readonly class ApiTokenAuthenticator implements AuthenticatorInterface
         //Only flush the token if the last used date change is more than 10 minutes
         //For performance reasons we don't want to flush the token every time it is used, but only if it is used more than 10 minutes after the last time it was used
         //If a flush is later in the code we don't want to flush the token again
-        if ($old_time === null || $old_time->diff($token->getLastTimeUsed())->i > 10) {
+        if ($old_time === null || $token->getLastTimeUsed()->getTimestamp() - $old_time->getTimestamp() > 600) {
             $this->entityManager->flush();
         }
 

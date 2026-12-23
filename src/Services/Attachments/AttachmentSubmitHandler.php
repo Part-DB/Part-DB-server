@@ -34,6 +34,7 @@ use Hshn\Base64EncodedFile\HttpFoundation\File\Base64EncodedFile;
 use Hshn\Base64EncodedFile\HttpFoundation\File\UploadedBase64EncodedFile;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use const DIRECTORY_SEPARATOR;
 use InvalidArgumentException;
 use RuntimeException;
@@ -430,21 +431,13 @@ class AttachmentSubmitHandler
 
             //File download should be finished here, so determine the new filename and extension
             $headers = $response->getHeaders();
-            //Try to determine a filename
-            $filename = '';
-
-            //If a content disposition header was set try to extract the filename out of it
-            if (isset($headers['content-disposition'])) {
-                $tmp = [];
-                //Only use the filename if the regex matches properly
-                if (preg_match('/[^;\\n=]*=([\'\"])*(.*)(?(1)\1|)/', $headers['content-disposition'][0], $tmp)) {
-                    $filename = $tmp[2];
-                }
-            }
+            //Try to determine a filename from the content disposition header
+            $filename = isset($headers['content-disposition'])
+                ? $this->getFilenameFromContentDisposition($headers['content-disposition'][0]) : '';
 
             //If we don't know filename yet, try to determine it out of url
             if ('' === $filename) {
-                $filename = basename(parse_url((string) $url, PHP_URL_PATH));
+                $filename = basename((string) parse_url((string) $url, PHP_URL_PATH));
             }
 
             //Set original file
@@ -479,6 +472,38 @@ class AttachmentSubmitHandler
         }
 
         return $attachment;
+    }
+
+    /**
+     * Extracts the filename from a content disposition header, without any directory parts.
+     * Returns an empty string, if the header contains no usable filename.
+     */
+    private function getFilenameFromContentDisposition(string $header): string
+    {
+        $parameters = array_change_key_case(HeaderUtils::combine(HeaderUtils::split($header, ';=')));
+
+        //The extended parameter (RFC 6266) takes precedence, it has the form charset'language'percent-encoded-value
+        $filename = '';
+        if (is_string($parameters['filename*'] ?? null)
+            && preg_match("/^(UTF-8|ISO-8859-1)'[^']*'(.*)$/is", $parameters['filename*'], $matches) === 1) {
+            $filename = rawurldecode($matches[2]);
+            if (strcasecmp($matches[1], 'ISO-8859-1') === 0) {
+                $filename = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1');
+            }
+        }
+        if ($filename === '' && is_string($parameters['filename'] ?? null)) {
+            $filename = $parameters['filename'];
+        }
+
+        //Some servers send non UTF-8 bytes, which could not be saved in the database
+        if (!mb_check_encoding($filename, 'UTF-8')) {
+            $filename = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1');
+        }
+
+        //Remove directories (basename() is not used, as it depends on the locale) and control characters
+        $filename = (string) preg_replace(['#^.*[/\\\\]#s', '#[\x00-\x1F\x7F]#'], '', $filename);
+
+        return in_array($filename, ['.', '..'], true) ? '' : $filename;
     }
 
     /**

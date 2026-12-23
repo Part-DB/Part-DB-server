@@ -297,6 +297,11 @@ readonly class EIGP114BarcodeScanResult implements BarcodeScanResultInterface
         $results = [];
 
         foreach($parts as $part) {
+            //Skip empty fields, e.g. caused by a trailing separator
+            if ($part === '') {
+                continue;
+            }
+
             //^                     0*                            ([1-9]?            \d*                           [A-Z])
             //Start of the string   Leading zeros are discarded    Not a zero        Any number of digits          single uppercase Letter
             //                      00                             1                 4                             K
@@ -304,8 +309,8 @@ readonly class EIGP114BarcodeScanResult implements BarcodeScanResultInterface
             if(!preg_match('/^0*([1-9]?\d*[A-Z])/', $part, $matches)) {
                 throw new \LogicException("Could not parse field: $part");
             }
-            //Extract the key
-            $key = $matches[0];
+            //Extract the key (without leading zeros)
+            $key = $matches[1];
             //Extract the field value
             $fieldValue = substr($part, strlen($matches[0]));
 

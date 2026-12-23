@@ -23,7 +23,9 @@ declare(strict_types=1);
 namespace App\EventListener\OAuth;
 
 use App\Entity\UserSystem\ApiTokenLevel;
+use App\Entity\UserSystem\DynamicallyRegisteredOAuthClient;
 use App\Services\OAuth\OAuthClientGrantPreferenceManager;
+use Doctrine\ORM\EntityManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
@@ -36,6 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
@@ -81,6 +84,8 @@ class AuthorizationConsentListener
         private readonly ClientManagerInterface $clientManager,
         #[Autowire('%league.oauth2_server.refresh_token_ttl.default%')]
         private readonly string $defaultRefreshTokenTtl,
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -98,6 +103,12 @@ class AuthorizationConsentListener
 
     public function __invoke(AuthorizationRequestResolveEvent $event): void
     {
+        //Connecting an app creates a token, so require the same permission as for personal API tokens.
+        //It is also needed to disconnect the app again.
+        if (!$this->authorizationChecker->isGranted('@api.manage_tokens')) {
+            throw new AccessDeniedHttpException('You are not allowed to manage API tokens.');
+        }
+
         $request = $this->requestStack->getMainRequest();
         $userIdentifier = $event->getUser()->getUserIdentifier();
         $clientIdentifier = $event->getClient()->getIdentifier();
@@ -138,6 +149,10 @@ class AuthorizationConsentListener
 
         $response = new Response($this->twig->render('oauth/authorize.html.twig', [
             'client' => $event->getClient(),
+            //The name can be chosen freely, so show where the access is actually sent to
+            'redirect_uri' => $event->getRedirectUri() ?? implode(', ', array_map(strval(...), $event->getClient()->getRedirectUris())),
+            'self_registered' => null !== $this->entityManager->getRepository(DynamicallyRegisteredOAuthClient::class)
+                ->findOneBy(['client' => $clientIdentifier]),
             'levels' => $requestedLevels,
             'available_levels' => $availableLevels,
             'selected_level' => $existingPreference?->getScopeLevel() ?? $maxLevel,
