@@ -325,10 +325,16 @@
         <target>Unknown placeholder "{%placeholder%}". Only {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint} and {id} are supported.</target>
       </segment>
     </unit>
+    <unit id="_C0UHBW" name="settings.external_part_links.additional_url_schemes.invalid">
+      <segment state="translated">
+        <source>settings.external_part_links.additional_url_schemes.invalid</source>
+        <target>These are no valid or allowed URL schemes: %schemes%. Schemes like javascript, data or file are never allowed.</target>
+      </segment>
+    </unit>
     <unit id="wHI1itr" name="settings.external_part_links.rules.invalid_template">
       <segment state="translated">
         <source>settings.external_part_links.rules.invalid_template</source>
-        <target>This does not result in a valid https URL once the placeholders are filled in.</target>
+        <target>This does not result in a valid http or https URL, or a URL with one of the additional URL schemes, once the placeholders are filled in.</target>
       </segment>
     </unit>
     <unit id="_R2ZObw" name="validator.import.edit_permissions_required">

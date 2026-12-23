@@ -52,11 +52,12 @@ use PHPUnit\Framework\TestCase;
 
 final class ExternalPartLinkResolverTest extends TestCase
 {
-    private function createResolver(array $links): ExternalPartLinkResolver
+    private function createResolver(array $links, ?string $additionalUrlSchemes = null): ExternalPartLinkResolver
     {
         /** @var ExternalPartLinkSettings $settings */
         $settings = SettingsTestHelper::createSettingsDummy(ExternalPartLinkSettings::class);
         $settings->links = $links;
+        $settings->additionalUrlSchemes = $additionalUrlSchemes;
 
         return new ExternalPartLinkResolver($settings);
     }
@@ -161,6 +162,34 @@ final class ExternalPartLinkResolverTest extends TestCase
         ]);
 
         $this->assertSame([], $resolver->resolve($part));
+    }
+
+    public function testAnAdditionalSchemeIsResolvedIfItIsAllowed(): void
+    {
+        //Opens the article in the client of an ERP system. Its number contains a dot, which is kept as it is.
+        $part = $this->createPart();
+        $part->setIpn('101109.100');
+        $link = $this->templateLink(['source' => 'myerp:%3Citem%3E{ipn}%3Cshow%3E?client=main', 'open_new_tab' => false]);
+
+        $this->assertSame([], $this->createResolver([$link])->resolve($part));
+
+        $links = $this->createResolver([$link], 'myerp')->resolve($part);
+        $this->assertCount(1, $links);
+        $this->assertSame('myerp:%3Citem%3E101109.100%3Cshow%3E?client=main', $links[0]->url);
+    }
+
+    public function testAParameterUrlWithAnAdditionalSchemeIsOnlyResolvedIfItIsAllowed(): void
+    {
+        $part = $this->createPart();
+        $parameter = new PartParameter();
+        $parameter->setName('ERP');
+        $parameter->setValueText('myerp:%3Citem%3E101109.100%3Cshow%3E');
+        $part->addParameter($parameter);
+        $link = $this->templateLink(['source_type' => 'parameter', 'source' => 'ERP']);
+
+        $this->assertSame([], $this->createResolver([$link])->resolve($part));
+        $this->assertCount(1, $this->createResolver([$link], 'myerp')->resolve($part));
+        $this->assertSame([], $this->createResolver([$link], 'myapp')->resolve($part));
     }
 
     public function testHttpTemplateIsResolved(): void

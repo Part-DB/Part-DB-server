@@ -161,12 +161,12 @@ final class ExternalPartLinkResolver
     }
 
     /**
-     * Allowed schemes are http and https. This rejects javascript:/data:/file: URLs and
-     * relative paths.
+     * Allowed schemes are http, https and the additional schemes configured by the administrator.
+     * This rejects javascript:/data:/file: URLs and relative paths.
      */
     private function isAllowedUrl(string $url): bool
     {
-        return (str_starts_with($url, 'https://') || str_starts_with($url, 'http://'))
-            && filter_var($url, FILTER_VALIDATE_URL) !== false;
+        return ExternalPartLinkTemplateValidator::isAllowedUrl($url,
+            ExternalPartLinkTemplateValidator::parseUrlSchemes($this->settings->additionalUrlSchemes));
     }
 }
