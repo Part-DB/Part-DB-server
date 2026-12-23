@@ -349,5 +349,11 @@
         <target>Nazwa tagu nie może zawierać przecinka, ponieważ tagi są oddzielane przecinkami.</target>
       </segment>
     </unit>
+    <unit id="xgZOUpW" name="validator.import.twig_mode_permission_required">
+      <segment state="translated">
+        <source>validator.import.twig_mode_permission_required</source>
+        <target>"%name%": Nie masz uprawnień do importowania profili etykiet, które używają trybu Twig. Wymaga to uprawnienia "Tryb Twig".</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
