@@ -65,7 +65,7 @@ Bluetooth label printers).
 
 {: .note }
 The print-agent feature is **disabled by default**. An administrator must enable it first under
-**System → Settings → Misc → Local print agent → Enable local print agent** before it becomes available to users.
+**System → Settings → Misc → Print agent → Enable local print agent** before it becomes available to users.
 
 To connect a browser, open the connection link from your agent's settings and click "Connect" (or open
 "Tools -> Print agent"). The connection is stored in this browser only (local storage), not on the server.
@@ -94,6 +94,37 @@ confirm. The agent then fetches the label PDF itself with an API token via `POST
 
 Anyone who can run JavaScript on your Part-DB pages could read the pairing key from local storage and ask your agent to
 print labels; it gives no access to Part-DB data.
+
+### Print jobs
+
+A print agent can also fetch print jobs from Part-DB. You can then print from any device, for example from your phone,
+and the agent may run on another computer behind a firewall, because it connects to Part-DB and not the other way round.
+
+An administrator must enable this first under **System → Settings → Misc → Print agent → Enable print jobs for print
+agents**. Then connect the agent with an [API token]({% link api/authentication.md %}). A read-only token is enough, but
+its user needs the permissions to access the API and to create labels, and to read the label profiles and the elements.
+
+Once the agent has connected, the label menus of parts, part lots and storage locations show a "Print on ..." item under
+each profile, and the label generator shows a "Print on ..." button for saved label profiles. The agent chooses the
+printer by its own rules; in the label generator you can also choose one of its printers yourself. "Tools -> Print agent" lists
+your agents and what became of the last print jobs. Nobody else can see your agents or print on them.
+
+If the agent is offline, a job waits for an hour and is dropped afterwards.
+
+While an agent waits for jobs, it keeps a request open for up to 20 seconds at a time, which occupies a PHP worker. If your server has only
+a few workers, set `long_poll_max_seconds: 0` in `config/packages/remote_messenger.yaml`, then agents ask every 30 seconds instead.
+
+Agents use the wire protocol of the [Remote Messenger bundle](https://github.com/francisrath/remote-messenger-bundle#wire-protocol-v1)
+under `<Part-DB URL>/remote-messenger`. A print job is a message of the type `print_labels` with this body:
+
+```json
+{"profile_id": 2, "element_type": "part", "element_ids": "1,2,5-10", "printer": "ql810"}
+```
+
+`element_type` is `part`, `part_lot` or `storelocation`. `printer` is the `id` of one of the printers the agent has reported in its metadata
+(`{"printers": [{"id": "ql810", "name": "Brother QL-810W", "media": "29 mm", "online": true}]}`), or `null` if the agent
+should choose. The agent gets the PDF with `POST /api/labels/generate`. It can send a `message` with its result, which
+Part-DB shows to the user.
 
 ## Label placeholders
 

@@ -10,6 +10,17 @@
             {% else %}
                 {% set profiles = [] %}
             {% endif %}
+            {% set agents = id is not null and profiles is not empty ? print_agents() : [] %}
+            {% if agents is not empty %}
+                {# The print buttons of the menu submit this form #}
+                {% set print_form = 'print-job-' ~ type ~ '-' ~ id %}
+                <form method="post" id="{{ print_form }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('print_job') }}">
+                    <input type="hidden" name="target_type" value="{{ type }}">
+                    <input type="hidden" name="target_id" value="{{ id }}">
+                    <input type="hidden" name="_redirect" value="{{ app.request.requestUri }}">
+                </form>
+            {% endif %}
             {% for profile in profiles %}
                 <a class="dropdown-item" href="{{ path('label_dialog_profile', {'profile': profile.id, 'target_type': type, 'target_id': id, 'generate': true}) }}">{{ profile.name }}</a>
                 {% if id is not null and settings_instance('print_agent').localPrintAgentEnabled %}
@@ -19,6 +30,12 @@
                         <i class="fas fa-print fa-fw"></i> {% trans %}label_generator.print{% endtrans %}
                     </button>
                 {% endif %}
+                {% for agent in agents %}
+                    <button type="submit" class="dropdown-item ps-4" form="{{ print_form }}" formaction="{{ path('label_print', {'profile': profile.id, 'agent': agent.id}) }}"
+                            title="{% trans with {'%name%': profile.name} %}label_generator.print.profile{% endtrans %}">
+                        <i class="fas fa-print fa-fw"></i> {% trans with {'%agent%': agent.displayName} %}label_generator.print_job.print_on{% endtrans %}
+                    </button>
+                {% endfor %}
             {% endfor %}
             {% if profiles is not empty and is_granted('@labels.edit_options') %}
                 <div class="dropdown-divider"></div>
