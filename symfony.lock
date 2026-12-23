@@ -130,6 +130,9 @@
     "ekino/phpstan-banned-code": {
         "version": "v0.3.1"
     },
+    "francisrath/remote-messenger-bundle": {
+        "version": "dev-main"
+    },
     "gregwar/captcha": {
         "version": "v1.1.7"
     },
@@ -603,6 +606,18 @@
     },
     "symfony/mcp-bundle": {
         "version": "v0.8.0"
+    },
+    "symfony/messenger": {
+        "version": "7.4",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "6.0",
+            "ref": "d8936e2e2230637ef97e5eecc0eea074eecae58b"
+        },
+        "files": [
+            "config/packages/messenger.yaml"
+        ]
     },
     "symfony/mime": {
         "version": "v4.3.1"

@@ -15,6 +15,15 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js|\.well-known)/
             security: false
+        # Remote clients (e.g. print agents) can only use an API token, never the session of a browser
+        remote_messenger:
+            pattern: ^/remote-messenger/
+            provider: app_user_provider
+            stateless: true
+            user_checker: App\Security\UserChecker
+            entry_point: App\Security\AuthenticationEntryPoint
+            custom_authenticators:
+                - App\Security\ApiTokenAuthenticator
         main:
             provider: app_user_provider
             lazy: true
@@ -85,6 +94,9 @@ security:
         - { path: "^/api", allow_if: 'is_granted("@api.access_api") and is_authenticated()' }
         # Restrict access to KICAD to users, which has API access permission
         - { path: "^/kicad-api", allow_if: 'is_granted("@api.access_api") and is_authenticated()' }
+
+        # Remote clients fetch print jobs and get the labels via the API
+        - { path: "^/remote-messenger", allow_if: 'is_granted("@api.access_api") and is_granted("@labels.create_labels") and is_authenticated()' }
 
         # Restrict MCP access to users, which has the MCP access permission
         - { path: "^/mcp", allow_if: 'is_granted("@api.use_mcp") and is_authenticated()' }
