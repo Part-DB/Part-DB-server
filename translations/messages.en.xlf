@@ -17306,5 +17306,95 @@ Buerklin-API Authentication server:
         <target>Share views with all users</target>
       </segment>
     </unit>
+    <unit id="is8gYTc" name="bool.unknown">
+      <segment state="translated">
+        <source>bool.unknown</source>
+        <target>Unknown</target>
+      </segment>
+    </unit>
+    <unit id="hOaOSCM" name="update_manager.view_progress">
+      <segment state="translated">
+        <source>update_manager.view_progress</source>
+        <target>View progress</target>
+      </segment>
+    </unit>
+    <unit id="c6kYIQQ" name="update_manager.progress.downgrading">
+      <segment state="translated">
+        <source>update_manager.progress.downgrading</source>
+        <target>Downgrading Part-DB...</target>
+      </segment>
+    </unit>
+    <unit id="vsmgKMw" name="log.database_updated.failed">
+      <segment state="translated">
+        <source>log.database_updated.failed</source>
+        <target>Failed</target>
+      </segment>
+    </unit>
+    <unit id="d_NAU3l" name="log.database_updated.failure">
+      <segment state="translated">
+        <source>log.database_updated.failure</source>
+        <target>Failed</target>
+      </segment>
+    </unit>
+    <unit id="GcQrTTE" name="log.database_updated.old_version">
+      <segment state="translated">
+        <source>log.database_updated.old_version</source>
+        <target>Old version</target>
+      </segment>
+    </unit>
+    <unit id="JJF47vK" name="log.database_updated.new_version">
+      <segment state="translated">
+        <source>log.database_updated.new_version</source>
+        <target>New version</target>
+      </segment>
+    </unit>
+    <unit id="TUlTAdc" name="log.instock_changed.withdrawal">
+      <segment state="translated">
+        <source>log.instock_changed.withdrawal</source>
+        <target>Withdrawal</target>
+      </segment>
+    </unit>
+    <unit id="fudLr8A" name="log.instock_changed.added">
+      <segment state="translated">
+        <source>log.instock_changed.added</source>
+        <target>Addition</target>
+      </segment>
+    </unit>
+    <unit id="dqwcFHR" name="log.delete.success">
+      <segment state="translated">
+        <source>log.delete.success</source>
+        <target>Log entry deleted successfully.</target>
+      </segment>
+    </unit>
+    <unit id="Xiz_TaC" name="part.table.actions.no_params_given">
+      <segment state="translated">
+        <source>part.table.actions.no_params_given</source>
+        <target>No action or no elements were selected.</target>
+      </segment>
+    </unit>
+    <unit id="t0de4Zp" name="user.2fa_needed.flash">
+      <segment state="translated">
+        <source>user.2fa_needed.flash</source>
+        <target>Your group requires two-factor authentication! Please set up a two-factor authentication method.</target>
+      </segment>
+    </unit>
+    <unit id="d3wyPAZ" name="filter.text_constraint.operator">
+      <segment state="translated">
+        <source>filter.text_constraint.operator</source>
+        <target>Operator</target>
+      </segment>
+    </unit>
+    <unit id="dvUAZxT" name="filter.number_constraint.operator">
+      <segment state="translated">
+        <source>filter.number_constraint.operator</source>
+        <target>Operator</target>
+      </segment>
+    </unit>
+    <unit id="o7RlsBs" name="filter.datetime_constraint.operator">
+      <segment state="translated">
+        <source>filter.datetime_constraint.operator</source>
+        <target>Operator</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
