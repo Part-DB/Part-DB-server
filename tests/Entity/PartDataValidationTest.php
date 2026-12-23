@@ -24,6 +24,12 @@ namespace App\Tests\Entity;
 
 use App\Entity\Parts\InfoProviderReference;
 use App\Entity\Parts\Part;
+use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\PriceInformations\Pricedetail;
+use App\Services\InfoProviderSystem\DTOs\PriceDTO;
+use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
+use App\Services\InfoProviderSystem\DTOtoEntityConverter;
+use Brick\Math\BigDecimal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -60,5 +66,38 @@ final class PartDataValidationTest extends KernelTestCase
         $part->setProviderReference(InfoProviderReference::providerReference('test', '1', $url));
 
         $this->assertSame($valid, !in_array('providerReference.provider_url', $this->violationPaths($part), true));
+    }
+
+    public function testDuplicatePriceQuantityIsInvalid(): void
+    {
+        $orderdetail = new Orderdetail();
+        $orderdetail->addPricedetail((new Pricedetail())->setMinDiscountQuantity(1)->setPrice(BigDecimal::of('1')));
+        $orderdetail->addPricedetail((new Pricedetail())->setMinDiscountQuantity(10)->setPrice(BigDecimal::of('2')));
+        $pricePaths = fn (): array => array_values(array_filter($this->violationPaths($orderdetail),
+            static fn (string $path): bool => str_starts_with($path, 'pricedetails')));
+        $this->assertSame([], $pricePaths());
+
+        $orderdetail->addPricedetail((new Pricedetail())->setMinDiscountQuantity(10)->setPrice(BigDecimal::of('3')));
+        $paths = $pricePaths();
+        $this->assertCount(1, $paths);
+        $this->assertStringEndsWith('.min_discount_quantity', $paths[0]);
+    }
+
+    public function testInfoProviderPricesAreReducedToOnePerQuantity(): void
+    {
+        $dto = new PurchaseInfoDTO('Supplier', '1234', [
+            new PriceDTO(1.0, '1.5', 'EUR'),
+            new PriceDTO(1.0, '1.7', 'USD'),
+            new PriceDTO(10.0, '1.2', 'EUR'),
+        ]);
+
+        $orderdetail = self::getContainer()->get(DTOtoEntityConverter::class)->convertPurchaseInfo($dto);
+
+        $prices = [];
+        foreach ($orderdetail->getPricedetails() as $pricedetail) {
+            $prices[(string) $pricedetail->getMinDiscountQuantity()] = $pricedetail->getPrice()->toFloat();
+        }
+        $this->assertSame(['1' => 1.5, '10' => 1.2], $prices);
+        $this->assertCount(2, $orderdetail->getPricedetails());
     }
 }

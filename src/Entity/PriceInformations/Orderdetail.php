@@ -38,6 +38,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
+use App\Validator\Constraints\UniqueObjectCollection;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\TimestampTrait;
@@ -97,6 +98,8 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
      * @var Collection<int, Pricedetail>
      */
     #[Assert\Valid]
+    //The UniqueEntity constraint of Pricedetail only checks against the database, not between unsaved entries
+    #[UniqueObjectCollection(fields: ['min_discount_quantity'])]
     #[Groups(['extended', 'full', 'import', 'orderdetail:read', 'orderdetail:write'])]
     #[ORM\OneToMany(targetEntity: Pricedetail::class, mappedBy: 'orderdetail', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['min_discount_quantity' => SortDirection::Ascending])]
