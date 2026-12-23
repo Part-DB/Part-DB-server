@@ -75,7 +75,7 @@ export default class extends Controller {
                 },
                 option: (data, escape) => {
                     if (data.image) {
-                        return "<div class='row m-0'><div class='col-2 pl-0 pr-1'><img class='typeahead-image' src='" + data.image + "'/></div><div class='col-10'>" + data.label + "</div></div>"
+                        return "<div class='row m-0'><div class='col-2 pl-0 pr-1'><img class='typeahead-image' src=\"" + escape(data.image) + "\"/></div><div class='col-10'>" + escape(data.label) + "</div></div>"
                     }
                     return '<div>' + escape(data.label) + '</div>';
                 }
