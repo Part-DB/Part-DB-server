@@ -22,10 +22,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\PartAttachment;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
+use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
@@ -183,6 +186,57 @@ final class TimeTravelPrivilegeEscalationTest extends WebTestCase
         if ($class === StorageLocation::class) {
             self::assertSame('Old comment', $this->em()->find($class, $element->getID())->getComment());
         }
+    }
+
+    public static function categoryPermissionProvider(): \Iterator
+    {
+        //May the user revert categories => the expected name of the category after reverting the part
+        yield 'without permission' => [false, 'Renamed category'];
+        yield 'with permission' => [true, 'Original category'];
+    }
+
+    /**
+     * Reverting a part must only revert the associated elements, which the user is allowed to revert.
+     */
+    #[DataProvider('categoryPermissionProvider')]
+    public function testRevertingAPartRespectsPermissionsOfAssociatedElements(bool $allowed, string $expectedName): void
+    {
+        $em = $this->em();
+        $lastLogId = $this->lastLogId();
+
+        $category = (new Category())->setName('Original category');
+        $em->persist($category);
+        $part = (new Part())->setName('Part')->setCategory($category);
+        $attachment = (new PartAttachment())->setName('Original attachment')->setURL('https://example.com/a.pdf');
+        $attachment->setAttachmentType($em->find(AttachmentType::class, 1));
+        $part->addAttachment($attachment);
+        $em->persist($part);
+        $em->flush();
+        $this->backdateLogEntriesAfter($lastLogId, '-2 hours');
+
+        $category->setName('Renamed category');
+        $attachment->setName('Renamed attachment');
+        $part->setComment('New comment');
+
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->getPermissions()->setPermissionValue('parts', 'revert_element', true);
+        $user->getPermissions()->setPermissionValue('parts', 'show_history', true);
+        $user->getPermissions()->setPermissionValue('system', 'show_logs', true);
+        $user->getPermissions()->setPermissionValue('categories', 'revert_element', $allowed);
+        $em->flush();
+
+        [$categoryId, $attachmentId] = [$category->getID(), $attachment->getID()];
+        $logId = $this->logEntryId(ElementCreatedLogEntry::class, Part::class, $part->getID());
+        $em->clear();
+
+        $this->login('user');
+        $this->revert($logId);
+
+        self::assertResponseRedirects();
+        $this->em()->clear();
+        self::assertSame($expectedName, $this->em()->find(Category::class, $categoryId)->getName());
+        //Attachments belong to the part, so they are reverted together with it
+        self::assertSame('Original attachment', $this->em()->find(PartAttachment::class, $attachmentId)->getName());
     }
 
     public static function submitProvider(): \Iterator
