@@ -272,6 +272,26 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
                 //For non-part BOM entries the comment is already shown as description
                 'data' => fn (ProjectBOMEntry $context) => $context->getPart() instanceof Part ? $context->getComment() : '',
             ])
+            //Added at the end, as the browsers save the ordering by the column index
+            ->add('manufacturerLeadTime', HTMLColumn::class, [
+                'label' => $this->translator->trans('part.manufacturer_lead_time'),
+                'visible' => false,
+                'orderField' => PartsDataTable::MANUFACTURER_LEAD_TIME_ORDER_DQL,
+                'data' => function (ProjectBOMEntry $context): string {
+                    $part = $context->getPart();
+
+                    return $part === null ? '' : $this->partDataTableHelper->renderManufacturerLeadTime($part);
+                },
+            ])
+
+            ->add('supplySecuredUntil', LocaleDateTimeColumn::class, [
+                'label' => $this->translator->trans('supply_secured.until'),
+                'visible' => false,
+                'propertyPath' => 'part.supplySecuredUntil',
+                'orderField' => 'part.supplySecuredUntil',
+                'timeFormat' => 'none',
+                'timezone' => 'UTC',
+            ])
             ->add('edit', IconLinkColumn::class, [
                 'label' => $this->translator->trans('part.table.edit'),
                 'className' => 'no-colvis no-export',
@@ -299,6 +319,7 @@ final readonly class ProjectBomEntriesDataTable implements DataTableTypeInterfac
                 },
                 new SearchCriteriaProvider(),
             ],
+            'query_modifier' => PartsDataTable::addManufacturerLeadTimeOrder(...),
         ]);
     }
 

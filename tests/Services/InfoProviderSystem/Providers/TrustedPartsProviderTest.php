@@ -112,7 +112,7 @@ final class TrustedPartsProviderTest extends TestCase
                                     'Description' => 'Operational Amplifiers - Op Amps',
                                     //Distributors which do not provide an own part number
                                     'DistributorPartNumber' => 'N/A',
-                                    'Stock' => ['QuantityOnHand' => 0.0, 'Availability' => 'Out of stock'],
+                                    'Stock' => ['QuantityOnHand' => 0.0, 'Availability' => 'Factory Lead Time: 12 Weeks'],
                                     'Links' => [
                                         ['Type' => 'View', 'Url' => 'https://www.trustedparts.com/productredirect?id=view-mouser'],
                                         //Empty datasheet links must be skipped
@@ -141,6 +141,7 @@ final class TrustedPartsProviderTest extends TestCase
         $this->assertContains(ProviderCapabilities::DATASHEET, $info->capabilities);
         $this->assertContains(ProviderCapabilities::PARAMETERS, $info->capabilities);
         $this->assertContains(ProviderCapabilities::FOOTPRINT, $info->capabilities);
+        $this->assertContains(ProviderCapabilities::LEAD_TIME, $info->capabilities);
     }
 
     public function testIsActive(): void
@@ -205,6 +206,8 @@ final class TrustedPartsProviderTest extends TestCase
         $this->assertSame('0.22', $orderinfos[0]->prices[0]->price);
         $this->assertSame('EUR', $orderinfos[0]->prices[0]->currency_iso_code);
         $this->assertSame(1000.0, $orderinfos[0]->available_amount);
+        //"In Stock" states no lead time
+        $this->assertNull($orderinfos[0]->lead_time_days);
 
         //If a distributor does not provide an own part number, the MPN is used instead
         $this->assertSame('Mouser Electronics', $orderinfos[1]->distributor_name);
@@ -213,6 +216,8 @@ final class TrustedPartsProviderTest extends TestCase
         $this->assertSame([], $orderinfos[1]->prices);
         //A stock of 0 must be kept as 0 and not turned into "unknown"
         $this->assertSame(0.0, $orderinfos[1]->available_amount);
+        //The factory lead time is taken from the free text availability
+        $this->assertSame(84, $orderinfos[1]->lead_time_days);
     }
 
     public function testSearchByKeywordRespectsSearchLimit(): void

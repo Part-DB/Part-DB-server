@@ -13676,6 +13676,102 @@ Buerklin-API Authentication server:
         <target>Update to</target>
       </segment>
     </unit>
+    <unit id="DPIKESN" name="supply_secured.until">
+      <segment state="translated">
+        <source>supply_secured.until</source>
+        <target>Supply secured until</target>
+      </segment>
+    </unit>
+    <unit id="IVwfE.y" name="supply_secured.note">
+      <segment state="translated">
+        <source>supply_secured.note</source>
+        <target>Note on the secured supply</target>
+      </segment>
+    </unit>
+    <unit id="lWDf_zq" name="supply_secured.note.help">
+      <segment state="translated">
+        <source>supply_secured.note.help</source>
+        <target>Optional: what the date is based on, e.g. own stock or stock held by the manufacturing partner.</target>
+      </segment>
+    </unit>
+    <unit id="HAsh0Or" name="part.edit.supply_secured_until.help">
+      <segment state="translated">
+        <source>part.edit.supply_secured_until.help</source>
+        <target>Until when the demand for this [part] is covered for all [[project]] (e.g. by own stock). Estimate conservatively and check it regularly. Leave empty if the supply is not secured.</target>
+      </segment>
+    </unit>
+    <unit id="_e.0w9i" name="project.edit.supply_secured_until.help">
+      <segment state="translated">
+        <source>project.edit.supply_secured_until.help</source>
+        <target>Until when all [[part]] of this [project] are secured, e.g. by stock held by the manufacturing partner. Leave empty if the supply is not secured for the whole [project].</target>
+      </segment>
+    </unit>
+    <unit id="KXzXMW7" name="part.filter.supply_secured">
+      <segment state="translated">
+        <source>part.filter.supply_secured</source>
+        <target>Supply secured (date entered)</target>
+      </segment>
+    </unit>
+    <unit id="wm_xnSM" name="part.manufacturer_lead_time">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time</source>
+        <target>Manufacturer lead time</target>
+      </segment>
+    </unit>
+    <unit id="lACs1WL" name="part.manufacturer_lead_time.weeks">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks</source>
+        <target>Manufacturer lead time (weeks)</target>
+      </segment>
+    </unit>
+    <unit id="pW4l3_N" name="part.edit.manufacturer_lead_time.help">
+      <segment state="translated">
+        <source>part.edit.manufacturer_lead_time.help</source>
+        <target>Lead time of the manufacturer in weeks, e.g. from a quotation. Takes priority over the lead times stated by the suppliers. Leave empty to use the median lead time of the suppliers.</target>
+      </segment>
+    </unit>
+    <unit id="zm6wDtQ" name="part.manufacturer_lead_time.note">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.note</source>
+        <target>Note on the manufacturer lead time</target>
+      </segment>
+    </unit>
+    <unit id="0pR5BRA" name="part.edit.manufacturer_lead_time_note.help">
+      <segment state="translated">
+        <source>part.edit.manufacturer_lead_time_note.help</source>
+        <target>Optional: what the lead time is based on, e.g. a quotation of the manufacturer.</target>
+      </segment>
+    </unit>
+    <unit id="p6jWGZw" name="part.manufacturer_lead_time.weeks_value">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks_value</source>
+        <target>%weeks% weeks</target>
+      </segment>
+    </unit>
+    <unit id="gsrWm_a" name="part.manufacturer_lead_time.weeks_short">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.weeks_short</source>
+        <target>%weeks% wk.</target>
+      </segment>
+    </unit>
+    <unit id="BcVqjIb" name="part.manufacturer_lead_time.source.manual">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.source.manual</source>
+        <target>entered</target>
+      </segment>
+    </unit>
+    <unit id="MIBWZyW" name="part.manufacturer_lead_time.source.suppliers">
+      <segment state="translated">
+        <source>part.manufacturer_lead_time.source.suppliers</source>
+        <target>median lead time of the suppliers</target>
+      </segment>
+    </unit>
+    <unit id="rDTP_NH" name="part.filter.manufacturer_lead_time_weeks">
+      <segment state="translated">
+        <source>part.filter.manufacturer_lead_time_weeks</source>
+        <target>Manufacturer lead time (entered, weeks)</target>
+      </segment>
+    </unit>
     <unit id="XPhnMxn" name="part.gtin">
       <segment state="translated">
         <source>part.gtin</source>
@@ -16340,6 +16436,12 @@ Buerklin-API Authentication server:
         <target>Images contain no text to extract. Choose the input mode "Auto" or "Send file to model" to send the image to the AI model.</target>
       </segment>
     </unit>
+    <unit id="XPj0bRD" name="info_providers.capabilities.lead_time">
+      <segment state="translated">
+        <source>info_providers.capabilities.lead_time</source>
+        <target>Lead time</target>
+      </segment>
+    </unit>
     <unit id="S6JX3.E" name="info_providers.capabilities.stock_level">
       <segment state="translated">
         <source>info_providers.capabilities.stock_level</source>
@@ -16608,6 +16710,372 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>settings.behavior.part_info.combined_tabs.help</source>
         <target>The selected tabs are shown together as a single tab on the part info page, one below the other in the selected order. Leave empty to show every tab on its own. Any combination can also be opened via the URL, e.g. #part_lots,specifications</target>
+      </segment>
+    </unit>
+    <unit id="HUKZ9bh" name="part.value_history.title">
+      <segment state="translated">
+        <source>part.value_history.title</source>
+        <target>Value history</target>
+      </segment>
+    </unit>
+    <unit id="SXAlVod" name="part.value_history.metrics">
+      <segment state="translated">
+        <source>part.value_history.metrics</source>
+        <target>Values</target>
+      </segment>
+    </unit>
+    <unit id="Z7Yb0_R" name="part.value_history.range">
+      <segment state="translated">
+        <source>part.value_history.range</source>
+        <target>Time range</target>
+      </segment>
+    </unit>
+    <unit id="kdphu_9" name="part.value_history.range.1m">
+      <segment state="translated">
+        <source>part.value_history.range.1m</source>
+        <target>1 month</target>
+      </segment>
+    </unit>
+    <unit id="WVe4Ghr" name="part.value_history.range.3m">
+      <segment state="translated">
+        <source>part.value_history.range.3m</source>
+        <target>3 months</target>
+      </segment>
+    </unit>
+    <unit id="L1iUbTN" name="part.value_history.range.6m">
+      <segment state="translated">
+        <source>part.value_history.range.6m</source>
+        <target>6 months</target>
+      </segment>
+    </unit>
+    <unit id="Ai9BuQ2" name="part.value_history.range.1y">
+      <segment state="translated">
+        <source>part.value_history.range.1y</source>
+        <target>1 year</target>
+      </segment>
+    </unit>
+    <unit id="vfTaow3" name="part.value_history.range.all">
+      <segment state="translated">
+        <source>part.value_history.range.all</source>
+        <target>All</target>
+      </segment>
+    </unit>
+    <unit id="zsME.Qs" name="part.value_history.range.custom">
+      <segment state="translated">
+        <source>part.value_history.range.custom</source>
+        <target>Custom time range</target>
+      </segment>
+    </unit>
+    <unit id="4EgybmJ" name="part.value_history.range.from">
+      <segment state="translated">
+        <source>part.value_history.range.from</source>
+        <target>From</target>
+      </segment>
+    </unit>
+    <unit id="ezsE6x9" name="part.value_history.range.to">
+      <segment state="translated">
+        <source>part.value_history.range.to</source>
+        <target>To</target>
+      </segment>
+    </unit>
+    <unit id="P7B7.TU" name="part.value_history.view">
+      <segment state="translated">
+        <source>part.value_history.view</source>
+        <target>View</target>
+      </segment>
+    </unit>
+    <unit id="YRPJ3Pt" name="part.value_history.view.combined">
+      <segment state="translated">
+        <source>part.value_history.view.combined</source>
+        <target>Combined</target>
+      </segment>
+    </unit>
+    <unit id="1ElX2pL" name="part.value_history.view.combined.help">
+      <segment state="translated">
+        <source>part.value_history.view.combined.help</source>
+        <target>Shows the total stock of all suppliers, and the shortest lead time and the lowest price of them</target>
+      </segment>
+    </unit>
+    <unit id="aRsS8I." name="part.value_history.view.supplier">
+      <segment state="translated">
+        <source>part.value_history.view.supplier</source>
+        <target>Per supplier</target>
+      </segment>
+    </unit>
+    <unit id="FSjnh1v" name="part.value_history.combined.sum">
+      <segment state="translated">
+        <source>part.value_history.combined.sum</source>
+        <target>total</target>
+      </segment>
+    </unit>
+    <unit id="AWgy1xw" name="part.value_history.combined.min">
+      <segment state="translated">
+        <source>part.value_history.combined.min</source>
+        <target>best</target>
+      </segment>
+    </unit>
+    <unit id="xVNwWrc" name="part.value_history.export_csv">
+      <segment state="translated">
+        <source>part.value_history.export_csv</source>
+        <target>Download as CSV</target>
+      </segment>
+    </unit>
+    <unit id="nH78CfR" name="part.value_history.reset">
+      <segment state="translated">
+        <source>part.value_history.reset</source>
+        <target>Reset to the defaults</target>
+      </segment>
+    </unit>
+    <unit id="LoO2M8T" name="part.value_history.empty">
+      <segment state="translated">
+        <source>part.value_history.empty</source>
+        <target>No values were recorded in this time range.</target>
+      </segment>
+    </unit>
+    <unit id="Ex8innc" name="part.value_history.no_metric_selected">
+      <segment state="translated">
+        <source>part.value_history.no_metric_selected</source>
+        <target>Select the values to show (button "Values").</target>
+      </segment>
+    </unit>
+    <unit id="0EDFDJS" name="part.value_history.error">
+      <segment state="translated">
+        <source>part.value_history.error</source>
+        <target>The value history could not be loaded.</target>
+      </segment>
+    </unit>
+    <unit id="WoMX.9g" name="part.value_history.hint">
+      <segment state="translated">
+        <source>part.value_history.hint</source>
+        <target>The values are recorded whenever the part is changed or its data is retrieved from an info provider. Which values are recorded can be set in the settings (value history).</target>
+      </segment>
+    </unit>
+    <unit id="1HPeEsv" name="value_history.metric.supplier_stock">
+      <segment state="translated">
+        <source>value_history.metric.supplier_stock</source>
+        <target>Stock of the suppliers</target>
+      </segment>
+    </unit>
+    <unit id="Ide5EwK" name="value_history.metric.supplier_lead_time">
+      <segment state="translated">
+        <source>value_history.metric.supplier_lead_time</source>
+        <target>Lead time of the suppliers</target>
+      </segment>
+    </unit>
+    <unit id="nKlVIBg" name="value_history.metric.supplier_price">
+      <segment state="translated">
+        <source>value_history.metric.supplier_price</source>
+        <target>Unit price of the suppliers</target>
+      </segment>
+    </unit>
+    <unit id="RIFVB1J" name="value_history.metric.instock">
+      <segment state="translated">
+        <source>value_history.metric.instock</source>
+        <target>Own stock</target>
+      </segment>
+    </unit>
+    <unit id="VYCNSqe" name="value_history.metric.parameter">
+      <segment state="translated">
+        <source>value_history.metric.parameter</source>
+        <target>Parameters</target>
+      </segment>
+    </unit>
+    <unit id="JiXxfrf" name="value_history.unit.weeks">
+      <segment state="translated">
+        <source>value_history.unit.weeks</source>
+        <target>weeks</target>
+      </segment>
+    </unit>
+    <unit id="KAdeW2e" name="settings.behavior.value_history">
+      <segment state="translated">
+        <source>settings.behavior.value_history</source>
+        <target>Value history</target>
+      </segment>
+    </unit>
+    <unit id="E79OgIv" name="settings.behavior.value_history.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.help</source>
+        <target>Part-DB can record values of the parts every day, e.g. the stock and lead time of the suppliers, the own stock or parameters, and show their history as a chart on the part info page. Values from before (e.g. from the event log) can be added with the console command partdb:value-history:import-from-log.</target>
+      </segment>
+    </unit>
+    <unit id="eLZTGeE" name="settings.behavior.value_history.enabled">
+      <segment state="translated">
+        <source>settings.behavior.value_history.enabled</source>
+        <target>Record the value history</target>
+      </segment>
+    </unit>
+    <unit id="jQ2A6Wf" name="settings.behavior.value_history.enabled.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.enabled.help</source>
+        <target>If disabled, no values are recorded anymore. The values recorded so far are kept.</target>
+      </segment>
+    </unit>
+    <unit id="DXLQPD2" name="settings.behavior.value_history.metrics">
+      <segment state="translated">
+        <source>settings.behavior.value_history.metrics</source>
+        <target>Recorded values</target>
+      </segment>
+    </unit>
+    <unit id="wljv1OA" name="settings.behavior.value_history.metrics.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.metrics.help</source>
+        <target>The stock, lead time and prices of the suppliers are retrieved by the info providers. Parameters are only recorded if their name is listed below.</target>
+      </segment>
+    </unit>
+    <unit id="gD2r9Ni" name="settings.behavior.value_history.parameters">
+      <segment state="translated">
+        <source>settings.behavior.value_history.parameters</source>
+        <target>Recorded parameters</target>
+      </segment>
+    </unit>
+    <unit id="ORx9nHO" name="settings.behavior.value_history.parameters.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.parameters.help</source>
+        <target>The names of the parameters whose values are recorded, one per line (the case is ignored). * stands for any text and ? for any single character, e.g. "Supplier: *". The numeric value is used (the typical value, or the middle of min and max). If a parameter only has a text, it is used if it is a plain number.</target>
+      </segment>
+    </unit>
+    <unit id="FhuF9J4" name="settings.behavior.value_history.price_quantities">
+      <segment state="translated">
+        <source>settings.behavior.value_history.price_quantities</source>
+        <target>Price quantities</target>
+      </segment>
+    </unit>
+    <unit id="MTAdauw" name="settings.behavior.value_history.price_quantities.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.price_quantities.help</source>
+        <target>The quantities for which the unit price of each supplier is recorded, separated by commas (at most 10), e.g. "1, 100, 1000". The prices are converted to the base currency.</target>
+      </segment>
+    </unit>
+    <unit id="dBO10kL" name="settings.behavior.value_history.retention_days">
+      <segment state="translated">
+        <source>settings.behavior.value_history.retention_days</source>
+        <target>Keep the history for (days)</target>
+      </segment>
+    </unit>
+    <unit id="L3Eplfh" name="settings.behavior.value_history.retention_days.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.retention_days.help</source>
+        <target>Older values are deleted. 0 keeps the history forever.</target>
+      </segment>
+    </unit>
+    <unit id="CJnjyEu" name="settings.behavior.value_history.chart_position">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position</source>
+        <target>Show the chart</target>
+      </segment>
+    </unit>
+    <unit id="HnnD6mk" name="settings.behavior.value_history.chart_position.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.help</source>
+        <target>Where the chart is shown on the part info page. It is only shown if values were recorded for the part.</target>
+      </segment>
+    </unit>
+    <unit id="1TysZ75" name="settings.behavior.value_history.chart_position.tab">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.tab</source>
+        <target>In an own tab</target>
+      </segment>
+    </unit>
+    <unit id="p3Uq3uw" name="settings.behavior.value_history.chart_position.suppliers">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.suppliers</source>
+        <target>Below the shopping information</target>
+      </segment>
+    </unit>
+    <unit id="j49BF99" name="settings.behavior.value_history.chart_position.hidden">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_position.hidden</source>
+        <target>Not at all</target>
+      </segment>
+    </unit>
+    <unit id="pHeTYgL" name="settings.behavior.value_history.default_metrics">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_metrics</source>
+        <target>Values shown by default</target>
+      </segment>
+    </unit>
+    <unit id="WjA7W30" name="settings.behavior.value_history.default_metrics.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_metrics.help</source>
+        <target>Which of the recorded values the chart shows at first. Every user can change this in the chart, it is remembered in the browser.</target>
+      </segment>
+    </unit>
+    <unit id="NU58ZBZ" name="settings.behavior.value_history.default_range_days">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_range_days</source>
+        <target>Default time range (days)</target>
+      </segment>
+    </unit>
+    <unit id="zGXTHBx" name="settings.behavior.value_history.default_range_days.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.default_range_days.help</source>
+        <target>How many days the chart shows at first. 0 shows the whole history.</target>
+      </segment>
+    </unit>
+    <unit id="Yf7zSWt" name="settings.behavior.value_history.combine_suppliers">
+      <segment state="translated">
+        <source>settings.behavior.value_history.combine_suppliers</source>
+        <target>Combine the suppliers by default</target>
+      </segment>
+    </unit>
+    <unit id="JlxoE46" name="settings.behavior.value_history.combine_suppliers.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.combine_suppliers.help</source>
+        <target>Show the total stock of all suppliers and their best lead time and price, instead of one line per supplier.</target>
+      </segment>
+    </unit>
+    <unit id="av9j_y4" name="settings.behavior.value_history.line_style">
+      <segment state="translated">
+        <source>settings.behavior.value_history.line_style</source>
+        <target>Line style</target>
+      </segment>
+    </unit>
+    <unit id="mtMTIad" name="settings.behavior.value_history.line_style.stepped">
+      <segment state="translated">
+        <source>settings.behavior.value_history.line_style.stepped</source>
+        <target>Steps (a value is valid until the next one)</target>
+      </segment>
+    </unit>
+    <unit id="SYPjJZv" name="settings.behavior.value_history.line_style.linear">
+      <segment state="translated">
+        <source>settings.behavior.value_history.line_style.linear</source>
+        <target>Straight lines</target>
+      </segment>
+    </unit>
+    <unit id="UvuLyPU" name="settings.behavior.value_history.chart_height">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_height</source>
+        <target>Chart height (pixels)</target>
+      </segment>
+    </unit>
+    <unit id="tXrZH4N" name="settings.behavior.value_history.chart_height.help">
+      <segment state="translated">
+        <source>settings.behavior.value_history.chart_height.help</source>
+        <target>The height of the chart on the part info page.</target>
+      </segment>
+    </unit>
+    <unit id="Kylmzqn" name="part.supplier.lead_time">
+      <segment state="translated">
+        <source>part.supplier.lead_time</source>
+        <target>Lead time</target>
+      </segment>
+    </unit>
+    <unit id="F3LviTH" name="part.supplier.lead_time.unknown">
+      <segment state="translated">
+        <source>part.supplier.lead_time.unknown</source>
+        <target>Unknown</target>
+      </segment>
+    </unit>
+    <unit id="kq5LlBF" name="part.supplier.lead_time.weeks">
+      <segment state="translated">
+        <source>part.supplier.lead_time.weeks</source>
+        <target>%weeks% weeks</target>
+      </segment>
+    </unit>
+    <unit id="Z_CigUa" name="part.supplier.lead_time.days">
+      <segment state="translated">
+        <source>part.supplier.lead_time.days</source>
+        <target>%days% days</target>
       </segment>
     </unit>
     <unit id="C_G6Ebd" name="part.supplier.available_amount">

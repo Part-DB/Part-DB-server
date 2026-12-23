@@ -57,6 +57,35 @@ final class PartMergerTest extends KernelTestCase
         $this->merger = self::getContainer()->get(PartMerger::class);
     }
 
+    public function testTheNoteOfTheSecuredSupplyStaysWithItsDate(): void
+    {
+        $create = static fn(?string $date, string $note): Part => (new Part())
+            ->setSupplySecuredUntil($date !== null ? new \DateTimeImmutable($date) : null)->setSupplySecuredNote($note);
+
+        //The note of the other part belongs to another date
+        $merged = $this->merger->merge($create('2028-01-31', ''), $create('2029-12-31', 'Stock of the partner'));
+        $this->assertSame('2028-01-31', $merged->getSupplySecuredUntil()?->format('Y-m-d'));
+        $this->assertSame('', $merged->getSupplySecuredNote());
+
+        $merged = $this->merger->merge($create(null, ''), $create('2029-12-31', 'Stock of the partner'));
+        $this->assertSame('2029-12-31', $merged->getSupplySecuredUntil()?->format('Y-m-d'));
+        $this->assertSame('Stock of the partner', $merged->getSupplySecuredNote());
+    }
+
+    public function testTheNoteOfTheLeadTimeStaysWithItsLeadTime(): void
+    {
+        $create = static fn(?int $weeks, string $note): Part => (new Part())
+            ->setManufacturerLeadTimeWeeks($weeks)->setManufacturerLeadTimeNote($note);
+
+        $merged = $this->merger->merge($create(12, ''), $create(30, 'Quotation'));
+        $this->assertSame(12, $merged->getManufacturerLeadTimeWeeks());
+        $this->assertSame('', $merged->getManufacturerLeadTimeNote());
+
+        $merged = $this->merger->merge($create(null, ''), $create(30, 'Quotation'));
+        $this->assertSame(30, $merged->getManufacturerLeadTimeWeeks());
+        $this->assertSame('Quotation', $merged->getManufacturerLeadTimeNote());
+    }
+
     public function testMergeOfEntityRelations(): void
     {
         $category = new Category();
@@ -473,6 +502,60 @@ final class PartMergerTest extends KernelTestCase
         //An older stock must not overwrite a newer one
         $this->assertSame(10.0, $merged->getOrderdetails()->first()->getAvailableAmount());
         $this->assertEquals($now, $merged->getOrderdetails()->first()->getAvailableAmountUpdatedAt());
+    }
+
+    public function testMergeOrderdetailsTakesOverStockAndLeadTimeTogether(): void
+    {
+        $supplier = new Supplier();
+        $supplier->setName('TestSupplier');
+
+        $now = new \DateTimeImmutable();
+
+        $target = new Part();
+        $target_orderdetail = new Orderdetail();
+        $target_orderdetail->setSupplier($supplier);
+        $target_orderdetail->setSupplierpartnr('1234');
+        $target_orderdetail->setAvailability(10.0, 14, $now->modify('-1 day'));
+        $target->addOrderdetail($target_orderdetail);
+
+        $other = new Part();
+        $other_orderdetail = new Orderdetail();
+        $other_orderdetail->setSupplier($supplier);
+        $other_orderdetail->setSupplierpartnr('1234');
+        //The newer retrieval no longer states a lead time, as the supplier has stock again
+        $other_orderdetail->setAvailability(500.0, null, $now);
+        $other->addOrderdetail($other_orderdetail);
+
+        $merged = $this->merger->merge($target, $other);
+
+        //Stock and lead time were retrieved together, so the newer retrieval replaces both
+        $orderdetail = $merged->getOrderdetails()->first();
+        $this->assertSame(500.0, $orderdetail->getAvailableAmount());
+        $this->assertNull($orderdetail->getLeadTimeDays());
+        $this->assertEquals($now, $orderdetail->getAvailableAmountUpdatedAt());
+    }
+
+    public function testMergeOrderdetailsTakesOverANewerLeadTimeWithoutStock(): void
+    {
+        $supplier = new Supplier();
+        $supplier->setName('TestSupplier');
+
+        $target = new Part();
+        $target_orderdetail = new Orderdetail();
+        $target_orderdetail->setSupplier($supplier);
+        $target_orderdetail->setSupplierpartnr('1234');
+        $target->addOrderdetail($target_orderdetail);
+
+        $other = new Part();
+        $other_orderdetail = new Orderdetail();
+        $other_orderdetail->setSupplier($supplier);
+        $other_orderdetail->setSupplierpartnr('1234');
+        $other_orderdetail->setAvailability(null, 84);
+        $other->addOrderdetail($other_orderdetail);
+
+        $merged = $this->merger->merge($target, $other);
+
+        $this->assertSame(84, $merged->getOrderdetails()->first()->getLeadTimeDays());
     }
 
     public function testMergeOrderdetailsTakesOverTheTimeOfTheAvailableAmount(): void

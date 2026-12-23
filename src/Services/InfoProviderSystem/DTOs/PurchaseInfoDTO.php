@@ -43,6 +43,9 @@ readonly class PurchaseInfoDTO
         /** @var float|null The amount the distributor currently has in stock. Null means that the stock is unknown,
          * which is something different than a stock of 0. */
         public ?float $available_amount = null,
+        /** @var int|null The lead time of the part in days, as reported by the distributor (usually the factory lead
+         * time, which applies when the stock is not sufficient). Null means that the lead time is unknown. */
+        public ?int $lead_time_days = null,
     )
     {
         //Ensure that the prices are PriceDTO instances

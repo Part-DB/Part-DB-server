@@ -29,6 +29,8 @@ use App\Form\Type\RichTextEditorType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -91,6 +93,24 @@ class ProjectAdminForm extends AbstractType
                 'project.status.finished' => 'finished',
                 'project.status.archived' => 'archived',
             ],
+        ]);
+
+        $builder->add('supplySecuredUntil', DateType::class, [
+            'label' => 'supply_secured.until',
+            'help' => 'project.edit.supply_secured_until.help',
+            'widget' => 'single_text',
+            'input' => 'datetime_immutable',
+            //The date is stored as midnight UTC and must not be shifted by the timezone of the user
+            'model_timezone' => 'UTC',
+            'view_timezone' => 'UTC',
+            'required' => false,
+        ]);
+        $builder->add('supplySecuredNote', TextareaType::class, [
+            'label' => 'supply_secured.note',
+            'help' => 'supply_secured.note.help',
+            'required' => false,
+            'empty_data' => '',
+            'attr' => ['rows' => 2],
         ]);
     }
 }

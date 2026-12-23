@@ -47,6 +47,26 @@
         <td>{{ part.gtin ?? '' }}</td>
     </tr>
 
+    <tr>
+        <td>{% trans %}supply_secured.until{% endtrans %}</td>
+        <td>{{ part.supplySecuredUntil ? part.supplySecuredUntil|format_date('medium', timezone='UTC') : '' }}</td>
+    </tr>
+
+    <tr>
+        <td>{% trans %}supply_secured.note{% endtrans %}</td>
+        <td>{{ part.supplySecuredNote }}</td>
+    </tr>
+
+    <tr>
+        <td>{% trans %}part.manufacturer_lead_time{% endtrans %}</td>
+        <td>{{ helper.manufacturer_lead_time(part) }}</td>
+    </tr>
+
+    <tr>
+        <td>{% trans %}part.manufacturer_lead_time.note{% endtrans %}</td>
+        <td>{{ part.manufacturerLeadTimeNote }}</td>
+    </tr>
+
     <tr> {# Favorite status #}
         <td>{% trans %}part.isFavorite{% endtrans %}</td>
         <td>{{ helper.boolean_badge(part.favorite) }}</td>
