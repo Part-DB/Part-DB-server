@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Services\InfoProviderSystem\ProviderErrorMessage;
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJobPart;
@@ -321,7 +322,7 @@ class BulkInfoProviderImportController extends AbstractController
                 $this->entityManager->remove($job);
                 $this->entityManager->flush();
 
-                $this->addFlash('error', 'Search failed due to an error: ' . $e->getMessage());
+                $this->addFlash('error', 'Search failed due to an error: ' . ProviderErrorMessage::fromException($e));
                 $partIds = array_map(static fn($part) => $part->getId(), $parts);
                 return $this->redirectToRoute('bulk_info_provider_step1', ['ids' => implode(',', $partIds)]);
             }
@@ -404,7 +405,7 @@ class BulkInfoProviderImportController extends AbstractController
             $this->entityManager->remove($job);
             $this->entityManager->flush();
 
-            $this->addFlash('error', 'Refresh failed due to an error: ' . $e->getMessage());
+            $this->addFlash('error', 'Refresh failed due to an error: ' . ProviderErrorMessage::fromException($e));
             return $this->redirectToRoute('homepage');
         }
 
@@ -681,7 +682,7 @@ class BulkInfoProviderImportController extends AbstractController
 
         } catch (\Exception $e) {
             return $this->createErrorResponse(
-                'Research failed: ' . $e->getMessage(),
+                'Research failed: ' . ProviderErrorMessage::fromException($e),
                 500,
                 [
                     'job_id' => $jobId,
@@ -778,7 +779,7 @@ class BulkInfoProviderImportController extends AbstractController
             $this->logger->error($e);
 
             return $this->createErrorResponse(
-                'Quick apply failed: ' . $e->getMessage(),
+                'Quick apply failed: ' . ProviderErrorMessage::fromException($e),
                 500,
                 ['job_id' => $jobId, 'part_id' => $partId, 'exception' => $e->getMessage()]
             );
@@ -860,7 +861,7 @@ class BulkInfoProviderImportController extends AbstractController
                     'part_name' => $part->getName(),
                     'error' => $e->getMessage(),
                 ]);
-                $errors[] = sprintf('Failed for "%s": %s', $part->getName(), $e->getMessage());
+                $errors[] = sprintf('Failed for "%s": %s', $part->getName(), ProviderErrorMessage::fromException($e));
                 $failed++;
             }
         }
@@ -945,7 +946,7 @@ class BulkInfoProviderImportController extends AbstractController
 
         } catch (\Exception $e) {
             return $this->createErrorResponse(
-                'Bulk research failed: ' . $e->getMessage(),
+                'Bulk research failed: ' . ProviderErrorMessage::fromException($e),
                 500,
                 [
                     'job_id' => $jobId,
