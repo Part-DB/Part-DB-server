@@ -27,6 +27,7 @@ use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\PriceInformations\Currency;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Services\ProjectSystem\ProjectBuildHelper;
 use Brick\Math\BigDecimal;
@@ -250,6 +251,31 @@ final class ProjectBuildHelperTest extends WebTestCase
         $result = $this->service->calculateTotalBuildPrice($projects[0]);
         $this->assertNotNull($result);
         $this->assertTrue(BigDecimal::of('4')->isEqualTo($result));
+    }
+
+    public function testCalculateTotalBuildPriceConvertsCurrencies(): void
+    {
+        $currency = (new Currency())->setExchangeRate(BigDecimal::of('0.50000'));
+
+        $sub_entry = (new ProjectBOMEntry())->setName('PCB')->setQuantity(1);
+        $sub_entry->setPrice(BigDecimal::of('10'));
+        $sub_entry->setPriceCurrency($currency);
+        $subproject = new Project();
+        $subproject->addBomEntry($sub_entry);
+        $build_part = new Part();
+        $subproject->setBuildPart($build_part);
+
+        $project = new Project();
+        $project->addBomEntry((new ProjectBOMEntry())->setPart($build_part)->setQuantity(2));
+
+        //10 in the foreign currency are 5 in the base currency
+        $base = $this->service->calculateTotalBuildPrice($project);
+        $this->assertNotNull($base);
+        $this->assertTrue(BigDecimal::of('10')->isEqualTo($base));
+
+        $foreign = $this->service->calculateTotalBuildPrice($project, 1, $currency);
+        $this->assertNotNull($foreign);
+        $this->assertTrue(BigDecimal::of('20')->isEqualTo($foreign));
     }
 
     public function testCalculateUnitBuildPriceEqualsTotal(): void

@@ -301,7 +301,8 @@ final readonly class ProjectBuildHelper
 
     /**
      * Returns the effective unit price for a single piece of the given BOM entry,
-     * taking bulk pricing into account for N builds.
+     * taking bulk pricing into account for N builds. The price is returned in the given currency (null for the base
+     * currency).
      *
      * @param  Project[]  $parent_projects
      */
@@ -314,7 +315,7 @@ final readonly class ProjectBuildHelper
                 return null;
             }
 
-            return $this->calculateTotalBuildPriceRecursive($built_project, 1, $entry->getPriceCurrency(), $parent_projects);
+            return $this->calculateTotalBuildPriceRecursive($built_project, 1, $currency, $parent_projects);
         }
 
         if ($entry->getPart() instanceof Part) {
@@ -323,6 +324,11 @@ final readonly class ProjectBuildHelper
             $effective_qty = ($min_order !== null) ? max($total_qty, $min_order) : $total_qty;
             return $this->pricedetailHelper->calculateAvgPrice($entry->getPart(), $effective_qty, $currency);
         }
-        return $entry->getPrice();
+        $price = $entry->getPrice();
+        if ($price === null) {
+            return null;
+        }
+
+        return $this->pricedetailHelper->convertMoneyToCurrency($price, $entry->getPriceCurrency(), $currency);
     }
 }
