@@ -50,8 +50,9 @@ class ExternalPartLinkSettings
     #[Assert\Type('array')]
     #[Assert\All([new Assert\Type('array')])]
     /**
-     * An ordered list of external part link definitions, evaluated by ExternalPartLinkResolver.
-     * @var array<int, array{name: string, source_type: string, source: string, icon: string, open_new_tab: bool, enabled: bool}>
+     * An ordered list of external link definitions for parts and projects, evaluated by ExternalPartLinkResolver.
+     * A definition without a target is shown on parts.
+     * @var array<int, array{name: string, target?: string, source_type: string, source: string, icon: string, open_new_tab: bool, enabled: bool}>
      */
     public array $links = [];
 }

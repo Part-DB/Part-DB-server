@@ -29,6 +29,7 @@ use App\Form\Type\RichTextEditorType;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -70,6 +71,12 @@ class ProjectAdminForm extends AbstractType
                 'placeholder' => 'part.edit.description.placeholder',
                 'rows' => 2,
             ],
+        ]);
+
+        $builder->add('ipn', TextType::class, [
+            'required' => false,
+            'label' => 'part.edit.ipn',
+            'empty_data' => null,
         ]);
 
         //The BOM shows the details of the parts, so it is only available for users who can read parts
