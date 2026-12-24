@@ -63,6 +63,12 @@ The following token scopes are available:
 * **Full**: The token can do anything the user can do, including changing the user's password and creating new tokens. This
   should only be used for highly trusted applications!!
 
+Tokens with the Read-Only, Edit or Admin scope can only be used for the interfaces meant for applications: the REST API,
+the KiCad API, the MCP server and the attachment files (view and download links) and thumbnails referenced by them. The
+normal web pages of Part-DB respond with a `403 Forbidden` error. Only tokens with the **Full** scope can access web
+pages too, except for a few security-relevant ones (like the user settings), which always require a login in the browser.
+The same applies to [OAuth2]({% link api/oauth.md %}) access tokens.
+
 Please note, that in early versions of the API, there might be no endpoints yet, to really perform the actions, which
 would be allowed by the token scope.
 
