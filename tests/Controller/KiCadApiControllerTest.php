@@ -25,6 +25,10 @@ namespace App\Tests\Controller;
 
 use App\DataFixtures\APITokenFixtures;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use App\Entity\UserSystem\User;
+use App\Services\UserSystem\PermissionManager;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class KiCadApiControllerTest extends WebTestCase
@@ -33,7 +37,39 @@ final class KiCadApiControllerTest extends WebTestCase
 
     protected function createClientWithCredentials(string $token = APITokenFixtures::TOKEN_READONLY): KernelBrowser
     {
-        return static::createClient([], ['headers' => ['authorization' => 'Bearer '.$token]]);
+        return static::createClient([], ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+    }
+
+    public static function urlProvider(): \Generator
+    {
+        yield [self::BASE_URL.'/'];
+        yield [self::BASE_URL.'/categories.json'];
+        yield [self::BASE_URL.'/parts/category/1.json'];
+        yield [self::BASE_URL.'/parts/1.json'];
+    }
+
+    #[DataProvider('urlProvider')]
+    public function testAccessWithoutTokenIsDenied(string $url): void
+    {
+        //The anonymous user has read permissions, but the KiCad API always requires an authenticated user
+        $client = static::createClient();
+        $client->request('GET', $url);
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    #[DataProvider('urlProvider')]
+    public function testAccessWithoutApiPermissionIsDenied(string $url): void
+    {
+        $client = $this->createClientWithCredentials();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $admin = $em->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        self::getContainer()->get(PermissionManager::class)->setPermission($admin, 'api', 'access_api', false);
+        $em->flush();
+
+        $client->request('GET', $url);
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testRoot(): void

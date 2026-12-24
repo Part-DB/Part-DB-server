@@ -64,7 +64,8 @@ class RequestContextHelper implements ResetInterface
             return AccessMethod::MCP;
         }
 
-        if (str_starts_with($path, '/api') || str_starts_with($path, '/kicad-api')) {
+        //The routes of the KiCad API are prefixed with the locale (e.g. /en/kicad-api/v1/)
+        if (str_starts_with($path, '/api') || preg_match('#^/(?:[a-z]{2}(?:_[A-Z]{2})?/)?kicad-api#', $path) === 1) {
             return AccessMethod::API;
         }
 
