@@ -91,7 +91,8 @@ security:
         # Restrict access to API to users, which has the API access permission
         - { path: "^/api", allow_if: 'is_granted("@api.access_api") and is_authenticated()' }
         # Restrict access to KICAD to users, which has API access permission
-        - { path: "^/kicad-api", allow_if: 'is_granted("@api.access_api") and is_authenticated()' }
+        # The routes are prefixed with the locale (e.g. /en/kicad-api/v1/)
+        - { path: "^/([a-z]{2}(_[A-Z]{2})?/)?kicad-api", allow_if: 'is_granted("@api.access_api") and is_authenticated()' }
 
         # Restrict MCP access to users, which has the MCP access permission
         - { path: "^/mcp", allow_if: 'is_granted("@api.use_mcp") and is_authenticated()' }

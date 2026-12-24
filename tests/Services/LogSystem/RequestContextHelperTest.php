@@ -62,7 +62,7 @@ final class RequestContextHelperTest extends TestCase
         $helper = $this->getHelper('/api/parts');
         $this->assertSame(AccessMethod::API, $helper->getAccessMethod());
 
-        $helper = $this->getHelper('/kicad-api/v1/parts');
+        $helper = $this->getHelper('/en/kicad-api/v1/parts/1.json');
         $this->assertSame(AccessMethod::API, $helper->getAccessMethod());
     }
 
