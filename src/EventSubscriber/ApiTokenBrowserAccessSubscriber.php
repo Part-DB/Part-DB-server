@@ -40,7 +40,7 @@ final readonly class ApiTokenBrowserAccessSubscriber implements EventSubscriberI
 
     /**
      * Everything that is not listed here is considered to be a browser page.
-     * The routes of the KiCad API are prefixed with the locale.
+     * The routes of the KiCad API also exist with a locale prefix as deprecated alias.
      */
     private const API_PATHS_REGEX = '#^/(?:api|(?:[a-z]{2}(?:_[A-Z]{2})?/)?kicad-api|mcp|media/cache|oauth/(?:token|device-code|register))(?:/|$)#D';
 

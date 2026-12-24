@@ -6,7 +6,10 @@ controllers:
     prefix: '{_locale}'
     # OAuth2 protocol endpoints (client registration, discovery metadata) must live at fixed,
     # non-localized paths, so we exclude them from the locale prefix.
-    exclude: '../../src/Controller/OAuth/NonLocalized/*'
+    # The KiCad API is registered separately below.
+    exclude:
+        - '../../src/Controller/OAuth/NonLocalized/*'
+        - '../../src/Controller/KiCadApiController.php'
 
     defaults:
         _locale: '%kernel.default_locale%'
@@ -19,6 +22,22 @@ oauth_server_controllers:
         path: ../../src/Controller/OAuth/NonLocalized/
         namespace: App\Controller\OAuth\NonLocalized
     type: attribute
+
+# The output of the KiCad API does not depend on the locale, so it is available without locale prefix (/kicad-api/v1/)
+kicad_api:
+    resource: ../../src/Controller/KiCadApiController.php
+    type: attribute
+
+# Deprecated alias with locale prefix (/en/kicad-api/v1/), which is used by the library files created for Part-DB < 3.0
+kicad_api_localized:
+    resource: ../../src/Controller/KiCadApiController.php
+    type: attribute
+    prefix: '{_locale}'
+    name_prefix: 'localized_'
+    defaults:
+        _locale: '%kernel.default_locale%'
+    requirements:
+        _locale: "^[a-z]{2}(_[A-Z]{2})?$"
 
 admin_pages:
     resource: .

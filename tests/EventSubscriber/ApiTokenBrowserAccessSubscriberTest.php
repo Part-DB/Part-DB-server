@@ -75,6 +75,7 @@ final class ApiTokenBrowserAccessSubscriberTest extends WebTestCase
     public static function apiUrlProvider(): \Generator
     {
         yield ['/api/parts'];
+        yield ['/kicad-api/v1/'];
         yield ['/en/kicad-api/v1/'];
         yield ['/en/kicad-api/v1/categories.json'];
     }

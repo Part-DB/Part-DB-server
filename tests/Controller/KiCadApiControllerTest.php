@@ -33,7 +33,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class KiCadApiControllerTest extends WebTestCase
 {
-    private const BASE_URL = '/en/kicad-api/v1';
+    private const BASE_URL = '/kicad-api/v1';
+    private const DEPRECATED_BASE_URL = '/en/kicad-api/v1';
 
     protected function createClientWithCredentials(string $token = APITokenFixtures::TOKEN_READONLY): KernelBrowser
     {
@@ -42,10 +43,34 @@ final class KiCadApiControllerTest extends WebTestCase
 
     public static function urlProvider(): \Generator
     {
-        yield [self::BASE_URL.'/'];
-        yield [self::BASE_URL.'/categories.json'];
-        yield [self::BASE_URL.'/parts/category/1.json'];
-        yield [self::BASE_URL.'/parts/1.json'];
+        foreach ([self::BASE_URL, self::DEPRECATED_BASE_URL] as $base) {
+            yield [$base.'/'];
+            yield [$base.'/categories.json'];
+            yield [$base.'/parts/category/1.json'];
+            yield [$base.'/parts/1.json'];
+        }
+    }
+
+    public static function pathProvider(): \Generator
+    {
+        yield ['/'];
+        yield ['/categories.json'];
+        yield ['/parts/category/1.json'];
+        yield ['/parts/1.json'];
+    }
+
+    #[DataProvider('pathProvider')]
+    public function testDeprecatedLocalizedUrlReturnsSameContent(string $path): void
+    {
+        $client = $this->createClientWithCredentials();
+
+        $client->request('GET', self::BASE_URL.$path);
+        self::assertResponseIsSuccessful();
+        $content = $client->getResponse()->getContent();
+
+        $client->request('GET', self::DEPRECATED_BASE_URL.$path);
+        self::assertResponseIsSuccessful();
+        self::assertSame($content, $client->getResponse()->getContent());
     }
 
     #[DataProvider('urlProvider')]
