@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Services\UserSystem\TFA;
 
+use App\Settings\SystemSettings\CustomizationSettings;
 use Scheb\TwoFactorBundle\Model\Google\TwoFactorInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Google\GoogleAuthenticatorInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
@@ -35,7 +36,8 @@ readonly class DecoratedGoogleAuthenticator implements GoogleAuthenticatorInterf
     public function __construct(
         #[AutowireDecorated]
         private GoogleAuthenticatorInterface $inner,
-        private RequestStack $requestStack)
+        private RequestStack $requestStack,
+        private CustomizationSettings $customizationSettings)
     {
 
     }
@@ -62,7 +64,23 @@ readonly class DecoratedGoogleAuthenticator implements GoogleAuthenticatorInterf
         //Domain must be url encoded
         $domain = urlencode($domain);
 
-        return str_replace(urlencode('$$DOMAIN$$'), $domain, $qr_content);
+        //Replace $$INSTANCE_NAME$$ with the name of this instance. It is used as part of the path, so spaces must be encoded as %20
+        return str_replace(
+            [urlencode('$$DOMAIN$$'), urlencode('$$INSTANCE_NAME$$')],
+            [$domain, rawurlencode($this->getIssuer())],
+            $qr_content
+        );
+    }
+
+    /**
+     * Returns the name of this instance in a form that can be used as issuer.
+     * An issuer must not contain colons, as they separate the issuer from the account name.
+     */
+    private function getIssuer(): string
+    {
+        $issuer = trim((string) preg_replace('/[\s:]+/u', ' ', $this->customizationSettings->instanceName));
+
+        return $issuer !== '' ? $issuer : 'Part-DB';
     }
 
     public function generateSecret(): string
