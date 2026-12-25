@@ -21,7 +21,6 @@ services:
     App\:
         resource: '../src/'
         exclude:
-            - '../src/Entity/'
             - '../src/Helpers/'
 
     # controllers are imported separately to make sure services can be injected

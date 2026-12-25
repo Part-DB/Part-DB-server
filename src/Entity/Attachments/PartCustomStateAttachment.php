@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\PartCustomState;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * An attachment attached to a part custom state element.
  * @extends Attachment<PartCustomState>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('part_custom_state_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('PartCustomState', class: Attachment::class)]
 class PartCustomStateAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = PartCustomState::class;

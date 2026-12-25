@@ -22,15 +22,19 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * A attachment attached to an attachmentType element.
  * @extends Attachment<AttachmentType>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('attachment_type_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('AttachmentType', class: Attachment::class)]
 class AttachmentTypeAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = AttachmentType::class;

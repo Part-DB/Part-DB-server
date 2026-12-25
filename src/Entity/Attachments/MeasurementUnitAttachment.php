@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\MeasurementUnit;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * An attachment attached to a measurement unit element.
  * @extends Attachment<MeasurementUnit>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('measurement_unit_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('MeasurementUnit', class: Attachment::class)]
 class MeasurementUnitAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = MeasurementUnit::class;

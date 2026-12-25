@@ -49,6 +49,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -85,6 +86,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 //Only for the API, which writes single entries. The forms and imports validate the whole BOM of the project instead
 //(see Project::$bom_entries), as a check against the database would fail for entries replaced in the same request.
 #[UniqueEntity(fields: ['project', 'part'], message: 'project.bom_entry.part_already_in_bom', errorPath: 'part', groups: ['bom_entry_api'])]
+#[DiscriminatorMapType('project_bom_entry', class: AbstractDBElement::class)]
 class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInterface, TimeStampableInterface
 {
     use TimestampTrait;

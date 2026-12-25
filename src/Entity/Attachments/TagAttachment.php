@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\Tag;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * An attachment attached to a part custom state element.
  * @extends Attachment<Tag>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('tag_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('Tag', class: Attachment::class)]
 class TagAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = Tag::class;

@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\Part;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * A attachment attached to a part element.
  * @extends Attachment<Part>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('part_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('Part', class: Attachment::class)]
 class PartAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = Part::class;

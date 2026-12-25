@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\UserSystem\User;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * An attachment attached to a user element.
  * @extends Attachment<User>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('user_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('User', class: Attachment::class)]
 class UserAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = User::class;

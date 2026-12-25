@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\Supplier;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * A attachment attached to a supplier element.
  * @extends Attachment<Supplier>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('supplier_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('Supplier', class: Attachment::class)]
 class SupplierAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = Supplier::class;

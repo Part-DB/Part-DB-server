@@ -38,6 +38,7 @@ use App\ApiPlatform\DocumentedAPIProperties\DocumentedAPIProperty;
 use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\HandleAttachmentsUploadsProcessor;
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\EntityListeners\AttachmentDeleteListener;
 use App\Mcp\DTO\ElementByIdInput;
@@ -49,6 +50,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
 use LogicException;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Serializer\Attribute\DiscriminatorMap;
@@ -113,8 +115,9 @@ use function in_array;
 #[ApiFilter(DateFilter::class, strategy: DateFilterInterface::EXCLUDE_NULL)]
 #[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified'])]
 //This discriminator map is required for API platform to know which class to use for deserialization, when creating a new attachment.
-#[DiscriminatorMap(typeProperty: '_type', mapping: self::API_DISCRIMINATOR_MAP)]
+#[DiscriminatorMap(typeProperty: '_type')]
 #[UniqueEntityIgnoringOrphans(fields: ['name', 'attachment_type', 'element'], ownerField: 'element')]
+#[DiscriminatorMapType('attachment', class: AbstractDBElement::class)]
 abstract class Attachment extends AbstractNamedDBElement
 {
     final public const ORM_DISCRIMINATOR_MAP = ['Part' => PartAttachment::class, 'PartCustomState' => PartCustomStateAttachment::class, 'Tag' => TagAttachment::class, 'Device' => ProjectAttachment::class,
@@ -123,15 +126,6 @@ abstract class Attachment extends AbstractNamedDBElement
         'Currency' => CurrencyAttachment::class, 'Group' => GroupAttachment::class, 'MeasurementUnit' => MeasurementUnitAttachment::class,
         'Storelocation' => StorageLocationAttachment::class, 'Supplier' => SupplierAttachment::class,
         'User' => UserAttachment::class, 'LabelProfile' => LabelAttachment::class];
-
-    /*
-     * The discriminator map used for API platform. The key should be the same as the api platform short type (the @type JSONLD field).
-     */
-    private const API_DISCRIMINATOR_MAP = ["Part" => PartAttachment::class, "PartCustomState" => PartCustomStateAttachment::class, "Tag" => TagAttachment::class, "Project" => ProjectAttachment::class,
-        "AttachmentType" => AttachmentTypeAttachment::class,
-        "Category" => CategoryAttachment::class, "Footprint" => FootprintAttachment::class, "Manufacturer" => ManufacturerAttachment::class,
-        "Currency" => CurrencyAttachment::class, "Group" => GroupAttachment::class, "MeasurementUnit" => MeasurementUnitAttachment::class,
-        "StorageLocation" => StorageLocationAttachment::class, "Supplier" => SupplierAttachment::class, "User" => UserAttachment::class, "LabelProfile" => LabelAttachment::class];
 
     /**
      * A list of file extensions, that browsers can show directly as image.

@@ -22,16 +22,20 @@ declare(strict_types=1);
 
 namespace App\Entity\Attachments;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\StorageLocation;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * An attachment attached to a measurement unit element.
  * @extends Attachment<StorageLocation>
  */
 #[ORM\Entity]
+#[DiscriminatorMapType('storelocation_attachment', class: AbstractDBElement::class)]
+#[DiscriminatorMapType('StorageLocation', class: Attachment::class)]
 class StorageLocationAttachment extends Attachment
 {
     final public const ALLOWED_ELEMENT_CLASS = StorageLocation::class;

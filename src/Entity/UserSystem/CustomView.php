@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Entity\UserSystem;
 
 use App\DataTables\Filters\PartFilter;
+use App\Entity\Base\AbstractDBElement;
 use App\EntityListeners\TreeCacheInvalidationListener;
 use App\Entity\Attribute\EntityConfig;
 use App\Entity\Base\AbstractNamedDBElement;
@@ -30,6 +31,7 @@ use App\Repository\UserSystem\CustomViewRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Omines\DataTablesBundle\DataTable;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -44,6 +46,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(columns: ['id_owner'], name: 'custom_views_idx_owner')]
 //The page of a view is the list of its parts (see EntityURLGenerator::infoURL()), the other routes use the route base
 #[EntityConfig(routeBase: 'custom_view', icon: 'fa-eye')]
+#[DiscriminatorMapType('custom_view', class: AbstractDBElement::class)]
 class CustomView extends AbstractNamedDBElement
 {
     public const SORT_DIRECTIONS = [DataTable::SORT_ASCENDING, DataTable::SORT_DESCENDING];

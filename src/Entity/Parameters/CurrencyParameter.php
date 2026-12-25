@@ -47,11 +47,13 @@ use App\Repository\ParameterRepository;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * An attachment attached to a category element.
  */
 #[ORM\Entity(repositoryClass: ParameterRepository::class)]
+#[DiscriminatorMapType('Currency', class: AbstractParameter::class)]
 class CurrencyParameter extends AbstractParameter
 {
     final public const ALLOWED_ELEMENT_CLASS = Currency::class;

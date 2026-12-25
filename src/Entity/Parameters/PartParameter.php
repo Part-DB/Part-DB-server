@@ -47,11 +47,13 @@ use App\Repository\ParameterRepository;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
+use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 
 /**
  * @see \App\Tests\Entity\Parameters\PartParameterTest
  */
 #[ORM\Entity(repositoryClass: ParameterRepository::class)]
+#[DiscriminatorMapType('Part', class: AbstractParameter::class)]
 class PartParameter extends AbstractParameter
 {
     final public const ALLOWED_ELEMENT_CLASS = Part::class;
