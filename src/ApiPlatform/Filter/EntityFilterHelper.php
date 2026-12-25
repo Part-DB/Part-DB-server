@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\ApiPlatform\Filter;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Services\Trees\NodesListBuilder;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,8 +37,18 @@ readonly class EntityFilterHelper
 
     }
 
-    public function valueToEntityArray(string $value, string $target_class): array
+    /**
+     * Returns the elements for a comma separated list of IDs, see getDescription() for the format.
+     *
+     * @param mixed $value The value of the query parameter. This is an array, if it was passed like ?category[]=1
+     * @throws InvalidArgumentException if the value is not a string (answered with status 400)
+     */
+    public function valueToEntityArray(mixed $value, string $target_class): array
     {
+        if (!is_string($value)) {
+            throw new InvalidArgumentException('The value of an entity filter must be a comma separated list of element IDs.');
+        }
+
         //Convert value to IDs:
         $elements = [];
 
@@ -58,8 +69,13 @@ readonly class EntityFilterHelper
                 $include_children = true;
             }
 
-            //Get a (shallow) reference to the entitity
-            $element = $this->entityManager->getReference($target_class, (int) $id);
+            //A (shallow) reference is enough for the element itself, but its children can only be determined if it exists
+            $element = $include_children || $include_recursive
+                ? $this->entityManager->find($target_class, (int) $id)
+                : $this->entityManager->getReference($target_class, (int) $id);
+            if ($element === null) {
+                continue;
+            }
             $elements[] = $element;
 
             //If $element is not structural we are done

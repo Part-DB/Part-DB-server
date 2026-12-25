@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 final class PartEndpointTest extends CrudEndpointTestCase
 {
 
@@ -94,6 +96,36 @@ final class PartEndpointTest extends CrudEndpointTestCase
             'hydra:totalItems' => 1,
             'hydra:member' => [['name' => 'Part 2']],
         ]);
+    }
+
+    #[DataProvider('arrayFilterProvider')]
+    public function testEntityFiltersRejectArrays(string $query): void
+    {
+        self::createAuthenticatedClient()->request('GET', $this->getBasePath().'?'.$query);
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    public static function arrayFilterProvider(): \Iterator
+    {
+        yield 'category' => ['category[]=1'];
+        yield 'storage location' => ['storage_location[]=1'];
+    }
+
+    #[DataProvider('unknownElementFilterProvider')]
+    public function testEntityFiltersIgnoreUnknownElements(string $query, int $expected): void
+    {
+        self::createAuthenticatedClient()->request('GET', $this->getBasePath().'?'.$query);
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['hydra:totalItems' => $expected]);
+    }
+
+    public static function unknownElementFilterProvider(): \Iterator
+    {
+        yield 'only the element' => ['category=99999', 0];
+        yield 'with direct children' => ['category=99999%2B', 0];
+        yield 'with all children' => ['category=99999%2B%2B', 0];
+        yield 'storage location with direct children' => ['storage_location=99999%2B', 0];
+        yield 'together with an existing element' => ['category=99999%2B,1%2B%2B', 3];
     }
 
     public function testMasterPictureAttachmentPatchWithIRI(): void
