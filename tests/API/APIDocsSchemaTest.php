@@ -70,4 +70,42 @@ final class APIDocsSchemaTest extends AuthenticatedApiTestCase
         yield 'footprint' => ['/api/footprints/{id}', ['children', 'level', 'pathArray', 'not_selectable']];
         yield 'part' => ['/api/parts/{id}', ['bulkImportJobParts', 'visible', 'tagEntities']];
     }
+
+    #[DataProvider('linkedElementProvider')]
+    public function testLinkedElementsAreWrittenAsIri(string $path, string $method, string $contentType, string $property): void
+    {
+        $docs = $this->getDocs();
+        $schema = $this->resolve($docs, $docs['paths'][$path][$method]['requestBody']['content'][$contentType]['schema']);
+
+        self::assertStringContainsString('iri-reference', json_encode($schema['properties'][$property], JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('$ref', json_encode($schema['properties'][$property], JSON_THROW_ON_ERROR));
+    }
+
+    public static function linkedElementProvider(): \Iterator
+    {
+        yield 'footprint' => ['/api/parts', 'post', 'application/json', 'footprint'];
+        yield 'footprint in PATCH' => ['/api/parts/{id}', 'patch', 'application/merge-patch+json', 'footprint'];
+        yield 'category' => ['/api/parts', 'post', 'application/ld+json', 'category'];
+        yield 'supplier' => ['/api/orderdetails', 'post', 'application/json', 'supplier'];
+        yield 'owner of an attachment' => ['/api/attachments', 'post', 'application/json', 'element'];
+        yield 'owner of a parameter' => ['/api/parameters', 'post', 'application/json', 'element'];
+    }
+
+    /**
+     * Elements owned by the written element can be created together with it.
+     */
+    public function testOwnedElementsAreWrittenAsObjects(): void
+    {
+        $docs = $this->getDocs();
+        $schema = $this->resolve($docs, $docs['paths']['/api/parts']['post']['requestBody']['content']['application/json']['schema']);
+
+        foreach (['partLots', 'attachments', 'parameters'] as $property) {
+            $element = $this->resolve($docs, $schema['properties'][$property]['items']);
+            self::assertArrayHasKey('properties', $element, $property);
+        }
+
+        //The elements linked by these are also passed as IRI
+        $lot = $this->resolve($docs, $schema['properties']['partLots']['items']);
+        self::assertStringNotContainsString('$ref', json_encode($lot['properties']['storage_location'], JSON_THROW_ON_ERROR));
+    }
 }

@@ -42,7 +42,7 @@ class LinkedResourceDenormalizer implements DenormalizerInterface
      * The relations to data owned by the parent object, which are writable as nested objects. The preview picture and
      * 3D model of an element are two of its own attachments.
      */
-    private const OWNED_ATTRIBUTES = ['attachments', 'parameters', 'partLots', 'master_picture_attachment', 'footprint_3d'];
+    public const OWNED_ATTRIBUTES = ['attachments', 'parameters', 'partLots', 'master_picture_attachment', 'footprint_3d'];
 
     public function __construct(
         private readonly IriConverterInterface $iriConverter,
