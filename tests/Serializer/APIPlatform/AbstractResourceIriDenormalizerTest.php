@@ -24,26 +24,26 @@ namespace App\Tests\Serializer\APIPlatform;
 
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
-use ApiPlatform\Serializer\ItemNormalizer;
+use ApiPlatform\Serializer\ItemDenormalizer;
 use App\Entity\Attachments\Attachment;
-use App\Serializer\APIPlatform\AbstractResourceIriNormalizer;
+use App\Serializer\APIPlatform\AbstractResourceIriDenormalizer;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class AbstractResourceIriNormalizerTest extends TestCase
+final class AbstractResourceIriDenormalizerTest extends TestCase
 {
-    private ItemNormalizer&\PHPUnit\Framework\MockObject\MockObject $inner;
+    private ItemDenormalizer&\PHPUnit\Framework\MockObject\MockObject $inner;
     private IriConverterInterface&\PHPUnit\Framework\MockObject\MockObject $iriConverter;
     private ResourceClassResolverInterface&\PHPUnit\Framework\MockObject\MockObject $resourceClassResolver;
-    private AbstractResourceIriNormalizer $normalizer;
+    private AbstractResourceIriDenormalizer $denormalizer;
 
     protected function setUp(): void
     {
-        $this->inner = $this->createMock(ItemNormalizer::class);
+        $this->inner = $this->createMock(ItemDenormalizer::class);
         $this->iriConverter = $this->createMock(IriConverterInterface::class);
         $this->resourceClassResolver = $this->createMock(ResourceClassResolverInterface::class);
-        $this->normalizer = new AbstractResourceIriNormalizer($this->inner, $this->iriConverter, $this->resourceClassResolver);
+        $this->denormalizer = new AbstractResourceIriDenormalizer($this->inner, $this->iriConverter, $this->resourceClassResolver);
     }
 
     public function testStringIsResolvedAsIriForResourceClass(): void
@@ -58,7 +58,7 @@ final class AbstractResourceIriNormalizerTest extends TestCase
             ->with('/api/attachments/1')
             ->willReturn($attachment);
 
-        $result = $this->normalizer->denormalize('/api/attachments/1', Attachment::class);
+        $result = $this->denormalizer->denormalize('/api/attachments/1', Attachment::class);
 
         $this->assertSame($attachment, $result);
     }
@@ -66,7 +66,7 @@ final class AbstractResourceIriNormalizerTest extends TestCase
     public function testStringIsNotResolvedAsIriForNonResourceClass(): void
     {
         //A backed enum (or any other plain value object) is not an API resource, so a string value denormalized
-        //into it is the enum's scalar value, not an IRI - it must be passed through to the inner normalizer
+        //into it is the enum's scalar value, not an IRI - it must be passed through to the inner denormalizer
         //(which delegates to Symfony's BackedEnumNormalizer) instead of being swallowed by a failed IRI lookup.
         $this->resourceClassResolver->method('isResourceClass')->willReturn(false);
 
@@ -76,7 +76,7 @@ final class AbstractResourceIriNormalizerTest extends TestCase
             ->with('warning', 'SomeEnum', null, [])
             ->willReturn('warning-denormalized');
 
-        $result = $this->normalizer->denormalize('warning', 'SomeEnum');
+        $result = $this->denormalizer->denormalize('warning', 'SomeEnum');
 
         $this->assertSame('warning-denormalized', $result);
     }
@@ -91,7 +91,7 @@ final class AbstractResourceIriNormalizerTest extends TestCase
             ->with('/api/attachments/1')
             ->willReturn($attachment);
 
-        $result = $this->normalizer->denormalize(['@id' => '/api/attachments/1'], Attachment::class);
+        $result = $this->denormalizer->denormalize(['@id' => '/api/attachments/1'], Attachment::class);
 
         $this->assertSame($attachment, $result);
     }
@@ -106,7 +106,7 @@ final class AbstractResourceIriNormalizerTest extends TestCase
             ->with(['name' => 'Test'], Attachment::class, null, [])
             ->willReturn('denormalized');
 
-        $result = $this->normalizer->denormalize(['name' => 'Test'], Attachment::class);
+        $result = $this->denormalizer->denormalize(['name' => 'Test'], Attachment::class);
 
         $this->assertSame('denormalized', $result);
     }

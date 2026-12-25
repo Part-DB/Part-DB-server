@@ -23,31 +23,80 @@ declare(strict_types=1);
 
 namespace App\Serializer\APIPlatform;
 
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
+use ApiPlatform\Metadata\Exception\ItemNotFoundException;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Serializer\ItemDenormalizer;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
+use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerAwareInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 /**
- * As of API Platform 4.4, denormalization was split out of ItemNormalizer into a dedicated ItemDenormalizer
- * service ("api_platform.serializer.denormalizer.item"), which is used directly (not through
- * "api_platform.serializer.normalizer.item") when denormalizing nested relations. This class applies the same
- * IRI/abstract-class workaround as AbstractResourceIriNormalizer to that dedicated service, so it also works for
- * relation denormalization. See AbstractResourceIriNormalizer for details.
+ * This class decorates API Platform's ItemDenormalizer to work around a bug in API Platform, where references to
+ * abstract resource classes with a discriminator map (e.g. Attachment) fail deserialization when objectToPopulate is
+ * null, as the discriminator is checked before the IRI. With API Platform 5.1 this still affects references in the form
+ * of an object with an "@id".
+ * See: https://github.com/Part-DB/Part-DB-server/issues/1370
+ *
+ * Note: entity import/export (EntityImporter/EntityExporter) does not go through this decorator at all, as it
+ * uses the "import_export" named serializer, which never includes any API Platform normalizer in the first
+ * place (see config/packages/framework.yaml).
+ * @see \App\Tests\Serializer\APIPlatform\AbstractResourceIriDenormalizerTest
  */
 #[AsDecorator("api_platform.serializer.denormalizer.item")]
 class AbstractResourceIriDenormalizer implements DenormalizerInterface, SerializerAwareInterface
 {
-    use AbstractResourceIriDenormalizationTrait;
-
     public function __construct(
         private readonly ItemDenormalizer $inner,
         private readonly IriConverterInterface $iriConverter,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
     ) {
+    }
+
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
+    {
+        // API Platform's AbstractItemNormalizer has a bug: when objectToPopulate is null and data is an IRI
+        // string, it tries to resolve the discriminator class from [$iri_string] before reaching the IRI
+        // check (line 271). For abstract resource classes with a discriminator map (e.g. Attachment), this
+        // fails because the array has no _type key. Fix by resolving IRI strings directly.
+        // See: https://github.com/Part-DB/Part-DB-server/issues/1370
+        //
+        // $type must actually be an API resource for this to make sense: this normalizer also runs for plain
+        // value objects (e.g. backed enums) nested inside a resource, and a string value there is the enum's
+        // scalar value, not an IRI - treating it as one silently swallows the value instead of letting the
+        // regular (enum) normalizer handle it.
+        if ($this->resourceClassResolver->isResourceClass($type)
+            && (is_string($data) || (is_array($data) && isset($data['@id']) && is_string($data['@id'])))) {
+            $iri = is_array($data) ? $data['@id'] : $data;
+
+            try {
+                return $this->iriConverter->getResourceFromIri($iri, $context + ['fetch_data' => true]);
+            } catch (ItemNotFoundException $e) {
+                if (false === ($context['denormalize_throw_on_relation_not_found'] ?? true)) {
+                    return null;
+                }
+                if (!isset($context['not_normalizable_value_exceptions'])) {
+                    throw new UnexpectedValueException($e->getMessage(), $e->getCode(), $e);
+                }
+                throw NotNormalizableValueException::createForUnexpectedDataType($e->getMessage(), $data, [$type], $context['deserialization_path'] ?? null, true, $e->getCode(), $e);
+            } catch (InvalidArgumentException $e) {
+                if (!isset($context['not_normalizable_value_exceptions'])) {
+                    throw new UnexpectedValueException(sprintf('Invalid IRI "%s".', $iri), $e->getCode(), $e);
+                }
+                throw NotNormalizableValueException::createForUnexpectedDataType(sprintf('Invalid IRI "%s".', $data), $data, [$type], $context['deserialization_path'] ?? null, true, $e->getCode(), $e);
+            }
+        }
+
+        return $this->inner->denormalize($data, $type, $format, $context);
+    }
+
+    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
+    {
+        return $this->inner->supportsDenormalization($data, $type, $format, $context);
     }
 
     public function setSerializer(SerializerInterface $serializer): void
