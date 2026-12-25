@@ -49,7 +49,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
         'part:read', 'api:basic:read', 'provider_reference:read',
         'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read',
         'eda_info:read',
-    ]],
+    //A unique name, so that the schemas nested in it do not replace the ones of their own endpoints
+    ], 'openapi_definition_name' => 'InfoProvider-Read'],
     operations: [
         new Post(
             uriTemplate: '/info_providers/update_part',
