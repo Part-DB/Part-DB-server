@@ -42,6 +42,14 @@ class UserController extends AbstractController
     {
         //If no user id was passed, then we show info about the current user
         if (!$user instanceof User) {
+            //Anonymous users have no own info page, so they have to log in first
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
+
+            //An ID was passed, but no user with this ID exists
+            if ($request->attributes->has('id')) {
+                throw $this->createNotFoundException('User not found!');
+            }
+
             $tmp = $this->getUser();
             if (!$tmp instanceof User) {
                 throw new InvalidArgumentException('Userinfo only works for database users!');
