@@ -1410,23 +1410,26 @@ export default class extends Controller {
         const textColor = this.contrastColor(fill);
         const shadow = textColor === "#f5f5f5" ? "#00000088" : "#ffffff66";
 
-        const W = 230;
-        const cx = W / 2;
-        const pxPerMm = 7;
         const topMargin = 34;
         // The body grows with the chosen diameter, within sensible visual bounds.
         const r = Math.max(42, Math.min(96, 52 + (diam - 5) * 4));
         const cy = topMargin + r;
-        const pitchPx = Math.max(16, parseFloat(pitch) * pxPerMm);
+        const bodyW = shape === "blob" ? r * 1.5 : r * 2;
+        // Draw the pitch in the scale of the body, so that both match their callouts.
+        const pitchPx = Math.max(16, parseFloat(pitch) * bodyW / diam);
+        const W = Math.max(230, Math.ceil(pitchPx) + 40);
+        const cx = W / 2;
         const leadX1 = cx - pitchPx / 2;
         const leadX2 = cx + pitchPx / 2;
+        // The leads leave the body near its center and are bent outwards if the pitch is wider than that.
+        const rootHalf = Math.min(pitchPx / 2, bodyW / 4);
         const leadExtra = CAP_LEAD_LENGTHS[this.capLeadValue()] ?? CAP_LEAD_LENGTHS.medium;
 
         // Body outline + highlight geometry for the chosen shape.
         let bodyPath, bodyBottom, gloss, spec, botShadow, topDip, textCy;
         if (shape === "blob") {
             // Multilayer (MLCC) style: a tall, dipped rounded body.
-            const bw = r * 1.5;
+            const bw = bodyW;
             const bh = r * 1.95;
             const bx = cx - bw / 2;
             const by = topMargin;
@@ -1446,12 +1449,12 @@ export default class extends Controller {
             // Radial disc: a near-full circle whose bottom tapers *inward* to the two lead exits,
             // with a small dip between the leads. The shoulder is always kept wider than the lead
             // roots so the taper never bulges out past the circle.
-            const shoulderHalf = Math.min(r - 3, Math.max(0.6 * r, pitchPx / 2 + 14));
+            const shoulderHalf = Math.min(r - 3, Math.max(0.6 * r, rootHalf + 14));
             const shoulderY = cy + Math.sqrt(Math.max(0, r * r - shoulderHalf * shoulderHalf));
             const rt = {x: cx + shoulderHalf, y: shoulderY};
             const lt = {x: cx - shoulderHalf, y: shoulderY};
-            const rRoot = Math.min(leadX2 + 4, rt.x - 2);
-            const lRoot = Math.max(leadX1 - 4, lt.x + 2);
+            const rRoot = Math.min(cx + rootHalf + 4, rt.x - 2);
+            const lRoot = Math.max(cx - rootHalf - 4, lt.x + 2);
             bodyBottom = cy + r + Math.max(6, r * 0.1);
             const notchY = bodyBottom - Math.max(7, r * 0.13);
             const drop = bodyBottom - shoulderY;
@@ -1484,14 +1487,22 @@ export default class extends Controller {
         const leadTop = bodyBottom - 6;
         const leadEnd = bodyBottom + leadExtra;
         const leadW = 3.4;
-        const leads =
-            `<rect x="${leadX1 - leadW / 2}" y="${leadTop}" width="${leadW}" height="${leadEnd - leadTop}" rx="${leadW / 2}" fill="url(#${uid}lead)"/>`
-            + `<rect x="${leadX2 - leadW / 2}" y="${leadTop}" width="${leadW}" height="${leadEnd - leadTop}" rx="${leadW / 2}" fill="url(#${uid}lead)"/>`;
+        const bendTop = bodyBottom + 4;
+        const bendH = Math.min(leadExtra / 2, pitchPx / 2 - rootHalf);
+        const lead = (rootX, x) => {
+            // Shift the corners of the bend, so that the lead keeps its width there.
+            const miter = leadW / 2 * Math.tan(Math.atan2(x - rootX, bendH) / 2);
+            return `<path d="M ${rootX - leadW / 2} ${leadTop} L ${rootX - leadW / 2} ${bendTop + miter} ` +
+                `L ${x - leadW / 2} ${bendTop + bendH + miter} L ${x - leadW / 2} ${leadEnd} L ${x + leadW / 2} ${leadEnd} ` +
+                `L ${x + leadW / 2} ${bendTop + bendH - miter} L ${rootX + leadW / 2} ${bendTop - miter} ` +
+                `L ${rootX + leadW / 2} ${leadTop} Z" fill="url(#${uid}lead)"/>`;
+        };
+        const leads = lead(cx - rootHalf, leadX1) + lead(cx + rootHalf, leadX2);
 
         const H = Math.ceil(leadEnd + 22);
         const pitchLabel = pitchIn ? `pitch ${this.formatMm(parseFloat(pitch))} (${pitchIn})` : `pitch ${this.formatMm(parseFloat(pitch))}`;
         const callouts =
-            this.dimH(cx - r, cx + r, topMargin - 12, `⌀ ${this.formatMm(diam)}`)
+            this.dimH(cx - bodyW / 2, cx + bodyW / 2, topMargin - 12, `⌀ ${this.formatMm(diam)}`)
             + this.dimH(leadX1, leadX2, H - 10, pitchLabel);
 
         //The body shows the printed code (and voltage); add the decoded capacitance + tolerance below.
@@ -1503,7 +1514,7 @@ export default class extends Controller {
             : "";
 
         const svg = `
-        <svg viewBox="0 0 ${W} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="max-width: 250px; width: 100%; height: auto;">
+        <svg viewBox="0 0 ${W} ${totalH}" xmlns="http://www.w3.org/2000/svg" style="max-width: ${Math.round(W * 250 / 230)}px; width: 100%; height: auto;">
             <defs>
                 ${this.leadGradient(uid)}
                 ${this.blurFilter(uid)}
