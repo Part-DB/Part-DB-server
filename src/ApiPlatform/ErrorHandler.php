@@ -33,6 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * This class adds a custom error if the user tries to create a new entity through a relation, and suggests to do reference it through an IRI instead.
  * This class decorates the default error handler of API Platform.
+ * @see \App\Tests\API\NestedRelationWriteTest
  */
 #[AsDecorator('api_platform.state.error_provider')]
 final readonly class ErrorHandler implements ProviderInterface
@@ -58,6 +59,8 @@ final readonly class ErrorHandler implements ProviderInterface
 
             //Create a new error response
             $error = Error::createFromException($exception, 400);
+            //The status of the error object is only used for the body, the HTTP status must be set explicitly
+            $request->attributes->set('_api_response_status', 400);
 
             //Return the error response
             $detail = "You tried to create a new entity through the relation '$property', but this is not allowed. Please create the entity first and then reference it through an IRI!";

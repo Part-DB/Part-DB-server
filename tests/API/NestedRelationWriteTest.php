@@ -142,4 +142,30 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertNotSame('HACKED', $em->find(Category::class, 2)?->getName());
     }
+
+    public static function newOwnAttachmentProvider(): \Generator
+    {
+        foreach (['application/ld+json', 'application/json', 'application/vnd.api+json'] as $format) {
+            yield 'preview picture as '.$format => ['/api/categories/1', 'master_picture_attachment', 'Category', $format];
+            yield '3D model as '.$format => ['/api/footprints/1', 'footprint_3d', 'Footprint', $format];
+        }
+    }
+
+    /**
+     * New attachments must be created by their own endpoint first. The HTTP status must match the one in the body.
+     */
+    #[DataProvider('newOwnAttachmentProvider')]
+    public function testNewOwnAttachmentCanNotBeCreatedThroughRelation(string $url, string $property, string $type, string $format): void
+    {
+        $response = self::createAuthenticatedClient()->request('PATCH', $url, [
+            'json' => [$property => ['_type' => $type, 'name' => 'New', 'url' => 'https://example.com/a.jpg', 'attachment_type' => '/api/attachment_types/1']],
+            'headers' => ['Content-Type' => 'application/merge-patch+json', 'Accept' => $format],
+        ]);
+
+        self::assertResponseStatusCodeSame(400);
+        $body = $response->toArray(false);
+        $error = $body['errors'][0] ?? $body;
+        self::assertSame(400, (int) $error['status']);
+        self::assertStringContainsString('You tried to create a new entity through the relation', $error['detail']);
+    }
 }
