@@ -98,6 +98,17 @@ final class PartEndpointTest extends CrudEndpointTestCase
         ]);
     }
 
+    public function testItemsPerPageIsLimited(): void
+    {
+        $client = self::createAuthenticatedClient();
+        foreach (['500' => 500, '1000000' => 500, '2' => 2] as $requested => $expected) {
+            //The JSON:API format is the only one, which contains the used page size
+            $client->request('GET', $this->getBasePath().'?itemsPerPage='.$requested, ['headers' => ['Accept' => 'application/vnd.api+json']]);
+            self::assertResponseIsSuccessful();
+            self::assertJsonContains(['meta' => ['itemsPerPage' => $expected]]);
+        }
+    }
+
     #[DataProvider('arrayFilterProvider')]
     public function testEntityFiltersRejectArrays(string $query): void
     {

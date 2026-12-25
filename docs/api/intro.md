@@ -110,7 +110,7 @@ to get (e.g. `/api/categories/?page=2`).
 When using JSONLD, the links to the next page are also included in the `hydra:view` property of the response.
 
 To change the size of the pages (the number of items in a single page) use the `itemsPerPage` query parameter (
-e.g. `/api/categories/?itemsPerPage=50`).
+e.g. `/api/categories/?itemsPerPage=50`). A page contains at most 500 items, larger values are reduced to this limit.
 
 See [API Platform docs](https://api-platform.com/docs/core/pagination) for more infos.
 
