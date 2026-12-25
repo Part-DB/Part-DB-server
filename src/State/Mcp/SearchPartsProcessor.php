@@ -27,6 +27,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\DataTables\Filters\PartSearchFilter;
 use App\Entity\Parts\Part;
+use App\Repository\PartRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
@@ -45,14 +46,18 @@ readonly class SearchPartsProcessor implements ProcessorInterface
             return [];
         }
 
-        $qb = $this->entityManager->getRepository(Part::class)->createQueryBuilder('part');
+        $repository = $this->entityManager->getRepository(Part::class);
+        $qb = $repository->createQueryBuilder('part');
 
         $data->apply($qb);
         $this->addJoins($qb);
 
         $qb->addGroupBy('part');
 
-        return $qb->getQuery()->getResult();
+        $parts = $qb->getQuery()->getResult();
+        $repository->preloadAssociations($parts, PartRepository::SERIALIZED_ASSOCIATIONS);
+
+        return $parts;
     }
 
     private function addJoins(QueryBuilder $qb): void

@@ -53,7 +53,7 @@ final readonly class PartCollectionProvider implements ProviderInterface
 
         //The paginator keeps its results, so this does not run its query twice
         if (is_iterable($parts)) {
-            $this->partRepository->preloadTags(iterator_to_array($parts, false));
+            $this->partRepository->preloadAssociations(iterator_to_array($parts, false), ['tagEntities']);
         }
 
         return $parts;

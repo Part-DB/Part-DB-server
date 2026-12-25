@@ -47,6 +47,7 @@ use App\Mcp\DTO\Filters\DateTimeFilterInput;
 use App\Mcp\DTO\Filters\EntityFilterInput;
 use App\Mcp\DTO\Filters\NumberFilterInput;
 use App\Mcp\DTO\Filters\TextFilterInput;
+use App\Repository\PartRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Mcp\Schema\Result\CallToolResult;
@@ -95,7 +96,8 @@ final class AdvancedSearchPartsProcessor implements ProcessorInterface
             $filter = ($this->partFilterFactory)();
             $this->applyFilters($filter, $data);
 
-            $qb = $this->entityManager->getRepository(Part::class)->createQueryBuilder('part');
+            $repository = $this->entityManager->getRepository(Part::class);
+            $qb = $repository->createQueryBuilder('part');
             try {
                 //The constraint classes behind PartFilter throw a plain RuntimeException for an invalid
                 //operator/missing BETWEEN bound - translate that into the same caller-actionable error reporting
@@ -116,7 +118,10 @@ final class AdvancedSearchPartsProcessor implements ProcessorInterface
             }
             $qb->setMaxResults($limit);
 
-            return $qb->getQuery()->getResult();
+            $parts = $qb->getQuery()->getResult();
+            $repository->preloadAssociations($parts, PartRepository::SERIALIZED_ASSOCIATIONS);
+
+            return $parts;
         });
     }
 

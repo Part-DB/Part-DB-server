@@ -52,6 +52,12 @@ use Doctrine\ORM\EntityManagerInterface;
 #[Autoconfigure(tags: ['doctrine.repository_service'])]
 class PartRepository extends NamedDBElementRepository
 {
+    /** The associations, that are read for each part when a list of complete parts is serialized, e.g. by the MCP tools */
+    public const SERIALIZED_ASSOCIATIONS = [
+        'category', 'footprint', 'manufacturer', 'partLots', 'tagEntities', 'parameters', 'attachments', 'orderdetails',
+        'associated_parts_as_owner', 'associated_parts_as_other',
+    ];
+
     private TranslatorInterface $translator;
     private IpnSuggestSettings $ipnSuggestSettings;
 
@@ -68,24 +74,28 @@ class PartRepository extends NamedDBElementRepository
     }
 
     /**
-     * Loads the tags of all given parts with a single query, instead of one query per part when they are accessed.
+     * Loads the given associations of all given parts with one query per association, instead of (at least) one query
+     * per part when they are accessed.
      *
      * @param Part[] $parts
+     * @param list<string> $associations The names of the properties of the part
      */
-    public function preloadTags(array $parts): void
+    public function preloadAssociations(array $parts, array $associations): void
     {
-        if ($parts === []) {
-            return;
+        //The number of parameters of a query is limited
+        foreach (array_chunk($parts, 1000) as $chunk) {
+            //Joining multiple collections in one query would multiply the number of rows, so use a query for each one
+            foreach ($associations as $association) {
+                //The parts are already managed, so this only initializes their association
+                $this->createQueryBuilder('part')
+                    ->select('PARTIAL part.{id}', 'associated')
+                    ->leftJoin('part.'.$association, 'associated')
+                    ->where('part IN (:parts)')
+                    ->setParameter('parts', $chunk)
+                    ->getQuery()
+                    ->getResult();
+            }
         }
-
-        //The parts are already managed, so this only initializes their tag collections
-        $this->createQueryBuilder('part')
-            ->select('PARTIAL part.{id}', 'tag')
-            ->leftJoin('part.tagEntities', 'tag')
-            ->where('part IN (:parts)')
-            ->setParameter('parts', $parts)
-            ->getQuery()
-            ->getResult();
     }
 
     /**
