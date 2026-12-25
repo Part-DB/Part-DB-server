@@ -127,7 +127,8 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
     protected ?\DateTimeImmutable $addedDate = null;
 
     /**
-     * @var bool Determines if the user is disabled (user can not log in)
+     * @var bool Determines if the user is disabled (user can not log in). If the anonymous user is disabled, nothing can be
+     *           accessed without login.
      */
     #[Groups(['extended', 'full', 'import', 'user:read'])]
     #[ORM\Column(type: Types::BOOLEAN)]
@@ -466,6 +467,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
 
     /**
      * Checks if this user is disabled (user cannot log in any more).
+     * A disabled user has no permissions. If the anonymous user is disabled, nothing can be accessed without login.
      *
      * @return bool true, if the user is disabled
      */

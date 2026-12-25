@@ -76,16 +76,12 @@ final readonly class VoterHelper
      */
     public function isGrantedTrinary(TokenInterface $token, string $permission, string $operation): ?bool
     {
-        $user = $token->getUser();
+        //Resolves to the anonymous user, if nobody is logged in
+        $user = $this->resolveUser($token);
 
-        if ($user instanceof User) {
-            //A disallowed user is not allowed to do anything...
-            if ($user->isDisabled()) {
-                return false;
-            }
-        } else {
-            //Try to resolve the user from the token
-            $user = $this->resolveUser($token);
+        //A disabled user is not allowed to do anything. For the anonymous user this disables all access without login
+        if ($user->isDisabled()) {
+            return false;
         }
 
         //If the token is a APITokenAuthenticated token (Personal Access Token) or an OAuth2Token (an

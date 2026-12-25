@@ -93,6 +93,31 @@ final class VoterHelperTest extends KernelTestCase
         $this->assertNull($this->service->isGrantedTrinary($token, 'parts', 'create'));
     }
 
+    public function testDisabledAnonymousUserHasNoPermissions(): void
+    {
+        $token = new NullToken();
+        $anonymous = $this->service->resolveUser($token);
+
+        //By default, the anonymous user of the fixtures can read parts
+        $this->assertTrue($this->service->isGrantedTrinary($token, 'parts', 'read'));
+
+        //The change is not flushed, so it does not affect other tests
+        $anonymous->setDisabled(true);
+        $this->assertFalse($this->service->isGrantedTrinary($token, 'parts', 'read'));
+        $this->assertFalse($this->service->isGranted($token, 'parts', 'read'));
+    }
+
+    public function testDisabledUserHasNoPermissions(): void
+    {
+        $user = new User();
+        $user->getPermissions()->setPermissionValue('parts', 'read', true);
+        $token = new UsernamePasswordToken($user, 'main');
+        $this->assertTrue($this->service->isGranted($token, 'parts', 'read'));
+
+        $user->setDisabled(true);
+        $this->assertFalse($this->service->isGranted($token, 'parts', 'read'));
+    }
+
     public function testIsGrantedTrinaryReadOnlyAPI(): void
     {
         //Create a API token

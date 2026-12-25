@@ -45,7 +45,9 @@ final class HasAccessPermissionsVoter extends Voter
     protected function voteOnAttribute(string $attribute, $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $this->helper->resolveUser($token);
-        return $this->permissionManager->hasAnyPermissionSetToAllowInherited($user);
+
+        //A disabled user has no effective permissions (see VoterHelper::isGrantedTrinary())
+        return !$user->isDisabled() && $this->permissionManager->hasAnyPermissionSetToAllowInherited($user);
     }
 
     protected function supports(string $attribute, mixed $subject): bool

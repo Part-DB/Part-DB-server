@@ -84,6 +84,9 @@ If you want to allow access without login (e.g. in a trusted network), edit the 
 `readonly` group, or give it only the permissions you want. Keep in mind that everybody who can reach your Part-DB
 instance gets these permissions.
 
+To turn off all access without login, without changing the permissions, disable the `anonymous` user (`User disabled` in
+the password tab of the user, or `php bin/console partdb:users:enable --disable anonymous`).
+
 {: .note }
 > Installations which were created with a Part-DB version before 3.0 gave the anonymous user read access by default (via
 > the `readonly` group). This is not changed by an update, so check the permissions of the `anonymous` user, if you do not

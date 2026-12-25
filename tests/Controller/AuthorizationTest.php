@@ -163,6 +163,33 @@ final class AuthorizationTest extends WebTestCase
     }
 
     // -----------------------------------------------------------------------
+    // Unauthenticated, with disabled anonymous user: no access, but login is possible
+    // -----------------------------------------------------------------------
+
+    private function createClientWithDisabledAnonymousUser(): KernelBrowser
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->find(User::class, User::ID_ANONYMOUS)->setDisabled(true);
+        $em->flush();
+        $client->followRedirects(false);
+
+        return $client;
+    }
+
+    #[DataProvider('publicReadRoutesProvider')]
+    public function testUnauthenticatedIsDeniedIfAnonymousUserIsDisabled(string $url): void
+    {
+        $this->assertDenied($this->createClientWithDisabledAnonymousUser(), $url);
+    }
+
+    public function testLoginPageIsReachableIfAnonymousUserIsDisabled(): void
+    {
+        $this->createClientWithDisabledAnonymousUser()->request('GET', '/en/login');
+        $this->assertResponseIsSuccessful();
+    }
+
+    // -----------------------------------------------------------------------
     // Unauthenticated: write routes → 401
     // -----------------------------------------------------------------------
 
