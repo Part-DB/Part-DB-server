@@ -30,6 +30,11 @@ api_platform:
         standard_put: true
         rfc_7807_compliant_errors: true
 
+    normalization_context: &api_schema_context
+        # Without this, the documentation of the JSON:API format contains all properties, and not only the ones in the serializer groups
+        disable_json_schema_serializer_groups: false
+    denormalization_context: *api_schema_context
+
     pagination_client_items_per_page: true # Allow clients to override the default items per page
     pagination_maximum_items_per_page: 500 # Larger values are reduced to this, so that a single request can not load the whole database
 
