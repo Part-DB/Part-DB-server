@@ -68,6 +68,27 @@ class PartRepository extends NamedDBElementRepository
     }
 
     /**
+     * Loads the tags of all given parts with a single query, instead of one query per part when they are accessed.
+     *
+     * @param Part[] $parts
+     */
+    public function preloadTags(array $parts): void
+    {
+        if ($parts === []) {
+            return;
+        }
+
+        //The parts are already managed, so this only initializes their tag collections
+        $this->createQueryBuilder('part')
+            ->select('PARTIAL part.{id}', 'tag')
+            ->leftJoin('part.tagEntities', 'tag')
+            ->where('part IN (:parts)')
+            ->setParameter('parts', $parts)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Gets the summed up instock of all parts (only parts without a measurement unit).
      *
      * @throws NoResultException

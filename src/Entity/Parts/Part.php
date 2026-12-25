@@ -84,6 +84,7 @@ use App\State\Mcp\StocktakePartLotProcessor;
 use App\State\Mcp\UpdatePartInputProvider;
 use App\State\Mcp\UpdatePartProcessor;
 use App\State\Mcp\WithdrawPartStockProcessor;
+use App\State\PartCollectionProvider;
 use App\Validator\Constraints\UniqueObjectCollection;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -127,7 +128,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             ],
             'openapi_definition_name' => 'Standalone-Read',
         ], security: 'is_granted("read", object)'),
-        new GetCollection(security: 'is_granted("@parts.read")'),
+        new GetCollection(security: 'is_granted("@parts.read")', provider: PartCollectionProvider::class),
         new Post(securityPostDenormalize: 'is_granted("create", object)'),
         new Patch(security: 'is_granted("edit", object)'),
         new Delete(security: 'is_granted("delete", object)'),

@@ -98,6 +98,23 @@ final class PartEndpointTest extends CrudEndpointTestCase
         ]);
     }
 
+    public function testTagsOfACollectionAreLoadedWithOneQuery(): void
+    {
+        $this->_testPatchItem(1, ['tags' => 'common,tag1']);
+        $this->_testPatchItem(2, ['tags' => 'common,tag2']);
+
+        $response = self::createAuthenticatedClient()->request('GET', $this->getBasePath());
+        self::assertResponseIsSuccessful();
+
+        $tags = array_column($response->toArray()['hydra:member'], 'tags', 'id');
+        self::assertCount(3, $tags);
+        self::assertSame('common,tag1', $tags[1]);
+        self::assertSame('common,tag2', $tags[2]);
+
+        $queries = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'], 'sql');
+        self::assertCount(1, array_filter($queries, static fn(string $sql): bool => str_contains($sql, 'parts_tags')));
+    }
+
     public function testItemsPerPageIsLimited(): void
     {
         $client = self::createAuthenticatedClient();
