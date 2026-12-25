@@ -22,19 +22,17 @@ declare(strict_types=1);
 
 namespace App\Validator\Constraints;
 
-use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Security\Core\User\UserInterface;
 use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\User;
+use App\Services\UserSystem\CurrentUserProvider;
 use App\Services\UserSystem\PermissionManager;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 
 class NoLockoutValidator extends ConstraintValidator
 {
-    public function __construct(protected PermissionManager $resolver, protected Security $security, protected EntityManagerInterface $entityManager)
+    public function __construct(protected PermissionManager $resolver, protected CurrentUserProvider $currentUserProvider)
     {
     }
 
@@ -54,11 +52,7 @@ class NoLockoutValidator extends ConstraintValidator
 
         //Prevent that a user revokes its own change_permission perm (prevent the user to lock out itself)
         if ($perm_holder instanceof User || $perm_holder instanceof Group) {
-            $user = $this->security->getUser();
-
-            if (!$user instanceof UserInterface) {
-                $user = $this->entityManager->getRepository(User::class)->getAnonymousUser();
-            }
+            $user = $this->currentUserProvider->getEffectiveUser();
 
             //Check if the change_permission permission has changed from allow to disallow
             if (($user instanceof User) && !($this->resolver->inherit(

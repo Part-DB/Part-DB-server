@@ -22,10 +22,9 @@ declare(strict_types=1);
  */
 namespace App\EventSubscriber\UserSystem;
 
-use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Security\Core\User\UserInterface;
 use App\Entity\UserSystem\User;
 use App\Services\LogSystem\EventCommentHelper;
+use App\Services\UserSystem\CurrentUserProvider;
 use App\Services\UserSystem\PermissionSchemaUpdater;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -38,7 +37,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private Security $security, private PermissionSchemaUpdater $permissionSchemaUpdater, private EntityManagerInterface $entityManager, private EventCommentHelper $eventCommentHelper)
+    public function __construct(private CurrentUserProvider $currentUserProvider, private PermissionSchemaUpdater $permissionSchemaUpdater, private EntityManagerInterface $entityManager, private EventCommentHelper $eventCommentHelper)
     {
     }
 
@@ -48,17 +47,13 @@ readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInte
             return;
         }
 
-        $user = $this->security->getUser();
-        if (!$user instanceof UserInterface) {
-            //Retrieve anonymous user
-            $user = $this->entityManager->getRepository(User::class)->getAnonymousUser();
-        }
+        $user = $this->currentUserProvider->getEffectiveUser();
 
         /** @var Session $session */
         $session = $event->getRequest()->getSession();
         $flashBag = $session->getFlashBag();
 
-        //Check if the user is an instance of User, otherwise we can't upgrade the schema
+        //Check if the user could be resolved, otherwise we can't upgrade the schema
         if (!$user instanceof User) {
             return;
         }

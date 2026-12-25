@@ -24,9 +24,7 @@ declare(strict_types=1);
 namespace App\Services\UserSystem;
 
 use App\Entity\UserSystem\User;
-use App\Repository\UserRepository;
 use App\Security\ApiTokenAuthenticatedToken;
-use Doctrine\ORM\EntityManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Security\Authentication\Token\OAuth2Token;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -37,14 +35,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class VoterHelper
 {
-    private UserRepository $userRepository;
     private array $permissionStructure;
 
     public function __construct(private PermissionManager $permissionManager,
         private TranslatorInterface $translator,
-        private EntityManagerInterface $entityManager)
+        private CurrentUserProvider $currentUserProvider)
     {
-        $this->userRepository = $this->entityManager->getRepository(User::class);
         $this->permissionStructure = $this->permissionManager->getPermissionStructure();
     }
 
@@ -105,23 +101,10 @@ final readonly class VoterHelper
      */
     public function resolveUser(TokenInterface $token): User
     {
-        $user = $token->getUser();
-        //If the user is a User entity, just return it
-        if ($user instanceof User) {
-            return $user;
-        }
-
-        //If the user is null, return the anonymous user
-        if ($user === null) {
-            $user = $this->userRepository->getAnonymousUser();
-            if (!$user instanceof User) {
-                throw new \RuntimeException('The anonymous user could not be resolved.');
-            }
-            return $user;
-        }
-
-        //Otherwise throw an exception
-        throw new \RuntimeException('The user could not be resolved.');
+        return $this->currentUserProvider->resolveFromToken($token)
+            ?? throw new \RuntimeException($token->getUser() === null
+                ? 'The anonymous user could not be resolved.'
+                : 'The user could not be resolved.');
     }
 
     /**

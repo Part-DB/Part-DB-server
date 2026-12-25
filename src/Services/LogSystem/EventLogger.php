@@ -25,10 +25,10 @@ namespace App\Services\LogSystem;
 use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\LogLevel;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Security\Core\User\UserInterface;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\UserSystem\User;
 use App\Services\Misc\ConsoleInfoHelper;
+use App\Services\UserSystem\CurrentUserProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -44,6 +44,7 @@ class EventLogger
         protected Security $security,
         protected ConsoleInfoHelper $console_info_helper,
         protected RequestContextHelper $request_context_helper,
+        protected CurrentUserProvider $currentUserProvider,
         // By default only log events which has minimum info level (debug levels are not logged)
         // 7 is lowest level (debug), 0 highest (emergency)
         int $minimum_log_level = 6,
@@ -64,19 +65,17 @@ class EventLogger
      */
     public function log(AbstractLogEntry $logEntry): bool
     {
-        $user = $this->security->getUser();
         //If the user is not specified explicitly, set it to the current user
-        if ((!$user instanceof UserInterface || $user instanceof User) && !$logEntry->getUser() instanceof User) {
-            if (!$user instanceof User) {
-                $repo = $this->em->getRepository(User::class);
-                $user = $repo->getAnonymousUser();
-            }
+        if (!$logEntry->getUser() instanceof User) {
+            $user = $this->currentUserProvider->getEffectiveUser();
 
-            //If no anonymous user is available skip the log (needed for data fixtures)
-            if (!$user instanceof User) {
+            if ($user instanceof User) {
+                $logEntry->setUser($user);
+            } elseif ($this->security->getUser() === null) {
+                //If no anonymous user is available skip the log (needed for data fixtures)
                 return false;
             }
-            $logEntry->setUser($user);
+            //Otherwise the logged-in user is not a Part-DB user, then log the event without a user
         }
 
         //Set the access method and request ID, if not already set explicitly on the log entry

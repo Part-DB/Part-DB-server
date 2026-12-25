@@ -46,8 +46,18 @@ use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\LogLevel;
 use App\Entity\LogSystem\UserLoginLogEntry;
 use App\Entity\LogSystem\UserLogoutLogEntry;
+use App\Entity\UserSystem\User;
 use App\Services\LogSystem\EventLogger;
+use App\Services\LogSystem\RequestContextHelper;
+use App\Services\Misc\ConsoleInfoHelper;
+use App\Services\UserSystem\CurrentUserProvider;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 
 final class EventLoggerTest extends WebTestCase
@@ -105,5 +115,72 @@ final class EventLoggerTest extends WebTestCase
         $event2 = new UserLogoutLogEntry('127.0.0.1');
         $this->service->log($event2);
         $this->assertTrue($event->getRequestId()->equals($event2->getRequestId()));
+    }
+
+    /**
+     * Creates a logger, which behaves like in a web request, as CLI log entries are never associated with a user.
+     */
+    private function createWebLogger(?UserInterface $loggedIn, ?User $anonymous): EventLogger
+    {
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn($loggedIn);
+        $security->method('getToken')->willReturn($loggedIn === null ? null : new UsernamePasswordToken($loggedIn, 'main'));
+
+        //UserRepository is final and can not be stubbed
+        $repository = new class($anonymous) extends EntityRepository {
+            public function __construct(private readonly ?User $anonymous)
+            {
+            }
+
+            public function getAnonymousUser(): ?User
+            {
+                return $this->anonymous;
+            }
+        };
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('getRepository')->willReturn($repository);
+
+        $consoleInfoHelper = $this->createStub(ConsoleInfoHelper::class);
+        $consoleInfoHelper->method('isCLI')->willReturn(false);
+
+        return new EventLogger($entityManager, $security, $consoleInfoHelper,
+            self::getContainer()->get(RequestContextHelper::class), new CurrentUserProvider($security, $entityManager));
+    }
+
+    public function testLogUsesLoggedInUser(): void
+    {
+        $user = new User();
+        $event = new UserLoginLogEntry('127.0.0.1');
+        $this->assertTrue($this->createWebLogger($user, new User())->log($event));
+        $this->assertSame($user, $event->getUser());
+    }
+
+    public function testLogUsesAnonymousUserIfNotLoggedIn(): void
+    {
+        $anonymous = new User();
+        $event = new UserLoginLogEntry('127.0.0.1');
+        $this->assertTrue($this->createWebLogger(null, $anonymous)->log($event));
+        $this->assertSame($anonymous, $event->getUser());
+    }
+
+    public function testLogIsSkippedIfAnonymousUserIsMissing(): void
+    {
+        $this->assertFalse($this->createWebLogger(null, null)->log(new UserLoginLogEntry('127.0.0.1')));
+    }
+
+    public function testForeignUserTypeIsLoggedWithoutUser(): void
+    {
+        $event = new UserLoginLogEntry('127.0.0.1');
+        $this->assertTrue($this->createWebLogger(new InMemoryUser('foreign', null), new User())->log($event));
+        $this->assertNull($event->getUser());
+    }
+
+    public function testExplicitUserIsKept(): void
+    {
+        $user = new User();
+        $event = new UserLoginLogEntry('127.0.0.1');
+        $event->setUser($user);
+        $this->assertTrue($this->createWebLogger(new User(), new User())->log($event));
+        $this->assertSame($user, $event->getUser());
     }
 }
