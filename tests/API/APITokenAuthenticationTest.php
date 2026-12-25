@@ -23,10 +23,10 @@ declare(strict_types=1);
 
 namespace App\Tests\API;
 
-use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
+use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\APITokenFixtures;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use ApiPlatform\Symfony\Bundle\Test\Client;
+use ApiPlatform\Test\Client;
 final class APITokenAuthenticationTest  extends ApiTestCase
 {
     public function testUnauthenticated(): void

@@ -22,8 +22,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Security\OAuth;
 
-use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
-use ApiPlatform\Symfony\Bundle\Test\Client;
+use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Test\Client;
 use App\Entity\UserSystem\ApiTokenLevel;
 use App\Services\OAuth\OAuthClientGrantPreferenceManager;
 use Doctrine\ORM\EntityManagerInterface;

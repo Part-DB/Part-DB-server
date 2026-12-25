@@ -40,21 +40,24 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
         yield 'category selected by id' => [$parts, ['category' => ['id' => 2, 'name' => 'HACKED']]];
         yield 'footprint' => [$parts, ['footprint' => ['name' => 'HACKED']]];
         yield 'manufacturer' => [$parts, ['manufacturer' => ['name' => 'HACKED']]];
-        yield 'measurement unit' => [$parts, ['partUnit' => ['name' => 'HACKED']]];
+        yield 'measurement unit' => [$parts, ['partUnit' => ['name' => 'HACKED']], 400];
         yield 'storage location of a part lot' => ['/api/part_lots/1', ['storage_location' => ['name' => 'HACKED']]];
-        yield 'storage location of a nested part lot' => [$parts, ['partLots' => [['storage_location' => ['name' => 'HACKED']]]]];
+        yield 'storage location of a nested part lot' => [$parts, ['partLots' => [['storage_location' => ['name' => 'HACKED']]]], 400];
         yield 'supplier' => ['/api/orderdetails/1', ['supplier' => ['name' => 'HACKED']]];
         yield 'part of an orderdetail' => ['/api/orderdetails/1', ['part' => ['name' => 'HACKED']]];
     }
 
+    /**
+     * API Platform returns a 422 with a constraint violation, if the property has a validator constraint, and a 400 otherwise.
+     */
     #[DataProvider('nestedWriteProvider')]
-    public function testLinkedEntityCanNotBeWritten(string $url, array $body): void
+    public function testLinkedEntityCanNotBeWritten(string $url, array $body, int $expectedStatus = 422): void
     {
         $client = self::createAuthenticatedClient();
 
         $client->request('PATCH', $url, ['json' => $body, 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
 
-        self::assertResponseStatusCodeSame(400);
+        self::assertResponseStatusCodeSame($expectedStatus);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->clear();
         foreach ([Category::class, Supplier::class, Part::class] as $class) {
@@ -123,7 +126,7 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
     {
         self::createAuthenticatedClient()->request('POST', '/api/parts', ['json' => ['name' => 'New', 'category' => ['name' => 'HACKED']]]);
 
-        self::assertResponseStatusCodeSame(400);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testLinkedEntityCanBeReferencedByObject(): void

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "228b852bd7636eca39df174f2709e047",
+    "content-hash": "d8d72bb2de727ef0ac05390e279c3f8c",
     "packages": [
         {
             "name": "amphp/amp",
@@ -989,25 +989,25 @@
         },
         {
             "name": "api-platform/doctrine-common",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/doctrine-common.git",
-                "reference": "c0215e4458c26fdc23f56de0b960b3d292cd8207"
+                "reference": "a9501fadf11b5ee09cbcd9d52d1b47619df92376"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/doctrine-common/zipball/c0215e4458c26fdc23f56de0b960b3d292cd8207",
-                "reference": "c0215e4458c26fdc23f56de0b960b3d292cd8207",
+                "url": "https://api.github.com/repos/api-platform/doctrine-common/zipball/a9501fadf11b5ee09cbcd9d52d1b47619df92376",
+                "reference": "a9501fadf11b5ee09cbcd9d52d1b47619df92376",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/metadata": "^5.1",
+                "api-platform/state": "^5.1",
                 "doctrine/collections": "^2.1 || ^3.0",
-                "doctrine/common": "^3.2.2",
                 "doctrine/persistence": "^3.2 || ^4.0",
-                "php": ">=8.2"
+                "php": ">=8.2",
+                "symfony/property-access": "^7.4 || ^8.0"
             },
             "conflict": {
                 "doctrine/persistence": "<1.3"
@@ -1016,7 +1016,7 @@
                 "doctrine/mongodb-odm": "^2.10",
                 "doctrine/orm": "^2.17 || ^3.0",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/type-info": "^7.4 || ^8.0"
             },
             "suggest": {
@@ -1040,7 +1040,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1073,40 +1075,40 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/doctrine-common/tree/v4.4.12"
+                "source": "https://github.com/api-platform/doctrine-common/tree/v5.1.0"
             },
-            "time": "2026-10-13T13:41:08+00:00",
-            "published-time": "2026-12-14T09:40:07+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:05+00:00"
         },
         {
             "name": "api-platform/doctrine-orm",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/doctrine-orm.git",
-                "reference": "7a2c0c262c1be9729cbffadc6ef243be2160c9a7"
+                "reference": "86e3bbd783087788ce35d0d35e6dd6393a9dffdd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/doctrine-orm/zipball/7a2c0c262c1be9729cbffadc6ef243be2160c9a7",
-                "reference": "7a2c0c262c1be9729cbffadc6ef243be2160c9a7",
+                "url": "https://api.github.com/repos/api-platform/doctrine-orm/zipball/86e3bbd783087788ce35d0d35e6dd6393a9dffdd",
+                "reference": "86e3bbd783087788ce35d0d35e6dd6393a9dffdd",
                 "shasum": ""
             },
             "require": {
-                "api-platform/doctrine-common": "^4.4.5",
-                "api-platform/metadata": "^4.4",
-                "api-platform/serializer": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/doctrine-common": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "api-platform/serializer": "^5.1",
+                "api-platform/state": "^5.1",
                 "composer/semver": "^3.4",
                 "doctrine/orm": "^2.17 || ^3.3",
                 "php": ">=8.2"
             },
             "require-dev": {
-                "api-platform/json-schema": "^4.4",
-                "api-platform/openapi": "^4.4",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/openapi": "^5.1",
                 "doctrine/doctrine-bundle": "^2.11.1 || ^3.1",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "ramsey/uuid": "^4.7",
                 "ramsey/uuid-doctrine": "^2.0",
                 "symfony/cache": "^7.4 || ^8.0",
@@ -1132,7 +1134,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1165,31 +1169,31 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/doctrine-orm/tree/v4.4.12"
+                "source": "https://github.com/api-platform/doctrine-orm/tree/v5.1.0"
             },
-            "time": "2026-11-03T15:33:22+00:00",
-            "published-time": "2026-12-14T09:40:01+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:10+00:00"
         },
         {
             "name": "api-platform/documentation",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/documentation.git",
-                "reference": "e16a81a07b9f34696b9db693bd84a69c3329c0c2"
+                "reference": "099feb716e65290e63c75456b4df03e9b6e39534"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/documentation/zipball/e16a81a07b9f34696b9db693bd84a69c3329c0c2",
-                "reference": "e16a81a07b9f34696b9db693bd84a69c3329c0c2",
+                "url": "https://api.github.com/repos/api-platform/documentation/zipball/099feb716e65290e63c75456b4df03e9b6e39534",
+                "reference": "099feb716e65290e63c75456b4df03e9b6e39534",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
+                "api-platform/metadata": "^5.1",
                 "php": ">=8.2"
             },
             "require-dev": {
-                "phpunit/phpunit": "^11.5 || ^12.2"
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0"
             },
             "type": "project",
             "extra": {
@@ -1204,7 +1208,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1229,35 +1235,35 @@
             ],
             "description": "API Platform documentation controller.",
             "support": {
-                "source": "https://github.com/api-platform/documentation/tree/v4.4.12"
+                "source": "https://github.com/api-platform/documentation/tree/v5.1.0"
             },
-            "time": "2026-09-16T09:03:39+00:00",
-            "published-time": "2026-12-14T09:39:24+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:00+00:00"
         },
         {
             "name": "api-platform/http-cache",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/http-cache.git",
-                "reference": "8c8d609fd69b5b25407e0c38e035c6333ee48cd1"
+                "reference": "f67528e8d58d72bb4af587abbf825717b13b6614"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/http-cache/zipball/8c8d609fd69b5b25407e0c38e035c6333ee48cd1",
-                "reference": "8c8d609fd69b5b25407e0c38e035c6333ee48cd1",
+                "url": "https://api.github.com/repos/api-platform/http-cache/zipball/f67528e8d58d72bb4af587abbf825717b13b6614",
+                "reference": "f67528e8d58d72bb4af587abbf825717b13b6614",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/metadata": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2",
                 "symfony/http-foundation": "^7.4 || ^8.0"
             },
             "require-dev": {
                 "guzzlehttp/guzzle": "^6.0 || ^7.0 || ^8.0",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/dependency-injection": "^7.4 || ^8.0",
                 "symfony/http-client": "^7.4 || ^8.0",
                 "symfony/type-info": "^7.4 || ^8.0"
@@ -1275,7 +1281,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1310,43 +1318,46 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/http-cache/tree/v4.4.12"
+                "source": "https://github.com/api-platform/http-cache/tree/v5.1.0"
             },
-            "time": "2026-09-16T09:03:39+00:00",
-            "published-time": "2026-12-14T09:40:17+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:27+00:00"
         },
         {
             "name": "api-platform/hydra",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/hydra.git",
-                "reference": "c7b693671838825594fa43e86d1f73e796fb2634"
+                "reference": "bf17202b1f325e79ced38e4aded4aaa201a8918f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/hydra/zipball/c7b693671838825594fa43e86d1f73e796fb2634",
-                "reference": "c7b693671838825594fa43e86d1f73e796fb2634",
+                "url": "https://api.github.com/repos/api-platform/hydra/zipball/bf17202b1f325e79ced38e4aded4aaa201a8918f",
+                "reference": "bf17202b1f325e79ced38e4aded4aaa201a8918f",
                 "shasum": ""
             },
             "require": {
-                "api-platform/documentation": "^4.4",
-                "api-platform/json-schema": "^4.4",
-                "api-platform/jsonld": "^4.4",
-                "api-platform/metadata": "^4.4",
-                "api-platform/serializer": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/documentation": "^5.1",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/jsonld": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "api-platform/serializer": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2",
                 "symfony/type-info": "^7.4 || ^8.0",
                 "symfony/web-link": "^7.4 || ^8.0"
             },
             "require-dev": {
-                "api-platform/doctrine-common": "^4.4",
-                "api-platform/doctrine-odm": "^4.4",
-                "api-platform/doctrine-orm": "^4.4",
+                "api-platform/doctrine-common": "^5.1",
+                "api-platform/doctrine-odm": "^5.1",
+                "api-platform/doctrine-orm": "^5.1",
                 "phpspec/prophecy": "^1.19",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2"
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0"
+            },
+            "suggest": {
+                "symfony/json-schema": "To generate JSON Schemas with the Symfony JsonSchema component (opt-in, api_platform.json_schema.generator)."
             },
             "type": "library",
             "extra": {
@@ -1361,7 +1372,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1398,31 +1411,31 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/hydra/tree/v4.4.12"
+                "source": "https://github.com/api-platform/hydra/tree/v5.1.0"
             },
-            "time": "2026-10-16T08:27:05+00:00",
-            "published-time": "2026-12-14T09:40:30+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:11:42+00:00"
         },
         {
             "name": "api-platform/json-api",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/json-api.git",
-                "reference": "48b101ab356349189bb58b1f215d6fba65e40aa2"
+                "reference": "0bbcd3b7674e79cebf091a8f7e3d2b58db6eabed"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/json-api/zipball/48b101ab356349189bb58b1f215d6fba65e40aa2",
-                "reference": "48b101ab356349189bb58b1f215d6fba65e40aa2",
+                "url": "https://api.github.com/repos/api-platform/json-api/zipball/0bbcd3b7674e79cebf091a8f7e3d2b58db6eabed",
+                "reference": "0bbcd3b7674e79cebf091a8f7e3d2b58db6eabed",
                 "shasum": ""
             },
             "require": {
-                "api-platform/documentation": "^4.4",
-                "api-platform/json-schema": "^4.4",
-                "api-platform/metadata": "^4.4",
-                "api-platform/serializer": "^4.4.9",
-                "api-platform/state": "^4.4",
+                "api-platform/documentation": "^5.1",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "api-platform/serializer": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2",
                 "symfony/error-handler": "^7.4 || ^8.0",
                 "symfony/http-foundation": "^7.4 || ^8.0",
@@ -1431,7 +1444,7 @@
             "require-dev": {
                 "phpspec/prophecy": "^1.19",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/type-info": "^7.4 || ^8.0"
             },
             "type": "library",
@@ -1447,7 +1460,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1481,37 +1496,40 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/json-api/tree/v4.4.12"
+                "source": "https://github.com/api-platform/json-api/tree/v5.1.0"
             },
-            "time": "2026-12-11T12:41:38+00:00",
-            "published-time": "2026-12-14T09:40:13+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:52+00:00"
         },
         {
             "name": "api-platform/json-schema",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/json-schema.git",
-                "reference": "abc1fb6f13f76a89a4686e28ffd0123c9397e34f"
+                "reference": "4b15746a6d565239406600db5c181bdbb4099386"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/json-schema/zipball/abc1fb6f13f76a89a4686e28ffd0123c9397e34f",
-                "reference": "abc1fb6f13f76a89a4686e28ffd0123c9397e34f",
+                "url": "https://api.github.com/repos/api-platform/json-schema/zipball/4b15746a6d565239406600db5c181bdbb4099386",
+                "reference": "4b15746a6d565239406600db5c181bdbb4099386",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
+                "api-platform/metadata": "^5.1",
                 "php": ">=8.2",
                 "symfony/console": "^7.4 || ^8.0",
                 "symfony/property-info": "^7.4 || ^8.0",
                 "symfony/serializer": "^7.4 || ^8.0",
-                "symfony/type-info": "^7.4 || ^8.0",
+                "symfony/type-info": "^7.4.20 || ^8.1.8",
                 "symfony/uid": "^7.4 || ^8.0"
             },
             "require-dev": {
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2"
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0"
+            },
+            "suggest": {
+                "symfony/json-schema": "To generate JSON Schemas with the Symfony JsonSchema component (opt-in, api_platform.json_schema.generator)."
             },
             "type": "library",
             "extra": {
@@ -1526,7 +1544,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1563,33 +1583,33 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/json-schema/tree/v4.4.12"
+                "source": "https://github.com/api-platform/json-schema/tree/v5.1.0"
             },
-            "time": "2026-10-12T14:38:14+00:00",
-            "published-time": "2026-12-14T09:39:44+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:37+00:00"
         },
         {
             "name": "api-platform/jsonld",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/jsonld.git",
-                "reference": "de263b6444e4d64b2927dde3a7557b586adf44e6"
+                "reference": "c4dc1b328d4f7581cacb937c7f6e84287618a3af"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/jsonld/zipball/de263b6444e4d64b2927dde3a7557b586adf44e6",
-                "reference": "de263b6444e4d64b2927dde3a7557b586adf44e6",
+                "url": "https://api.github.com/repos/api-platform/jsonld/zipball/c4dc1b328d4f7581cacb937c7f6e84287618a3af",
+                "reference": "c4dc1b328d4f7581cacb937c7f6e84287618a3af",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
-                "api-platform/serializer": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/metadata": "^5.1",
+                "api-platform/serializer": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2"
             },
             "require-dev": {
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/type-info": "^7.4 || ^8.0"
             },
             "type": "library",
@@ -1605,7 +1625,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1644,39 +1666,39 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/jsonld/tree/v4.4.12"
+                "source": "https://github.com/api-platform/jsonld/tree/v5.1.0"
             },
-            "time": "2026-09-16T09:03:39+00:00",
-            "published-time": "2026-12-14T09:39:40+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:11:48+00:00"
         },
         {
             "name": "api-platform/mcp",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/mcp.git",
-                "reference": "4dd196451d9996fac41d812960a55e1a2b1b33cd"
+                "reference": "d9072813980bd334c2c67c1bd05a850da853fd49"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/mcp/zipball/4dd196451d9996fac41d812960a55e1a2b1b33cd",
-                "reference": "4dd196451d9996fac41d812960a55e1a2b1b33cd",
+                "url": "https://api.github.com/repos/api-platform/mcp/zipball/d9072813980bd334c2c67c1bd05a850da853fd49",
+                "reference": "d9072813980bd334c2c67c1bd05a850da853fd49",
                 "shasum": ""
             },
             "require": {
-                "api-platform/json-schema": "^4.4",
-                "api-platform/metadata": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "api-platform/state": "^5.1",
                 "mcp/sdk": "^0.9",
                 "php": ">=8.2",
                 "psr/log": "^1.0 || ^2.0 || ^3.0",
                 "symfony/http-foundation": "^7.4 || ^8.0",
-                "symfony/object-mapper": "^7.4 || ^8.0",
+                "symfony/object-mapper": "^7.4.4 || ^8.0.4",
                 "symfony/polyfill-php85": "^1.32",
                 "symfony/serializer": "^7.4 || ^8.0"
             },
             "require-dev": {
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/expression-language": "^7.4 || ^8.0"
             },
             "suggest": {
@@ -1692,7 +1714,8 @@
                     "require": "^7.4 || ^8.0"
                 },
                 "branch-alias": {
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1730,23 +1753,23 @@
             ],
             "support": {
                 "issues": "https://github.com/api-platform/mcp/issues",
-                "source": "https://github.com/api-platform/mcp/tree/v4.4.12"
+                "source": "https://github.com/api-platform/mcp/tree/v5.1.0"
             },
-            "time": "2026-11-25T08:54:18+00:00",
-            "published-time": "2026-12-14T09:39:52+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:11:34+00:00"
         },
         {
             "name": "api-platform/metadata",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/metadata.git",
-                "reference": "b9dcf7cee8c42d487ca586a6b7305f9a35d9d887"
+                "reference": "8f40c4a8f7985ef01b7acb22f5fa5e61f6e5ea7f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/metadata/zipball/b9dcf7cee8c42d487ca586a6b7305f9a35d9d887",
-                "reference": "b9dcf7cee8c42d487ca586a6b7305f9a35d9d887",
+                "url": "https://api.github.com/repos/api-platform/metadata/zipball/8f40c4a8f7985ef01b7acb22f5fa5e61f6e5ea7f",
+                "reference": "8f40c4a8f7985ef01b7acb22f5fa5e61f6e5ea7f",
                 "shasum": ""
             },
             "require": {
@@ -1759,14 +1782,15 @@
                 "symfony/type-info": "^7.4 || ^8.0"
             },
             "require-dev": {
-                "api-platform/json-schema": "^4.4",
-                "api-platform/openapi": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/openapi": "^5.1",
+                "api-platform/state": "^5.1",
                 "phpspec/prophecy-phpunit": "^2.2",
                 "phpstan/phpdoc-parser": "^1.29 || ^2.0",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/config": "^7.4 || ^8.0",
                 "symfony/routing": "^7.4 || ^8.0",
+                "symfony/serializer": "^7.4 || ^8.0",
                 "symfony/var-dumper": "^7.4 || ^8.0",
                 "symfony/web-link": "^7.4 || ^8.0",
                 "symfony/yaml": "^7.4 || ^8.0"
@@ -1774,6 +1798,7 @@
             "suggest": {
                 "phpstan/phpdoc-parser": "For PHP documentation support.",
                 "symfony/config": "For XML resource configuration.",
+                "symfony/serializer": "For resource polymorphism through serializer discriminator maps.",
                 "symfony/yaml": "For YAML resource configuration."
             },
             "type": "library",
@@ -1789,7 +1814,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1829,29 +1856,29 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/metadata/tree/v4.4.12"
+                "source": "https://github.com/api-platform/metadata/tree/v5.1.0"
             },
-            "time": "2026-11-16T09:45:22+00:00",
-            "published-time": "2026-12-14T09:39:51+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:19+00:00"
         },
         {
             "name": "api-platform/openapi",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/openapi.git",
-                "reference": "702be8d1c0db85fec07916ef0b7ed86391c8b374"
+                "reference": "bc545782f34d3b911201600b2cec1b725528dda4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/openapi/zipball/702be8d1c0db85fec07916ef0b7ed86391c8b374",
-                "reference": "702be8d1c0db85fec07916ef0b7ed86391c8b374",
+                "url": "https://api.github.com/repos/api-platform/openapi/zipball/bc545782f34d3b911201600b2cec1b725528dda4",
+                "reference": "bc545782f34d3b911201600b2cec1b725528dda4",
                 "shasum": ""
             },
             "require": {
-                "api-platform/json-schema": "^4.4",
-                "api-platform/metadata": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2",
                 "symfony/console": "^7.4 || ^8.0",
                 "symfony/filesystem": "^7.4 || ^8.0",
@@ -1860,12 +1887,13 @@
                 "symfony/type-info": "^7.4 || ^8.0"
             },
             "require-dev": {
-                "api-platform/doctrine-common": "^4.4",
-                "api-platform/doctrine-odm": "^4.4",
-                "api-platform/doctrine-orm": "^4.4",
-                "api-platform/serializer": "^4.4",
+                "api-platform/doctrine-common": "^5.1",
+                "api-platform/doctrine-odm": "^5.1",
+                "api-platform/doctrine-orm": "^5.1",
+                "api-platform/serializer": "^5.1",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
+                "symfony/routing": "^7.4 || ^8.0",
                 "symfony/type-info": "^7.4 || ^8.0"
             },
             "type": "library",
@@ -1881,7 +1909,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -1921,28 +1951,28 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/openapi/tree/v4.4.12"
+                "source": "https://github.com/api-platform/openapi/tree/v5.1.0"
             },
-            "time": "2026-10-19T07:40:02+00:00",
-            "published-time": "2026-12-14T09:40:21+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:13+00:00"
         },
         {
             "name": "api-platform/serializer",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/serializer.git",
-                "reference": "858f1faf2c5948dc4685fc8fb19f3f0f929a92a5"
+                "reference": "55f0a41d850785957f6a940c495862cbffa935bc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/serializer/zipball/858f1faf2c5948dc4685fc8fb19f3f0f929a92a5",
-                "reference": "858f1faf2c5948dc4685fc8fb19f3f0f929a92a5",
+                "url": "https://api.github.com/repos/api-platform/serializer/zipball/55f0a41d850785957f6a940c495862cbffa935bc",
+                "reference": "55f0a41d850785957f6a940c495862cbffa935bc",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/metadata": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2",
                 "symfony/property-access": "^7.4 || ^8.0",
                 "symfony/property-info": "^7.4 || ^8.0",
@@ -1950,15 +1980,15 @@
                 "symfony/validator": "^7.4 || ^8.0"
             },
             "require-dev": {
-                "api-platform/doctrine-common": "^4.4",
-                "api-platform/doctrine-odm": "^4.4",
-                "api-platform/doctrine-orm": "^4.4",
-                "api-platform/json-schema": "^4.4",
-                "api-platform/openapi": "^4.4",
+                "api-platform/doctrine-common": "^5.1",
+                "api-platform/doctrine-odm": "^5.1",
+                "api-platform/doctrine-orm": "^5.1",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/openapi": "^5.1",
                 "doctrine/collections": "^2.1",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
-                "sebastian/exporter": "^6.3.2 || ^7.0.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
+                "sebastian/exporter": "^6.3.2 || ^7.0.2 || ^8.2",
                 "symfony/mercure-bundle": "^0.4.3|^0.5",
                 "symfony/type-info": "^7.4 || ^8.0",
                 "symfony/var-dumper": "^7.4 || ^8.0",
@@ -1981,7 +2011,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -2016,41 +2048,40 @@
                 "serializer"
             ],
             "support": {
-                "source": "https://github.com/api-platform/serializer/tree/v4.4.12"
+                "source": "https://github.com/api-platform/serializer/tree/v5.1.0"
             },
-            "time": "2026-12-04T18:14:05+00:00",
-            "published-time": "2026-12-14T09:39:31+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:11:56+00:00"
         },
         {
             "name": "api-platform/state",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/state.git",
-                "reference": "19838019b63c126c9e7779540b25c3aa0cd6b51e"
+                "reference": "423abfb313c104c04842a106321a7391ad1a931f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/state/zipball/19838019b63c126c9e7779540b25c3aa0cd6b51e",
-                "reference": "19838019b63c126c9e7779540b25c3aa0cd6b51e",
+                "url": "https://api.github.com/repos/api-platform/state/zipball/423abfb313c104c04842a106321a7391ad1a931f",
+                "reference": "423abfb313c104c04842a106321a7391ad1a931f",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4.9",
+                "api-platform/metadata": "^5.1",
                 "php": ">=8.2",
                 "psr/container": "^1.0 || ^2.0",
                 "symfony/deprecation-contracts": "^3.1",
                 "symfony/http-kernel": "^7.4 || ^8.0",
-                "symfony/serializer": "^7.4 || ^8.0",
-                "symfony/translation-contracts": "^3.0"
+                "symfony/serializer": "^7.4 || ^8.0"
             },
             "conflict": {
                 "symfony/object-mapper": "<7.3.4"
             },
             "require-dev": {
-                "api-platform/serializer": "^4.4",
-                "api-platform/validator": "^4.4",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "api-platform/serializer": "^5.1",
+                "api-platform/validator": "^5.1",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/http-foundation": "^7.4 || ^8.0",
                 "symfony/object-mapper": "^7.4 || ^8.0",
                 "symfony/type-info": "^7.4 || ^8.0",
@@ -2077,7 +2108,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -2117,38 +2150,39 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/state/tree/v4.4.12"
+                "source": "https://github.com/api-platform/state/tree/v5.1.0"
             },
-            "time": "2026-12-11T12:41:38+00:00",
-            "published-time": "2026-12-14T09:39:19+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:41+00:00"
         },
         {
             "name": "api-platform/symfony",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/symfony.git",
-                "reference": "1359fce0699d3eeb63910befaf90c08e3d038d83"
+                "reference": "0dba30d893ba05f99518e85998e0098651b732c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/symfony/zipball/1359fce0699d3eeb63910befaf90c08e3d038d83",
-                "reference": "1359fce0699d3eeb63910befaf90c08e3d038d83",
+                "url": "https://api.github.com/repos/api-platform/symfony/zipball/0dba30d893ba05f99518e85998e0098651b732c6",
+                "reference": "0dba30d893ba05f99518e85998e0098651b732c6",
                 "shasum": ""
             },
             "require": {
-                "api-platform/documentation": "^4.4",
-                "api-platform/http-cache": "^4.4",
-                "api-platform/hydra": "^4.4",
-                "api-platform/json-schema": "^4.4",
-                "api-platform/jsonld": "^4.4",
-                "api-platform/metadata": "^4.4.9",
-                "api-platform/openapi": "^4.4",
-                "api-platform/serializer": "^4.4",
-                "api-platform/state": "^4.4",
-                "api-platform/validator": "^4.4",
+                "api-platform/documentation": "^5.1",
+                "api-platform/http-cache": "^5.1",
+                "api-platform/hydra": "^5.1",
+                "api-platform/json-schema": "^5.1",
+                "api-platform/jsonld": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "api-platform/openapi": "^5.1",
+                "api-platform/serializer": "^5.1",
+                "api-platform/state": "^5.1",
+                "api-platform/validator": "^5.1",
                 "php": ">=8.2",
                 "symfony/asset": "^7.4 || ^8.0",
+                "symfony/deprecation-contracts": "^3.1",
                 "symfony/finder": "^7.4 || ^8.0",
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/property-access": "^7.4 || ^8.0",
@@ -2161,15 +2195,16 @@
                 "symfony/framework-bundle": "<7.4"
             },
             "require-dev": {
-                "api-platform/doctrine-common": "^4.4",
-                "api-platform/doctrine-odm": "^4.4",
-                "api-platform/doctrine-orm": "^4.4",
-                "api-platform/elasticsearch": "^4.4",
-                "api-platform/graphql": "^4.4",
-                "api-platform/hal": "^4.4",
-                "api-platform/json-api": "^4.4",
+                "api-platform/doctrine-common": "^5.1",
+                "api-platform/doctrine-odm": "^5.1",
+                "api-platform/doctrine-orm": "^5.1",
+                "api-platform/elasticsearch": "^5.1",
+                "api-platform/graphql": "^5.1",
+                "api-platform/hal": "^5.1",
+                "api-platform/json-api": "^5.1",
+                "api-platform/test": "^5.1",
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
                 "symfony/expression-language": "^7.4 || ^8.0",
                 "symfony/intl": "^7.4 || ^8.0",
                 "symfony/mercure-bundle": "^0.4.3|^0.5",
@@ -2187,12 +2222,15 @@
                 "api-platform/hal": "to support the HAL format",
                 "api-platform/json-api": "to support the JSON-API format",
                 "api-platform/ramsey-uuid": "To support Ramsey's UUID identifiers.",
+                "api-platform/test": "To use the deprecated ApiPlatform\\Symfony\\Bundle\\Test classes.",
+                "ext-deepclone": "To speed up the PHP files metadata cache with symfony/var-exporter 8.1+ (install symfony/deepclone with PIE).",
                 "phpstan/phpdoc-parser": "To support extracting metadata from PHPDoc.",
                 "psr/cache-implementation": "To use metadata caching.",
                 "symfony/cache": "To have metadata caching when using Symfony integration.",
                 "symfony/config": "To load XML configuration files.",
                 "symfony/expression-language": "To use authorization and mercure advanced features.",
                 "symfony/http-client": "To use the HTTP cache invalidation system.",
+                "symfony/json-schema": "To generate JSON Schemas with the Symfony JsonSchema component (opt-in, api_platform.json_schema.generator).",
                 "symfony/mercure-bundle": "To support mercure integration.",
                 "symfony/messenger": "To support messenger integration and asynchronous Mercure updates.",
                 "symfony/security": "To use authorization features.",
@@ -2210,7 +2248,8 @@
                     "require": "^7.4 || ^8.0"
                 },
                 "branch-alias": {
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -2251,28 +2290,28 @@
                 "symfony"
             ],
             "support": {
-                "source": "https://github.com/api-platform/symfony/tree/v4.4.12"
+                "source": "https://github.com/api-platform/symfony/tree/v5.1.0"
             },
-            "time": "2026-12-14T07:37:25+00:00",
-            "published-time": "2026-12-14T09:39:58+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:24+00:00"
         },
         {
             "name": "api-platform/validator",
-            "version": "v4.4.12",
+            "version": "v5.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/validator.git",
-                "reference": "e36e6e91d75250febc77881f16605e938451dd08"
+                "reference": "d47a1f2c2970c27d812dca01c98b9ecf85c8cdbb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/validator/zipball/e36e6e91d75250febc77881f16605e938451dd08",
-                "reference": "e36e6e91d75250febc77881f16605e938451dd08",
+                "url": "https://api.github.com/repos/api-platform/validator/zipball/d47a1f2c2970c27d812dca01c98b9ecf85c8cdbb",
+                "reference": "d47a1f2c2970c27d812dca01c98b9ecf85c8cdbb",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
-                "api-platform/state": "^4.4",
+                "api-platform/metadata": "^5.1",
+                "api-platform/state": "^5.1",
                 "php": ">=8.2",
                 "symfony/http-kernel": "^7.4 || ^8.0",
                 "symfony/serializer": "^7.4 || ^8.0",
@@ -2282,7 +2321,7 @@
             },
             "require-dev": {
                 "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^11.5 || ^12.2"
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0"
             },
             "type": "library",
             "extra": {
@@ -2297,7 +2336,9 @@
                     "dev-3.4": "3.4.x-dev",
                     "dev-4.1": "4.1.x-dev",
                     "dev-4.2": "4.2.x-dev",
-                    "dev-main": "4.4.x-dev"
+                    "dev-5.0": "5.0.x-dev",
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
                 }
             },
             "autoload": {
@@ -2329,10 +2370,10 @@
                 "validator"
             ],
             "support": {
-                "source": "https://github.com/api-platform/validator/tree/v4.4.12"
+                "source": "https://github.com/api-platform/validator/tree/v5.1.0"
             },
-            "time": "2026-09-21T12:55:20+00:00",
-            "published-time": "2026-12-14T09:39:16+00:00"
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:44+00:00"
         },
         {
             "name": "beberlei/assert",
@@ -3142,99 +3183,6 @@
             ],
             "time": "2026-11-03T10:57:17+00:00",
             "published-time": "2026-11-23T16:16:12+00:00"
-        },
-        {
-            "name": "doctrine/common",
-            "version": "3.5.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/doctrine/common.git",
-                "reference": "d9ea4a54ca2586db781f0265d36bea731ac66ec5"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/doctrine/common/zipball/d9ea4a54ca2586db781f0265d36bea731ac66ec5",
-                "reference": "d9ea4a54ca2586db781f0265d36bea731ac66ec5",
-                "shasum": ""
-            },
-            "require": {
-                "doctrine/persistence": "^2.0 || ^3.0 || ^4.0",
-                "php": "^7.1 || ^8.0"
-            },
-            "require-dev": {
-                "doctrine/coding-standard": "^9.0 || ^10.0",
-                "doctrine/collections": "^1",
-                "phpstan/phpstan": "^1.4.1",
-                "phpstan/phpstan-phpunit": "^1",
-                "phpunit/phpunit": "^7.5.20 || ^8.5 || ^9.0",
-                "squizlabs/php_codesniffer": "^3.0",
-                "symfony/phpunit-bridge": "^6.1",
-                "vimeo/psalm": "^4.4"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Doctrine\\Common\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Guilherme Blanco",
-                    "email": "guilhermeblanco@gmail.com"
-                },
-                {
-                    "name": "Roman Borschel",
-                    "email": "roman@code-factory.org"
-                },
-                {
-                    "name": "Benjamin Eberlei",
-                    "email": "kontakt@beberlei.de"
-                },
-                {
-                    "name": "Jonathan Wage",
-                    "email": "jonwage@gmail.com"
-                },
-                {
-                    "name": "Johannes Schmitt",
-                    "email": "schmittjoh@gmail.com"
-                },
-                {
-                    "name": "Marco Pivetta",
-                    "email": "ocramius@gmail.com"
-                }
-            ],
-            "description": "PHP Doctrine Common project is a library that provides additional functionality that other Doctrine projects depend on such as better reflection support, proxies and much more.",
-            "homepage": "https://www.doctrine-project.org/projects/common.html",
-            "keywords": [
-                "common",
-                "doctrine",
-                "php"
-            ],
-            "support": {
-                "issues": "https://github.com/doctrine/common/issues",
-                "source": "https://github.com/doctrine/common/tree/3.5.0"
-            },
-            "funding": [
-                {
-                    "url": "https://www.doctrine-project.org/sponsorship.html",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://www.patreon.com/phpdoctrine",
-                    "type": "patreon"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/doctrine%2Fcommon",
-                    "type": "tidelift"
-                }
-            ],
-            "abandoned": true,
-            "time": "2025-01-01T22:12:03+00:00",
-            "published-time": "2025-01-01T22:13:20+00:00"
         },
         {
             "name": "doctrine/data-fixtures",
@@ -20321,6 +20269,85 @@
         }
     ],
     "packages-dev": [
+        {
+            "name": "api-platform/test",
+            "version": "v5.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/api-platform/test.git",
+                "reference": "64ebcd3d30fa5d214c94e086e70f4df6634b6da4"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/api-platform/test/zipball/64ebcd3d30fa5d214c94e086e70f4df6634b6da4",
+                "reference": "64ebcd3d30fa5d214c94e086e70f4df6634b6da4",
+                "shasum": ""
+            },
+            "require": {
+                "api-platform/json-schema": "^5.1",
+                "api-platform/metadata": "^5.1",
+                "php": ">=8.2",
+                "phpunit/phpunit": "^11.5 || ^12.2 || ^13.0",
+                "symfony/browser-kit": "^7.4 || ^8.0",
+                "symfony/framework-bundle": "^7.4 || ^8.0",
+                "symfony/http-client": "^7.4 || ^8.0"
+            },
+            "suggest": {
+                "doctrine/mongodb-odm": "To use findIriBy() with MongoDB",
+                "doctrine/orm": "To use findIriBy() with Doctrine ORM",
+                "justinrainbow/json-schema": "To validate JSON schemas in assertions",
+                "symfony/mercure": "To use the Mercure assertions",
+                "symfony/security-core": "To use Client::loginUser()"
+            },
+            "type": "library",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/api-platform/api-platform",
+                    "name": "api-platform/api-platform"
+                },
+                "branch-alias": {
+                    "dev-5.1": "5.1.x-dev",
+                    "dev-main": "5.2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "ApiPlatform\\Test\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kévin Dunglas",
+                    "email": "kevin@dunglas.fr",
+                    "homepage": "https://dunglas.fr"
+                },
+                {
+                    "name": "Antoine Bluchet",
+                    "email": "soyuka@gmail.com",
+                    "homepage": "https://soyuka.me"
+                }
+            ],
+            "description": "Testing utilities for API Platform",
+            "homepage": "https://api-platform.com",
+            "keywords": [
+                "JSON-LD",
+                "api",
+                "graphql",
+                "phpunit",
+                "rest",
+                "test"
+            ],
+            "support": {
+                "issues": "https://github.com/api-platform/test/issues",
+                "source": "https://github.com/api-platform/test/tree/v5.1.0"
+            },
+            "time": "2026-12-19T08:04:19+00:00",
+            "published-time": "2026-12-19T08:12:45+00:00"
+        },
         {
             "name": "dama/doctrine-test-bundle",
             "version": "v8.8.0",

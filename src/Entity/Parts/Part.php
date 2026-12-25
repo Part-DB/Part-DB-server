@@ -125,7 +125,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                 'attachment:read',
                 'eda_info:read'
             ],
-            'openapi_definition_name' => 'Read',
+            'openapi_definition_name' => 'Standalone-Read',
         ], security: 'is_granted("read", object)'),
         new GetCollection(security: 'is_granted("@parts.read")'),
         new Post(securityPostDenormalize: 'is_granted("create", object)'),

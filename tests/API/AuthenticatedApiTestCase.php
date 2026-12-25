@@ -23,8 +23,8 @@ declare(strict_types=1);
 
 namespace App\Tests\API;
 
-use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
-use ApiPlatform\Symfony\Bundle\Test\Client;
+use ApiPlatform\Test\ApiTestCase;
+use ApiPlatform\Test\Client;
 use App\DataFixtures\APITokenFixtures;
 
 abstract class AuthenticatedApiTestCase extends ApiTestCase

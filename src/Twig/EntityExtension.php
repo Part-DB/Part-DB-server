@@ -30,7 +30,6 @@ use App\Services\ElementTypes;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\EntityURLGenerator;
 use App\Services\Trees\TreeViewGenerator;
-use Doctrine\Common\Util\ClassUtils;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Attribute\AsTwigTest;
 use Twig\DeprecatedCallableInfo;
@@ -87,7 +86,7 @@ final readonly class EntityExtension
     #[AsTwigFunction("entity_icon_class")]
     public function entityIconClass(object|string $entity): ?string
     {
-        $class = is_string($entity) ? $entity : ClassUtils::getClass($entity);
+        $class = is_string($entity) ? $entity : $entity::class;
         if (!$this->entityConfigRegistry->hasConfig($class)) {
             return null;
         }
