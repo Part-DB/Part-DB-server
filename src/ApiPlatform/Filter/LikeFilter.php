@@ -65,7 +65,7 @@ final class LikeFilter extends AbstractFilter
                 'property' => $property,
                 'type' => 'string',
                 'required' => false,
-                'description' => 'Filter using a LIKE SQL expression. Use % as wildcard for multiple characters and _ for single characters. For example, to search for all items containing foo, use foo. To search for all items starting with foo, use foo%. To search for all items ending with foo, use %foo',
+                'description' => 'Filter using a LIKE SQL expression. Use % as wildcard for multiple characters and _ for single characters. Without a wildcard, the whole value must match. For example, use %foo% to search for all items containing foo, foo% for all items starting with foo, and %foo for all items ending with foo.',
             ];
         }
         return $description;

@@ -106,7 +106,7 @@ readonly class EntityFilterHelper
                 'property' => $property,
                 'type' => 'string',
                 'required' => false,
-                'description' => 'Filter using a comma seperated list of element IDs. Use + to include all direct children and ++ to include all children recursively.',
+                'description' => 'Filter using a comma separated list of element IDs. Use + to include all direct children and ++ to include all children recursively.',
             ];
         }
         return $description;
