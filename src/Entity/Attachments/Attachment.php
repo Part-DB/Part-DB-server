@@ -102,13 +102,18 @@ use function in_array;
 )]
 //This property is added by the denormalizer in order to resolve the placeholder
 #[DocumentedAPIProperty(
-    schemaName: 'Attachment-Read', property: 'internal_path', type: 'string', nullable: false,
+    schemaName: 'Attachment-Read', property: 'internal_path', type: 'string', nullable: true,
     description: 'The URL to the internally saved copy of the file, if one exists',
     example: '/media/part/2/bc547-6508afa5a79c8.pdf'
 )]
 #[DocumentedAPIProperty(
     schemaName: 'Attachment-Read', property: 'thumbnail_url', type: 'string', nullable: true,
     description: 'The URL to a thumbnail version of this file. This only exists for internal picture attachments.'
+)]
+#[DocumentedAPIProperty(
+    schemaName: 'Attachment-Read', property: 'media_url', type: 'string', nullable: true,
+    description: 'The internal_path if it exists, or otherwise the external_path. Use these properties instead.',
+    deprecationReason: 'Use internal_path and external_path instead'
 )]
 #[ApiFilter(LikeFilter::class, properties: ["name"])]
 #[ApiFilter(EntityFilter::class, properties: ["attachment_type"])]

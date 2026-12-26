@@ -67,6 +67,25 @@ final readonly class DocumentedAPIProperty
     {
     }
 
+    /**
+     * Returns the attributes of the given class and its parents, as nested elements can have the type of a subclass
+     * (e.g. PartAttachment), while the attributes are defined on the base class.
+     * @param class-string $class
+     * @return self[]
+     */
+    public static function getForClass(string $class): array
+    {
+        $result = [];
+        for ($reflection = new \ReflectionClass($class); $reflection !== false; $reflection = $reflection->getParentClass()) {
+            foreach ($reflection->getAttributes(self::class) as $attribute) {
+                $instance = $attribute->newInstance();
+                $result[$instance->property] ??= $instance;
+            }
+        }
+
+        return array_values($result);
+    }
+
     public function toAPIProperty(bool $use_swagger = false): ApiProperty
     {
         $openApiContext = [];
@@ -103,10 +122,7 @@ final readonly class DocumentedAPIProperty
             $openApiContext['example'] = $openApiContext['default'];
         }
 
-        $openApiContext['type'] = $this->type;
-        $openApiContext['nullable'] = $this->nullable;
-
-
+        $openApiContext['type'] = $this->nullable ? [$this->type, 'null'] : $this->type;
 
         return new ApiProperty(
             description: $this->description,

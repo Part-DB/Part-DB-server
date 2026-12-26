@@ -25,7 +25,6 @@ namespace App\ApiPlatform\DocumentedAPIProperties;
 
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
-use ReflectionClass;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 
 /**
@@ -52,13 +51,8 @@ class PropertyMetadataFactory implements PropertyMetadataFactoryInterface
             return $metadata;
         }
 
-        $refClass = new ReflectionClass($resourceClass);
-        $attributes = $refClass->getAttributes(DocumentedAPIProperty::class);
-
         //Look for the DocumentedAPIProperty attribute with the given property name
-        foreach ($attributes as $attribute) {
-            /** @var DocumentedAPIProperty $api_property */
-            $api_property = $attribute->newInstance();
+        foreach (DocumentedAPIProperty::getForClass($resourceClass) as $api_property) {
             //If attribute not matches the property name, skip it
             if ($api_property->property !== $property) {
                 continue;

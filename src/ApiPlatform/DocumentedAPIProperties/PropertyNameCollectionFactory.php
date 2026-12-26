@@ -23,9 +23,9 @@ declare(strict_types=1);
 
 namespace App\ApiPlatform\DocumentedAPIProperties;
 
+use ApiPlatform\JsonSchema\Schema;
 use ApiPlatform\Metadata\Property\Factory\PropertyNameCollectionFactoryInterface;
 use ApiPlatform\Metadata\Property\PropertyNameCollection;
-use ReflectionClass;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 
 /**
@@ -55,12 +55,11 @@ readonly class PropertyNameCollectionFactory implements PropertyNameCollectionFa
 
         $properties = iterator_to_array($propertyNames);
 
-        $refClass = new ReflectionClass($resourceClass);
-
-        foreach ($refClass->getAttributes(DocumentedAPIProperty::class) as $attribute) {
-            /** @var DocumentedAPIProperty $instance */
-            $instance = $attribute->newInstance();
-            $properties[] = $instance->property;
+        foreach (DocumentedAPIProperty::getForClass($resourceClass) as $instance) {
+            //Do not document read-only properties for requests, and write-only ones for responses
+            if ($options['schema_type'] === Schema::TYPE_INPUT ? $instance->writeable : $instance->readable) {
+                $properties[] = $instance->property;
+            }
         }
 
         return new PropertyNameCollection($properties);
