@@ -145,7 +145,7 @@ final readonly class PartLotWithdrawAddHelper
 
         //Ensure that we can withdraw from the part lot
         if ($partLot->isInstockUnknown()) {
-            throw new \RuntimeException("Cannot withdraw from this part lot!");
+            throw new StockConflictException('Cannot withdraw from this part lot: its stock is unknown! Perform a stocktake first.');
         }
 
         //Ensure that there is enough stock (not already reserved for a planned build) to withdraw
@@ -197,7 +197,7 @@ final readonly class PartLotWithdrawAddHelper
 
         //Ensure that we can add to the part lot
         if (!$this->canAdd($partLot)) {
-            throw new \RuntimeException("Cannot add to this part lot!");
+            throw $this->canNotAddException($partLot);
         }
 
         $oldAmount = $partLot->getAmount();
@@ -212,6 +212,13 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         return $partLot;
+    }
+
+    private function canNotAddException(PartLot $partLot): StockConflictException
+    {
+        return new StockConflictException($partLot->isInstockUnknown()
+            ? 'Cannot add to this part lot: its stock is unknown! Perform a stocktake first.'
+            : 'Cannot add to this part lot: its storage location is marked as full!');
     }
 
     /**
@@ -234,7 +241,7 @@ final readonly class PartLotWithdrawAddHelper
 
         //Ensure that both part lots belong to the same part
         if($origin->getPart() !== $target->getPart()) {
-            throw new \RuntimeException("Cannot move instock between different parts!");
+            throw new StockConflictException('Cannot move stock between different parts!');
         }
 
         //Check whether we have to round the amount
@@ -243,8 +250,11 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         //Ensure that we can withdraw from origin and add to target
-        if ($origin->isInstockUnknown() || !$this->canAdd($target)) {
-            throw new \RuntimeException("Cannot move instock between these part lots!");
+        if ($origin->isInstockUnknown()) {
+            throw new StockConflictException('Cannot move stock from this part lot: its stock is unknown! Perform a stocktake first.');
+        }
+        if (!$this->canAdd($target)) {
+            throw $this->canNotAddException($target);
         }
 
         //Ensure that there is enough stock (not already reserved for a planned build) to withdraw

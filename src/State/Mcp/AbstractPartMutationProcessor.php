@@ -364,7 +364,11 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
             $lot->setComment($input->comment);
         }
         if ($input->expirationDate !== null) {
-            $lot->setExpirationDate($input->expirationDate !== '' ? new \DateTimeImmutable($input->expirationDate) : null);
+            try {
+                $lot->setExpirationDate($input->expirationDate !== '' ? new \DateTimeImmutable($input->expirationDate) : null);
+            } catch (\Exception) { //DateMalformedStringException only exists since PHP 8.3
+                throw new BadRequestHttpException('The expirationDate of the part lot is invalid, it must be given in ISO 8601 format (e.g. 2026-01-31).');
+            }
         }
         if ($input->storageLocationId !== null) {
             $lot->setStorageLocation($this->resolveStorageLocation($input->storageLocationId));

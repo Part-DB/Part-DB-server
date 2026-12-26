@@ -29,6 +29,7 @@ use App\Entity\Parts\PartLot;
 use App\Settings\AISettings\McpSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Schema\Result\CallToolResult;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -92,7 +93,11 @@ abstract class AbstractPartLotStockProcessor implements ProcessorInterface
             return null;
         }
 
-        $parsed = new \DateTime($timestamp);
+        try {
+            $parsed = new \DateTime($timestamp);
+        } catch (\Exception) { //DateMalformedStringException only exists since PHP 8.3
+            throw new BadRequestHttpException('The timestamp is invalid, it must be given in ISO 8601 format (e.g. 2026-01-31T12:00:00Z).');
+        }
         if ($parsed > new \DateTime('+20min')) {
             throw new \LogicException('The timestamp must not be in the future.');
         }

@@ -219,6 +219,18 @@ class UpdatePartProcessorTest extends WebTestCase
         }
     }
 
+    public function testRejectsInvalidExpirationDate(): void
+    {
+        $input = $this->buildInput([
+            'id' => $this->part->getID(),
+            'partLots' => [
+                ['description' => 'New lot', 'expirationDate' => 'last tuesday-ish'],
+            ],
+        ]);
+
+        $this->assertErrorResult($this->processor->process($input, $this->getOperation()), 'expirationDate');
+    }
+
     public function testRejectsSettingAmountOnExistingLot(): void
     {
         $lot = new PartLot();
