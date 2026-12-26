@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\RateLimiter\PeekableRequestRateLimiterInter
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\RateLimiter\Policy\NoLimiter;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
@@ -39,7 +40,6 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 
 final class ApiTokenLoginThrottlingTest extends WebTestCase
 {
-    //The limits are stored in a cache that is shared with other tests, therefore use an own IP address
     private const IP = '192.0.2.77';
 
     private function requestWithToken(KernelBrowser $client, string $token): int
@@ -52,6 +52,11 @@ final class ApiTokenLoginThrottlingTest extends WebTestCase
     public function testValidTokenWorksAfterManyFailedLogins(): void
     {
         $client = self::createClient();
+        //The limits are normally stored in a cache, which is shared with (and cleared by) other tests
+        $client->disableReboot();
+        foreach (['global', 'local'] as $name) {
+            self::getContainer()->set('limiter.storage._login_'.$name.'_main', new InMemoryStorage());
+        }
 
         //The limit per IP address is 25 failed logins per minute
         for ($i = 0; $i < 30; $i++) {
