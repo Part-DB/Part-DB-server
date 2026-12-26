@@ -22,10 +22,18 @@ declare(strict_types=1);
  */
 namespace App\Entity\ProjectSystem;
 
+use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
+use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\QueryParameter;
+use ApiPlatform\Serializer\Filter\PropertyFilter;
+use App\ApiPlatform\Filter\EntityFilter;
+use App\ApiPlatform\Filter\LikeFilter;
+use App\ApiPlatform\Filter\MultiSortFilter;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Parts\PartLot;
 use App\EntityListeners\TreeCacheInvalidationListener;
@@ -54,6 +62,12 @@ use Symfony\Component\Validator\Constraints as Assert;
     ],
     normalizationContext: ['groups' => ['planned_build:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
 )]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['project'])]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment'])]
+#[QueryParameter(key: 'status', filter: new ExactFilter(), castToArray: false, schema: ['type' => 'string', 'enum' => ['planned', 'built', 'cancelled']])]
+#[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['completedAt', 'addedDate', 'lastModified'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
+#[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['name', 'id', 'addedDate', 'lastModified', 'completedAt'])]
 class PlannedBuild extends AbstractNamedDBElement
 {
     /**

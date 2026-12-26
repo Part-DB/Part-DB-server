@@ -33,6 +33,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
+use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
 use App\ApiPlatform\Filter\NumericFilter;
@@ -81,6 +82,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     denormalizationContext: ['groups' => ['bom_entry:write', 'api:basic:write'], 'openapi_definition_name' => 'Write'],
 )]
 #[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['part', 'project'])]
 #[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment', 'mountnames'])]
 #[QueryParameter(key: ':property', filter: new ComparisonFilter(new NumericFilter()), properties: ['quantity'])]
 #[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['name', 'id', 'addedDate', 'lastModified', 'quantity'])]

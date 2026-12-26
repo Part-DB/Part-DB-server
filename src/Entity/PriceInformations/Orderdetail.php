@@ -36,6 +36,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
+use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
 use App\Validator\Constraints\UniqueObjectCollection;
@@ -86,6 +87,7 @@ use Symfony\Component\Validator\Constraints\Length;
     denormalizationContext: ['groups' => ['orderdetail:write', 'api:basic:write'], 'openapi_definition_name' => 'Standalone-Write'],
 )]
 #[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['part', 'supplier'])]
 #[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['supplierpartnr', 'supplier_product_url'])]
 #[QueryParameter(key: ':property', filter: new ExactFilter(), properties: ['obsolete'], castToArray: false, castToNativeType: true, schema: ['type' => 'boolean'])]
 #[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['available_amount_updated_at', 'lastModified', 'addedDate'], filterContext: DateFilterInterface::EXCLUDE_NULL)]

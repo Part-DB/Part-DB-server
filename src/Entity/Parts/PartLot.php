@@ -35,6 +35,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
+use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
 use App\ApiPlatform\Filter\NumericFilter;
@@ -86,6 +87,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     denormalizationContext: ['groups' => ['part_lot:write', 'part_lot:write:standalone', 'api:basic:write'], 'openapi_definition_name' => 'Standalone-Write'],
 )]
 #[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['part', 'storage_location'])]
 #[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['description', 'comment', 'user_barcode'])]
 #[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['expiration_date', 'last_stocktake_at', 'lastModified', 'addedDate'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
 #[QueryParameter(key: ':property', filter: new ExactFilter(), properties: ['instock_unknown', 'needs_refill'], castToArray: false, castToNativeType: true, schema: ['type' => 'boolean'])]

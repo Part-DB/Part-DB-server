@@ -138,6 +138,12 @@ include all children categories recursively.
 To get all parts with the category "Resistor" (Category ID 1) and all children categories of "Capacitor" (Category ID
 2), you can use `/api/parts.jsonld?category=1,2++`.
 
+The same filters exist for other endpoints. For example, `/api/part_lots?part=123` returns all stock lots of a part, and
+`/api/project_bom_entries?part=123` returns all BOM entries (and therefore projects) which use a part.
+
+Attachments can belong to different types of elements. Therefore, their `element` filter expects the IRI of the element
+instead of an ID: `/api/attachments?element=/api/parts/123`.
+
 See the endpoint documentation for the available entity filters.
 
 ## Ordering results
@@ -193,7 +199,7 @@ POST /api/attachments
 
 ## Uploading files to attachments
 
-To upload files to the attachments you can use the special `upload` property of the attachment entity during write operations (POST, PUT, PATCH).
+To upload files to the attachments you can use the special `upload` property of the attachment entity during write operations (POST, PATCH).
 Under `data` you can pass a base64 encoded string of the file content, and under `filename` the name of the file.
 Using the `private` property you can control if the file is the attachment should be stored privately or public.
 

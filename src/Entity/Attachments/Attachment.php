@@ -34,6 +34,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\ApiPlatform\DocumentedAPIProperties\DocumentedAPIProperty;
+use App\ApiPlatform\Filter\AttachmentElementFilter;
 use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
@@ -118,6 +119,7 @@ use function in_array;
 )]
 #[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name'])]
 #[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['attachment_type'])]
+#[QueryParameter(key: 'element', filter: AttachmentElementFilter::class)]
 #[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['addedDate', 'lastModified'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
 #[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['name', 'id', 'addedDate', 'lastModified'])]
 //This discriminator map is required for API platform to know which class to use for deserialization, when creating a new attachment.

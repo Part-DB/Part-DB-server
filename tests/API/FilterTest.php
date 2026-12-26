@@ -22,8 +22,17 @@ declare(strict_types=1);
 
 namespace App\Tests\API;
 
+use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\PartAttachment;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
+use App\Entity\Parts\Supplier;
+use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -122,5 +131,75 @@ final class FilterTest extends AuthenticatedApiTestCase
             self::assertResponseIsSuccessful();
             self::assertNotSame([], $response->toArray()['hydra:member'], $query);
         }
+    }
+
+    public function testFilterByAssociatedElements(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $ids = [];
+        //Everything exists twice, so that a filter which is ignored would return too many elements
+        foreach ([0, 1] as $i) {
+            $location = (new StorageLocation())->setName('Filter location '.$i);
+            $supplier = (new Supplier())->setName('Filter supplier '.$i);
+            $project = (new Project())->setName('Filter project '.$i);
+            $part = (new Part())->setName('Filter part '.$i)->setCategory($em->find(Category::class, 1))->setGtin(['4006381333931', '96385074'][$i]);
+            $lot = (new PartLot())->setStorageLocation($location);
+            $part->addPartLot($lot);
+            $orderdetail = (new Orderdetail())->setSupplier($supplier)->setSupplierpartnr('filter');
+            $part->addOrderdetail($orderdetail);
+            $attachment = new PartAttachment();
+            $attachment->setName('Filter')->setAttachmentType($em->find(AttachmentType::class, 1))->setExternalPath('https://example.invalid/'.$i);
+            $part->addAttachment($attachment);
+            $bomEntry = (new ProjectBOMEntry())->setPart($part)->setQuantity(1);
+            $project->addBomEntry($bomEntry);
+            $build = (new PlannedBuild())->setProject($project);
+            $build->setName('Filter build '.$i);
+            foreach ([$location, $supplier, $part, $project, $build] as $entity) {
+                $em->persist($entity);
+            }
+            $em->flush();
+            $ids[$i] = array_map(static fn ($entity) => $entity->getID(), compact('location', 'supplier', 'project', 'part', 'lot', 'orderdetail', 'attachment', 'bomEntry', 'build'));
+        }
+
+        $id = $ids[0];
+        $client = self::createAuthenticatedClient();
+        foreach ([
+            ['/api/parts?gtin=4006381333931', [$id['part']]],
+            ['/api/part_lots?part='.$id['part'], [$id['lot']]],
+            ['/api/part_lots?part='.$id['part'].','.$ids[1]['part'], [$id['lot'], $ids[1]['lot']]],
+            ['/api/part_lots?storage_location='.$id['location'], [$id['lot']]],
+            ['/api/orderdetails?part='.$id['part'], [$id['orderdetail']]],
+            ['/api/orderdetails?supplier='.$id['supplier'], [$id['orderdetail']]],
+            ['/api/parts/'.$id['part'].'/orderdetails?supplier='.$ids[1]['supplier'], []],
+            ['/api/project_bom_entries?part='.$id['part'], [$id['bomEntry']]],
+            ['/api/project_bom_entries?project='.$id['project'], [$id['bomEntry']]],
+            ['/api/planned_builds?project='.$id['project'], [$id['build']]],
+            ['/api/planned_builds?status=planned&name=Filter build 1', [$ids[1]['build']]],
+            ['/api/planned_builds?status=built&name=Filter%25', []],
+            ['/api/planned_builds?name=Filter%25&order[name]=desc', [$ids[1]['build'], $id['build']]],
+            ['/api/attachments?element=/api/parts/'.$id['part'], [$id['attachment']]],
+            ['/api/attachments?name=other&element=/api/parts/'.$id['part'], []],
+            //An element of another type must not find the attachments of the part
+            ['/api/attachments?name=Filter&element=/api/categories/1', []],
+            ['/api/attachments?element=/api/parts/999999', []],
+        ] as [$url, $expected]) {
+            $data = $client->request('GET', $url)->toArray();
+            self::assertSame($expected, array_column($data['hydra:member'], 'id'), $url);
+        }
+    }
+
+    public static function invalidAssociatedFilterProvider(): \Iterator
+    {
+        yield 'ID instead of IRI' => ['/api/attachments?element=1', 400];
+        yield 'multiple values' => ['/api/attachments?element[]=/api/parts/1', 400];
+        yield 'element without attachments' => ['/api/attachments?element=/api/part_lots/1', 400];
+        yield 'unknown status' => ['/api/planned_builds?status=abc', 422];
+    }
+
+    #[DataProvider('invalidAssociatedFilterProvider')]
+    public function testInvalidAssociatedFilterIsRejected(string $url, int $status): void
+    {
+        self::createAuthenticatedClient()->request('GET', $url);
+        self::assertResponseStatusCodeSame($status);
     }
 }

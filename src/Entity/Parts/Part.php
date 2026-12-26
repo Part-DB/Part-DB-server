@@ -276,7 +276,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[QueryParameter(key: 'properties', filter: new PropertyFilter())]
 #[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['category', 'footprint', 'manufacturer', 'partUnit', 'partCustomState'])]
 #[QueryParameter(key: 'storage_location', filter: PartStoragelocationFilter::class)]
-#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment', 'description', 'ipn', 'manufacturer_product_number'])]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment', 'description', 'ipn', 'gtin', 'manufacturer_product_number'])]
 #[QueryParameter(key: 'tags', filter: new TagFilter())]
 #[QueryParameter(key: ':property', filter: new ExactFilter(), properties: ['favorite', 'needs_review'], castToArray: false, castToNativeType: true, schema: ['type' => 'boolean'])]
 #[QueryParameter(key: ':property', filter: new ComparisonFilter(new NumericFilter()), properties: ['mass', 'minamount'])]
