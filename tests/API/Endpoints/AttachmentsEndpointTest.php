@@ -142,6 +142,18 @@ final class AttachmentsEndpointTest extends AuthenticatedApiTestCase
         ]);
     }
 
+    public function testShowInTableIsWritable(): void
+    {
+        foreach ([true, false] as $value) {
+            self::createAuthenticatedClient()->request('PATCH', '/api/attachments/1', [
+                'json' => ['show_in_table' => $value],
+                'headers' => ['Content-Type' => 'application/merge-patch+json'],
+            ]);
+            self::assertResponseIsSuccessful();
+            self::assertJsonContains(['show_in_table' => $value]);
+        }
+    }
+
     public function testCreateAttachmentRejectsJavascriptURL(): void
     {
         static::createAuthenticatedClient()->request('POST', '/api/attachments', ['json' => [

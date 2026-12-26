@@ -221,7 +221,7 @@ abstract class Attachment extends AbstractNamedDBElement
     protected ?AttachmentContainingDBElement $element = null;
 
     #[ORM\Column(type: Types::BOOLEAN)]
-    #[Groups(['attachment:read', 'attachment_write', 'full', 'import'])]
+    #[Groups(['attachment:read', 'attachment:write', 'full', 'import'])]
     protected bool $show_in_table = false;
 
     #[Assert\NotNull(message: 'validator.attachment.must_not_be_null')]

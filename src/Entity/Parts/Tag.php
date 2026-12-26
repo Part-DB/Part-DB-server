@@ -95,7 +95,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Delete(security: 'is_granted("delete", object)', processor: DeleteTagProcessor::class),
     ],
     normalizationContext: ['groups' => ['tag:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
-    denormalizationContext: ['groups' => ['tag:write', 'api:basic:write'], 'openapi_definition_name' => 'Write'],
+    denormalizationContext: ['groups' => ['tag:write', 'api:basic:write', 'attachment:write', 'parameter:write'], 'openapi_definition_name' => 'Write'],
     mcp: [
         'list_tags' => new McpToolCollection(
             title: 'List/search tags',

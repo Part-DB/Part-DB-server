@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace App\Tests\API;
 
+use App\Entity\Attachments\Attachment;
+use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Supplier;
@@ -139,6 +141,50 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
         self::assertJsonContains(['category' => ['@id' => '/api/categories/2']]);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertNotSame('HACKED', $em->find(Category::class, 2)?->getName());
+    }
+
+    public static function attachmentAndParameterOwnerProvider(): \Iterator
+    {
+        yield 'attachment type' => ['/api/attachment_types', 'AttachmentType'];
+        yield 'category' => ['/api/categories', 'Category'];
+        yield 'currency' => ['/api/currencies', 'Currency', ['iso_code' => 'ISK']];
+        yield 'custom state' => ['/api/part_custom_states', 'PartCustomState'];
+        yield 'footprint' => ['/api/footprints', 'Footprint'];
+        yield 'manufacturer' => ['/api/manufacturers', 'Manufacturer'];
+        yield 'measurement unit' => ['/api/measurement_units', 'MeasurementUnit'];
+        yield 'part' => ['/api/parts', 'Part', ['category' => '/api/categories/1']];
+        yield 'project' => ['/api/projects', 'Project'];
+        yield 'storage location' => ['/api/storage_locations', 'StorageLocation'];
+        yield 'supplier' => ['/api/suppliers', 'Supplier'];
+        yield 'tag' => ['/api/tags', 'Tag'];
+    }
+
+    /**
+     * All fields of the attachments and parameters must be writable, when they are created together with their owner.
+     */
+    #[DataProvider('attachmentAndParameterOwnerProvider')]
+    public function testAttachmentsAndParametersCanBeCreatedWithTheirOwner(string $url, string $type, array $data = []): void
+    {
+        $response = self::createAuthenticatedClient()->request('POST', $url, ['json' => $data + [
+            'name' => 'Nested write',
+            'attachments' => [[
+                '_type' => $type, 'name' => 'Nested attachment', 'url' => 'https://example.com/a.pdf',
+                'attachment_type' => '/api/attachment_types/1', 'show_in_table' => true,
+            ]],
+            'parameters' => [['_type' => $type, 'name' => 'Nested parameter', 'symbol' => 'U', 'value_typical' => 5.5, 'unit' => 'V']],
+        ]]);
+        self::assertSame(201, $response->getStatusCode(), $response->getContent(false));
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $attachment = $em->getRepository(Attachment::class)->findOneBy(['name' => 'Nested attachment']);
+        self::assertSame('https://example.com/a.pdf', $attachment?->getExternalPath());
+        self::assertSame(1, $attachment->getAttachmentType()?->getID());
+        self::assertTrue($attachment->getShowInTable());
+        $parameter = $em->getRepository(AbstractParameter::class)->findOneBy(['name' => 'Nested parameter']);
+        self::assertSame('U', $parameter?->getSymbol());
+        self::assertSame(5.5, $parameter->getValueTypical());
+        self::assertSame('V', $parameter->getUnit());
     }
 
     public static function newOwnAttachmentProvider(): \Generator
