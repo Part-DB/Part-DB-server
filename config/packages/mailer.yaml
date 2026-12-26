@@ -1,3 +1,5 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+        # Send mails directly, not as messages: Part-DB has no worker
+        message_bus: false

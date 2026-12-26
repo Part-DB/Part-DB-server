@@ -1,0 +1,5 @@
+remote_messenger:
+    resource: '@RemoteMessengerBundle/config/routes.php'
+    prefix: /remote-messenger
+    # The endpoints do not exist until an administrator enables a feature that uses them
+    condition: "service('remote_messenger').isEnabled()"

@@ -149,6 +149,41 @@
                         <i class="fas fa-print fa-fw"></i> {% trans %}label_generator.print{% endtrans %}
                     </button>
                 {% endif %}
+                {% set agents = profile ? print_agents() : [] %}
+                {% if agents is not empty %}
+                    <form method="post" class="d-inline-block">
+                        <input type="hidden" name="_token" value="{{ csrf_token('print_job') }}">
+                        <input type="hidden" name="target_type" value="{{ profile.options.supportedElement.value }}">
+                        <input type="hidden" name="target_id" value="{{ form.target_id.vars.value }}">
+                        <input type="hidden" name="_redirect" value="{{ path('label_dialog_profile', {
+                            'profile': profile.id,
+                            'target_id': form.target_id.vars.value,
+                            'generate': true
+                        }) }}">
+                        {% for agent in agents %}
+                            {% set print_url = path('label_print', {'profile': profile.id, 'agent': agent.id}) %}
+                            {% set printers = print_agent_printers(agent) %}
+                            <div class="btn-group">
+                                {# Without a printer the agent chooses one, by its own rules for label profiles #}
+                                <button type="submit" class="btn btn-primary" formaction="{{ print_url }}" title="{% trans %}label_generator.print.title{% endtrans %}">
+                                    <i class="fas fa-print fa-fw"></i> {% trans with {'%agent%': agent.displayName} %}label_generator.print_job.print_on{% endtrans %}
+                                </button>
+                                {% if printers|length > 1 %}
+                                    <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <span class="visually-hidden">{% trans %}label_generator.print_job.choose_printer{% endtrans %}</span>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        {% for printer in printers %}
+                                            <button type="submit" class="dropdown-item" formaction="{{ print_url }}" name="printer" value="{{ printer.id }}">
+                                                {{ printer.name }} <span class="text-muted">{{ printer.media }}</span>
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </form>
+                {% endif %}
             </div>
         </div>
     {% endif %}
