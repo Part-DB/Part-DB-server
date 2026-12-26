@@ -69,45 +69,48 @@ final readonly class OpenApiSchemaReducer implements NormalizerInterface
         }
 
         $openApi = self::removeUnused($openApi);
-        $shared = [];
 
         //Schemas, which only differ in the names of the schemas they refer to, get identical once these are merged
         while (($replacements = self::findDuplicates($openApi['components']['schemas'])) !== []) {
             $openApi['components']['schemas'] = array_diff_key($openApi['components']['schemas'], $replacements);
             $openApi = self::replaceReferences($openApi, $replacements);
-            $shared += array_fill_keys($replacements, true);
         }
 
-        return self::renameSharedSchemas($openApi, array_keys($shared));
+        return self::simplifyNames($openApi);
     }
 
     /**
-     * The names of nested schemas contain the entity they are nested in (e.g. "Attachment-Read.in-Part"). This is misleading
-     * if the schema is used by multiple entities, so these are called "Attachment-Read.nested" instead.
+     * The names of nested schemas contain the entity they are nested in (e.g. "Attachment-Read.in-Part"), which is misleading
+     * for merged schemas, and mostly not needed. Therefore, use the first of these names, which is not ambiguous:
+     * "EDACategoryInfo-Read", "Attachment-Read.nested" (if the entity's own endpoints use another schema), or the original one.
      * @param array<string, mixed> $openApi
-     * @param string[] $shared The names of the schemas, which other schemas were merged into
      * @return array<string, mixed>
      */
-    private static function renameSharedSchemas(array $openApi, array $shared): array
+    private static function simplifyNames(array $openApi): array
     {
-        $names = [];
-        foreach ($shared as $name) {
-            if (str_contains($name, '.in-') && isset($openApi['components']['schemas'][$name])) {
-                $names[$name] = preg_replace('/\.in-[^.]+/', '.nested', $name);
+        $schemas = $openApi['components']['schemas'];
+
+        $nested = [];
+        foreach (array_keys($schemas) as $name) {
+            if (str_contains($name, '.in-')) {
+                $nested[preg_replace('/\.in-[^.]+/', '', $name)][] = $name;
             }
         }
 
-        //If there are multiple different shared schemas, they need the name of the entity to be distinguishable
-        $counts = array_count_values($names);
-        $names = array_filter($names, static fn(string $new): bool => $counts[$new] === 1 && !isset($openApi['components']['schemas'][$new]));
-
-        $schemas = [];
-        foreach ($openApi['components']['schemas'] as $name => $schema) {
-            $schemas[$names[$name] ?? $name] = $schema;
+        $replacements = [];
+        foreach ($nested as $baseName => $names) {
+            //Multiple different schemas can only be distinguished by the entity they are nested in
+            if (count($names) === 1) {
+                $replacements[$names[0]] = isset($schemas[$baseName]) ? $baseName.'.nested' : $baseName;
+            }
         }
-        $openApi['components']['schemas'] = $schemas;
 
-        return self::replaceReferences($openApi, $names);
+        $openApi['components']['schemas'] = [];
+        foreach ($schemas as $name => $schema) {
+            $openApi['components']['schemas'][$replacements[$name] ?? $name] = $schema;
+        }
+
+        return self::replaceReferences($openApi, $replacements);
     }
 
     /**

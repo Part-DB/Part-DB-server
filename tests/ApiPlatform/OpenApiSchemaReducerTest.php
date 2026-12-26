@@ -61,32 +61,38 @@ final class OpenApiSchemaReducerTest extends KernelTestCase
         ]);
 
         self::assertSame([
-            'Attachment-Read.nested', 'Attachment.jsonld-Read', 'Footprint-Read', 'Category-Read', 'Category-Write',
+            'Attachment-Read', 'Attachment.jsonld-Read', 'Footprint-Read', 'Category-Read', 'Category-Write',
         ], array_keys($result['components']['schemas']));
-        self::assertSame($category('Attachment-Read.nested'), $result['components']['schemas']['Category-Read']);
+        self::assertSame($category('Attachment-Read'), $result['components']['schemas']['Category-Read']);
         self::assertSame(self::PREFIX.'Category-Read', $result['paths']['/a']['$ref']);
         self::assertSame(self::PREFIX.'Category-Read', $result['paths']['/b']['$ref']);
-        self::assertSame(self::PREFIX.'Attachment-Read.nested', $result['paths']['/c']['discriminator']['mapping']['part']);
+        self::assertSame(self::PREFIX.'Attachment-Read', $result['paths']['/c']['discriminator']['mapping']['part']);
         self::assertSame(['token' => ['type' => 'http']], $result['components']['securitySchemes']);
     }
 
-    public function testOnlySharedSchemasAreRenamed(): void
+    public function testNamesOnlyContainTheOuterEntityIfNeeded(): void
     {
         $schemas = [
-            //Used by multiple entities, but with different content, so the names are needed to distinguish them
-            'Attachment-Read.in-Category' => ['type' => 'object'],
-            'Attachment-Read.in-Footprint' => ['type' => 'object'],
-            'Attachment-Read.in-Part' => ['type' => 'string'],
+            'EDACategoryInfo-Read.in-Category' => ['type' => 'object'],
+            'EDACategoryInfo.jsonld-Read.in-Category' => ['type' => 'object'],
+            //The entity's own endpoints use a different schema
+            'Category-Read' => ['type' => 'object'],
+            'Category-Read.in-Part' => ['type' => 'string'],
+            //Nested with different content, so the names are needed to distinguish them
+            'Attachment-Read.in-Part' => ['type' => 'object'],
             'Attachment-Read.in-Tag' => ['type' => 'string'],
-            //Only used by a single entity
-            'PartLot-Write.in-Part' => ['type' => 'object'],
         ];
         $result = OpenApiSchemaReducer::reduce([
             'paths' => array_map(static fn(string $name): array => ['$ref' => self::PREFIX.$name], array_keys($schemas)),
             'components' => ['schemas' => $schemas],
         ]);
 
-        self::assertSame(['Attachment-Read.in-Category', 'Attachment-Read.in-Tag', 'PartLot-Write.in-Part'], array_keys($result['components']['schemas']));
+        $expected = [
+            'EDACategoryInfo-Read', 'EDACategoryInfo.jsonld-Read', 'Category-Read', 'Category-Read.nested',
+            'Attachment-Read.in-Part', 'Attachment-Read.in-Tag',
+        ];
+        self::assertSame($expected, array_keys($result['components']['schemas']));
+        self::assertSame(array_map(static fn(string $name): string => self::PREFIX.$name, $expected), array_column($result['paths'], '$ref'));
     }
 
     public function testDocumentationWithoutSchemasIsNotChanged(): void
@@ -111,9 +117,8 @@ final class OpenApiSchemaReducerTest extends KernelTestCase
         //Every referenced schema exists, and there are no schemas which are not used
         self::assertEqualsCanonicalizing(array_keys($references), array_keys($docs['components']['schemas']));
         //The same attachments are used everywhere, so there must not be a separate schema for each entity
-        foreach (['Attachment-Read', 'Attachment-Write', 'Parameter-Read', 'Parameter-Write'] as $name) {
-            self::assertArrayHasKey($name.'.nested', $docs['components']['schemas']);
-            self::assertSame([], preg_grep('/^'.$name.'\.in-/', array_keys($docs['components']['schemas'])));
-        }
+        self::assertArrayHasKey('Attachment-Read.nested', $docs['components']['schemas']);
+        self::assertArrayHasKey('EDACategoryInfo.jsonld-Read', $docs['components']['schemas']);
+        self::assertSame([], preg_grep('/\.in-/', array_keys($docs['components']['schemas'])));
     }
 }
