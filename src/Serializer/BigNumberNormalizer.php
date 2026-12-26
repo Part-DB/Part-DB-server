@@ -24,7 +24,9 @@ namespace App\Serializer;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\BigNumber;
+use Brick\Math\Exception\MathException;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -72,12 +74,27 @@ class BigNumberNormalizer implements NormalizerInterface, DenormalizerInterface
             return null;
         }
 
-        return $type::of($data);
+        if (!is_string($data) && !is_int($data) && !is_float($data)) {
+            throw $this->createException('The value must be a number.', $data, $context);
+        }
+
+        try {
+            //Use the shortest decimal representation of floats, so that 0.1 does not become 0.1000000000000000055...
+            return $type::of(is_float($data) ? BigDecimal::fromFloatShortest($data) : $data);
+        } catch (MathException $e) {
+            throw $this->createException('The value is not a valid number.', $data, $context, $e);
+        }
     }
 
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        //data must be a string or a number (int, float, etc.) and the type must be BigNumber or BigDecimal
-        return (is_string($data) || is_numeric($data)) && (is_subclass_of($type, BigNumber::class));
+        //Other values are rejected in denormalize(). Otherwise, the generic object normalizer would create a broken number from them
+        return $data !== null && !$data instanceof BigNumber && is_subclass_of($type, BigNumber::class);
+    }
+
+    private function createException(string $message, mixed $data, array $context, ?\Throwable $previous = null): NotNormalizableValueException
+    {
+        return NotNormalizableValueException::createForUnexpectedDataType($message, $data, ['string', 'number'],
+            $context['deserialization_path'] ?? null, true, 0, $previous);
     }
 }

@@ -23,6 +23,10 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use App\Entity\PriceInformations\Pricedetail;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+
 use App\Tests\API\Endpoints\CrudEndpointTestCase;
 
 final class PricedetailsEndpointTest extends CrudEndpointTestCase
@@ -68,5 +72,46 @@ final class PricedetailsEndpointTest extends CrudEndpointTestCase
     public function testDeleteItem(): void
     {
         $this->_testDeleteItem(1);
+    }
+
+    public static function priceProvider(): \Iterator
+    {
+        yield 'string' => ['5.5', '5.5'];
+        yield 'float' => [5.5, '5.5'];
+        yield 'float without exact binary representation' => [0.1, '0.1'];
+        yield 'integer' => [5, '5'];
+    }
+
+    #[DataProvider('priceProvider')]
+    public function testPriceCanBeStringOrNumber(string|float|int $price, string $expected): void
+    {
+        //The quantity must be unique for each orderdetail
+        $this->_testPatchItem(1, ['price' => $price, 'min_discount_quantity' => 77]);
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $saved = $em->find(Pricedetail::class, 1)?->getPrice();
+        self::assertTrue($saved?->isEqualTo($expected), (string) $saved);
+    }
+
+    public static function invalidPriceProvider(): \Iterator
+    {
+        yield 'text' => ['abc'];
+        yield 'decimal comma' => ['1,5'];
+        yield 'object' => [['value' => 5]];
+        yield 'empty object' => [new \stdClass()];
+        yield 'list' => [[5]];
+        yield 'boolean' => [true];
+    }
+
+    #[DataProvider('invalidPriceProvider')]
+    public function testInvalidPriceIsRejected(mixed $price): void
+    {
+        $response = self::createAuthenticatedClient()->request('PATCH', $this->getItemPath(1), [
+            'json' => ['price' => $price, 'min_discount_quantity' => 77],
+            'headers' => ['Content-Type' => 'application/merge-patch+json'],
+        ]);
+        self::assertContains($response->getStatusCode(), [400, 422], $response->getContent(false));
+        self::assertStringContainsString('price', $response->getContent(false));
     }
 }

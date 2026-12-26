@@ -24,10 +24,11 @@ namespace App\Tests\Serializer;
 
 use App\Serializer\BigNumberNormalizer;
 use Brick\Math\BigInteger;
-use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigNumber;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 
 final class BigNumberNormalizerTest extends WebTestCase
 {
@@ -64,8 +65,9 @@ final class BigNumberNormalizerTest extends WebTestCase
         //Denormalizer must only support BigNumber objects (and child classes)
         $this->assertFalse($this->service->supportsDenormalization("1.23", \stdClass::class));
 
-        //Denormalizer must only support number like input data
-        $this->assertFalse($this->service->supportsDenormalization(new \stdClass(), BigDecimal::class));
+        //Invalid data must not be passed to other denormalizers, as they would create broken numbers
+        $this->assertTrue($this->service->supportsDenormalization(['value' => 1], BigDecimal::class));
+        $this->assertFalse($this->service->supportsDenormalization(null, BigDecimal::class));
 
         //Using the right class and data type
         $this->assertTrue($this->service->supportsDenormalization("1.23", BigDecimal::class));
@@ -84,6 +86,23 @@ final class BigNumberNormalizerTest extends WebTestCase
         $this->assertInstanceOf(BigInteger::class, $bigInteger);
         $this->assertSame('1234', (string) $bigInteger);
 
+        $this->assertSame('0.1', (string) $this->service->denormalize(0.1, BigDecimal::class));
+
         $this->assertNull($this->service->denormalize('', BigDecimal::class));
+    }
+
+    public static function invalidDataProvider(): \Iterator
+    {
+        yield 'text' => ['abc', BigDecimal::class];
+        yield 'array' => [['value' => 1], BigDecimal::class];
+        yield 'boolean' => [true, BigDecimal::class];
+        yield 'fraction as integer' => [1.5, BigInteger::class];
+    }
+
+    #[DataProvider('invalidDataProvider')]
+    public function testDenormalizeInvalidData(mixed $data, string $type): void
+    {
+        $this->expectException(NotNormalizableValueException::class);
+        $this->service->denormalize($data, $type);
     }
 }
