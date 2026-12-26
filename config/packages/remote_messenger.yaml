@@ -1,0 +1,4 @@
+# Messages to programs that connect to Part-DB from outside, e.g. print jobs for print agents
+# See https://github.com/francisrath/remote-messenger-bundle
+remote_messenger:
+    client_class: App\Entity\UserSystem\RemoteClient

@@ -51,6 +51,7 @@ use App\Form\LabelSystem\LabelDialogType;
 use App\Repository\DBElementRepository;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\LabelSystem\LabelGenerator;
+use App\Services\LabelSystem\PrintJobManager;
 use App\Services\Misc\RangeParser;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -214,18 +215,21 @@ class LabelController extends AbstractController
     }
 
     /**
-     * Connects this browser to a local print agent (stored in the browser only, see docs/usage/labels.md).
+     * Connects this browser to a local print agent (stored in the browser only, see docs/usage/labels.md), and shows
+     * the print agents that fetch print jobs, with their last jobs.
      */
     #[Route(path: '/agent', name: 'label_agent')]
-    public function agent(): Response
+    public function agent(PrintJobManager $printJobManager): Response
     {
-        if (!$this->printAgentSettings->localPrintAgentEnabled) {
+        if (!$this->printAgentSettings->localPrintAgentEnabled && !$this->printAgentSettings->printJobsEnabled) {
             throw $this->createNotFoundException('The print agent feature is not enabled on this instance.');
         }
 
         $this->denyAccessUnlessGranted('@labels.create_labels');
 
-        return $this->render('label_system/agent.html.twig');
+        return $this->render('label_system/agent.html.twig', [
+            'jobs' => $printJobManager->getRecentJobs($printJobManager->getAgents()),
+        ]);
     }
 
     protected function getLabelName(AbstractDBElement $element, ?LabelProfile $profile = null): string

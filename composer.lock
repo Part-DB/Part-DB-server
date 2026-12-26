@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4c6b20688b081d4d28e7b94f0e034678",
+    "content-hash": "667e1a44b847265024a2919663000e70",
     "packages": [
         {
             "name": "amphp/amp",
@@ -4682,6 +4682,93 @@
             },
             "time": "2026-11-24T15:42:02+00:00",
             "published-time": "2026-11-24T15:42:10+00:00"
+        },
+        {
+            "name": "francisrath/remote-messenger-bundle",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/francisrath/remote-messenger-bundle.git",
+                "reference": "3a3c2afc7d787b4640dc6b4e4c81744f753ed5f7"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/francisrath/remote-messenger-bundle/zipball/3a3c2afc7d787b4640dc6b4e4c81744f753ed5f7",
+                "reference": "3a3c2afc7d787b4640dc6b4e4c81744f753ed5f7",
+                "shasum": ""
+            },
+            "require": {
+                "doctrine/dbal": "^4.0",
+                "doctrine/doctrine-bundle": "^2.14|^3.0",
+                "doctrine/orm": "^3.0",
+                "ext-json": "*",
+                "php": "^8.2",
+                "symfony/clock": "^7.4|^8.0",
+                "symfony/console": "^7.4|^8.0",
+                "symfony/framework-bundle": "^7.4|^8.0",
+                "symfony/messenger": "^7.4|^8.0",
+                "symfony/property-access": "^7.4|^8.0",
+                "symfony/property-info": "^7.4|^8.0",
+                "symfony/security-bundle": "^7.4|^8.0",
+                "symfony/serializer": "^7.4|^8.0",
+                "symfony/uid": "^7.4|^8.0"
+            },
+            "require-dev": {
+                "ekino/phpstan-banned-code": "^3.0",
+                "justinrainbow/json-schema": "^6.0",
+                "phpstan/extension-installer": "^1.3",
+                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan-doctrine": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpstan/phpstan-symfony": "^2.0",
+                "phpunit/phpunit": "^11.5|^12.0|^13.0",
+                "roave/security-advisories": "dev-latest",
+                "symfony/browser-kit": "^7.4|^8.0",
+                "symfony/yaml": "^7.4|^8.0"
+            },
+            "default-branch": true,
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "RemoteMessenger\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "RemoteMessenger\\Tests\\TestApplication\\": "tests/TestApplication/src/",
+                    "RemoteMessenger\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Francis Rath",
+                    "role": "Maintainer"
+                },
+                {
+                    "name": "Github Contributors",
+                    "homepage": "https://github.com/francisrath/remote-messenger-bundle/graphs/contributors"
+                }
+            ],
+            "description": "Send Symfony Messenger messages to remote clients behind NAT: they fetch, acknowledge and reply over HTTPS",
+            "keywords": [
+                "agent",
+                "iot",
+                "long-polling",
+                "messenger",
+                "queue",
+                "remote",
+                "symfony",
+                "symfony-bundle"
+            ],
+            "support": {
+                "source": "https://github.com/francisrath/remote-messenger-bundle/tree/main",
+                "issues": "https://github.com/francisrath/remote-messenger-bundle/issues"
+            },
+            "time": "2026-12-23T14:16:57+00:00"
         },
         {
             "name": "gregwar/captcha",
@@ -15102,6 +15189,100 @@
             "published-time": "2026-10-23T07:55:31+00:00"
         },
         {
+            "name": "symfony/messenger",
+            "version": "v7.4.27",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/messenger.git",
+                "reference": "0fc2ad56890412d30d05321f0f9f46e575101b7d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/messenger/zipball/0fc2ad56890412d30d05321f0f9f46e575101b7d",
+                "reference": "0fc2ad56890412d30d05321f0f9f46e575101b7d",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "psr/log": "^1|^2|^3",
+                "symfony/clock": "^6.4|^7.0|^8.0",
+                "symfony/deprecation-contracts": "^2.5|^3"
+            },
+            "conflict": {
+                "symfony/console": "<7.2",
+                "symfony/event-dispatcher": "<6.4",
+                "symfony/event-dispatcher-contracts": "<2.5",
+                "symfony/framework-bundle": "<6.4",
+                "symfony/http-kernel": "<7.3",
+                "symfony/lock": "<7.4",
+                "symfony/serializer": "<6.4.32|>=7.3,<7.3.10|>=7.4,<7.4.4|>=8.0,<8.0.4"
+            },
+            "require-dev": {
+                "psr/cache": "^1.0|^2.0|^3.0",
+                "symfony/console": "^7.2|^8.0",
+                "symfony/dependency-injection": "^6.4|^7.0|^8.0",
+                "symfony/event-dispatcher": "^6.4|^7.0|^8.0",
+                "symfony/http-kernel": "^7.3|^8.0",
+                "symfony/lock": "^7.4|^8.0",
+                "symfony/process": "^6.4|^7.0|^8.0",
+                "symfony/property-access": "^6.4|^7.0|^8.0",
+                "symfony/rate-limiter": "^6.4|^7.0|^8.0",
+                "symfony/routing": "^6.4|^7.0|^8.0",
+                "symfony/serializer": "^6.4.32|~7.3.10|^7.4.4|^8.0.4",
+                "symfony/service-contracts": "^2.5|^3",
+                "symfony/stopwatch": "^6.4|^7.0|^8.0",
+                "symfony/validator": "^6.4|^7.0|^8.0",
+                "symfony/var-dumper": "^6.4|^7.0|^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Messenger\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Samuel Roze",
+                    "email": "samuel.roze@gmail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Helps applications send and receive messages to/from other applications or via message queues",
+            "homepage": "https://symfony.com",
+            "support": {
+                "source": "https://github.com/symfony/messenger/tree/v7.4.27"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-11T16:11:42+00:00"
+        },
+        {
             "name": "symfony/mime",
             "version": "v7.4.27",
             "source": {
@@ -23362,7 +23543,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "francisrath/remote-messenger-bundle": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

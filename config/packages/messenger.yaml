@@ -1,0 +1,7 @@
+framework:
+    messenger:
+        transports:
+            # Stores the messages in the database until the remote client fetches them. There is no worker to run.
+            remote: 'remote-messenger://'
+        routing:
+            App\Message\PrintLabels: remote

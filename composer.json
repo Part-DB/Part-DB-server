@@ -4,6 +4,10 @@
     "license": "AGPL-3.0-or-later",
     "repositories": [
         {
+            "type": "vcs",
+            "url": "https://github.com/francisrath/remote-messenger-bundle"
+        },
+        {
             "type": "package",
             "package": {
                 "name": "maennchen/zipstream-php",
@@ -58,6 +62,7 @@
         "doctrine/doctrine-migrations-bundle": "^3.0",
         "doctrine/orm": "^3.2.0",
         "dompdf/dompdf": "^3.1.2",
+        "francisrath/remote-messenger-bundle": "dev-main",
         "gregwar/captcha-bundle": "^3.0.0",
         "hshn/base64-encoded-file": "^6.0",
         "jbtronics/2fa-webauthn": "^3.0.0",
@@ -112,6 +117,7 @@
         "symfony/http-kernel": "7.4.*",
         "symfony/mailer": "7.4.*",
         "symfony/mcp-bundle": "^v0.15.0",
+        "symfony/messenger": "7.4.*",
         "symfony/monolog-bundle": "^4.0",
         "symfony/process": "7.4.*",
         "symfony/property-access": "7.4.*",

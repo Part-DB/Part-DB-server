@@ -426,7 +426,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         resources?: Param|string|array<scalar|Param|null>,
  *     },
  *     messenger?: bool|array{ // Messenger configuration
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *         routing?: array<Param|string|array{ // Default: []
  *             senders?: list<scalar|Param|null>,
  *         }>,
@@ -1740,7 +1740,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     length?: scalar|Param|null, // Default: 5
  *     width?: scalar|Param|null, // Default: 130
  *     height?: scalar|Param|null, // Default: 50
- *     font?: scalar|Param|null, // Default: "/home/janb/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
+ *     font?: scalar|Param|null, // Default: "/home/user/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
  *     keep_value?: scalar|Param|null, // Default: false
  *     charset?: scalar|Param|null, // Default: "abcdefhjkmnprstuvwxyz23456789"
  *     as_file?: scalar|Param|null, // Default: false
@@ -2585,7 +2585,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         include_type?: bool|Param, // Always include @type in updates (including delete ones). // Default: false
  *     },
  *     messenger?: bool|array{
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *     },
  *     elasticsearch?: bool|array{
  *         enabled?: bool|Param, // Default: false
@@ -3452,6 +3452,19 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     role_prefix?: scalar|Param|null, // Set a custom prefix that replaces the default 'ROLE_OAUTH2_' role prefix // Default: "ROLE_OAUTH2_"
  * }
+ * @psalm-type RemoteMessengerConfig = array{
+ *     client_class?: scalar|Param|null, // Your entity class extending RemoteMessenger\Entity\AbstractRemoteClient
+ *     registration?: "open"|"approval"|Param, // "open": new clients are approved at once; "approval": they receive nothing until approved // Default: "open"
+ *     long_poll_max_seconds?: int|Param, // The longest a fetch may wait for a message; 0 turns long polling off // Default: 20
+ *     online_window_seconds?: int|Param, // A client counts as online if it was seen within this many seconds // Default: 90
+ *     redeliver_after_seconds?: int|Param, // A fetched message without ack, reject or extend is delivered again after this many seconds // Default: 120
+ *     max_attempts?: int|Param, // How often a message is delivered, after timeouts and rejects with a retry, before it fails // Default: 3
+ *     retry_delay_seconds?: int|Param, // How long a message rejected with a retry waits before it is delivered again // Default: 5
+ *     keep_finished_seconds?: int|Param, // How long finished messages can still be looked up, and repeated messages from clients are recognized // Default: 604800
+ *     default_ttl_seconds?: int|Param|null, // Lifetime of a message without an ExpiresAfterStamp; null: never expires // Default: null
+ *     max_body_bytes?: int|Param, // Default: 65536
+ *     max_metadata_bytes?: int|Param, // Default: 16384
+ * }
  * @psalm-type ConfigType = array{
  *     imports?: ImportsConfig,
  *     parameters?: ParametersConfig,
@@ -3484,6 +3497,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     ai?: AiConfig,
  *     mcp?: McpConfig,
  *     league_oauth2_server?: LeagueOauth2ServerConfig,
+ *     remote_messenger?: RemoteMessengerConfig,
  *     "when@dev"?: array{
  *         imports?: ImportsConfig,
  *         parameters?: ParametersConfig,
@@ -3520,6 +3534,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ai?: AiConfig,
  *         mcp?: McpConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         remote_messenger?: RemoteMessengerConfig,
  *     },
  *     "when@docker"?: array{
  *         imports?: ImportsConfig,
@@ -3553,6 +3568,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ai?: AiConfig,
  *         mcp?: McpConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         remote_messenger?: RemoteMessengerConfig,
  *     },
  *     "when@prod"?: array{
  *         imports?: ImportsConfig,
@@ -3586,6 +3602,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ai?: AiConfig,
  *         mcp?: McpConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         remote_messenger?: RemoteMessengerConfig,
  *     },
  *     "when@test"?: array{
  *         imports?: ImportsConfig,
@@ -3622,6 +3639,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ai?: AiConfig,
  *         mcp?: McpConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         remote_messenger?: RemoteMessengerConfig,
  *     },
  *     ...<string, ExtensionType|array{ // extra keys must follow the when@%env% pattern or match an extension alias
  *         imports?: ImportsConfig,
