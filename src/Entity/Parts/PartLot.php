@@ -34,11 +34,17 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
+use ApiPlatform\OpenApi\Model\Operation;
+use ApiPlatform\OpenApi\Model\Response;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
 use App\ApiPlatform\Filter\NumericFilter;
+use App\ApiResource\PartLotStock\AddStockInput;
+use App\ApiResource\PartLotStock\StocktakeInput;
+use App\ApiResource\PartLotStock\WithdrawStockInput;
+use App\State\PartLotStockProcessor;
 use App\Validator\Constraints\Year2038BugWorkaround;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Base\AbstractDBElement;
@@ -80,6 +86,49 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         new Post(securityPostDenormalize: 'is_granted("create", object)'),
         new Patch(security: 'is_granted("edit", object)'),
         new Delete(security: 'is_granted("delete", object)'),
+        //API Platform does not answer POST requests for unknown lots with 404 itself, this is done by the processor
+        new Post(
+            uriTemplate: '/part_lots/{id}/withdraw.{_format}',
+            status: 200, //Nothing is created
+            openapi: new Operation(
+                responses: ['409' => new Response(description: 'Not enough stock is available, or the stock of the part lot is unknown')],
+                summary: 'Withdraw stock from a part lot',
+                description: 'Removes the given amount from the part lot. Stock which is reserved for planned builds can not be withdrawn.',
+            ),
+            denormalizationContext: [], //The groups of the part lot do not apply to the input
+            security: 'object === null or (is_granted("read", object) and is_granted("withdraw", object))',
+            input: WithdrawStockInput::class,
+            read: true,
+            processor: PartLotStockProcessor::class,
+        ),
+        new Post(
+            uriTemplate: '/part_lots/{id}/add.{_format}',
+            status: 200, //Nothing is created
+            openapi: new Operation(
+                responses: ['409' => new Response(description: 'The storage location is marked as full, or the stock of the part lot is unknown')],
+                summary: 'Add stock to a part lot',
+                description: 'Adds the given amount to the part lot.',
+            ),
+            denormalizationContext: [], //The groups of the part lot do not apply to the input
+            security: 'object === null or (is_granted("read", object) and is_granted("add", object))',
+            input: AddStockInput::class,
+            read: true,
+            processor: PartLotStockProcessor::class,
+        ),
+        new Post(
+            uriTemplate: '/part_lots/{id}/stocktake.{_format}',
+            status: 200, //Nothing is created
+            openapi: new Operation(
+                responses: ['409' => new Response(description: 'The part lot was deleted in the meantime')],
+                summary: 'Perform a stocktake on a part lot',
+                description: 'Sets the stock of the part lot to the amount, which was actually counted. The stock is not unknown afterwards.',
+            ),
+            denormalizationContext: [], //The groups of the part lot do not apply to the input
+            security: 'object === null or (is_granted("read", object) and is_granted("stocktake", object))',
+            input: StocktakeInput::class,
+            read: true,
+            processor: PartLotStockProcessor::class,
+        ),
     ],
     //Own schema names: the schemas embedded in other resources (e.g. parts) use the same groups minus the
     //standalone ones and would otherwise overwrite the docs of this resource's own endpoints

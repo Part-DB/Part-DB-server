@@ -176,6 +176,32 @@ visible in the log of the entity.
 You can pass the text for this via the `_comment` query parameter (beware of the proper encoding). For
 example `/api/parts/123?_comment=This%20is%20a%20change%20comment`.
 
+## Changing the stock of a part
+
+The stock of a part is stored in its part lots. Use these endpoints to change it:
+
+* `POST /api/part_lots/{id}/withdraw`: Remove the given amount from the lot
+* `POST /api/part_lots/{id}/add`: Add the given amount to the lot
+* `POST /api/part_lots/{id}/stocktake`: Set the stock of the lot to the amount, which was actually counted
+
+All of them expect the `amount` and optionally a `comment`, and return the updated part lot:
+
+```
+POST /api/part_lots/123/withdraw
+
+{
+    "amount": 5,
+    "comment": "Used for prototype"
+}
+```
+
+They follow the same rules as the web interface: They require the respective stock permission, the change is shown as
+stock change in the log, and stock which is reserved for planned builds can not be withdrawn. If the change is not
+possible, for example because there is not enough stock, the status code 409 is returned and nothing is changed.
+
+You should prefer these endpoints over changing the `amount` property of a part lot with a PATCH request, as this just
+overwrites the value and can discard changes, which somebody else has made in the meantime.
+
 ## Creating attachments and parameters
 
 To create attachments and parameters, use the POST endpoint. Internally there are different types of attachments and
