@@ -27,6 +27,7 @@ use ApiPlatform\Metadata\Post;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\UserSystem\User;
 use App\Mcp\DTO\AddPartStockInput;
 use App\Mcp\DTO\StocktakePartLotInput;
@@ -111,6 +112,38 @@ class PartLotStockProcessorsTest extends WebTestCase
         $processor->process(new AddPartStockInput(lotId: $lot->getID(), amount: 5.0), new Post());
 
         self::assertSame(15.0, $lot->getAmount());
+    }
+
+    /**
+     * @see https://github.com/Part-DB/Part-DB-server/issues/1736
+     */
+    public function testImpossibleChangesAreExplained(): void
+    {
+        $unknown = $this->createLot(0.0)->setInstockUnknown(true);
+        $location = (new StorageLocation())->setIsFull(true);
+        $location->setName('MCP full location');
+        $this->em->persist($location);
+        $full = $this->createLot(5.0);
+        $full->setStorageLocation($location);
+        $lot = $this->createLot(10.0);
+        $this->em->flush();
+
+        $withdraw = self::getContainer()->get(WithdrawPartStockProcessor::class);
+        $add = self::getContainer()->get(AddPartStockProcessor::class);
+        $stocktake = self::getContainer()->get(StocktakePartLotProcessor::class);
+        $id = $lot->getID();
+
+        $this->assertErrorResult($withdraw->process(new WithdrawPartStockInput($unknown->getID(), 1.0), new Post()), 'its stock is unknown');
+        $this->assertErrorResult($add->process(new AddPartStockInput($unknown->getID(), 1.0), new Post()), 'its stock is unknown');
+        $this->assertErrorResult($add->process(new AddPartStockInput($full->getID(), 1.0), new Post()), 'marked as full');
+
+        $timestamp = 'last tuesday-ish';
+        $this->assertErrorResult($withdraw->process(new WithdrawPartStockInput($id, 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
+        $this->assertErrorResult($add->process(new AddPartStockInput($id, 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
+        $this->assertErrorResult($stocktake->process(new StocktakePartLotInput($id, 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
+
+        self::assertSame(10.0, $lot->getAmount());
+        self::assertSame(5.0, $full->getAmount());
     }
 
     public function testStocktakeSetsAbsoluteAmount(): void
