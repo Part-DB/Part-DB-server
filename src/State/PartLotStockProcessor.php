@@ -25,20 +25,22 @@ namespace App\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\ApiResource\PartLotStock\AddStockInput;
+use App\ApiResource\PartLotStock\MoveStockInput;
 use App\ApiResource\PartLotStock\StocktakeInput;
 use App\ApiResource\PartLotStock\WithdrawStockInput;
 use App\Entity\Parts\PartLot;
-use App\Exceptions\StockConflictException;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Changes the stock of a part lot via the API, with the same rules as the web interface. The permissions are checked by
- * the security expressions of the operations.
+ * the security expressions of the operations, except for the target of a move, which is only known by the processor.
  *
- * @implements ProcessorInterface<WithdrawStockInput|AddStockInput|StocktakeInput, PartLot>
+ * @implements ProcessorInterface<WithdrawStockInput|AddStockInput|MoveStockInput|StocktakeInput, PartLot>
  */
 final readonly class PartLotStockProcessor implements ProcessorInterface
 {
@@ -46,6 +48,7 @@ final readonly class PartLotStockProcessor implements ProcessorInterface
         private EntityManagerInterface $entityManager,
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EventCommentHelper $commentHelper,
+        private AuthorizationCheckerInterface $authorizationChecker,
     ) {
     }
 
@@ -56,22 +59,25 @@ final readonly class PartLotStockProcessor implements ProcessorInterface
             throw new NotFoundHttpException('Part lot not found.');
         }
 
+        $lots = [$lot];
+        if ($data instanceof MoveStockInput) {
+            if (!$this->authorizationChecker->isGranted('read', $data->target) || !$this->authorizationChecker->isGranted('move', $data->target)) {
+                throw new AccessDeniedException('You are not allowed to move stock to the target part lot.');
+            }
+            $lots[] = $data->target;
+        }
+
         //The comment can also be given by the _comment query parameter, like for all other endpoints
         $comment = $data->comment ?? $this->commentHelper->getMessage() ?? '';
 
-        //The lot is locked and reloaded, so that concurrent changes are not overwritten
-        $this->withdrawAddHelper->withLockedLots([$lot], function () use ($data, $lot, $comment): void {
-            if (!$data instanceof StocktakeInput && $lot->isInstockUnknown()) {
-                throw new StockConflictException('The stock of this part lot is unknown. Perform a stocktake first.');
-            }
-
+        //The lots are locked and reloaded, so that concurrent changes are not overwritten
+        $this->withdrawAddHelper->withLockedLots($lots, function () use ($data, $lot, $comment): void {
             if ($data instanceof WithdrawStockInput) {
                 $this->withdrawAddHelper->withdraw($lot, $data->amount, $comment);
             } elseif ($data instanceof AddStockInput) {
-                if (!$this->withdrawAddHelper->canAdd($lot)) {
-                    throw new StockConflictException('The storage location of this part lot is marked as full.');
-                }
                 $this->withdrawAddHelper->add($lot, $data->amount, $comment);
+            } elseif ($data instanceof MoveStockInput) {
+                $this->withdrawAddHelper->move($lot, $data->target, $data->amount, $comment);
             } else {
                 $this->withdrawAddHelper->stocktake($lot, $data->amount, $comment);
             }

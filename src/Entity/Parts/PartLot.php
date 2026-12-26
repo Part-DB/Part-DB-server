@@ -42,6 +42,7 @@ use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
 use App\ApiPlatform\Filter\NumericFilter;
 use App\ApiResource\PartLotStock\AddStockInput;
+use App\ApiResource\PartLotStock\MoveStockInput;
 use App\ApiResource\PartLotStock\StocktakeInput;
 use App\ApiResource\PartLotStock\WithdrawStockInput;
 use App\State\PartLotStockProcessor;
@@ -112,6 +113,20 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             denormalizationContext: [], //The groups of the part lot do not apply to the input
             security: 'object === null or (is_granted("read", object) and is_granted("add", object))',
             input: AddStockInput::class,
+            read: true,
+            processor: PartLotStockProcessor::class,
+        ),
+        new Post(
+            uriTemplate: '/part_lots/{id}/move.{_format}',
+            status: 200, //Nothing is created
+            openapi: new Operation(
+                responses: ['409' => new Response(description: 'Not enough stock is available, the target can not be used, or the stock of a part lot is unknown')],
+                summary: 'Move stock to another part lot',
+                description: 'Moves the given amount from this part lot to another part lot of the same part. Stock which is reserved for planned builds can not be moved. Returns the part lot the stock was taken from.',
+            ),
+            denormalizationContext: [], //The groups of the part lot do not apply to the input
+            security: 'object === null or (is_granted("read", object) and is_granted("move", object))',
+            input: MoveStockInput::class,
             read: true,
             processor: PartLotStockProcessor::class,
         ),

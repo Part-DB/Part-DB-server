@@ -182,6 +182,8 @@ The stock of a part is stored in its part lots. Use these endpoints to change it
 
 * `POST /api/part_lots/{id}/withdraw`: Remove the given amount from the lot
 * `POST /api/part_lots/{id}/add`: Add the given amount to the lot
+* `POST /api/part_lots/{id}/move`: Move the given amount to another lot of the same part, which is given as `target`
+  (e.g. `"target": "/api/part_lots/124"`)
 * `POST /api/part_lots/{id}/stocktake`: Set the stock of the lot to the amount, which was actually counted
 
 All of them expect the `amount` and optionally a `comment`, and return the updated part lot:
@@ -196,7 +198,7 @@ POST /api/part_lots/123/withdraw
 ```
 
 They follow the same rules as the web interface: They require the respective stock permission, the change is shown as
-stock change in the log, and stock which is reserved for planned builds can not be withdrawn. If the change is not
+stock change in the log, and stock which is reserved for planned builds can not be withdrawn or moved. If the change is not
 possible, for example because there is not enough stock, the status code 409 is returned and nothing is changed.
 
 You should prefer these endpoints over changing the `amount` property of a part lot with a PATCH request, as this just

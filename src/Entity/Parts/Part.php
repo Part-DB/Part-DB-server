@@ -69,6 +69,7 @@ use App\Mcp\DTO\ElementByIdInput;
 use App\Mcp\DTO\PartSearchInput;
 use App\Mcp\DTO\StocktakePartLotInput;
 use App\Mcp\DTO\UpdatePartInput;
+use App\Mcp\DTO\MovePartStockInput;
 use App\Mcp\DTO\WithdrawPartStockInput;
 use App\Repository\PartRepository;
 use App\State\Mcp\AddPartAttachmentProcessor;
@@ -84,6 +85,7 @@ use App\State\Mcp\SearchPartsProcessor;
 use App\State\Mcp\StocktakePartLotProcessor;
 use App\State\Mcp\UpdatePartInputProvider;
 use App\State\Mcp\UpdatePartProcessor;
+use App\State\Mcp\MovePartStockProcessor;
 use App\State\Mcp\WithdrawPartStockProcessor;
 use App\State\PartCollectionProvider;
 use App\Validator\Constraints\UniqueObjectCollection;
@@ -257,6 +259,19 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             input: AddPartStockInput::class,
             validate: true,
             processor: AddPartStockProcessor::class
+        ),
+        'move_part_stock' => new McpTool(
+            title: 'Move stock between part lots',
+            description: 'Move a given amount of stock from a part lot to another lot of the same part (e.g. because it was moved to another storage location), both given by their database ID. The target lot must already exist. Returns the updated part.',
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false],
+            normalizationContext: [
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'item_uri_template' => '/api/parts/{id}',
+            ],
+            security: 'is_granted("@parts_stock.move")',
+            input: MovePartStockInput::class,
+            validate: true,
+            processor: MovePartStockProcessor::class
         ),
         'stocktake_part_lot' => new McpTool(
             title: 'Perform a stocktake on a part lot',

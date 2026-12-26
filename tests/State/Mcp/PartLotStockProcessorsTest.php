@@ -30,10 +30,12 @@ use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\UserSystem\User;
 use App\Mcp\DTO\AddPartStockInput;
+use App\Mcp\DTO\MovePartStockInput;
 use App\Mcp\DTO\StocktakePartLotInput;
 use App\Mcp\DTO\WithdrawPartStockInput;
 use App\Settings\AISettings\McpSettings;
 use App\State\Mcp\AddPartStockProcessor;
+use App\State\Mcp\MovePartStockProcessor;
 use App\State\Mcp\StocktakePartLotProcessor;
 use App\State\Mcp\WithdrawPartStockProcessor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -114,6 +116,34 @@ class PartLotStockProcessorsTest extends WebTestCase
         self::assertSame(15.0, $lot->getAmount());
     }
 
+    public function testMoveChangesBothLots(): void
+    {
+        $lot = $this->createLot(10.0);
+        $target = $this->createLot(1.0);
+
+        /** @var MovePartStockProcessor $processor */
+        $processor = self::getContainer()->get(MovePartStockProcessor::class);
+        $result = $processor->process(new MovePartStockInput(lotId: $lot->getID(), targetLotId: $target->getID(), amount: 4.0), new Post());
+
+        self::assertInstanceOf(Part::class, $result);
+        self::assertSame(6.0, $lot->getAmount());
+        self::assertSame(5.0, $target->getAmount());
+    }
+
+    public function testMoveNeedsPermissionForTheTarget(): void
+    {
+        $lot = $this->createLot(10.0);
+        $target = $this->createLot(1.0, $this->em->getRepository(User::class)->findOneBy(['name' => 'user']));
+
+        /** @var MovePartStockProcessor $processor */
+        $processor = self::getContainer()->get(MovePartStockProcessor::class);
+        $result = $processor->process(new MovePartStockInput(lotId: $lot->getID(), targetLotId: $target->getID(), amount: 4.0), new Post());
+
+        self::assertInstanceOf(CallToolResult::class, $result);
+        self::assertTrue($result->isError);
+        self::assertSame(10.0, $lot->getAmount());
+    }
+
     /**
      * @see https://github.com/Part-DB/Part-DB-server/issues/1736
      */
@@ -130,16 +160,19 @@ class PartLotStockProcessorsTest extends WebTestCase
 
         $withdraw = self::getContainer()->get(WithdrawPartStockProcessor::class);
         $add = self::getContainer()->get(AddPartStockProcessor::class);
+        $move = self::getContainer()->get(MovePartStockProcessor::class);
         $stocktake = self::getContainer()->get(StocktakePartLotProcessor::class);
         $id = $lot->getID();
 
         $this->assertErrorResult($withdraw->process(new WithdrawPartStockInput($unknown->getID(), 1.0), new Post()), 'its stock is unknown');
         $this->assertErrorResult($add->process(new AddPartStockInput($unknown->getID(), 1.0), new Post()), 'its stock is unknown');
         $this->assertErrorResult($add->process(new AddPartStockInput($full->getID(), 1.0), new Post()), 'marked as full');
+        $this->assertErrorResult($move->process(new MovePartStockInput($id, $full->getID(), 1.0), new Post()), 'marked as full');
 
         $timestamp = 'last tuesday-ish';
         $this->assertErrorResult($withdraw->process(new WithdrawPartStockInput($id, 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
         $this->assertErrorResult($add->process(new AddPartStockInput($id, 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
+        $this->assertErrorResult($move->process(new MovePartStockInput($id, $full->getID(), 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
         $this->assertErrorResult($stocktake->process(new StocktakePartLotInput($id, 1.0, timestamp: $timestamp), new Post()), 'timestamp is invalid');
 
         self::assertSame(10.0, $lot->getAmount());

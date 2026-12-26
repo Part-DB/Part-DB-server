@@ -244,6 +244,11 @@ final readonly class PartLotWithdrawAddHelper
             throw new StockConflictException('Cannot move stock between different parts!');
         }
 
+        //This would do nothing, but still be logged as a move
+        if ($origin === $target) {
+            throw new StockConflictException('Cannot move stock from a part lot to itself!');
+        }
+
         //Check whether we have to round the amount
         if (!$part->useFloatAmount()) {
             $amount = round($amount);

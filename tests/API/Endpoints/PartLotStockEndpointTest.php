@@ -263,4 +263,124 @@ final class PartLotStockEndpointTest extends AuthenticatedApiTestCase
         $this->change(999999, $action, ['amount' => 1]);
         self::assertResponseStatusCodeSame(404);
     }
+
+    /**
+     * Creates a second lot of the same part, containing 5 pieces
+     * @param  callable(PartLot): void|null  $configure
+     */
+    private function createTarget(int $id, ?callable $configure = null): int
+    {
+        $em = $this->em();
+        $target = (new PartLot())->setAmount(5);
+        $em->find(PartLot::class, $id)->getPart()->addPartLot($target);
+        $em->persist($target);
+        if ($configure !== null) {
+            $configure($target);
+        }
+        $em->flush();
+
+        return $target->getID();
+    }
+
+    private function move(int $id, int $target, float $amount = 3, string $token = APITokenFixtures::TOKEN_EDIT): ResponseInterface
+    {
+        return $this->change($id, 'move', ['amount' => $amount, 'target' => '/api/part_lots/'.$target, 'comment' => 'Test move'], token: $token);
+    }
+
+    public function testMove(): void
+    {
+        $id = $this->createLot();
+        $target = $this->createTarget($id);
+
+        $data = $this->move($id, $target)->toArray();
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('/api/part_lots/'.$id, $data['@id']);
+        self::assertEquals(7, $data['amount']);
+        $this->assertStock(7.0, $id);
+        $this->assertStock(8.0, $target);
+
+        $log = $this->getLogEntries($id);
+        self::assertCount(1, $log);
+        self::assertSame(PartStockChangeType::MOVE, $log[0]->getInstockChangeType());
+        self::assertSame($target, $log[0]->getMoveToTargetID());
+        self::assertSame('Test move', $log[0]->getComment());
+    }
+
+    public function testImpossibleMovesAreRejected(): void
+    {
+        $id = $this->createLot();
+        $full = $this->createTarget($id, function (PartLot $lot): void {
+            $location = (new StorageLocation())->setIsFull(true);
+            $location->setName('Full location');
+            $this->em()->persist($location);
+            $lot->setStorageLocation($location);
+        });
+        $unknown = $this->createTarget($id, static fn (PartLot $lot) => $lot->setInstockUnknown(true));
+
+        $this->move($id, $this->createTarget($id), 11);
+        self::assertResponseStatusCodeSame(409, 'not enough stock');
+        $this->move($id, $full);
+        self::assertResponseStatusCodeSame(409, 'full location');
+        $this->move($id, $unknown);
+        self::assertResponseStatusCodeSame(409, 'unknown stock of the target');
+        $this->move($unknown, $id);
+        self::assertResponseStatusCodeSame(409, 'unknown stock of the origin');
+        $this->move($id, $id);
+        self::assertResponseStatusCodeSame(409, 'same lot');
+        $this->move($id, $this->createLot());
+        self::assertResponseStatusCodeSame(409, 'lot of another part');
+
+        $this->assertStock(10.0, $id);
+        $this->assertStock(5.0, $full);
+        self::assertSame([], $this->getLogEntries($id));
+    }
+
+    public function testMoveNeedsPermissionForBothLots(): void
+    {
+        $id = $this->createLot();
+        $other = $this->createTarget($id, fn (PartLot $lot) => $lot->setOwner($this->em()->getRepository(User::class)->findOneBy(['name' => 'user'])));
+
+        $this->move($id, $other);
+        self::assertResponseStatusCodeSame(403);
+        $this->move($other, $id);
+        self::assertResponseStatusCodeSame(403);
+        $this->move($id, $this->createTarget($id), token: APITokenFixtures::TOKEN_READONLY);
+        self::assertResponseStatusCodeSame(403);
+
+        $admin = $this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        self::getContainer()->get(PermissionManager::class)->setPermission($admin, 'parts_stock', 'move', false);
+        $target = $this->createTarget($id);
+        $this->move($id, $target);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->assertStock(10.0, $id);
+        $this->assertStock(5.0, $other);
+        $this->assertStock(5.0, $target);
+    }
+
+    public function testInvalidMoveTarget(): void
+    {
+        $id = $this->createLot();
+        $target = $this->createTarget($id);
+
+        foreach ([
+            ['amount' => 1, 'target' => '/api/part_lots/999999'],
+            ['amount' => 1, 'target' => '/api/parts/1'],
+            //The target must not be changed or created by the request
+            ['amount' => 1, 'target' => ['@id' => '/api/part_lots/'.$target, 'amount' => 1000]],
+            ['amount' => 1, 'target' => ['amount' => 1000]],
+        ] as $data) {
+            $this->change($id, 'move', $data);
+            self::assertResponseStatusCodeSame(400, json_encode($data));
+        }
+        foreach ([['amount' => 1], ['amount' => 1, 'target' => null], ['amount' => -1, 'target' => '/api/part_lots/'.$target]] as $data) {
+            $this->change($id, 'move', $data);
+            self::assertResponseStatusCodeSame(422, json_encode($data));
+        }
+
+        $this->move(999999, $target);
+        self::assertResponseStatusCodeSame(404);
+        $this->assertStock(10.0, $id);
+        $this->assertStock(5.0, $target);
+    }
 }

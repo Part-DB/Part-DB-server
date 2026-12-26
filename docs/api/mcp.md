@@ -248,7 +248,7 @@ just need to provide:
 The following MCP tools are currently available. Unless noted otherwise, a tool only reads data; the part-creation,
 part-editing, part-deletion, attachment and stock-adjustment tools marked *(write)* below are the exception and
 require both an **Edit**-scoped API token/OAuth2 grant (see [Permissions](#permissions) above) and the corresponding
-permission (`parts.create`, `parts.edit`, `parts.delete`, or `parts_stock.withdraw`/`add`/`stocktake`) on the
+permission (`parts.create`, `parts.edit`, `parts.delete`, or `parts_stock.withdraw`/`add`/`move`/`stocktake`) on the
 underlying user account.
 
 ### Parts
@@ -288,10 +288,10 @@ underlying user account.
   provider (e.g. Digikey) - set both to link it, both to null to unlink; they must be changed together.
 * **delete_part** *(write)* – Permanently delete a part by its database ID, including its stock lots, parameters,
   orderdetails and associations. This cannot be undone and there is no confirmation step.
-* **withdraw_part_stock** / **add_part_stock** / **stocktake_part_lot** *(write)* – Adjust the stock of a part lot
-  by its database ID: remove or add a given amount, or set a lot's stock to a known actual amount (a
-  stocktake/inventory count). These mirror the same withdraw/add/stocktake actions available in the web UI,
-  including their logging and lot-ownership checks.
+* **withdraw_part_stock** / **add_part_stock** / **move_part_stock** / **stocktake_part_lot** *(write)* – Adjust the
+  stock of a part lot by its database ID: remove or add a given amount, move it to another lot of the same part, or set
+  a lot's stock to a known actual amount (a stocktake/inventory count). These mirror the same
+  withdraw/add/move/stocktake actions available in the web UI, including their logging and lot-ownership checks.
 
 ### Master data
 
