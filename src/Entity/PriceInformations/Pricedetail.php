@@ -22,13 +22,13 @@ declare(strict_types=1);
 
 namespace App\Entity\PriceInformations;
 
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Base\AbstractDBElement;
@@ -67,7 +67,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     normalizationContext: ['groups' => ['pricedetail:read', 'pricedetail:read:standalone',  'api:basic:read'], 'openapi_definition_name' => 'Read'],
     denormalizationContext: ['groups' => ['pricedetail:write', 'api:basic:write'], 'openapi_definition_name' => 'Write'],
 )]
-#[ApiFilter(PropertyFilter::class)]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
 #[DiscriminatorMapType('pricedetail', class: AbstractDBElement::class)]
 class Pricedetail extends AbstractDBElement implements TimeStampableInterface, UniqueValidatableInterface
 {

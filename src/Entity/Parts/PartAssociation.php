@@ -25,16 +25,16 @@ namespace App\Entity\Parts;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
-use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
+use App\ApiPlatform\Filter\MultiSortFilter;
 use App\Entity\Contracts\TimeStampableInterface;
 use App\Repository\DBElementRepository;
 use Doctrine\DBAL\Types\Types;
@@ -67,10 +67,10 @@ use Symfony\Component\Validator\Constraints\Length;
     normalizationContext: ['groups' => ['part_assoc:read', 'part_assoc:read:standalone',  'api:basic:read'], 'openapi_definition_name' => 'Standalone-Read'],
     denormalizationContext: ['groups' => ['part_assoc:write', 'api:basic:write'], 'openapi_definition_name' => 'Standalone-Write'],
 )]
-#[ApiFilter(PropertyFilter::class)]
-#[ApiFilter(LikeFilter::class, properties: ["other_type", "comment"])]
-#[ApiFilter(DateFilter::class, strategy: DateFilterInterface::EXCLUDE_NULL)]
-#[ApiFilter(OrderFilter::class, properties: ['comment', 'addedDate', 'lastModified'])]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['other_type', 'comment'])]
+#[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['lastModified', 'addedDate'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
+#[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['comment', 'addedDate', 'lastModified'])]
 class PartAssociation extends AbstractDBElement implements TimeStampableInterface
 {
     use TimestampTrait;

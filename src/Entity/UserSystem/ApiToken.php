@@ -23,9 +23,9 @@ declare(strict_types=1);
 
 namespace App\Entity\UserSystem;
 
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\Entity\Base\TimestampTrait;
@@ -55,7 +55,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
     normalizationContext: ['groups' => ['token:read', 'api:basic:read'], 'openapi_definition_name' => 'Read'],
     provider: CurrentApiTokenProvider::class,
 )]
-#[ApiFilter(PropertyFilter::class)]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
 class ApiToken implements TimeStampableInterface
 {
 

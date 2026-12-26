@@ -24,11 +24,11 @@ namespace App\Entity\Parts;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
-use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\QueryParameter;
+use App\ApiPlatform\Filter\MultiSortFilter;
 use App\Entity\Base\AbstractDBElement;
 use App\State\StructuralElementRemoveProcessor;
 use ApiPlatform\Metadata\Get;
@@ -156,10 +156,10 @@ use Symfony\Component\Validator\Constraints as Assert;
         ),
     ],
 )]
-#[ApiFilter(PropertyFilter::class)]
-#[ApiFilter(LikeFilter::class, properties: ["name", "comment"])]
-#[ApiFilter(DateFilter::class, strategy: DateFilterInterface::EXCLUDE_NULL)]
-#[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified'])]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment'])]
+#[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['addedDate', 'lastModified'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
+#[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['name', 'id', 'addedDate', 'lastModified'])]
 #[DiscriminatorMapType('category', class: AbstractDBElement::class)]
 class Category extends AbstractPartsContainingDBElement
 {

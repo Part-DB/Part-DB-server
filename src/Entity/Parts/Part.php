@@ -23,11 +23,9 @@ declare(strict_types=1);
 namespace App\Entity\Parts;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
-use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ComparisonFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
-use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
-use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
-use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -36,9 +34,12 @@ use ApiPlatform\Metadata\McpTool;
 use ApiPlatform\Metadata\McpToolCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
+use App\ApiPlatform\Filter\MultiSortFilter;
+use App\ApiPlatform\Filter\NumericFilter;
 use App\ApiPlatform\Filter\PartStoragelocationFilter;
 use App\ApiPlatform\Filter\TagFilter;
 use App\Entity\Attachments\Attachment;
@@ -272,15 +273,15 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         ),
     ],
 )]
-#[ApiFilter(PropertyFilter::class)]
-#[ApiFilter(EntityFilter::class, properties: ["category", "footprint", "manufacturer", "partUnit", "partCustomState"])]
-#[ApiFilter(PartStoragelocationFilter::class, properties: ["storage_location"])]
-#[ApiFilter(LikeFilter::class, properties: ["name", "comment", "description", "ipn", "manufacturer_product_number"])]
-#[ApiFilter(TagFilter::class, properties: ["tags"])]
-#[ApiFilter(BooleanFilter::class, properties: ["favorite", "needs_review"])]
-#[ApiFilter(RangeFilter::class, properties: ["mass", "minamount"])]
-#[ApiFilter(DateFilter::class, strategy: DateFilterInterface::EXCLUDE_NULL)]
-#[ApiFilter(OrderFilter::class, properties: ['name', 'id', 'addedDate', 'lastModified'])]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['category', 'footprint', 'manufacturer', 'partUnit', 'partCustomState'])]
+#[QueryParameter(key: 'storage_location', filter: PartStoragelocationFilter::class)]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment', 'description', 'ipn', 'manufacturer_product_number'])]
+#[QueryParameter(key: 'tags', filter: new TagFilter())]
+#[QueryParameter(key: ':property', filter: new ExactFilter(), properties: ['favorite', 'needs_review'], castToArray: false, castToNativeType: true, schema: ['type' => 'boolean'])]
+#[QueryParameter(key: ':property', filter: new ComparisonFilter(new NumericFilter()), properties: ['mass', 'minamount'])]
+#[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['addedDate', 'lastModified'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
+#[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['name', 'id', 'addedDate', 'lastModified'])]
 #[DiscriminatorMapType('part', class: AbstractDBElement::class)]
 class Part extends AttachmentContainingDBElement
 {

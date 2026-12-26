@@ -23,11 +23,9 @@ declare(strict_types=1);
 namespace App\Entity\Parts;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
-use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ComparisonFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
-use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
-use ApiPlatform\Doctrine\Orm\Filter\RangeFilter;
-use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -35,8 +33,11 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\LikeFilter;
+use App\ApiPlatform\Filter\MultiSortFilter;
+use App\ApiPlatform\Filter\NumericFilter;
 use App\Validator\Constraints\Year2038BugWorkaround;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Base\AbstractDBElement;
@@ -84,12 +85,12 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     normalizationContext: ['groups' => ['part_lot:read', 'part_lot:read:standalone',  'api:basic:read', 'pricedetail:read'], 'openapi_definition_name' => 'Standalone-Read'],
     denormalizationContext: ['groups' => ['part_lot:write', 'part_lot:write:standalone', 'api:basic:write'], 'openapi_definition_name' => 'Standalone-Write'],
 )]
-#[ApiFilter(PropertyFilter::class)]
-#[ApiFilter(LikeFilter::class, properties: ["description", "comment", "user_barcode"])]
-#[ApiFilter(DateFilter::class, strategy: DateFilterInterface::EXCLUDE_NULL)]
-#[ApiFilter(BooleanFilter::class, properties: ['instock_unknown', 'needs_refill'])]
-#[ApiFilter(RangeFilter::class, properties: ['amount'])]
-#[ApiFilter(OrderFilter::class, properties: ['description', 'comment', 'addedDate', 'lastModified'])]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['description', 'comment', 'user_barcode'])]
+#[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['expiration_date', 'last_stocktake_at', 'lastModified', 'addedDate'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
+#[QueryParameter(key: ':property', filter: new ExactFilter(), properties: ['instock_unknown', 'needs_refill'], castToArray: false, castToNativeType: true, schema: ['type' => 'boolean'])]
+#[QueryParameter(key: ':property', filter: new ComparisonFilter(new NumericFilter()), properties: ['amount'])]
+#[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['description', 'comment', 'addedDate', 'lastModified'])]
 #[DiscriminatorMapType('part_lot', class: AbstractDBElement::class)]
 class PartLot extends AbstractDBElement implements TimeStampableInterface, NamedElementInterface
 {

@@ -30,6 +30,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 readonly class EntityFilterHelper
 {
+    /** The description of the filter format for the API documentation */
+    public const DESCRIPTION = 'Filter using a comma separated list of element IDs. Use + to include all direct children and ++ to include all children recursively.';
+
     public function __construct(
         private NodesListBuilder $nodesListBuilder,
         private EntityManagerInterface $entityManager)
@@ -38,7 +41,7 @@ readonly class EntityFilterHelper
     }
 
     /**
-     * Returns the elements for a comma separated list of IDs, see getDescription() for the format.
+     * Returns the elements for a comma separated list of IDs, see DESCRIPTION for the format.
      *
      * @param mixed $value The value of the query parameter. This is an array, if it was passed like ?category[]=1
      * @throws InvalidArgumentException if the value is not a string (answered with status 400)
@@ -92,23 +95,5 @@ readonly class EntityFilterHelper
         }
 
         return $elements;
-    }
-
-    public function getDescription(array $properties): array
-    {
-        if ($properties === []) {
-            return [];
-        }
-
-        $description = [];
-        foreach (array_keys($properties) as $property) {
-            $description[(string)$property] = [
-                'property' => $property,
-                'type' => 'string',
-                'required' => false,
-                'description' => 'Filter using a comma separated list of element IDs. Use + to include all direct children and ++ to include all children recursively.',
-            ];
-        }
-        return $description;
     }
 }

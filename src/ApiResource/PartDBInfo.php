@@ -23,9 +23,9 @@ declare(strict_types=1);
 
 namespace App\ApiResource;
 
-use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\State\PartDBInfoProvider;
@@ -39,7 +39,7 @@ use App\State\PartDBInfoProvider;
     operations: [new Get(openapi: new Operation(summary: 'Get basic information about the installed Part-DB instance.'))],
     provider: PartDBInfoProvider::class
 )]
-#[ApiFilter(PropertyFilter::class)]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
 readonly class PartDBInfo
 {
     public function __construct(
