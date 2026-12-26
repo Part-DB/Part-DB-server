@@ -63,8 +63,8 @@ final class AdvancedSearchPartsProcessor implements ProcessorInterface
 {
     use McpToolErrorHandling;
 
-    private const DEFAULT_LIMIT = 50;
-    private const MAX_LIMIT = 200;
+    public const DEFAULT_LIMIT = 50;
+    public const MAX_LIMIT = 200;
 
     /** @var array<string, string> Allowed orderBy values mapped to their DQL property */
     private const ORDER_BY_FIELDS = [

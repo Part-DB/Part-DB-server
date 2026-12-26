@@ -41,7 +41,6 @@ use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\PartStoragelocationFilter;
 use App\ApiPlatform\Filter\TagFilter;
-use App\DataTables\Filters\PartSearchFilter;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\PartAttachment;
@@ -66,6 +65,7 @@ use App\Mcp\DTO\AdvancedPartSearchInput;
 use App\Mcp\DTO\CreatePartInput;
 use App\Mcp\DTO\DeletePartInput;
 use App\Mcp\DTO\ElementByIdInput;
+use App\Mcp\DTO\PartSearchInput;
 use App\Mcp\DTO\StocktakePartLotInput;
 use App\Mcp\DTO\UpdatePartInput;
 use App\Mcp\DTO\WithdrawPartStockInput;
@@ -138,10 +138,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
     mcp: [
         'search_parts' => new McpToolCollection(
             title: "Search parts by keyword",
-            description: 'Search for parts',
+            description: 'Search for parts by a keyword. The results are sorted by name and are capped at "limit" (default 50, max 200). If exactly that many parts are returned, there are probably more matches, so use a more specific keyword or advanced_search_parts.',
             annotations: ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
             security: 'is_granted("@parts.read")',
-            input: PartSearchFilter::class,
+            input: PartSearchInput::class,
             processor: SearchPartsProcessor::class
         ),
         'advanced_search_parts' => new McpToolCollection(

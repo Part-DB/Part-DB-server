@@ -255,7 +255,8 @@ underlying user account.
 
 * **search_parts** – Search for parts by a keyword, with toggles to control which fields are searched (name,
   description, comment, tags, storage location, supplier order number, MPN, IPN, supplier, manufacturer, footprint,
-  category, database ID), and an optional regex mode.
+  category, database ID), and an optional regex mode. Returns at most `limit` parts (default 50, maximum 200), sorted by
+  name.
 * **advanced_search_parts** – Search for parts using precise, structured filter criteria instead of a single
   free-text keyword, similar to the "Filters" tab of the part table in the web UI. All given constraints are
   combined with AND: text fields (name, description, comment, IPN, GTIN, manufacturer product number/URL, stock lot
