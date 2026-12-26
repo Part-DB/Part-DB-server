@@ -23,6 +23,9 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+use ApiPlatform\State\Pagination\Pagination;
+use App\Entity\Parts\Part;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class PartEndpointTest extends CrudEndpointTestCase
@@ -117,13 +120,18 @@ final class PartEndpointTest extends CrudEndpointTestCase
 
     public function testItemsPerPageIsLimited(): void
     {
-        $client = self::createAuthenticatedClient();
-        foreach (['500' => 500, '1000000' => 500, '2' => 2] as $requested => $expected) {
-            //The JSON:API format is the only one, which contains the used page size
-            $client->request('GET', $this->getBasePath().'?itemsPerPage='.$requested, ['headers' => ['Accept' => 'application/vnd.api+json']]);
-            self::assertResponseIsSuccessful();
-            self::assertJsonContains(['meta' => ['itemsPerPage' => $expected]]);
-        }
+        $response = self::createAuthenticatedClient()->request('GET', $this->getBasePath().'?itemsPerPage=2');
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['hydra:totalItems' => 3]);
+        self::assertCount(2, $response->toArray()['hydra:member']);
+
+        //The responses do not contain the used page size, so check the limit for the operation directly
+        $operation = self::getContainer()->get(ResourceMetadataCollectionFactoryInterface::class)->create(Part::class)
+            ->getOperation(forceCollection: true);
+        $pagination = self::getContainer()->get('api_platform.pagination');
+        self::assertInstanceOf(Pagination::class, $pagination);
+        self::assertSame(500, $pagination->getLimit($operation, ['filters' => ['itemsPerPage' => 500]]));
+        self::assertSame(500, $pagination->getLimit($operation, ['filters' => ['itemsPerPage' => 1000000]]));
     }
 
     #[DataProvider('arrayFilterProvider')]

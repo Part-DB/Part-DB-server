@@ -40,12 +40,10 @@ final class ResourceDefinitionNameFactoryTest extends KernelTestCase
         yield 'own read groups' => ['Category-Read', ['groups' => ['category:read'], 'openapi_definition_name' => 'Read']];
         yield 'own write groups' => ['Category-Write', ['groups' => ['category:write'], 'openapi_definition_name' => 'Write', 'schema_type' => Schema::TYPE_INPUT]];
         yield 'groups of an outer resource' => ['Category-Read.in-PartLot', ['groups' => ['part_lot:read', 'api:basic:read'], 'openapi_definition_name' => 'Read']];
-        yield 'intermediate schema of JSON:API' => ['Category', ['groups' => null, 'openapi_definition_name' => 'Read']];
-        yield 'JSON:API' => ['Category.jsonapi-Read', ['groups' => null, 'openapi_definition_name' => 'Read'], 'jsonapi'];
     }
 
     #[DataProvider('nameProvider')]
-    public function testCreate(string $expected, array $context, string $format = 'json'): void
+    public function testCreate(string $expected, array $context): void
     {
         $operation = new Get(
             shortName: 'Category',
@@ -55,7 +53,7 @@ final class ResourceDefinitionNameFactoryTest extends KernelTestCase
         );
 
         $factory = new ResourceDefinitionNameFactory(new DefinitionNameFactory());
-        self::assertSame($expected, $factory->create(Category::class, $format, Category::class, $operation, $context));
+        self::assertSame($expected, $factory->create(Category::class, 'json', Category::class, $operation, $context));
     }
 
     public function testDocumentedPropertiesMatchTheSerializerGroupsOfTheResource(): void

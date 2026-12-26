@@ -88,7 +88,7 @@ final readonly class OpenApiSchemaReducer implements NormalizerInterface
         foreach ($schemas as $name => $schema) {
             //The names look like "Category.jsonld-Read.in-Part". Schemas of different entities are never merged, as the
             //name of the entity would be misleading then
-            preg_match('/^[^.-]+(\.(jsonld|jsonapi)(?![a-z]))?/i', $name, $matches);
+            preg_match('/^[^.-]+(\.jsonld(?![a-z]))?/i', $name, $matches);
             $groups[($matches[0] ?? $name).' '.json_encode($schema, JSON_THROW_ON_ERROR)][] = $name;
         }
 

@@ -38,9 +38,6 @@ use function Symfony\Component\String\u;
  * with the serializer groups of the outer resource. Such a schema can take the name of the schema of a resource's own
  * endpoint (e.g. "PartLot-Standalone-Read"), so that the documentation of this endpoint lists the wrong properties.
  * This decorator adds the outer resource to the name of nested schemas (e.g. "Category-Read.in-Parameter").
- *
- * The JSON:API schema factory also builds plain JSON schemas without any groups as intermediate step. The
- * openapi_definition_name is ignored for them, so that they do not replace the schemas used by the JSON format.
  * @see \App\Tests\ApiPlatform\ResourceDefinitionNameFactoryTest
  */
 #[AsDecorator('api_platform.json_schema.definition_name_factory')]
@@ -54,15 +51,8 @@ final readonly class ResourceDefinitionNameFactory implements DefinitionNameFact
     {
         $definitionName = $serializerContext[SchemaFactory::OPENAPI_DEFINITION_NAME] ?? null;
 
-        if ($definitionName !== null) {
-            if (array_key_exists(AbstractNormalizer::GROUPS, $serializerContext) && $serializerContext[AbstractNormalizer::GROUPS] === null) {
-                //Only the intermediate JSON schemas can collide, the names of the JSON:API schemas contain the format
-                if (in_array($format, ['json', 'merge-patch+json'], true)) {
-                    unset($serializerContext[SchemaFactory::OPENAPI_DEFINITION_NAME]);
-                }
-            } elseif (!$this->hasOwnGroups($operation, $serializerContext)) {
-                $serializerContext[SchemaFactory::OPENAPI_DEFINITION_NAME] = self::nestedDefinitionName($definitionName, (array) ($serializerContext[AbstractNormalizer::GROUPS] ?? []));
-            }
+        if ($definitionName !== null && !$this->hasOwnGroups($operation, $serializerContext)) {
+            $serializerContext[SchemaFactory::OPENAPI_DEFINITION_NAME] = self::nestedDefinitionName($definitionName, (array) ($serializerContext[AbstractNormalizer::GROUPS] ?? []));
         }
 
         return $this->decorated->create($className, $format, $inputOrOutputClass, $operation, $serializerContext);

@@ -31,8 +31,6 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  */
 final class APIDocsSchemaTest extends AuthenticatedApiTestCase
 {
-    private const JSON_API = 'application/vnd.api+json';
-
     private function getDocs(): array
     {
         $normalizer = self::getContainer()->get('api_platform.openapi.normalizer');
@@ -46,29 +44,43 @@ final class APIDocsSchemaTest extends AuthenticatedApiTestCase
         return isset($schema['$ref']) ? $docs['components']['schemas'][basename((string) $schema['$ref'])] : $schema;
     }
 
-    #[DataProvider('jsonApiProvider')]
-    public function testJsonApiSchemasOnlyContainReturnedProperties(string $path, array $internalProperties): void
+    #[DataProvider('returnedPropertiesProvider')]
+    public function testSchemasOnlyContainReturnedProperties(string $path, array $internalProperties): void
     {
-        $response = self::createAuthenticatedClient()->request('GET', str_replace('{id}', '1', $path), ['headers' => ['Accept' => self::JSON_API]]);
+        $response = self::createAuthenticatedClient()->request('GET', str_replace('{id}', '1', $path), ['headers' => ['Accept' => 'application/json']]);
         self::assertResponseIsSuccessful();
-        $returned = $response->toArray()['data'];
 
         $docs = $this->getDocs();
-        $schema = $this->resolve($docs, $docs['paths'][$path]['get']['responses']['200']['content'][self::JSON_API]['schema']);
-        $documented = $this->resolve($docs, $schema['properties']['data'])['properties'];
+        $schema = $this->resolve($docs, $docs['paths'][$path]['get']['responses']['200']['content']['application/json']['schema']);
+        $documented = array_keys($schema['properties']);
 
-        foreach (['attributes', 'relationships'] as $type) {
-            $properties = array_keys($documented[$type]['properties']);
-            self::assertSame([], array_diff(array_keys($returned[$type] ?? []), $properties));
-            self::assertSame([], array_intersect($internalProperties, $properties));
-        }
+        self::assertSame([], array_diff(array_keys($response->toArray()), $documented));
+        self::assertSame([], array_intersect($internalProperties, $documented));
     }
 
-    public static function jsonApiProvider(): \Iterator
+    public static function returnedPropertiesProvider(): \Iterator
     {
         yield 'user' => ['/api/users/{id}', ['password', 'salt', 'pw_reset_token', 'googleAuthenticatorSecret', 'backupCodes', 'permissions', 'api_tokens']];
         yield 'footprint' => ['/api/footprints/{id}', ['children', 'level', 'pathArray', 'not_selectable']];
         yield 'part' => ['/api/parts/{id}', ['bulkImportJobParts', 'visible', 'tagEntities']];
+    }
+
+    /**
+     * Regression guard for https://github.com/Part-DB/Part-DB-server/issues/862 and
+     * https://github.com/Part-DB/Part-DB-server/issues/1414: properties must not be documented in snake_case and camelCase.
+     */
+    public function testPropertiesAreNotDuplicated(): void
+    {
+        foreach ($this->getDocs()['components']['schemas'] as $name => $schema) {
+            $properties = array_map(static fn(string $property): string => strtolower(str_replace('_', '', $property)), array_keys($schema['properties'] ?? []));
+            self::assertSame(array_unique($properties), $properties, $name);
+        }
+    }
+
+    public function testJsonApiFormatIsNotSupported(): void
+    {
+        self::createAuthenticatedClient()->request('GET', '/api/parts/1', ['headers' => ['Accept' => 'application/vnd.api+json']]);
+        self::assertResponseStatusCodeSame(406);
     }
 
     #[DataProvider('linkedElementProvider')]

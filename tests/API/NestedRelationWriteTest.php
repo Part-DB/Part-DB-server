@@ -74,16 +74,14 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
     {
         yield 'json' => ['application/json', ['category' => ['name' => 'HACKED']]];
         yield 'json with id' => ['application/json', ['category' => ['id' => 2, 'name' => 'HACKED']]];
-        yield 'jsonapi' => ['application/vnd.api+json', ['data' => ['type' => 'Part', 'attributes' => ['category' => ['name' => 'HACKED']]]]];
-        yield 'jsonapi relationship' => ['application/vnd.api+json', ['data' => ['type' => 'Part', 'relationships' => ['category' => ['data' => ['name' => 'HACKED']]]]]];
     }
 
     #[DataProvider('formatProvider')]
-    public function testLinkedEntityCanNotBeWrittenInOtherFormats(string $contentType, array $body): void
+    public function testLinkedEntityCanNotBeWrittenInOtherFormats(string $accept, array $body): void
     {
         $response = self::createAuthenticatedClient()->request('PATCH', '/api/parts/1', ['json' => $body, 'headers' => [
-            'Content-Type' => $contentType === 'application/json' ? 'application/merge-patch+json' : $contentType,
-            'Accept' => $contentType,
+            'Content-Type' => 'application/merge-patch+json',
+            'Accept' => $accept,
         ]]);
 
         self::assertLessThan(500, $response->getStatusCode());
@@ -145,7 +143,7 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
 
     public static function newOwnAttachmentProvider(): \Generator
     {
-        foreach (['application/ld+json', 'application/json', 'application/vnd.api+json'] as $format) {
+        foreach (['application/ld+json', 'application/json'] as $format) {
             yield 'preview picture as '.$format => ['/api/categories/1', 'master_picture_attachment', 'Category', $format];
             yield '3D model as '.$format => ['/api/footprints/1', 'footprint_3d', 'Footprint', $format];
         }
@@ -163,9 +161,8 @@ final class NestedRelationWriteTest extends AuthenticatedApiTestCase
         ]);
 
         self::assertResponseStatusCodeSame(400);
-        $body = $response->toArray(false);
-        $error = $body['errors'][0] ?? $body;
-        self::assertSame(400, (int) $error['status']);
+        $error = $response->toArray(false);
+        self::assertSame(400, $error['status']);
         self::assertStringContainsString('You tried to create a new entity through the relation', $error['detail']);
     }
 }
