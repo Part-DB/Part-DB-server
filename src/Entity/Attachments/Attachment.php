@@ -43,6 +43,7 @@ use App\Entity\Base\AbstractNamedDBElement;
 use App\EntityListeners\AttachmentDeleteListener;
 use App\Mcp\DTO\ElementByIdInput;
 use App\Repository\AttachmentRepository;
+use App\State\AttachmentCollectionProvider;
 use App\State\Mcp\GetAttachmentContentProcessor;
 use App\Validator\Constraints\Selectable;
 use App\Validator\Constraints\UniqueEntityIgnoringOrphans;
@@ -76,7 +77,7 @@ use function in_array;
 #[ApiResource(
     operations: [
         new Get(security: 'is_granted("read", object)'),
-        new GetCollection(security: 'is_granted("@attachments.list_attachments")'),
+        new GetCollection(security: 'is_granted("@attachments.list_attachments")', provider: AttachmentCollectionProvider::class),
         new Post(securityPostDenormalize: 'is_granted("create", object)', ),
         new Patch(security: 'is_granted("edit", object)'),
         new Delete(security: 'is_granted("delete", object)'),

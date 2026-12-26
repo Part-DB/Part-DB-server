@@ -52,6 +52,39 @@ use Doctrine\ORM\NoResultException;
 class AttachmentRepository extends DBElementRepository
 {
     /**
+     * Loads the elements of all given attachments with one query per type of element, instead of one query per element when
+     * they are accessed.
+     *
+     * @param  Attachment[]  $attachments
+     */
+    public function preloadElements(array $attachments): void
+    {
+        $em = $this->getEntityManager();
+
+        $ids = [];
+        foreach ($attachments as $attachment) {
+            $element = $attachment->getElement();
+            if ($element !== null && $em->isUninitializedObject($element)) {
+                $ids[$em->getClassMetadata($element::class)->getName()][$element->getID()] = $element->getID();
+            }
+        }
+
+        foreach ($ids as $class => $class_ids) {
+            //The number of parameters of a query is limited
+            foreach (array_chunk($class_ids, 1000) as $chunk) {
+                //The elements are already managed, so this only initializes them
+                $em->createQueryBuilder()
+                    ->select('element')
+                    ->from($class, 'element')
+                    ->where('element.id IN (:ids)')
+                    ->setParameter('ids', $chunk)
+                    ->getQuery()
+                    ->getResult();
+            }
+        }
+    }
+
+    /**
      * Gets the count of all private/secure attachments.
      */
     public function getPrivateAttachmentsCount(): int

@@ -154,6 +154,29 @@ final class AttachmentsEndpointTest extends AuthenticatedApiTestCase
         }
     }
 
+    public function testElementsAreNotLoadedOneByOne(): void
+    {
+        foreach (['/api/parts/1' => 'Part', '/api/parts/2' => 'Part', '/api/parts/3' => 'Part', '/api/categories/1' => 'Category', '/api/categories/2' => 'Category'] as $element => $type) {
+            self::createAuthenticatedClient()->request('POST', '/api/attachments', ['json' => [
+                'name' => 'Preload', 'url' => 'https://example.com/a.pdf', 'element' => $element, '_type' => $type, 'attachment_type' => '/api/attachment_types/1',
+            ]]);
+            self::assertResponseIsSuccessful();
+        }
+
+        $response = self::createAuthenticatedClient()->request('GET', '/api/attachments?name=Preload');
+        self::assertResponseIsSuccessful();
+        $names = array_column(array_column($response->toArray()['hydra:member'], 'element'), 'name');
+        self::assertCount(5, $names);
+
+        foreach (['parts', 'categories'] as $table) {
+            $queries = array_filter(
+                array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql'),
+                static fn(string $sql): bool => preg_match('/ FROM ["`]?'.$table.'\b/', $sql) === 1
+            );
+            self::assertCount(1, $queries, $table);
+        }
+    }
+
     public function testCreateAttachmentRejectsJavascriptURL(): void
     {
         static::createAuthenticatedClient()->request('POST', '/api/attachments', ['json' => [
