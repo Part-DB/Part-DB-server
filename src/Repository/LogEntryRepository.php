@@ -295,6 +295,37 @@ class LogEntryRepository extends DBElementRepository
     }
 
     /**
+     * Counts the log entries of the given type, that are older than the given date.
+     * @param  class-string<AbstractLogEntry>  $type
+     */
+    public function countOlderThan(string $type, \DateTimeInterface $date): int
+    {
+        return (int) $this->createQueryBuilder('log')
+            ->select('COUNT(log.id)')
+            ->where('log INSTANCE OF '.$type)
+            ->andWhere('log.timestamp < :date')
+            ->setParameter('date', $date)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Deletes all log entries of the given type, that are older than the given date.
+     * @param  class-string<AbstractLogEntry>  $type
+     * @return int The number of deleted entries
+     */
+    public function deleteOlderThan(string $type, \DateTimeInterface $date): int
+    {
+        return (int) $this->createQueryBuilder('log')
+            ->delete()
+            ->where('log INSTANCE OF '.$type)
+            ->andWhere('log.timestamp < :date')
+            ->setParameter('date', $date)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * Restricts the query to log entries that belong to the same operation (request) as the given entry.
      */
     private function restrictToSameOperation(QueryBuilder $qb, AbstractLogEntry $entry): void
