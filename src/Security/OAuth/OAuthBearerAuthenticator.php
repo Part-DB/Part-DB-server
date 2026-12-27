@@ -26,6 +26,7 @@ use App\Entity\UserSystem\ApiTokenType;
 use App\Services\OAuth\OAuthClientGrantPreferenceManager;
 use League\Bundle\OAuth2ServerBundle\Security\Authentication\Token\OAuth2Token;
 use League\Bundle\OAuth2ServerBundle\Security\Authenticator\OAuth2Authenticator;
+use League\Bundle\OAuth2ServerBundle\Security\User\ClientCredentialsUserFactoryInterface;
 use League\OAuth2\Server\ResourceServer;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -90,11 +91,12 @@ class OAuthBearerAuthenticator implements AuthenticatorInterface, Authentication
         ResourceServer $resourceServer,
         #[Autowire(service: 'security.user.provider.concrete.app_user_provider')]
         UserProviderInterface $userProvider,
+        ClientCredentialsUserFactoryInterface $clientCredentialsUserFactory,
         private readonly OAuthClientGrantPreferenceManager $grantPreferences,
         #[Autowire('%partdb.oauth_server.enabled%')]
         private readonly bool $oauth_server_enabled,
     ) {
-        $this->inner = new OAuth2Authenticator($httpMessageFactory, $resourceServer, $userProvider, self::ROLE_PREFIX);
+        $this->inner = new OAuth2Authenticator($httpMessageFactory, $resourceServer, $userProvider, self::ROLE_PREFIX, $clientCredentialsUserFactory);
     }
 
     public function supports(Request $request): bool
