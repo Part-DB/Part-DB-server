@@ -92,6 +92,11 @@
                 %}
                     {{ log_helper.undo_buttons(log_entry, target_element) }}
                 {% endif %}
+                {% if can_undo_request %}
+                    <a class="btn btn-sm btn-outline-secondary mt-1" href="{{ path('log_undo_request_preview', {'entry': log_entry.iD, 'redirect_back': uri_without_host(app.request)}) }}">
+                        <i class="fas fa-fw fa-undo"></i> {% trans %}log.undo.request.button{% endtrans %}
+                    </a>
+                {% endif %}
             </div>
 
             <div class="col-6 text-end">

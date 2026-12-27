@@ -13,11 +13,13 @@
 {% endblock %}
 
 {% block card_content %}
+    {% block preview_description %}
     <p>
         {{ (revert ? 'log.undo.preview.description_revert' : 'log.undo.preview.description_undo')|trans }}
         <a href="{{ path('log_details', {'id': log_entry.iD}) }}">
             {{ ('log.type.' ~ log_entry.type)|trans }} ({{ log_entry.timestamp|format_datetime('short') }})</a>
     </p>
+    {% endblock %}
 
     {% if preview.hasConflicts %}
         <div class="alert alert-warning">
@@ -80,6 +82,19 @@
         </table>
     {% endfor %}
 
+    {% if preview.skipped is not empty %}
+        <h5><i class="fas fa-fw fa-forward text-warning"></i> {% trans %}log.undo.preview.skipped{% endtrans %}</h5>
+        <ul>
+            {% for element in preview.skipped %}
+                <li>
+                    {{ element.label|raw }}: {{ element.reason|trans }}
+                    {% for field in element.fields %}{{ loop.first ? '(' }}{{ log_helper.translate_field(field) }}{{ loop.last ? ')' : ', ' }}{% endfor %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% block preview_form %}
     <form method="post" action="{{ path('log_undo') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('log_undo') }}">
         <input type="hidden" name="redirect_back" value="{{ redirect_back }}">
@@ -91,4 +106,5 @@
         {% endif %}
         <a class="btn btn-secondary" href="{{ redirect_back }}">{% trans %}log.undo.preview.cancel{% endtrans %}</a>
     </form>
+    {% endblock %}
 {% endblock %}

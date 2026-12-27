@@ -40,9 +40,7 @@ use App\Repository\LogEntryRepository;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\Parts\PartLotWithdrawAddHelper;
-use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\PersistentCollection;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -61,7 +59,7 @@ final readonly class LogUndoHandler
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EntityConfigRegistry $entityConfigRegistry,
         private Security $security,
-        private LogDataFormatter $dataFormatter,
+        private UndoChangeCollector $changeCollector,
         private ElementTypeNameGenerator $elementTypeNameGenerator,
     ) {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
@@ -110,9 +108,9 @@ final readonly class LogUndoHandler
                 ? array_diff($this->repo->getFieldsChangedAfter($entry), $move === null ? [] : ['amount']) : [];
 
             return new UndoPreview(
-                changed: $this->getChanges($entry, $context, $conflicts),
-                undeleted: array_map($this->formatLabel(...), $context->getAllUndeleted()),
-                removed: array_map($this->formatLabel(...), $context->getRemoved()),
+                changed: $this->changeCollector->getChanges($entry, $context, $conflicts),
+                undeleted: array_map($this->elementTypeNameGenerator->formatLabelHTMLForEntity(...), $context->getAllUndeleted()),
+                removed: array_map($this->elementTypeNameGenerator->formatLabelHTMLForEntity(...), $context->getRemoved()),
                 incomplete: $context->isIncomplete(),
                 stockKept: $context->isStockKept(),
                 elementsSkipped: $context->areElementsSkipped(),
@@ -235,92 +233,5 @@ final readonly class LogUndoHandler
         }
 
         return $this->security->isGranted('revert_element', $element);
-    }
-
-    /**
-     * @param  string[]  $conflicts The fields of the target element, that were changed again after the entry
-     * @return list<array{label: string, changes: list<array{field: string, before: string, after: string, conflict: bool}>}>
-     */
-    private function getChanges(AbstractLogEntry $entry, RevertContext $context, array $conflicts): array
-    {
-        $uow = $this->em->getUnitOfWork();
-        $uow->computeChangeSets();
-
-        $new = [...$context->getAllUndeleted(), ...$context->getRemoved()];
-        $result = [];
-        foreach ($uow->getIdentityMap() as $elements) {
-            foreach ($elements as $element) {
-                if (!$element instanceof AbstractDBElement || $element instanceof AbstractLogEntry || in_array($element, $new, true)
-                    || $this->em->isUninitializedObject($element)) {
-                    continue;
-                }
-
-                $is_target = $element->getID() === $entry->getTargetID() && is_a($element, (string) $entry->getTargetClass());
-                $changes = [];
-                foreach ([...$uow->getEntityChangeSet($element), ...$this->getNameListChanges($element)] as $field => $change) {
-                    //Changed collections are not relevant, as the undeleted and removed elements are listed separately
-                    if ($field === 'lastModified' || !is_array($change)) {
-                        continue;
-                    }
-                    $before = $this->formatValue($change[0], $entry, $field);
-                    $after = $this->formatValue($change[1], $entry, $field);
-                    if ($before !== $after) {
-                        $changes[] = ['field' => $field, 'before' => $before, 'after' => $after,
-                            'conflict' => $is_target && in_array($field, $conflicts, true)];
-                    }
-                }
-
-                if ($changes !== []) {
-                    $result[] = ['label' => $this->formatLabel($element), 'changes' => $changes];
-                }
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Tags and alternative names are elements of their own, but are logged like a field containing their names.
-     * @return array<string, array{string, string}>
-     */
-    private function getNameListChanges(AbstractDBElement $element): array
-    {
-        $result = [];
-        $metadata = $this->em->getClassMetadata($element::class);
-        foreach (['tagEntities' => 'tags', 'alternative_names' => 'alternative_names'] as $association => $field) {
-            $collection = $metadata->hasAssociation($association) ? $metadata->getFieldValue($element, $association) : null;
-            if ($collection instanceof PersistentCollection && $collection->isDirty()) {
-                $names = static function (array $elements): string {
-                    $names = array_map(static fn(object $e): string => (string) $e->getName(), $elements);
-                    natcasesort($names);
-                    return implode(', ', $names);
-                };
-                $result[$field] = [$names($collection->getSnapshot()), $names($collection->toArray())];
-            }
-        }
-
-        return $result;
-    }
-
-    private function formatValue(mixed $value, AbstractLogEntry $entry, string $field): string
-    {
-        if ($value instanceof AbstractDBElement) {
-            return $this->formatLabel($value);
-        }
-        if ($value instanceof BigDecimal) {
-            $value = (string) $value->strippedOfTrailingZeros();
-        } elseif ($value instanceof \BackedEnum) {
-            $value = $value->value;
-        } elseif (is_object($value)) {
-            //Bring it to the same form, as it is saved in the log
-            $value = json_decode(json_encode($value, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
-        }
-
-        return $this->dataFormatter->formatData($value, $entry, $field);
-    }
-
-    private function formatLabel(AbstractDBElement $element): string
-    {
-        return $this->elementTypeNameGenerator->formatLabelHTMLForEntity($element);
     }
 }

@@ -1,0 +1,28 @@
+{% extends "log_system/undo_preview.html.twig" %}
+
+{# @var preview \App\Services\LogSystem\UndoPreview #}
+
+{% block title %}{% trans %}log.undo.request.title{% endtrans %}{% endblock %}
+
+{% block card_title %}
+    <i class="fas fa-fw fa-undo"></i> {% trans %}log.undo.request.title{% endtrans %}
+{% endblock %}
+
+{% block preview_description %}
+    <p>{{ 'log.undo.request.description'|trans({'%time%': log_entry.timestamp|format_datetime('short')}) }}</p>
+{% endblock %}
+
+{% block preview_form %}
+    <form method="post" action="{{ path('log_undo_request') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('log_undo') }}">
+        <input type="hidden" name="redirect_back" value="{{ redirect_back }}">
+        <input type="hidden" name="hash" value="{{ preview.hash }}">
+
+        {% if not preview.empty %}
+            <button type="submit" class="btn btn-primary" name="entry" value="{{ log_entry.iD }}">
+                {% trans %}log.undo.request.button{% endtrans %}
+            </button>
+        {% endif %}
+        <a class="btn btn-secondary" href="{{ redirect_back }}">{% trans %}log.undo.preview.cancel{% endtrans %}</a>
+    </form>
+{% endblock %}

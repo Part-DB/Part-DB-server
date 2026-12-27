@@ -40,6 +40,7 @@ use App\Services\LogSystem\LogEntryExtraFormatter;
 use App\Services\LogSystem\LogLevelHelper;
 use App\Services\LogSystem\LogTargetHelper;
 use App\Services\LogSystem\LogUndoHandler;
+use App\Services\LogSystem\RequestUndoHandler;
 use App\Services\LogSystem\UndoPreview;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\AdminPages\AdminDeleteHelper;
@@ -47,6 +48,7 @@ use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\DBAL\Exception\ConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityNotFoundException;
+use Doctrine\ORM\Exception\EntityMissingAssignedId;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -115,6 +117,7 @@ class LogController extends AbstractController
             'extra_html' => $extra_html,
             'target_html' => $target_html,
             'log_level_helper' => $logLevelHelper,
+            'can_undo_request' => RequestUndoHandler::supports($logEntry),
         ]);
     }
 
@@ -214,6 +217,74 @@ class LogController extends AbstractController
     }
 
     /**
+     * Shows what undoing all changes of the request, that created the log entry, would change.
+     */
+    #[Route(path: '/undo_request', name: 'log_undo_request_preview', methods: ['GET'])]
+    public function previewUndoRequest(Request $request, RequestUndoHandler $undoHandler): Response
+    {
+        $id = $request->query->getInt('entry');
+        $redirect_back = $request->query->get('redirect_back');
+        $log_element = $this->findUndoneRequestEntry($id);
+
+        $preview = $this->runUndo(static fn(): UndoPreview => $undoHandler->preview($log_element));
+        if ($preview === null) {
+            return $this->safeRedirect($redirect_back, 'log_view');
+        }
+
+        return $this->render('log_system/undo_request_preview.html.twig', [
+            //The entity manager was cleared by the preview
+            'log_entry' => $this->findUndoneRequestEntry($id),
+            'mode' => EventUndoMode::UNDO,
+            'preview' => $preview,
+            'redirect_back' => static::sanitizeRedirectTarget($redirect_back) ?? $this->generateUrl('log_view'),
+        ]);
+    }
+
+    #[Route(path: '/undo_request', name: 'log_undo_request', methods: ['POST'])]
+    #[IsCsrfTokenValid('log_undo', '_token')]
+    public function undoRequest(Request $request, RequestUndoHandler $undoHandler): RedirectResponse
+    {
+        $id = $request->request->getInt('entry');
+        $redirect_back = $request->request->get('redirect_back');
+        $log_element = $this->findUndoneRequestEntry($id);
+
+        $unchanged = $this->runUndo(function () use ($id, $log_element, $request, $undoHandler): bool {
+            //Only do what the user has confirmed
+            if (!hash_equals($undoHandler->preview($log_element)->getHash(), $request->request->getString('hash'))) {
+                return false;
+            }
+            //The entity manager was cleared by the preview
+            $undoHandler->execute($this->findUndoneRequestEntry($id));
+
+            return true;
+        });
+
+        if ($unchanged === false) {
+            $this->addFlash('warning', 'log.undo.request.preview_outdated');
+
+            return $this->redirectToRoute('log_undo_request_preview', ['entry' => $id, 'redirect_back' => $redirect_back]);
+        }
+        if ($unchanged === true) {
+            $this->addFlash('success', 'log.undo.request.success');
+        }
+
+        return $this->safeRedirect($redirect_back, 'log_view');
+    }
+
+    /**
+     * Returns the log entry with the given ID, if the user is allowed to undo its request. The permissions for the other
+     * changes of the request are checked by the RequestUndoHandler.
+     */
+    private function findUndoneRequestEntry(int $id): AbstractLogEntry
+    {
+        $entry = $this->entityManager->find(AbstractLogEntry::class, $id)
+            ?? throw $this->createNotFoundException('No log entry with the given ID is existing!');
+        $this->denyAccessUnlessGranted('show_details', $entry);
+
+        return $entry;
+    }
+
+    /**
      * Reads the ID of the log entry and the mode from the submitted undo or revert button.
      * @param  InputBag<string>  $input
      * @return array{int, EventUndoMode}
@@ -293,8 +364,9 @@ class LogController extends AbstractController
         } catch (ActiveReservationsException) {
             //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for.
             $this->addFlash('error', 'log.undo.blocked_by_reservations');
-        } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException) {
-            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted
+        } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException|EntityMissingAssignedId) {
+            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted.
+            //New tags can not be created together with restored ones, if a tag of a part was deleted separately
             $this->addFlash('error', 'log.undo.missing_data');
         }
 

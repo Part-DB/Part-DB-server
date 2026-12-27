@@ -125,6 +125,48 @@ class TimeTravel
     }
 
     /**
+     * Undeletes the given elements together, even if they need each other. Call flush() with the context to save them.
+     *
+     * @param  array<array-key, array{class-string<AbstractDBElement>, int}>  $elements The classes and IDs of the elements
+     * @return array<array-key, array{class-string<AbstractDBElement>, int}> The elements that could not be undeleted,
+     *      because another element they need does not exist anymore
+     */
+    public function undeleteAll(array $elements, RevertContext $context): array
+    {
+        //An element can only be created after the ones it needs, so repeat this until there is no progress anymore
+        do {
+            $count = count($elements);
+            foreach ($elements as $key => [$class, $id]) {
+                if ($context->getUndeleted($class, $id) === null) {
+                    if ($this->isRequiredElementMissing($class, $this->repo->getUndeleteDataForElement($class, $id), $context)) {
+                        continue;
+                    }
+                    $this->doUndeleteWithChildren($class, $id, $context);
+                }
+                unset($elements[$key]);
+            }
+        } while ($elements !== [] && count($elements) < $count);
+
+        //Optional associations were left empty, if their target was undeleted later than the element itself
+        foreach ($context->getAllUndeleted() as $element) {
+            if ($element instanceof Part) {
+                $this->useUndeletedTags($element, $context);
+            }
+            $metadata = $this->em->getClassMetadata($element::class);
+            foreach ($this->repo->getUndeleteDataForElement($element::class, $element->getID())->getOldData() as $field => $data) {
+                if (is_array($data) && isset($data['@id']) && $metadata->hasAssociation($field) && $this->getField($element, $field) === null) {
+                    $target = $context->getUndeleted($metadata->getAssociationMapping($field)->targetEntity, $data['@id']);
+                    if ($target !== null) {
+                        $this->setField($element, $field, $target);
+                    }
+                }
+            }
+        }
+
+        return $elements;
+    }
+
+    /**
      * Undeletes the element with the given ID, and reverts it to the state it had on the given timestamp.
      * Call flush() with the returned context to save the changes. See revertEntityToTimestamp() for the parameters.
      *
@@ -145,10 +187,11 @@ class TimeTravel
      * Undoes the change described by the given log entry. Call flush() with the returned context to save the changes.
      *
      * @param string[] $ignored_fields The fields that should not be changed
+     * @param RevertContext $context The context to use, if the edit is undone together with other changes
      */
-    public function undoEdit(AbstractDBElement $element, ElementEditedLogEntry $logEntry, array $ignored_fields = []): RevertContext
+    public function undoEdit(AbstractDBElement $element, ElementEditedLogEntry $logEntry, array $ignored_fields = [],
+        RevertContext $context = new RevertContext(true)): RevertContext
     {
-        $context = new RevertContext(true);
         $this->doApplyEntry($element, $logEntry, $context, $ignored_fields);
 
         return $context;
@@ -159,6 +202,17 @@ class TimeTravel
      * that they keep their history.
      */
     public function flush(RevertContext $context): void
+    {
+        $this->withPersistedElements($context, $this->em->flush(...));
+    }
+
+    /**
+     * Runs the operation, while the undeleted elements are known to doctrine under their old IDs.
+     * @template T
+     * @param  callable(): T  $operation
+     * @return T
+     */
+    public function withPersistedElements(RevertContext $context, callable $operation): mixed
     {
         //The database normally generates the IDs of new elements. Doctrine can only be told to use the existing ID of an
         //element by changing the metadata of its class, which has to be reverted afterward
@@ -178,7 +232,7 @@ class TimeTravel
                 $this->em->persist($element);
             }
 
-            $this->em->flush();
+            return $operation();
         } finally {
             foreach ($original as [$metadata, $generator, $type]) {
                 $metadata->setIdGenerator($generator);
@@ -589,6 +643,7 @@ class TimeTravel
             // Restore tags: they are logged as a comma separated list of their names, as they were a field of the part
             if ($field === 'tags' && $element instanceof Part && is_string($data)) {
                 $element->setTags($data);
+                $this->useUndeletedTags($element, $context);
                 continue;
             }
 
@@ -632,6 +687,31 @@ class TimeTravel
         }
 
         $this->setField($element, 'lastModified', $logEntry->getTimestamp());
+    }
+
+    /**
+     * Assigning a tag by its name creates a new one, if there is none in the database. If the tag is undeleted in the
+     * same operation, use that one instead.
+     */
+    private function useUndeletedTags(Part $part, RevertContext $context): void
+    {
+        $undeleted = [];
+        foreach ($context->getAllUndeleted() as $element) {
+            if ($element instanceof Tag) {
+                $undeleted[$element->getNameKey()] = $element;
+            }
+        }
+        if ($undeleted === []) {
+            return;
+        }
+
+        foreach ($part->getTagEntities()->toArray() as $tag) {
+            $replacement = $undeleted[$tag->getNameKey()] ?? $tag;
+            if ($tag->isCreatedForAssignment() && $replacement !== $tag) {
+                $part->getTagEntities()->removeElement($tag);
+                $part->getTagEntities()->add($replacement);
+            }
+        }
     }
 
     /**

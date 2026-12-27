@@ -31,6 +31,8 @@ final readonly class UndoPreview
      * @param  list<array{label: string, changes: list<array{field: string, before: string, after: string, conflict: bool}>}>  $changed
      * @param  string[]  $undeleted The labels of the elements that would be restored
      * @param  string[]  $removed The labels of the elements that would be deleted
+     * @param  list<array{label: string, reason: string, fields: string[]}>  $skipped The elements that would not be
+     *      (completely) undone. The reason is a translation key, and the fields are the affected ones (empty for all).
      */
     public function __construct(
         public array $changed = [],
@@ -39,12 +41,21 @@ final readonly class UndoPreview
         public bool $incomplete = false,
         public bool $stockKept = false,
         public bool $elementsSkipped = false,
+        public array $skipped = [],
     ) {
     }
 
     public function isEmpty(): bool
     {
         return $this->changed === [] && $this->undeleted === [] && $this->removed === [];
+    }
+
+    /**
+     * Returns a hash of the shown changes, to check if they are still the same when the user confirms them.
+     */
+    public function getHash(): string
+    {
+        return hash('sha256', json_encode(get_object_vars($this), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     /**

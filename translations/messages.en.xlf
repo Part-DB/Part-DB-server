@@ -17651,5 +17651,119 @@ Buerklin-API Authentication server:
         <target>Some elements can not be restored, because another element they need does not exist anymore (e.g. the other part of a part association, or the supplier of a purchase information). Restore that element first, if you need them.</target>
       </segment>
     </unit>
+    <unit id="yWAYHCp" name="log.undo.preview.skipped">
+      <segment state="translated">
+        <source>log.undo.preview.skipped</source>
+        <target>Changes that will not be undone</target>
+      </segment>
+    </unit>
+    <unit id="cx.eRp8" name="log.undo.request.title">
+      <segment state="translated">
+        <source>log.undo.request.title</source>
+        <target>Undo all changes of a request</target>
+      </segment>
+    </unit>
+    <unit id="fXCOXJy" name="log.undo.request.button">
+      <segment state="translated">
+        <source>log.undo.request.button</source>
+        <target>Undo all changes of this request</target>
+      </segment>
+    </unit>
+    <unit id="D1WdTaf" name="log.undo.request.description">
+      <segment state="translated">
+        <source>log.undo.request.description</source>
+        <target>The following changes will be made to undo everything that was changed by the request from %time%:</target>
+      </segment>
+    </unit>
+    <unit id="0cDb.Yk" name="log.undo.request.success">
+      <segment state="translated">
+        <source>log.undo.request.success</source>
+        <target>All listed changes of the request were undone.</target>
+      </segment>
+    </unit>
+    <unit id="O_JODHG" name="log.undo.request.preview_outdated">
+      <segment state="translated">
+        <source>log.undo.request.preview_outdated</source>
+        <target>Something was changed in the meantime. Please check the changes again.</target>
+      </segment>
+    </unit>
+    <unit id="c1AUIFD" name="log.undo.request.not_supported">
+      <segment state="translated">
+        <source>log.undo.request.not_supported</source>
+        <target>The changes of this log entry can not be undone together. This is not possible for console commands and old log entries.</target>
+      </segment>
+    </unit>
+    <unit id="OrgkfU0" name="log.undo.request.contains_build">
+      <segment state="translated">
+        <source>log.undo.request.contains_build</source>
+        <target>This request changed a planned build or its reservations, so it can not be undone.</target>
+      </segment>
+    </unit>
+    <unit id="F2ww4.Z" name="log.undo.request.too_many_changes">
+      <segment state="translated">
+        <source>log.undo.request.too_many_changes</source>
+        <target>This request made too many changes to undo them together.</target>
+      </segment>
+    </unit>
+    <unit id="sILN9lO" name="log.undo.request.no_permission">
+      <segment state="translated">
+        <source>log.undo.request.no_permission</source>
+        <target>You do not have the permission to undo all changes of this request, so nothing was changed.</target>
+      </segment>
+    </unit>
+    <unit id="Z.S_Tzm" name="log.undo.request.skipped.already_restored">
+      <segment state="translated">
+        <source>log.undo.request.skipped.already_restored</source>
+        <target>It already exists again.</target>
+      </segment>
+    </unit>
+    <unit id="Y1uPRf." name="log.undo.request.skipped.no_data">
+      <segment state="translated">
+        <source>log.undo.request.skipped.no_data</source>
+        <target>The log does not contain the old data.</target>
+      </segment>
+    </unit>
+    <unit id="KdQlGiy" name="log.undo.request.skipped.deleted_later">
+      <segment state="translated">
+        <source>log.undo.request.skipped.deleted_later</source>
+        <target>It was deleted by a later change.</target>
+      </segment>
+    </unit>
+    <unit id="Jxn8pTt" name="log.undo.request.skipped.missing_element">
+      <segment state="translated">
+        <source>log.undo.request.skipped.missing_element</source>
+        <target>Another element it needs does not exist anymore.</target>
+      </segment>
+    </unit>
+    <unit id="iHYb5Sz" name="log.undo.request.skipped.stock">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock</source>
+        <target>The stock can not be moved back.</target>
+      </segment>
+    </unit>
+    <unit id="njNWB.b" name="log.undo.request.skipped.changed_later">
+      <segment state="translated">
+        <source>log.undo.request.skipped.changed_later</source>
+        <target>It was changed again later, so the newer values are kept.</target>
+      </segment>
+    </unit>
+    <unit id="cMqZnSh" name="log.undo.request.skipped.element_changed_later">
+      <segment state="translated">
+        <source>log.undo.request.skipped.element_changed_later</source>
+        <target>It was changed after it was created, so it is not deleted.</target>
+      </segment>
+    </unit>
+    <unit id="WD6NZ2e" name="log.undo.request.skipped.in_use">
+      <segment state="translated">
+        <source>log.undo.request.skipped.in_use</source>
+        <target>It is used by other elements, so it is not deleted.</target>
+      </segment>
+    </unit>
+    <unit id="ul1cxN7" name="log.undo.request.skipped.owner_kept">
+      <segment state="translated">
+        <source>log.undo.request.skipped.owner_kept</source>
+        <target>It belongs to an element that is not deleted.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

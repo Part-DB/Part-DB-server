@@ -39,6 +39,7 @@ use App\Exceptions\NoUndeleteDataException;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\PersistentCollection;
 use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @template TEntityClass of AbstractLogEntry
@@ -292,6 +293,47 @@ class LogEntryRepository extends DBElementRepository
         }
 
         return array_values(array_unique(array_merge(...$fields)));
+    }
+
+    /**
+     * Returns the entries created by the given request, newest first.
+     * @return AbstractLogEntry[]
+     */
+    public function getEntriesOfRequest(Uuid $request_id): array
+    {
+        return $this->createQueryBuilder('log')
+            ->where('log.request_id = :request_id')
+            ->orderBy('log.id', \SortDirection::Descending)
+            ->setParameter('request_id', $request_id, 'uuid')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Returns the edits of the given elements (and of their collections), that were done after the given request,
+     * oldest first.
+     * @param  int[]  $ids
+     * @param  int  $min_id Only entries with a higher ID are returned
+     * @return list<ElementEditedLogEntry|CollectionElementDeleted>
+     */
+    public function getEditsByOtherRequests(LogTargetType $target_type, array $ids, int $min_id, Uuid $request_id): array
+    {
+        $entries = $this->createQueryBuilder('log')
+            ->where('log INSTANCE OF ('.ElementEditedLogEntry::class.', '.CollectionElementDeleted::class.')')
+            ->andWhere('log.target_type = :target_type')
+            ->andWhere('log.target_id IN (:ids)')
+            ->andWhere('log.id > :min_id')
+            ->andWhere('log.request_id != :request_id OR log.request_id IS NULL')
+            ->orderBy('log.id', \SortDirection::Ascending)
+            ->setParameter('target_type', $target_type)
+            ->setParameter('ids', $ids)
+            ->setParameter('min_id', $min_id)
+            ->setParameter('request_id', $request_id, 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter($entries, static fn(AbstractLogEntry $log): bool => $log instanceof ElementEditedLogEntry
+            || $log instanceof CollectionElementDeleted));
     }
 
     /**
