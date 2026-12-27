@@ -28,6 +28,7 @@ use App\Entity\LogSystem\LogLevel;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
+use App\Entity\LogSystem\ConfigChangedLogEntry;
 use App\Entity\LogSystem\DatabaseUpdatedLogEntry;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
@@ -61,6 +62,7 @@ class LogFilterType extends AbstractType
         'log.type.user_login' => UserLoginLogEntry::class,
         'log.type.user_logout' => UserLogoutLogEntry::class,
         'log.type.user_not_allowed' => UserNotAllowedLogEntry::class,
+        'log.type.config_changed' => ConfigChangedLogEntry::class,
         'log.type.part_stock_changed' => PartStockChangedLogEntry::class,
 
         //Legacy entries

@@ -26,6 +26,7 @@ use App\Entity\Contracts\LogWithCommentInterface;
 use App\Entity\Contracts\LogWithEventUndoInterface;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
+use App\Entity\LogSystem\ConfigChangedLogEntry;
 use App\Entity\LogSystem\DatabaseUpdatedLogEntry;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
@@ -109,6 +110,11 @@ class LogEntryExtraFormatter
         $array = [];
         if ($context instanceof UserLoginLogEntry || $context instanceof UserLogoutLogEntry || $context instanceof SecurityEventLogEntry) {
             $array['log.user_login.ip'] = htmlspecialchars($context->getIPAddress());
+        }
+
+        if ($context instanceof ConfigChangedLogEntry && $context->getSettingsName() !== null) {
+            $array['log.config_changed.settings'] = htmlspecialchars($context->getSettingsName());
+            $array['log.element_edited.changed_fields'] = htmlspecialchars(implode(', ', array_keys($context->getNewData())));
         }
 
         if ($context instanceof ExceptionLogEntry) {

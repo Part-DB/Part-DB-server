@@ -22,18 +22,62 @@ declare(strict_types=1);
 
 namespace App\Entity\LogSystem;
 
-use App\Exceptions\LogEntryObsoleteException;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * This log entry is created when the settings of the instance are changed.
+ */
 #[ORM\Entity]
 class ConfigChangedLogEntry extends AbstractLogEntry
 {
     protected string $typeString = 'config_changed';
 
-    public function __construct()
+    /**
+     * @param  string  $settings_name The name of the settings group that was changed
+     * @param  array<string, mixed>  $old_data The old values of the changed settings. Must not contain any secrets!
+     * @param  array<string, mixed>  $new_data The new values of the changed settings. Must not contain any secrets!
+     */
+    public function __construct(string $settings_name, array $old_data, array $new_data)
     {
         parent::__construct();
+        $this->level = LogLevel::NOTICE;
 
-        throw new LogEntryObsoleteException();
+        $this->extra['s'] = $settings_name;
+        $this->extra['d'] = $old_data;
+        $this->extra['n'] = $new_data;
+    }
+
+    /**
+     * Returns the name of the changed settings group, or null for entries created by very old versions.
+     */
+    public function getSettingsName(): ?string
+    {
+        return $this->extra['s'] ?? null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getOldData(): array
+    {
+        return isset($this->extra['s']) ? $this->extra['d'] : [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getNewData(): array
+    {
+        return isset($this->extra['s']) ? $this->extra['n'] : [];
+    }
+
+    public function hasOldDataInformation(): bool
+    {
+        return $this->getOldData() !== [];
+    }
+
+    public function hasNewDataInformation(): bool
+    {
+        return $this->getNewData() !== [];
     }
 }

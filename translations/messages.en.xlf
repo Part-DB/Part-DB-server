@@ -17765,5 +17765,23 @@ Buerklin-API Authentication server:
         <target>It belongs to an element that is not deleted.</target>
       </segment>
     </unit>
+    <unit id="OQr_GXG" name="log.type.config_changed">
+      <segment state="translated">
+        <source>log.type.config_changed</source>
+        <target>Settings changed</target>
+      </segment>
+    </unit>
+    <unit id="p_FR1bg" name="log.config_changed.settings">
+      <segment state="translated">
+        <source>log.config_changed.settings</source>
+        <target>Settings group</target>
+      </segment>
+    </unit>
+    <unit id="SSdjkxl" name="log.config_changed.secrets_hint">
+      <segment state="translated">
+        <source>log.config_changed.secrets_hint</source>
+        <target>The values of API keys and other secrets are not saved in the log.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

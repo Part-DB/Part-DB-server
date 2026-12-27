@@ -134,6 +134,8 @@
             {% include "log_system/details/_extra_security_event.html.twig" %}
         {%  elseif log_entry is instanceof('App\\Entity\\LogSystem\\CollectionElementDeleted') %}
                 {% include "log_system/details/_extra_collection_element_deleted.html.twig" %}
+        {% elseif log_entry is instanceof('App\\Entity\\LogSystem\\ConfigChangedLogEntry') %}
+            {% include "log_system/details/_extra_config_changed.html.twig" %}
         {% else %}
             {{ extra_html | sanitize_html }}
         {% endif %}

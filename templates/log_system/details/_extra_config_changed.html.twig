@@ -1,0 +1,9 @@
+{# @var entry \App\Entity\LogSystem\ConfigChangedLogEntry #}
+
+{% import "log_system/details/helper.macro.html.twig" as log_helper %}
+
+{% if entry.settingsName is not null %}
+    <p class="mb-0"><b>{% trans %}log.config_changed.settings{% endtrans %}:</b> {{ entry.settingsName }}</p>
+    {{ log_helper.data_change_table(entry) }}
+    <p class="text-muted">{% trans %}log.config_changed.secrets_hint{% endtrans %}</p>
+{% endif %}
