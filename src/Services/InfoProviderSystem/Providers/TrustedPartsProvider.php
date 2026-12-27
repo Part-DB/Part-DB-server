@@ -30,6 +30,7 @@ use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\DTOs\PriceDTO;
 use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
+use App\Services\InfoProviderSystem\LeadTimeParser;
 use App\Services\InfoProviderSystem\PartInfoRetriever;
 use App\Settings\InfoProviderSystem\TrustedPartsSettings;
 use Psr\Cache\CacheItemPoolInterface;
@@ -100,6 +101,7 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                 ProviderCapabilities::FOOTPRINT,
                 ProviderCapabilities::PARAMETERS,
                 ProviderCapabilities::STOCK_LEVEL,
+                ProviderCapabilities::LEAD_TIME,
             ],
         );
     }
@@ -371,6 +373,9 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
 
                 //QuantityOnHand is null if the distributor does not disclose the exact number
                 $available_amount = $offer['Stock']['QuantityOnHand'] ?? null;
+                //Some distributors state their factory lead time in the free text availability, like "Factory Lead
+                //Time: 30 Weeks". Other texts (like "Ships in 2 days") are about something else and are ignored.
+                $lead_time_days = $this->parseLeadTime($offer['Stock']['Availability'] ?? null);
 
                 $orderinfos[] = new PurchaseInfoDTO(
                     distributor_name: $distributor_name,
@@ -379,6 +384,7 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                     product_url: $product_url,
                     prices_include_vat: false,
                     available_amount: $available_amount !== null ? (float) $available_amount : null,
+                    lead_time_days: $lead_time_days,
                 );
             }
         }
@@ -436,6 +442,20 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
 
         return $parameters;
     }
+
+    /**
+     * Extracts the factory lead time from the free text availability of an offer.
+     * @return int|null The lead time in days, or null if the text does not state a factory lead time
+     */
+    private function parseLeadTime(mixed $availability): ?int
+    {
+        if (!is_string($availability) || stripos($availability, 'lead time') === false) {
+            return null;
+        }
+
+        return LeadTimeParser::parseToDays(substr($availability, stripos($availability, 'lead time')));
+    }
+
     /**
      * Builds the provider ID for the part with the given manufacturer and part number.
      */

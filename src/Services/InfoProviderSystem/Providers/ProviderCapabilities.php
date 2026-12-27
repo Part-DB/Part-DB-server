@@ -49,8 +49,11 @@ enum ProviderCapabilities: string
     /** Provider can provide parameters/specifications for a part */
     case PARAMETERS = 'PARAMETERS';
 
-    /** Provider can  */
+    /** Provider can provide the amount a distributor has in stock */
     case STOCK_LEVEL = 'STOCK_LEVEL';
+
+    /** Provider can provide the lead time of a part at a distributor */
+    case LEAD_TIME = 'LEAD_TIME';
 
     /**
      * Get the order index for displaying capabilities in a stable order.
@@ -67,6 +70,7 @@ enum ProviderCapabilities: string
             self::GTIN => 6,
             self::PARAMETERS => 7,
             self::STOCK_LEVEL => 8,
+            self::LEAD_TIME => 9,
         };
     }
 
@@ -81,6 +85,7 @@ enum ProviderCapabilities: string
                 self::GTIN => 'gtin',
                 self::PARAMETERS => 'parameters',
                 self::STOCK_LEVEL => 'stock_level',
+                self::LEAD_TIME => 'lead_time',
             };
     }
 
@@ -95,6 +100,7 @@ enum ProviderCapabilities: string
                 self::GTIN => 'fa-barcode',
                 self::PARAMETERS => 'fa-list-ul',
                 self::STOCK_LEVEL => 'fa-gauge',
+                self::LEAD_TIME => 'fa-hourglass-half',
             };
     }
 }
