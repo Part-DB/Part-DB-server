@@ -46,6 +46,7 @@ use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parameters\AbstractParameter;
 use Doctrine\DBAL\LockMode;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Query;
 use ReflectionClass;
@@ -80,6 +81,25 @@ class DBElementRepository extends EntityRepository
         $q->execute();
 
         $this->setField($element, 'id', $new_id);
+        $this->advanceIDSequence();
+    }
+
+    /**
+     * PostgreSQL does not notice if an ID is changed, and would use the same ID again for a new element later.
+     * The sequence is never set back, as the IDs of deleted elements must not be reused (e.g. they are used in the log).
+     */
+    private function advanceIDSequence(): void
+    {
+        $connection = $this->getEntityManager()->getConnection();
+        if (!$connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            return;
+        }
+
+        $table = $this->getClassMetadata()->getTableName();
+        $connection->executeStatement(sprintf(
+            'SELECT setval(seq.name, GREATEST(nextval(seq.name), (SELECT MAX(id) FROM %s))) FROM (SELECT pg_get_serial_sequence(:table, \'id\')::regclass AS name) seq',
+            $connection->quoteSingleIdentifier($table)
+        ), ['table' => $table]);
     }
 
     /**
