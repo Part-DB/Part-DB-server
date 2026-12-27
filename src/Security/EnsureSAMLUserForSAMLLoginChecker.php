@@ -62,8 +62,8 @@ readonly class EnsureSAMLUserForSAMLLoginChecker implements EventSubscriberInter
                 [], 'security'));
         }
 
-        //Do not allow local users to login as SAML user via local username and password
-        if ($token instanceof UsernamePasswordToken && $user->isSamlUser()) {
+        //Do not allow to login as SAML user via local username and password, or a security key
+        if (($token instanceof UsernamePasswordToken || $token instanceof WebauthnLoginToken) && $user->isSamlUser()) {
             //Ensure that you can not login locally with a SAML user (even though this should not happen, as the password is not set)
             throw new CustomUserMessageAccountStatusException($this->translator->trans('saml.error.cannot_login_saml_user_locally', [], 'security'));
         }

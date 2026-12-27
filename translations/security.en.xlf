@@ -19,5 +19,17 @@
         <target>You cannot use local authentication to login as SAML user! Use SSO login instead.</target>
       </segment>
     </unit>
+    <unit id="Z_hB6bu" name="webauthn_login.error.failed">
+      <segment state="translated">
+        <source>webauthn_login.error.failed</source>
+        <target>The login with the security key failed! Try it again, or use your password instead.</target>
+      </segment>
+    </unit>
+    <unit id="YjFwkBj" name="webauthn_login.error.not_enabled">
+      <segment state="translated">
+        <source>webauthn_login.error.not_enabled</source>
+        <target>This security key can only be used as second factor. Log in with your password, and allow passwordless login for it in your user settings.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

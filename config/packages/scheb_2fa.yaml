@@ -24,5 +24,6 @@ scheb_two_factor:
         - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
         # If you're using guard-based authentication, you have to use this one:
         # - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+        # App\Security\WebauthnLoginToken is not listed on purpose: Passwordless logins with a security key already are multi-factor
         # If you're using authenticator-based security (introduced in Symfony 5.1), you have to use this one:
         - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken

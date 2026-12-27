@@ -38,6 +38,18 @@
 
     {{ form_end(form) }}
 
+    <form method="post" action="{{ path('webauthn_login') }}" class="mb-3" data-turbo="false"
+          data-webauthn-tfa-action="assert" data-webauthn-tfa-options-url="{{ path('webauthn_login_options') }}">
+        <input type="hidden" name="_auth_code">
+        {% if target_path is not null %}
+            <input type="hidden" name="_target_path" value="{{ target_path }}">
+            <input type="hidden" name="_failure_path" value="{{ path('login', {_target_path: target_path}) }}">
+        {% endif %}
+        <div class="{{ offset_label }} {{ col_input }}">
+            <button type="submit" class="btn btn-secondary" id="webauthn-login-btn"><i class="fa-solid fa-key fa-fw"></i> {% trans %}webauthn_login.btn{% endtrans %}</button>
+        </div>
+    </form>
+
     {% if allow_email_pw_reset %}
         <a class="{{ offset_label }}" href="{{ path('pw_reset_request') }}">{% trans %}pw_reset.password_forget{% endtrans %}</a>
     {% endif %}

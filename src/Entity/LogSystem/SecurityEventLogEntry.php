@@ -65,6 +65,8 @@ class SecurityEventLogEntry extends AbstractLogEntry
         7 => SecurityEvents::TRUSTED_DEVICE_RESET,
         8 => SecurityEvents::TFA_ADMIN_RESET,
         9 => SecurityEvents::USER_IMPERSONATED,
+        10 => SecurityEvents::PASSWORDLESS_ENABLED,
+        11 => SecurityEvents::PASSWORDLESS_DISABLED,
     ];
 
     public function __construct(string $type, string $ip_address, bool $anonymize = true)

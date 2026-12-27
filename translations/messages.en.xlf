@@ -17450,5 +17450,77 @@ Buerklin-API Authentication server:
         <target>GTIN of contained item</target>
       </segment>
     </unit>
+    <unit id="o7dwfRQ" name="webauthn_login.btn">
+      <segment state="translated">
+        <source>webauthn_login.btn</source>
+        <target>Log in with a security key or passkey</target>
+      </segment>
+    </unit>
+    <unit id="HeZPBnp" name="webauthn_passwordless.register.label">
+      <segment state="translated">
+        <source>webauthn_passwordless.register.label</source>
+        <target>Use this key to log in without a password</target>
+      </segment>
+    </unit>
+    <unit id="UHdU4uE" name="webauthn_passwordless.register.help">
+      <segment state="translated">
+        <source>webauthn_passwordless.register.help</source>
+        <target>The key replaces username, password and second factor. It has to support passkeys and to be protected by a PIN, fingerprint or similar. Without this option, the key is only used as second factor.</target>
+      </segment>
+    </unit>
+    <unit id="SDsyH8p" name="webauthn_passwordless.table">
+      <segment state="translated">
+        <source>webauthn_passwordless.table</source>
+        <target>Passwordless login</target>
+      </segment>
+    </unit>
+    <unit id="zMEJinp" name="webauthn_passwordless.enable.btn">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.btn</source>
+        <target>Allow passwordless login for an existing key</target>
+      </segment>
+    </unit>
+    <unit id="io8NTFs" name="webauthn_passwordless.enable.help">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.help</source>
+        <target>You have to use the key once, to check that it supports this. If your browser does not offer the key, it was not saved as passkey: Delete it and register it again with passwordless login enabled.</target>
+      </segment>
+    </unit>
+    <unit id="qFDdBiX" name="webauthn_passwordless.enable.success">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.success</source>
+        <target>The key can now be used to log in without a password.</target>
+      </segment>
+    </unit>
+    <unit id="mC5cFbE" name="webauthn_passwordless.enable.error">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.error</source>
+        <target>Passwordless login could not be enabled. Ensure that you use a key of this account, which is protected by a PIN, fingerprint or similar.</target>
+      </segment>
+    </unit>
+    <unit id="f1KusTN" name="webauthn_passwordless.disable.btn">
+      <segment state="translated">
+        <source>webauthn_passwordless.disable.btn</source>
+        <target>Disable</target>
+      </segment>
+    </unit>
+    <unit id="IUDW5g6" name="webauthn_passwordless.disable.success">
+      <segment state="translated">
+        <source>webauthn_passwordless.disable.success</source>
+        <target>The key can now only be used as second factor.</target>
+      </segment>
+    </unit>
+    <unit id="f8.4bxa" name="log.type.security.passwordless_enabled">
+      <segment state="translated">
+        <source>log.type.security.passwordless_enabled</source>
+        <target>Passwordless login enabled for a security key</target>
+      </segment>
+    </unit>
+    <unit id="Bz4OgX_" name="log.type.security.passwordless_disabled">
+      <segment state="translated">
+        <source>log.type.security.passwordless_disabled</source>
+        <target>Passwordless login disabled for a security key</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

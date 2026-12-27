@@ -81,6 +81,7 @@ class SecurityController extends AbstractController
         return $this->render('security/login.html.twig', [
             'form' => $form,
             'last_username' => $lastUsername,
+            'target_path' => $targetPath,
             'error' => $error,
         ]);
     }

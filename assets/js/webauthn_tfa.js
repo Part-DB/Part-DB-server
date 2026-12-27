@@ -150,12 +150,15 @@ class WebauthnTFA {
         register_dom_ready(() => {
             this.registerForms();
         });
+
+        //Use the capture phase, so that we can prevent the submit before Turbo handles it
+        document.addEventListener('submit', (event) => this._onSubmit(event), true);
     }
 
     registerForms()
     {
         //Find all forms which have an data-webauthn-tfa-action attribute
-        const forms = document.querySelectorAll('form[data-webauthn-tfa-action]');
+        const forms = document.querySelectorAll('form[data-webauthn-tfa-action="authenticate"]');
 
         forms.forEach((form) => {
             console.debug('Found webauthn TFA form with action: ' + form.getAttribute('data-webauthn-tfa-action'), form);
@@ -177,15 +180,59 @@ class WebauthnTFA {
             if(action === 'authenticate'){
                 this.authenticate(form, {publicKey: options});
             }
-
-            if(action === 'register'){
-                //Register submit action, so we can do the registration on submit
-                form.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    this.register(form, {publicKey: options});
-                });
-            }
         });
+    }
+
+    /**
+     * Handles the forms, where the user starts the webauthn ceremony by submitting it. The options are requested from the
+     * server right before they are needed. Possible actions:
+     * - register: Create a new key
+     * - assert: Use an existing key, without the server knowing the user beforehand (e.g. for a passwordless login)
+     * @param {SubmitEvent} event
+     */
+    async _onSubmit(event)
+    {
+        const form = event.target;
+        const action = form.getAttribute('data-webauthn-tfa-action');
+        const optionsUrl = form.getAttribute('data-webauthn-tfa-options-url');
+
+        if (!optionsUrl || (action !== 'register' && action !== 'assert')) {
+            return;
+        }
+
+        event.preventDefault();
+
+        try {
+            if (!window.PublicKeyCredential) {
+                throw new Error('Security keys are not supported by this browser, or the connection is not secure (HTTPS is required).');
+            }
+
+            const options = {publicKey: await this._fetchOptions(optionsUrl, new FormData(form))};
+            const credential = action === 'register'
+                ? await navigator.credentials.create(options)
+                : await navigator.credentials.get(options);
+
+            this._submit(form, this._preparePublicKeyCredentials(credential));
+        } catch (error) {
+            console.error("WebAuthn error: ", error);
+            alert("Error: " + error);
+        }
+    }
+
+    /**
+     * Request the options for a webauthn ceremony from the server
+     * @param {string} url
+     * @param {FormData} body
+     * @private
+     */
+    async _fetchOptions(url, body)
+    {
+        const response = await fetch(url, {method: 'POST', body: body, headers: {'Accept': 'application/json'}});
+        if (!response.ok) {
+            throw new Error('The server responded with status ' + response.status);
+        }
+
+        return this._preparePublicKeyOptions(await response.json());
     }
 
     /**
@@ -196,7 +243,7 @@ class WebauthnTFA {
      */
     _submit(form, data)
     {
-        const resultField = document.getElementById('_auth_code');
+        const resultField = form.querySelector('[name="_auth_code"]');
         resultField.value = JSON.stringify(data)
         //requestSubmit() do not work here, probably because the submit is considered invalid. But as we do not use CSFR tokens, it should be fine.
         form.submit();
@@ -213,21 +260,6 @@ class WebauthnTFA {
             })
             .catch((error) => {
                 console.error("WebAuthn Authentication error: ", error);
-                alert("Error: " + error)
-            });
-    }
-
-    register(form, authData)
-    {
-        navigator.credentials.create(authData)
-            .then((credential) => {
-                //Convert our credential to a form which can be JSON encoded
-                let data = this._preparePublicKeyCredentials(credential);
-
-                this._submit(form, data)
-            })
-            .catch((error) => {
-                console.error("WebAuthn Registration error: ", error);
                 alert("Error: " + error)
             });
     }

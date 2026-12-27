@@ -127,6 +127,7 @@
                                 <th>{% trans %}tfa_u2f.keys.name{% endtrans %}</th>
                                 <th>{% trans %}tfa_u2f.keys.added_date{% endtrans %}</th>
                                 <th>{% trans %}api_tokens.last_time_used{% endtrans %}</th>
+                                <th>{% trans %}webauthn_passwordless.table{% endtrans %}</th>
                                 <th></th>
                             </tr>
                             </thead>
@@ -137,6 +138,7 @@
                                     <td>{{ key.name }}</td>
                                     <td>{{ key.addedDate | format_datetime }}</td>
                                     <td></td> {# For legacy keys no last time use date is saved #}
+                                    <td>{{ helper.boolean_badge(false) }}</td> {# U2F keys can only be used as second factor #}
                                     <td><button type="submit" class="btn btn-danger btn-sm" name="key_id" value="{{ key.id }}"><i class="fas fa-trash-alt fa-fw"></i> {% trans %}tfa_u2f.key_delete{% endtrans %}</button></td>
                                 </tr>
                             {% endfor %}
@@ -146,12 +148,33 @@
                                     <td>{{ key.name }}</td>
                                     <td>{{ key.addedDate | format_datetime }}</td>
                                     <td>{{ helper.format_date_nullable(key.lastTimeUsed) }}</td>
+                                    <td>
+                                        {{ helper.boolean_badge(key.passwordlessLogin) }}
+                                        {% if key.passwordlessLogin %}
+                                            {# The button belongs to the form below the table, as forms can not be nested #}
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm" form="webauthn-passwordless-disable" name="key_id" value="{{ key.id }}">{% trans %}webauthn_passwordless.disable.btn{% endtrans %}</button>
+                                        {% endif %}
+                                    </td>
                                     <td><button type="submit" class="btn btn-danger btn-sm" name="webauthn_key_id" value="{{ key.id }}"><i class="fas fa-trash-alt fa-fw"></i> {% trans %}tfa_u2f.key_delete{% endtrans %}</button></td>
                                 </tr>
                             {% endfor %}
                             </tbody>
                         </table>
                     </form>
+
+                    <form action="{{ path('webauthn_passwordless_disable') }}" method="post" id="webauthn-passwordless-disable">
+                        <input type="hidden" name="_token" value="{{ csrf_token('webauthn_passwordless' ~ user.id) }}">
+                    </form>
+
+                    {% if not user.samlUser and user.webauthnKeys|filter(key => not key.passwordlessLogin) is not empty %}
+                        <form action="{{ path('webauthn_passwordless_enable') }}" method="post" class="mb-3" id="webauthn-passwordless-enable"
+                              data-webauthn-tfa-action="assert" data-webauthn-tfa-options-url="{{ path('webauthn_login_options') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('webauthn_passwordless' ~ user.id) }}">
+                            <input type="hidden" name="_auth_code">
+                            <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-key fa-fw"></i> {% trans %}webauthn_passwordless.enable.btn{% endtrans %}</button>
+                            <div class="form-text">{% trans %}webauthn_passwordless.enable.help{% endtrans %}</div>
+                        </form>
+                    {% endif %}
                 {% else %}
                     <p><b>{% trans %}tfa_u2f.no_keys_registered{% endtrans %}</b></p>
                 {% endif %}

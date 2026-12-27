@@ -10,7 +10,7 @@
         <p class="text-warning"><b><i class="fas fa-exclamation-triangle fa-fw"></i> {% trans %}tfa_u2f.http_warning{% endtrans %}</b></p>
     {% endif %}
 
-    <form method="post" class="form" action="{{ path('webauthn_register') }}" data-webauthn-tfa-action="register" data-webauthn-tfa-data='{{ registrationRequest|raw }}'>
+    <form method="post" class="form" action="{{ path('webauthn_register') }}" data-webauthn-tfa-action="register" data-webauthn-tfa-options-url="{{ path('webauthn_register_options') }}">
         <div id="u2fkeyname" class="form-group row">
             <div class="col-9">
                 <input type="text" class="form-control " name="keyName" id="keyName" placeholder="Shown key name"/>
@@ -18,6 +18,11 @@
             <div class="col-3">
                 <button type="submit" class="btn btn-success">{% trans %}tfa_u2f.add_key.add_button{% endtrans %}</button>
             </div>
+        </div>
+        <div class="form-check mt-2">
+            <input type="checkbox" class="form-check-input" name="passwordless" id="passwordless" value="1" aria-describedby="passwordless_help"/>
+            <label class="form-check-label" for="passwordless">{% trans %}webauthn_passwordless.register.label{% endtrans %}</label>
+            <div class="form-text" id="passwordless_help">{% trans %}webauthn_passwordless.register.help{% endtrans %}</div>
         </div>
         <div id="u2fpressbutton" style="display: none;" class="text-center h4">{{ 'r_u2f_two_factor.pressbutton'|trans }}</div>
         <input type="hidden" name="_auth_code" id="_auth_code" />

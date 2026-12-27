@@ -77,6 +77,8 @@ final readonly class SecurityEventLoggerSubscriber implements EventSubscriberInt
             SecurityEvents::GOOGLE_ENABLED => 'google_enabled',
             SecurityEvents::TFA_ADMIN_RESET => 'tfa_admin_reset',
             SecurityEvents::USER_IMPERSONATED => 'user_impersonated',
+            SecurityEvents::PASSWORDLESS_ENABLED => 'passwordless_enabled',
+            SecurityEvents::PASSWORDLESS_DISABLED => 'passwordless_disabled',
         ];
     }
 
@@ -113,6 +115,16 @@ final readonly class SecurityEventLoggerSubscriber implements EventSubscriberInt
     public function user_impersonated(SecurityEvent $event): void
     {
         $this->addLog(SecurityEvents::USER_IMPERSONATED, $event);
+    }
+
+    public function passwordless_enabled(SecurityEvent $event): void
+    {
+        $this->addLog(SecurityEvents::PASSWORDLESS_ENABLED, $event);
+    }
+
+    public function passwordless_disabled(SecurityEvent $event): void
+    {
+        $this->addLog(SecurityEvents::PASSWORDLESS_DISABLED, $event);
     }
 
     public function u2f_added(SecurityEvent $event): void

@@ -63,6 +63,10 @@ security:
                 login_path: saml_login
                 failure_path: login
 
+            custom_authenticators:
+                # Passwordless login with a security key
+                - App\Security\WebauthnLoginAuthenticator
+
             # https://symfony.com/doc/current/security/form_login_setup.html
             form_login:
                 login_path: login
