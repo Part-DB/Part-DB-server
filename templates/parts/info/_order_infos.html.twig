@@ -1,5 +1,28 @@
 {% import "helper.twig" as helper %}
 
+{% if part.supplySecuredUntil or part.supplySecuredNote is not empty %}
+    <div class="mb-2">
+        {% if part.supplySecuredUntil %}
+            {{ helper.supply_secured_badge(part) }}
+        {% else %}
+            <i class="fa-solid fa-shield-halved fa-fw text-muted"></i>
+        {% endif %}
+        {% if part.supplySecuredNote is not empty %}
+            <span class="text-muted ms-1" title="{% trans %}supply_secured.note{% endtrans %}">{{ part.supplySecuredNote }}</span>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% if part.effectiveManufacturerLeadTimeWeeks is not null or part.manufacturerLeadTimeNote is not empty %}
+    <div class="mb-2">
+        <i class="fa-solid fa-industry fa-fw text-muted" title="{% trans %}part.manufacturer_lead_time{% endtrans %}"></i>
+        {% trans %}part.manufacturer_lead_time{% endtrans %}: {{ helper.manufacturer_lead_time(part) }}
+        {% if part.manufacturerLeadTimeNote is not empty %}
+            <span class="text-muted ms-1" title="{% trans %}part.manufacturer_lead_time.note{% endtrans %}">{{ part.manufacturerLeadTimeNote }}</span>
+        {% endif %}
+    </div>
+{% endif %}
+
 <div class="table-responsive">
     <table class="table table-striped table-header table-hover">
         <thead>
@@ -7,6 +30,7 @@
             <th>{% trans %}part.supplier.name{% endtrans %}</th>
             <th>{% trans %}part.supplier.partnr{% endtrans %}</th>
             <th>{% trans %}part.supplier.available_amount{% endtrans %}</th>
+            <th>{% trans %}part.supplier.lead_time{% endtrans %}</th>
             <th></th>
             <th></th>
         </tr>
@@ -34,6 +58,19 @@
                                 {{ order.availableAmount | format_amount(part.partUnit) }}
                             {% else %}
                                 {% trans %}part.supplier.available_amount.out_of_stock{% endtrans %}
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if order.leadTimeDays is null %}
+                        <span class="text-muted">{% trans %}part.supplier.lead_time.unknown{% endtrans %}</span>
+                    {% else %}
+                        <span title="{{ 'part.supplier.available_amount.updated_at'|trans({'%datetime%': order.availableAmountUpdatedAt|format_datetime}) }}">
+                            {% if order.leadTimeDays % 7 == 0 %}
+                                {{ 'part.supplier.lead_time.weeks'|trans({'%weeks%': order.leadTimeDays // 7}) }}
+                            {% else %}
+                                {{ 'part.supplier.lead_time.days'|trans({'%days%': order.leadTimeDays}) }}
                             {% endif %}
                         </span>
                     {% endif %}

@@ -207,6 +207,21 @@ class PartFilterType extends AbstractType
             'label' => 'orderdetails.edit.obsolete'
         ]);
 
+        $builder->add('supplySecured', BooleanConstraintType::class, [
+            'label' => 'part.filter.supply_secured'
+        ]);
+
+        $builder->add('supplySecuredUntil', DateTimeConstraintType::class, [
+            'label' => 'supply_secured.until',
+            'input_type' => DateType::class,
+        ]);
+
+        $builder->add('manufacturerLeadTimeWeeks', NumberConstraintType::class, [
+            'label' => 'part.filter.manufacturer_lead_time_weeks',
+            'min' => 0,
+            'step' => 1,
+        ]);
+
         /*
          * Stocks tabs
          */

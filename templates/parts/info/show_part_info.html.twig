@@ -54,6 +54,7 @@
         specifications: {tab_id: 'specifications-tab', icon: 'fas fa-atlas fa-fw', label: 'part.info.specifications', count: part.parameters | length, shown: has_parameters},
         attachments: {tab_id: 'attachment-tab', icon: 'fas fa-paperclip fa-fw', label: 'attachment.labelp', count: part.attachments | length, shown: part.attachments is not empty},
         suppliers: {tab_id: 'supplier-tab', icon: 'fas fa-shopping-cart fa-fw', label: 'vendor.partinfo.shopping_infos', count: part.orderdetails | length, shown: part.orderdetails is not empty},
+        value_history: {tab_id: 'value_history-tab', icon: 'fas fa-chart-line fa-fw', label: 'part.value_history.title', shown: (value_history_position ?? null) == 'tab'},
         associations: {tab_id: 'associations-tab', icon: 'fas fa-circle-nodes fa-fw', label: 'part.edit.tab.associations', count: part.associatedPartsAll | length, shown: part.associatedPartsAll is not empty},
         history: {tab_id: 'history-tab', icon: 'fas fa-history', label: 'vendor.partinfo.history', disabled: datatable is null},
         projects: {tab_id: 'projects-tab', icon: 'fas fa-archive fa-fw', label: 'project.labelp', count: part.projectBomEntries | length, shown: part.projectBomEntries is not empty},
@@ -127,6 +128,16 @@
             <div {{ _self.pane_attributes('suppliers', tabs, combined) }}>
                 {{ _self.pane_heading('suppliers', tabs, combined) }}
                 {%  include "parts/info/_order_infos.html.twig" %}
+                {% if (value_history_position ?? null) == 'suppliers' %}
+                    {% include "parts/info/_value_history.html.twig" %}
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if tabs.value_history.shown %}
+            <div {{ _self.pane_attributes('value_history', tabs, combined) }}>
+                {{ _self.pane_heading('value_history', tabs, combined) }}
+                {% include "parts/info/_value_history.html.twig" %}
             </div>
             {% endif %}
 

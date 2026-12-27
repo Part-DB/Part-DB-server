@@ -188,6 +188,23 @@ final class TimeTravelTest extends KernelTestCase
         $this->assertSame(['Alternative'], $category->getAlternativeNames());
     }
 
+    public function testApplyEntryRestoresTheDateOfTheSecuredSupply(): void
+    {
+        $part = $this->em->find(Part::class, 1);
+        $part->setSupplySecuredUntil(new \DateTimeImmutable('2030-01-31'));
+
+        //Dates are logged as serialized DateTime objects
+        $entry = new ElementEditedLogEntry($part);
+        $entry->setOldData(['supplySecuredUntil' => json_decode(json_encode(
+            new \DateTimeImmutable('2029-12-31', new \DateTimeZone('UTC')), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR)]);
+        $this->service->applyEntry($part, $entry);
+        $this->assertSame('2029-12-31', $part->getSupplySecuredUntil()?->format('Y-m-d'));
+
+        $entry->setOldData(['supplySecuredUntil' => null]);
+        $this->service->applyEntry($part, $entry);
+        $this->assertNull($part->getSupplySecuredUntil());
+    }
+
     public function testApplyEntryRestoresEmptyDecimal(): void
     {
         $currency = $this->em->getRepository(Currency::class)->findOneBy([]);

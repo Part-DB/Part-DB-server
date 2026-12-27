@@ -61,15 +61,15 @@ class LocaleDateTimeColumn extends AbstractColumn
             Locale::getDefault(),
             $formatValues[$this->options['dateFormat']],
             $formatValues[$this->options['timeFormat']],
-            null
+            $this->options['timezone']
         );
 
         //For the tooltip text
         $long_formatter = IntlDateFormatter::create(
             Locale::getDefault(),
             IntlDateFormatter::FULL,
-            IntlDateFormatter::LONG,
-            null
+            $this->options['timeFormat'] === 'none' ? IntlDateFormatter::NONE : IntlDateFormatter::LONG,
+            $this->options['timezone']
         );
 
         return sprintf('<span title="%s">%s</span>',
@@ -87,8 +87,12 @@ class LocaleDateTimeColumn extends AbstractColumn
                 'dateFormat' => 'short',
                 'timeFormat' => 'short',
                 'nullValue' => '',
+                //The timezone in which the value is shown (null means the default timezone). Use 'UTC' for dates
+                //without a time, as they are stored as UTC midnight.
+                'timezone' => null,
             ])
             ->setAllowedTypes('nullValue', 'string')
+            ->setAllowedTypes('timezone', ['null', 'string'])
         ;
 
         return $this;

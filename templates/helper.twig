@@ -67,6 +67,30 @@
     {% endif %}
 {% endmacro %}
 
+{# Shows until when the supply of a part or project is secured. Shown in a warning color, when this date has passed. #}
+{% macro supply_secured_badge(element, class="badge") %}
+    {% if element.supplySecuredUntil %}
+        <span class="{{ class }} {{ element.supplySecuredExpired ? 'text-bg-warning' : 'text-bg-info' }}"
+              title="{% trans %}supply_secured.until{% endtrans %}{% if element.supplySecuredNote is not empty %}: {{ element.supplySecuredNote }}{% endif %}">
+            <i class="fa-solid fa-shield-halved fa-fw"></i>
+            {% trans %}supply_secured.until{% endtrans %} {{ element.supplySecuredUntil|format_date('medium', timezone='UTC') }}
+        </span>
+    {% endif %}
+{% endmacro %}
+
+{# Shows the lead time of the manufacturer of a part: the entered one, or else the median of the lead times of the suppliers #}
+{% macro manufacturer_lead_time(part) %}
+    {% set weeks = part.effectiveManufacturerLeadTimeWeeks %}
+    {% if weeks is not null %}
+        <span title="{% trans %}part.manufacturer_lead_time{% endtrans %}{% if part.manufacturerLeadTimeNote is not empty %}: {{ part.manufacturerLeadTimeNote }}{% endif %}">
+            {% trans with {'%weeks%': weeks|format_number} %}part.manufacturer_lead_time.weeks_value{% endtrans %}
+        </span>
+        <span class="text-muted">
+            ({% if part.manufacturerLeadTimeWeeks is not null %}{% trans %}part.manufacturer_lead_time.source.manual{% endtrans %}{% else %}{% trans %}part.manufacturer_lead_time.source.suppliers{% endtrans %}{% endif %})
+        </span>
+    {% endif %}
+{% endmacro %}
+
 {% macro project_status_to_badge(status, class="badge") %}
     {% if status is not empty %}
         {% set color = " bg-secondary" %}

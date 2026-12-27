@@ -93,6 +93,9 @@ class PartFilter implements NormalizableFilterInterface
     public readonly EntityConstraint $supplier;
     public readonly IntConstraint $orderdetailsCount;
     public readonly BooleanConstraint $obsolete;
+    public readonly BooleanConstraint $supplySecured;
+    public readonly DateTimeConstraint $supplySecuredUntil;
+    public readonly NumberConstraint $manufacturerLeadTimeWeeks;
     public readonly EntityConstraint $storelocation;
     public readonly IntConstraint $lotCount;
     public readonly NumberConstraint $amountSum;
@@ -190,6 +193,10 @@ class PartFilter implements NormalizableFilterInterface
             ->setCollectionRelation(Orderdetail::class, 'part', 'supplier');
         $this->orderdetailsCount = new IntConstraint('COUNT(_orderdetails)');
         $this->obsolete = new BooleanConstraint('_orderdetails.obsolete');
+        //If a date until which the supply is secured is entered at all
+        $this->supplySecured = new BooleanConstraint('(CASE WHEN part.supplySecuredUntil IS NULL THEN false ELSE true END)');
+        $this->supplySecuredUntil = new DateTimeConstraint('part.supplySecuredUntil', dateOnly: true, storedAsUtcDate: true);
+        $this->manufacturerLeadTimeWeeks = new NumberConstraint('part.manufacturerLeadTimeWeeks');
 
         $this->parameters = new ArrayCollection();
         $this->parametersCount = new IntConstraint('COUNT(_parameters)');

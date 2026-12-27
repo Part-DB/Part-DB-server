@@ -326,6 +326,36 @@ readonly class PartDataTableHelper
     }
 
     /**
+     * Renders the lead time of the manufacturer in weeks: the entered one, or else (muted) the median of the lead times
+     * stated by the suppliers. The source and the note are shown as a tooltip. Nothing is rendered if no lead time is known.
+     */
+    public function renderManufacturerLeadTime(Part $context): string
+    {
+        $weeks = $context->getEffectiveManufacturerLeadTimeWeeks();
+        if ($weeks === null) {
+            return '';
+        }
+
+        $manual = $context->getManufacturerLeadTimeWeeks() !== null;
+        $title = $this->translator->trans($manual
+            ? 'part.manufacturer_lead_time.source.manual'
+            : 'part.manufacturer_lead_time.source.suppliers');
+        if ($manual && $context->getManufacturerLeadTimeNote() !== '') {
+            $title .= ': ' . $context->getManufacturerLeadTimeNote();
+        }
+
+        $formatter = new \NumberFormatter($this->translator->getLocale(), \NumberFormatter::DECIMAL);
+        $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 1);
+
+        return sprintf('<span class="%s" title="%s">%s</span>',
+            $manual ? '' : 'text-muted',
+            htmlspecialchars($title),
+            htmlspecialchars($this->translator->trans('part.manufacturer_lead_time.weeks_short',
+                ['%weeks%' => $formatter->format($weeks)]))
+        );
+    }
+
+    /**
      * Renders the best stock any supplier of this part has, as retrieved from the info providers.
      * Obsolete orderdetails and orderdetails without a known stock are ignored; if no supplier stock is known at all,
      * nothing is rendered. A stock is only meaningful together with its age, so the time it was retrieved at is

@@ -27,6 +27,12 @@
     </div>
 {% endif %}
 
+{% if part.supplySecuredUntil %}
+    <div>
+        <h6>{{ helper.supply_secured_badge(part) }}</h6>
+    </div>
+{% endif %}
+
 {% if part.gtin %}
     <div>
         <h6>

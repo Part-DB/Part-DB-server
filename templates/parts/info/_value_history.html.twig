@@ -1,0 +1,90 @@
+{# The value history of the part as a chart. The values and the selectable metrics are loaded by the stimulus controller #}
+{% set value_history_settings = settings_instance('value_history') %}
+<div class="card mt-3" {{ stimulus_controller('elements/value_history_chart', {
+    url: path('part_value_history', {id: part.id}),
+    csvUrl: path('part_value_history', {id: part.id, _format: 'csv'}),
+    defaults: {
+        metrics: value_history_settings.defaultMetrics | map(metric => metric.value),
+        days: value_history_settings.defaultRangeDays,
+        combine: value_history_settings.combineSuppliers,
+        lineStyle: value_history_settings.lineStyle.value,
+    },
+    labels: {
+        combined_sum: 'part.value_history.combined.sum' | trans,
+        combined_min: 'part.value_history.combined.min' | trans,
+        reset: 'part.value_history.reset' | trans,
+    },
+}) }}>
+    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto"><i class="fas fa-chart-line fa-fw"></i> {% trans %}part.value_history.title{% endtrans %}</span>
+
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside" aria-expanded="false">
+                <i class="fas fa-list-check fa-fw"></i> {% trans %}part.value_history.metrics{% endtrans %}
+                <span class="badge text-bg-secondary" {{ stimulus_target('elements/value_history_chart', 'metricCount') }}></span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 18rem; max-height: 60vh; overflow-y: auto;"
+                    {{ stimulus_target('elements/value_history_chart', 'metricMenu') }}></div>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans %}part.value_history.range{% endtrans %}">
+            {% for days, label in {30: 'part.value_history.range.1m', 90: 'part.value_history.range.3m', 180: 'part.value_history.range.6m', 365: 'part.value_history.range.1y', 0: 'part.value_history.range.all'} %}
+                <button type="button" class="btn btn-outline-secondary" data-days="{{ days }}"
+                        {{ stimulus_target('elements/value_history_chart', 'rangeButton') }}
+                        {{ stimulus_action('elements/value_history_chart', 'setRange') }}>{{ label | trans }}</button>
+            {% endfor %}
+        </div>
+
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside" aria-expanded="false" title="{% trans %}part.value_history.range.custom{% endtrans %}"
+                    {{ stimulus_target('elements/value_history_chart', 'customRangeButton') }}>
+                <i class="fas fa-calendar-days fa-fw"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 16rem;">
+                <label class="form-label small mb-1" for="value_history_from_{{ part.id }}">{% trans %}part.value_history.range.from{% endtrans %}</label>
+                <input type="date" class="form-control form-control-sm mb-2" id="value_history_from_{{ part.id }}"
+                        {{ stimulus_target('elements/value_history_chart', 'fromInput') }}
+                        {{ stimulus_action('elements/value_history_chart', 'setCustomRange', 'change') }}>
+                <label class="form-label small mb-1" for="value_history_to_{{ part.id }}">{% trans %}part.value_history.range.to{% endtrans %}</label>
+                <input type="date" class="form-control form-control-sm" id="value_history_to_{{ part.id }}"
+                        {{ stimulus_target('elements/value_history_chart', 'toInput') }}
+                        {{ stimulus_action('elements/value_history_chart', 'setCustomRange', 'change') }}>
+            </div>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans %}part.value_history.view{% endtrans %}">
+            <button type="button" class="btn btn-outline-secondary" data-combine="1" title="{% trans %}part.value_history.view.combined.help{% endtrans %}"
+                    {{ stimulus_target('elements/value_history_chart', 'combineButton') }}
+                    {{ stimulus_action('elements/value_history_chart', 'setCombine') }}>{% trans %}part.value_history.view.combined{% endtrans %}</button>
+            <button type="button" class="btn btn-outline-secondary" data-combine="0"
+                    {{ stimulus_target('elements/value_history_chart', 'combineButton') }}
+                    {{ stimulus_action('elements/value_history_chart', 'setCombine') }}>{% trans %}part.value_history.view.supplier{% endtrans %}</button>
+        </div>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans %}settings.behavior.value_history.line_style{% endtrans %}">
+            <button type="button" class="btn btn-outline-secondary" data-line-style="stepped" title="{% trans %}settings.behavior.value_history.line_style.stepped{% endtrans %}"
+                    {{ stimulus_target('elements/value_history_chart', 'lineStyleButton') }}
+                    {{ stimulus_action('elements/value_history_chart', 'setLineStyle') }}><i class="fas fa-stairs fa-fw"></i></button>
+            <button type="button" class="btn btn-outline-secondary" data-line-style="linear" title="{% trans %}settings.behavior.value_history.line_style.linear{% endtrans %}"
+                    {{ stimulus_target('elements/value_history_chart', 'lineStyleButton') }}
+                    {{ stimulus_action('elements/value_history_chart', 'setLineStyle') }}><i class="fas fa-chart-line fa-fw"></i></button>
+        </div>
+
+        <a class="btn btn-sm btn-outline-secondary" href="{{ path('part_value_history', {id: part.id, _format: 'csv'}) }}"
+           title="{% trans %}part.value_history.export_csv{% endtrans %}" {{ stimulus_target('elements/value_history_chart', 'csvLink') }}>
+            <i class="fas fa-file-csv fa-fw"></i>
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="d-none" style="position: relative; height: {{ value_history_settings.chartHeight }}px;"
+                {{ stimulus_target('elements/value_history_chart', 'chartContainer') }}>
+            <canvas {{ stimulus_target('elements/value_history_chart', 'canvas') }}></canvas>
+        </div>
+        <p class="text-muted mb-0 d-none" {{ stimulus_target('elements/value_history_chart', 'empty') }}>{% trans %}part.value_history.empty{% endtrans %}</p>
+        <p class="text-muted mb-0 d-none" {{ stimulus_target('elements/value_history_chart', 'noSelection') }}>{% trans %}part.value_history.no_metric_selected{% endtrans %}</p>
+        <p class="text-danger mb-0 d-none" {{ stimulus_target('elements/value_history_chart', 'error') }}>{% trans %}part.value_history.error{% endtrans %}</p>
+        <p class="form-text mb-0 mt-2">{% trans %}part.value_history.hint{% endtrans %}</p>
+    </div>
+</div>
