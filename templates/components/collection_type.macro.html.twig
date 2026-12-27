@@ -1,4 +1,4 @@
-{% macro controller(form, deleteMessage, rowsToDelete) %}
+{% macro controller(form, deleteMessage = null, rowsToDelete = null) %}
     {% if form.vars.prototype is defined %}
         {{ stimulus_controller('elements/collection_type', {
             'deleteMessage': deleteMessage|trans,
