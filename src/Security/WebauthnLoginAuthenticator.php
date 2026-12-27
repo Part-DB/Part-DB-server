@@ -64,6 +64,10 @@ final class WebauthnLoginAuthenticator extends AbstractAuthenticator implements 
 
     public function authenticate(Request $request): Passport
     {
+        if (!$this->webauthnManager->isAllowed()) {
+            throw new CustomUserMessageAuthenticationException('webauthn_login.error.not_allowed');
+        }
+
         try {
             $key = $this->webauthnManager->finishAuthentication($request, $request->request->getString('_auth_code'));
         } catch (\RuntimeException $exception) {

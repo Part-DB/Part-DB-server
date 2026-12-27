@@ -39,7 +39,8 @@ There you can also find the option to set up Two-Factor Authentication methods l
 highly recommended (especially if you have admin permissions) to increase the security of your account. (Two-factor authentication 
 can even be enforced for all members of a user group)
 
-Security keys and passkeys can also replace your password. To use this, select "Use this key to log in without a password"
+Security keys and passkeys can also replace your password, if an administrator has allowed this in the system settings
+(Security -> Allow login without a password). It is disabled by default. To use it, select "Use this key to log in without a password"
 when you register the key, or allow it later for an existing key in the user settings. Afterwards you can use the
 "Log in with a security key or passkey" button on the login page. No additional second factor is requested then, as the key
 itself has to verify you with a PIN, fingerprint or similar. This is not available for users which log in via SAML SSO, and

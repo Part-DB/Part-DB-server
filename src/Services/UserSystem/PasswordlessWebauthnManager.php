@@ -24,12 +24,14 @@ namespace App\Services\UserSystem;
 
 use App\Entity\UserSystem\User;
 use App\Entity\UserSystem\WebauthnKey;
+use App\Settings\SystemSettings\SecuritySettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Jbtronics\TFAWebauthn\Services\Helpers\WebAuthnRequestStorage;
 use Jbtronics\TFAWebauthn\Services\TFAWebauthnRegistrationHelper;
 use Jbtronics\TFAWebauthn\Services\WebauthnProvider;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Webauthn\AuthenticatorAssertionResponse;
 use Webauthn\AuthenticatorSelectionCriteria;
@@ -58,7 +60,27 @@ final readonly class PasswordlessWebauthnManager
         /** @var positive-int */
         #[Autowire(param: 'jbtronics_webauthn_tfa.timeout')]
         private int $timeout,
+        private SecuritySettings $settings,
     ) {
+    }
+
+    /**
+     * Whether the administrator allows passwordless logins on this instance.
+     * If not, the keys keep their setting, but can only be used as second factor.
+     */
+    public function isAllowed(): bool
+    {
+        return $this->settings->allowPasswordlessLogin;
+    }
+
+    /**
+     * @throws AccessDeniedException if passwordless logins are not allowed on this instance
+     */
+    public function denyUnlessAllowed(): void
+    {
+        if (!$this->isAllowed()) {
+            throw new AccessDeniedException('Passwordless logins are not allowed on this instance.');
+        }
     }
 
     /**
@@ -67,6 +89,10 @@ final readonly class PasswordlessWebauthnManager
      */
     public function startRegistration(bool $passwordless): string
     {
+        if ($passwordless) {
+            $this->denyUnlessAllowed();
+        }
+
         $options = $this->registrationHelper->generateRegistrationRequest();
 
         if ($passwordless) {
@@ -88,7 +114,8 @@ final readonly class PasswordlessWebauthnManager
     {
         $selection = $this->requestStorage->getActiveRegistrationRequest()?->authenticatorSelection;
 
-        return $selection !== null
+        return $this->isAllowed()
+            && $selection !== null
             && $selection->userVerification === AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED
             && $selection->residentKey === AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED;
     }
@@ -98,6 +125,8 @@ final readonly class PasswordlessWebauthnManager
      */
     public function startAuthentication(Request $request): string
     {
+        $this->denyUnlessAllowed();
+
         $json = $this->serialize(PublicKeyCredentialRequestOptions::create(
             challenge: random_bytes(32),
             rpId: $this->webauthnProvider->getPublicKeyCredentialRpEntity()->id,

@@ -17522,5 +17522,29 @@ Buerklin-API Authentication server:
         <target>Passwordless login disabled for a security key</target>
       </segment>
     </unit>
+    <unit id="vx6CtA." name="settings.system.security">
+      <segment state="translated">
+        <source>settings.system.security</source>
+        <target>Security</target>
+      </segment>
+    </unit>
+    <unit id="lV5N4YJ" name="settings.system.security.passwordlessLogin">
+      <segment state="translated">
+        <source>settings.system.security.passwordlessLogin</source>
+        <target>Allow login without a password</target>
+      </segment>
+    </unit>
+    <unit id="BSFFIcn" name="settings.system.security.passwordlessLogin.description">
+      <segment state="translated">
+        <source>settings.system.security.passwordlessLogin.description</source>
+        <target>Users can enable their security keys and passkeys to be used instead of username, password and second factor. If you disable this again, these keys can only be used as second factor, but become active again if you allow it later. Before you disable it, ensure that the affected users still know their password.</target>
+      </segment>
+    </unit>
+    <unit id="yBv.2PZ" name="webauthn_passwordless.not_allowed">
+      <segment state="translated">
+        <source>webauthn_passwordless.not_allowed</source>
+        <target>Passwordless login is currently not allowed by the administrator. All keys can only be used as second factor.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

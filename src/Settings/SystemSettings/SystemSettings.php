@@ -42,6 +42,9 @@ class SystemSettings
     public ?PrivacySettings $privacy = null;
 
     #[EmbeddedSettings()]
+    public ?SecuritySettings $security = null;
+
+    #[EmbeddedSettings()]
     public ?AttachmentsSettings $attachments = null;
 
     #[EmbeddedSettings()]

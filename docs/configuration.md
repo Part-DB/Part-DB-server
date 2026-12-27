@@ -112,6 +112,9 @@ bundled with Part-DB. Set `DATABASE_MYSQL_SSL_VERIFY_CERT` if you want to accept
     * `datastructure_edit`: Edit operation of an existing data structure (e.g. category, manufacturer, ...)
     * `datastructure_delete`: Delete operation of an existing data structure (e.g. category, manufacturer, ...)
     * `datastructure_create`: Creation of a new data structure (e.g. category, manufacturer, ...)
+* `ALLOW_PASSWORDLESS_LOGIN` (default `0`): Set this to 1 to allow users to log in with a security key or passkey only, instead of
+  using their password and second factor. Every user has to enable this for their keys in the user settings. If it is disabled
+  again, the keys can only be used as second factor, so ensure that the affected users still know their password.
 * `CHECK_FOR_UPDATES` (default `1`): Set this to 0 if you do not want Part-DB to connect to GitHub to check for new
   versions, or if your server cannot connect to the internet.
 * `APP_SECRET` (env only): A secret key used by Symfony for cryptographic operations — signing cookies, generating

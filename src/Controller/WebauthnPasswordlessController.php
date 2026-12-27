@@ -73,6 +73,8 @@ final class WebauthnPasswordlessController extends AbstractController
     #[Route(path: '/passwordless/enable', name: 'webauthn_passwordless_enable', methods: ['POST'])]
     public function enable(Request $request): Response
     {
+        $this->webauthnManager->denyUnlessAllowed();
+
         $user = $this->getUserForChange($request);
         if ($user === null) {
             return $this->redirectToRoute('user_settings');

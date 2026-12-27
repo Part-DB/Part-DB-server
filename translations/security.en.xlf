@@ -31,5 +31,11 @@
         <target>This security key can only be used as second factor. Log in with your password, and allow passwordless login for it in your user settings.</target>
       </segment>
     </unit>
+    <unit id="Hw6vWBU" name="webauthn_login.error.not_allowed">
+      <segment state="translated">
+        <source>webauthn_login.error.not_allowed</source>
+        <target>Login without a password is not allowed on this instance. Use your password instead.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

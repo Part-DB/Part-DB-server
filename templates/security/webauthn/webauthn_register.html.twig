@@ -19,11 +19,13 @@
                 <button type="submit" class="btn btn-success">{% trans %}tfa_u2f.add_key.add_button{% endtrans %}</button>
             </div>
         </div>
+        {% if settings_instance('security').allowPasswordlessLogin %}
         <div class="form-check mt-2">
             <input type="checkbox" class="form-check-input" name="passwordless" id="passwordless" value="1" aria-describedby="passwordless_help"/>
             <label class="form-check-label" for="passwordless">{% trans %}webauthn_passwordless.register.label{% endtrans %}</label>
             <div class="form-text" id="passwordless_help">{% trans %}webauthn_passwordless.register.help{% endtrans %}</div>
         </div>
+        {% endif %}
         <div id="u2fpressbutton" style="display: none;" class="text-center h4">{{ 'r_u2f_two_factor.pressbutton'|trans }}</div>
         <input type="hidden" name="_auth_code" id="_auth_code" />
         <div id="u2fError" style="display: none;" class="text-center h4"></div>

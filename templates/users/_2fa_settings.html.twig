@@ -162,11 +162,15 @@
                         </table>
                     </form>
 
+                    {% if not settings_instance('security').allowPasswordlessLogin and user.webauthnKeys|filter(key => key.passwordlessLogin) is not empty %}
+                        <p class="text-warning">{% trans %}webauthn_passwordless.not_allowed{% endtrans %}</p>
+                    {% endif %}
+
                     <form action="{{ path('webauthn_passwordless_disable') }}" method="post" id="webauthn-passwordless-disable">
                         <input type="hidden" name="_token" value="{{ csrf_token('webauthn_passwordless' ~ user.id) }}">
                     </form>
 
-                    {% if not user.samlUser and user.webauthnKeys|filter(key => not key.passwordlessLogin) is not empty %}
+                    {% if settings_instance('security').allowPasswordlessLogin and not user.samlUser and user.webauthnKeys|filter(key => not key.passwordlessLogin) is not empty %}
                         <form action="{{ path('webauthn_passwordless_enable') }}" method="post" class="mb-3" id="webauthn-passwordless-enable"
                               data-webauthn-tfa-action="assert" data-webauthn-tfa-options-url="{{ path('webauthn_login_options') }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('webauthn_passwordless' ~ user.id) }}">

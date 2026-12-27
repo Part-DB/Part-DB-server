@@ -28,7 +28,9 @@ use App\Entity\UserSystem\WebauthnKey;
 use App\Events\SecurityEvents;
 use App\Security\WebauthnLoginToken;
 use App\Tests\Helpers\VirtualAuthenticator;
+use App\Settings\SystemSettings\SecuritySettings;
 use Doctrine\ORM\EntityManagerInterface;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -48,6 +50,15 @@ final class WebauthnPasswordlessTest extends WebTestCase
     {
         $this->client = self::createClient();
         $this->client->followRedirects(false);
+        $this->setAllowed(true);
+    }
+
+    private function setAllowed(bool $allowed): void
+    {
+        $manager = self::getContainer()->get(SettingsManagerInterface::class);
+        $settings = $manager->get(SecuritySettings::class);
+        $settings->allowPasswordlessLogin = $allowed;
+        $manager->save($settings);
     }
 
     private function em(): EntityManagerInterface
@@ -351,6 +362,76 @@ final class WebauthnPasswordlessTest extends WebTestCase
             $this->client->request('POST', '/en/webauthn/'.$path);
             self::assertResponseStatusCodeSame(401);
         }
+    }
+
+    public function testNotAllowedByDefault(): void
+    {
+        self::assertFalse((new \ReflectionClass(SecuritySettings::class))->getDefaultProperties()['allowPasswordlessLogin']);
+    }
+
+    public function testLoginIsRejectedIfNotAllowed(): void
+    {
+        $authenticator = new VirtualAuthenticator();
+        $id = $this->addKey($authenticator, true);
+
+        //Even a challenge, which was requested when it still was allowed, must not be usable
+        $response = $authenticator->get($this->getOptions());
+        $this->setAllowed(false);
+        $this->client->request('POST', '/en/webauthn/login', ['_auth_code' => $response]);
+        $this->assertLoginFailed('not allowed on this instance');
+        self::assertSelectorNotExists('#webauthn-login-btn');
+
+        $this->client->request('POST', '/en/webauthn/login/options');
+        self::assertFalse($this->client->getResponse()->isSuccessful());
+
+        //The key keeps its setting, so that it works again after it was allowed again
+        self::assertTrue($this->em()->find(WebauthnKey::class, $id)->isPasswordlessLogin());
+        $this->setAllowed(true);
+        $this->login($authenticator);
+        self::assertSame('admin', $this->getToken()?->getUserIdentifier());
+    }
+
+    public function testKeysCanNotBeEnabledIfNotAllowed(): void
+    {
+        $authenticator = new VirtualAuthenticator();
+        $id = $this->addKey($authenticator, false);
+        $enabled_id = $this->addKey(new VirtualAuthenticator(), true);
+        $this->client->loginUser($this->getUser());
+        $token = $this->getSettingsCsrfToken('#webauthn-passwordless-enable');
+        $response = $authenticator->get($this->getOptions());
+        $new = new VirtualAuthenticator();
+        $registration = $new->create($this->getOptions('/en/webauthn/register/options', ['passwordless' => '1']));
+
+        $this->setAllowed(false);
+
+        $this->client->request('POST', '/en/webauthn/passwordless/enable', ['_token' => $token, '_auth_code' => $response]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse($this->em()->find(WebauthnKey::class, $id)->isPasswordlessLogin());
+
+        $this->client->request('POST', '/en/webauthn/register/options', ['passwordless' => '1']);
+        self::assertResponseStatusCodeSame(403);
+
+        //A registration which was started before results in a normal second factor key
+        $this->client->request('POST', '/en/webauthn/register', ['_auth_code' => $registration, 'keyName' => 'New key']);
+        self::assertFalse($this->findNewKey()?->isPasswordlessLogin());
+
+        $this->client->request('GET', '/en/webauthn/register');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#passwordless');
+
+        //Disabling must still be possible
+        $token = $this->getSettingsCsrfToken('#webauthn-passwordless-disable');
+        self::assertSelectorNotExists('#webauthn-passwordless-enable');
+        $this->client->request('POST', '/en/webauthn/passwordless/disable', ['_token' => $token, 'key_id' => $enabled_id]);
+        self::assertFalse($this->em()->find(WebauthnKey::class, $enabled_id)->isPasswordlessLogin());
+    }
+
+    public function testNormalKeyCanBeRegisteredIfNotAllowed(): void
+    {
+        $this->setAllowed(false);
+        $this->client->loginUser($this->getUser());
+        $this->register(new VirtualAuthenticator(), false);
+        self::assertFalse($this->findNewKey()?->isPasswordlessLogin());
     }
 
     private function assertLastSecurityEvent(string $type): void
