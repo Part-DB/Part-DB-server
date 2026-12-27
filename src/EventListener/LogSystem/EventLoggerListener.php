@@ -40,7 +40,6 @@ use App\EntityListeners\TagAssignmentListener;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
-use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
 use App\Services\LogSystem\EventUndoHelper;
@@ -81,7 +80,11 @@ class EventLoggerListener
         AbstractParameter::class => ['element'],
     ];
 
-    protected const MAX_STRING_LENGTH = 2000;
+    /**
+     * New values are shortened to this length. They are only used to display the changes, so they do not have to be
+     * complete, unlike the old values, which are needed to undo a change.
+     */
+    public const MAX_STRING_LENGTH = 2000;
 
     public function __construct(
         protected EventLogger $logger,
@@ -90,7 +93,6 @@ class EventLoggerListener
         private readonly HistorySettings $settings,
         protected PropertyAccessorInterface $propertyAccessor,
         protected EventUndoHelper $eventUndoHelper,
-        private readonly EntityConfigRegistry $entityConfigRegistry,
     ) {
     }
 
@@ -232,16 +234,7 @@ class EventLoggerListener
                 $log->setComment($this->eventCommentHelper->getMessage());
             }
             if ($this->eventUndoHelper->isUndo()) {
-                $undoEvent = $this->eventUndoHelper->getUndoneEvent();
-
-                $log->setUndoneEvent($undoEvent, $this->eventUndoHelper->getMode());
-
-                if ($undoEvent instanceof ElementDeletedLogEntry && $undoEvent->getTargetClass() === $log->getTargetClass()) {
-                    $log->setTargetElementID($undoEvent->getTargetID());
-                }
-                if ($undoEvent instanceof CollectionElementDeleted && $undoEvent->getDeletedElementClass($this->entityConfigRegistry) ===$log->getTargetClass()) {
-                    $log->setTargetElementID($undoEvent->getDeletedElementID());
-                }
+                $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
             }
 
             $this->logger->log($log);
@@ -449,9 +442,7 @@ class EventLoggerListener
         }
         $old_data = $this->filterFieldRestrictions($entity, $old_data);
 
-        //Restrict length of string fields, to save memory...
-        $old_data = $this->fieldLengthRestrict($old_data);
-
+        //Do not restrict the length of the old data, otherwise long texts would be cut off when undoing the change
         $logEntry->setOldData($old_data);
 
         if ($new_data !== [] && $new_data !== null) {

@@ -30,11 +30,14 @@ use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
+use App\Entity\LogSystem\PartStockChangedLogEntry;
+use App\Entity\LogSystem\PartStockChangeType;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
 use App\Exceptions\NoUndeleteDataException;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\PersistentCollection;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * @template TEntityClass of AbstractLogEntry
@@ -87,6 +90,8 @@ class LogEntryRepository extends DBElementRepository
             ->andWhere('log.target_type = :target_type')
             ->andWhere('log.target_id = :target_id')
             ->orderBy('log.timestamp', \SortDirection::Descending)
+            //Timestamps only have a precision of seconds, so use the id as tiebreaker (higher id means newer entry)
+            ->addOrderBy('log.id', \SortDirection::Descending)
             ->setMaxResults(1);
 
         $qb->setParameter('target_type', LogTargetType::fromElementClass($class));
@@ -121,6 +126,8 @@ class LogEntryRepository extends DBElementRepository
             ->andWhere('log.target_id = :target_id')
             ->andWhere('log.timestamp >= :until')
             ->orderBy('log.timestamp', \SortDirection::Descending)
+            //Timestamps only have a precision of seconds, but the changes must be reverted in the exact order
+            ->addOrderBy('log.id', \SortDirection::Descending)
             ;
 
         $qb->setParameter('target_type', LogTargetType::fromElementClass($element));
@@ -135,27 +142,115 @@ class LogEntryRepository extends DBElementRepository
 
     /**
      * Check if the given element has existed at the given timestamp.
+     * An element can be created multiple times, if it was deleted and undeleted again. Therefore, the first creation or
+     * deletion after the timestamp is decisive: something that gets created did not exist before, while something that
+     * gets deleted did.
      *
      * @return bool True if the element existed at the given timestamp
      */
     public function getElementExistedAtTimestamp(AbstractDBElement $element, \DateTimeInterface $timestamp): bool
     {
         $qb = $this->createQueryBuilder('log');
-        $qb->select('count(log)')
-            ->where('log INSTANCE OF '.ElementCreatedLogEntry::class)
+        $qb->select('log')
+            ->where('log INSTANCE OF ('.ElementCreatedLogEntry::class.', '.ElementDeletedLogEntry::class.')')
             ->andWhere('log.target_type = :target_type')
             ->andWhere('log.target_id = :target_id')
             ->andWhere('log.timestamp >= :until')
+            ->orderBy('log.timestamp', \SortDirection::Ascending)
+            ->addOrderBy('log.id', \SortDirection::Ascending)
+            ->setMaxResults(1)
         ;
 
         $qb->setParameter('target_type', LogTargetType::fromElementClass($element));
         $qb->setParameter('target_id', $element->getID());
         $qb->setParameter('until', $timestamp);
 
-        $query = $qb->getQuery();
-        $count = $query->getSingleScalarResult();
+        return !$qb->getQuery()->getOneOrNullResult() instanceof ElementCreatedLogEntry;
+    }
 
-        return $count <= 0;
+    /**
+     * Returns which of the given elements were created or changed (or had elements removed from their collections)
+     * since the given timestamp.
+     *
+     * @param  int[]  $ids
+     * @return int[] The IDs of the changed elements
+     */
+    public function getIDsChangedSince(LogTargetType $target_type, array $ids, \DateTimeInterface $since): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_map(intval(...), $this->createQueryBuilder('log')
+            ->select('DISTINCT log.target_id')
+            ->where('log INSTANCE OF ('.ElementCreatedLogEntry::class.', '.ElementEditedLogEntry::class.', '.CollectionElementDeleted::class.')')
+            ->andWhere('log.target_type = :target_type')
+            ->andWhere('log.target_id IN (:ids)')
+            ->andWhere('log.timestamp >= :since')
+            ->setParameter('target_type', $target_type)
+            ->setParameter('ids', $ids)
+            ->setParameter('since', $since)
+            ->getQuery()
+            ->getSingleColumnResult());
+    }
+
+    /**
+     * Returns the entries for the elements, that were removed from the collections of a deleted element, because they
+     * were deleted together with it.
+     *
+     * @return CollectionElementDeleted[]
+     */
+    public function getElementsDeletedTogether(ElementDeletedLogEntry $entry): array
+    {
+        $qb = $this->createQueryBuilder('log')
+            ->where('log INSTANCE OF '.CollectionElementDeleted::class)
+            ->andWhere('log.target_type = :target_type')
+            ->andWhere('log.target_id = :target_id')
+            ->orderBy('log.id', \SortDirection::Ascending)
+            ->setParameter('target_type', $entry->getTargetType())
+            ->setParameter('target_id', $entry->getTargetID());
+        $this->restrictToSameOperation($qb, $entry);
+
+        return array_values(array_filter($qb->getQuery()->getResult(),
+            static fn(AbstractLogEntry $log): bool => $log instanceof CollectionElementDeleted));
+    }
+
+    /**
+     * Returns the stock moves from or to the given part lot, that were done in the same operation as the given entry.
+     *
+     * @return PartStockChangedLogEntry[]
+     */
+    public function getStockMovesOfSameOperation(AbstractLogEntry $entry, int $lot_id): array
+    {
+        $qb = $this->createQueryBuilder('log')
+            ->where('log INSTANCE OF '.PartStockChangedLogEntry::class)
+            ->orderBy('log.id', \SortDirection::Ascending);
+        $this->restrictToSameOperation($qb, $entry);
+
+        return array_values(array_filter($qb->getQuery()->getResult(),
+            static fn(AbstractLogEntry $log): bool => $log instanceof PartStockChangedLogEntry
+                && $log->getInstockChangeType() === PartStockChangeType::MOVE
+                && ($log->getTargetID() === $lot_id || $log->getMoveToTargetID() === $lot_id)));
+    }
+
+    /**
+     * Restricts the query to log entries that belong to the same operation (request) as the given entry.
+     */
+    private function restrictToSameOperation(QueryBuilder $qb, AbstractLogEntry $entry): void
+    {
+        //A console command can do many operations with the same request ID, and old log entries do not have one at all,
+        //so the entries must also have been created at almost the same time
+        $tolerance = $entry->getRequestId() === null ? 2 : 60;
+        $qb->andWhere('log.timestamp BETWEEN :operation_start AND :operation_end')
+            ->setParameter('operation_start', $entry->getTimestamp()->modify("-$tolerance seconds"))
+            ->setParameter('operation_end', $entry->getTimestamp()->modify("+$tolerance seconds"));
+
+        if ($entry->getRequestId() === null) {
+            $qb->andWhere('log.request_id IS NULL');
+        } else {
+            $qb->andWhere('log.request_id = :request_id')
+                ->setParameter('request_id', $entry->getRequestId(), 'uuid');
+        }
     }
 
     /**

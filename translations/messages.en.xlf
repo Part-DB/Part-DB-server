@@ -17570,5 +17570,17 @@ Buerklin-API Authentication server:
         <target>Backup codes were created for your account. You need one of them to log in, if you lose your security key. Save or print them now!</target>
       </segment>
     </unit>
+    <unit id="vlifV8f" name="log.undo.stock_move_not_possible">
+      <segment state="translated">
+        <source>log.undo.stock_move_not_possible</source>
+        <target>This change was caused by a stock move, which can not be undone: The stock was already used, a [[part_lot]] of the move does not exist anymore, or its storage location is full.</target>
+      </segment>
+    </unit>
+    <unit id="6v4rdQ7" name="log.undo.shortened_data">
+      <segment state="translated">
+        <source>log.undo.shortened_data</source>
+        <target>Some long texts could not be restored completely, because the log only contains a shortened version of them.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

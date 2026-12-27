@@ -1,0 +1,354 @@
+<?php
+/*
+ * This file is part of Part-DB (https://github.com/Part-DB/Part-DB-symfony).
+ *
+ *  Copyright (C) 2019 - 2026 Jan Böhmer (https://github.com/jbtronics)
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as published
+ *  by the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ *  You should have received a copy of the GNU Affero General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+declare(strict_types=1);
+
+namespace App\Tests\Controller;
+
+use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\StorageLocationAttachment;
+use App\Entity\LogSystem\AbstractLogEntry;
+use App\Entity\LogSystem\CollectionElementDeleted;
+use App\Entity\LogSystem\ElementDeletedLogEntry;
+use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\LogSystem\LogTargetType;
+use App\Entity\Parts\Category;
+use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
+use App\Entity\Parts\Supplier;
+use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\PriceInformations\Pricedetail;
+use App\Entity\UserSystem\User;
+use App\Services\Parts\PartLotWithdrawAddHelper;
+use Brick\Math\BigDecimal;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Undoing or reverting changes must neither lose nor duplicate data.
+ */
+#[Group("slow")]
+#[Group("DB")]
+final class LogUndoDataIntegrityTest extends WebTestCase
+{
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+    }
+
+    private function em(): EntityManagerInterface
+    {
+        return $this->client->getContainer()->get(EntityManagerInterface::class);
+    }
+
+    private function createPart(int $lots = 0): Part
+    {
+        $part = (new Part())->setName('Original');
+        $part->setCategory($this->em()->find(Category::class, 1));
+        for ($i = 0; $i < $lots; $i++) {
+            $part->addPartLot((new PartLot())->setDescription('Original'));
+        }
+        $this->em()->persist($part);
+        $this->em()->flush();
+
+        return $part;
+    }
+
+    /**
+     * Runs the operation, and changes the timestamp of the log entries it creates.
+     * @template T
+     * @param  callable(): T  $operation
+     * @return T
+     */
+    private function at(string $time, callable $operation): mixed
+    {
+        $lastId = (int) $this->em()->createQuery('SELECT MAX(l.id) FROM '.AbstractLogEntry::class.' l')->getSingleScalarResult();
+        $result = $operation();
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.timestamp = :timestamp WHERE l.id > :id')
+            ->setParameter('timestamp', new \DateTimeImmutable($time), Types::DATETIME_IMMUTABLE)
+            ->setParameter('id', $lastId)
+            ->execute();
+
+        return $result;
+    }
+
+    /**
+     * Returns the ID of the newest log entry of the given type for the given element.
+     * @param  class-string<AbstractLogEntry>  $type
+     */
+    private function logId(string $type, LogTargetType $target, int $id): int
+    {
+        $entry = $this->em()->getRepository($type)->findOneBy(['target_type' => $target, 'target_id' => $id], ['id' => 'DESC']);
+        self::assertNotNull($entry);
+
+        return $entry->getID();
+    }
+
+    /**
+     * Sends an undo or revert request, and checks that it shows (only) the given flash message.
+     */
+    private function submit(string $mode, int $logId, string $type, string $message): void
+    {
+        $this->em()->clear();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $crawler = $this->client->request('GET', "/en/log/$logId/details");
+        self::assertResponseIsSuccessful();
+        $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'redirect_back' => '/en/']);
+        self::assertResponseRedirects();
+        self::assertSame([$message], $this->client->getRequest()->getSession()->getFlashBag()->get($type));
+        $this->em()->clear();
+    }
+
+    /**
+     * @return int[]
+     */
+    private function lotIds(int $partId): array
+    {
+        $ids = $this->em()->find(Part::class, $partId)->getPartLots()->map(static fn(PartLot $lot): int => $lot->getID())->toArray();
+        sort($ids);
+
+        return $ids;
+    }
+
+    public function testLongTextsAreRestoredCompletely(): void
+    {
+        $part = $this->createPart();
+        $part->setComment(str_repeat('x', 5000));
+        $this->em()->flush();
+        $part->setComment('short');
+        $this->em()->flush();
+
+        $this->submit('undo', $this->logId(ElementEditedLogEntry::class, LogTargetType::PART, $part->getID()), 'success', 'log.undo.element_change_undone');
+
+        self::assertSame(str_repeat('x', 5000), $this->em()->find(Part::class, $part->getID())->getComment());
+    }
+
+    public function testShortenedTextsOfOldEntriesAreNotRestored(): void
+    {
+        $part = $this->createPart();
+        $part->setComment('Complete text');
+        $entry = new ElementEditedLogEntry($part);
+        $entry->setOldData(['name' => 'Old name', 'comment' => str_repeat('x', 1997).'...']);
+        $this->em()->persist($entry);
+        $this->em()->flush();
+
+        $this->submit('undo', $entry->getID(), 'warning', 'log.undo.shortened_data');
+
+        $part = $this->em()->find(Part::class, $part->getID());
+        self::assertSame('Old name', $part->getName());
+        self::assertSame('Complete text', $part->getComment());
+    }
+
+    public static function modeProvider(): \Iterator
+    {
+        yield 'undo' => ['undo', 'log.undo.element_undelete_success'];
+        yield 'revert' => ['revert', 'log.undo.revert_success'];
+    }
+
+    #[DataProvider('modeProvider')]
+    public function testUndeletedPartKeepsItsChildrenAndTheirIDs(string $mode, string $message): void
+    {
+        [$part, $orderdetail, $pricedetail] = $this->at('-1 hour', function (): array {
+            $part = $this->createPart(2);
+            $orderdetail = (new Orderdetail())->setSupplier($this->em()->find(Supplier::class, 1));
+            $pricedetail = (new Pricedetail())->setPrice(BigDecimal::of('1.5'));
+            $orderdetail->addPricedetail($pricedetail);
+            $part->addOrderdetail($orderdetail);
+            $this->em()->flush();
+
+            return [$part, $orderdetail, $pricedetail];
+        });
+        [$partId, $orderdetailId, $pricedetailId] = [$part->getID(), $orderdetail->getID(), $pricedetail->getID()];
+        $lotIds = $this->lotIds($partId);
+        $this->em()->remove($part);
+        $this->em()->flush();
+
+        $this->submit($mode, $this->logId(ElementDeletedLogEntry::class, LogTargetType::PART, $partId), 'success', $message);
+
+        self::assertSame($lotIds, $this->lotIds($partId));
+        self::assertSame($partId, $this->em()->find(Orderdetail::class, $orderdetailId)?->getPart()->getID());
+        self::assertSame($orderdetailId, $this->em()->find(Pricedetail::class, $pricedetailId)?->getOrderdetail()->getID());
+
+        //New elements must still get their IDs from the database
+        $this->em()->clear();
+        self::assertGreaterThan($partId, $this->createPart(1)->getID());
+    }
+
+    public function testChildrenDeletedBeforeThePartAreNotUndeleted(): void
+    {
+        $part = $this->at('-2 hours', fn(): Part => $this->createPart(2));
+        [$deleted, $kept] = $this->lotIds($part->getID());
+        $this->at('-1 hour', function () use ($deleted): void {
+            $this->em()->remove($this->em()->find(PartLot::class, $deleted));
+            $this->em()->flush();
+        });
+        $partId = $part->getID();
+        $this->em()->clear();
+        $this->em()->remove($this->em()->find(Part::class, $partId));
+        $this->em()->flush();
+
+        $this->submit('undo', $this->logId(ElementDeletedLogEntry::class, LogTargetType::PART, $partId), 'success', 'log.undo.element_undelete_success');
+
+        self::assertSame([$kept], $this->lotIds($partId));
+    }
+
+    public function testRevertKeepsUndeletedLots(): void
+    {
+        $part = $this->at('-5 hours', fn(): Part => $this->createPart(1));
+        $partId = $part->getID();
+        $lotIds = $this->lotIds($partId);
+        $this->at('-4 hours', function () use ($part): void {
+            $part->setName('Changed');
+            $this->em()->flush();
+        });
+        $edit = $this->logId(ElementEditedLogEntry::class, LogTargetType::PART, $partId);
+        $this->at('-3 hours', function () use ($part): void {
+            $this->em()->remove($part->getPartLots()->first());
+            $this->em()->flush();
+        });
+        $this->at('-1 hour', fn() => $this->submit('undo', $this->logId(CollectionElementDeleted::class, LogTargetType::PART, $partId), 'success', 'log.undo.element_undelete_success'));
+        self::assertSame($lotIds, $this->lotIds($partId));
+
+        //The lot existed at this time, even though it was created again afterwards
+        $this->submit('revert', $edit, 'success', 'log.undo.revert_success');
+
+        self::assertSame($lotIds, $this->lotIds($partId));
+        self::assertSame('Original', $this->em()->find(Part::class, $partId)->getName());
+    }
+
+    public function testElementsReachedMultipleTimesAreNotDuplicated(): void
+    {
+        [$part, $location, $attachment] = $this->at('-3 hours', function (): array {
+            $attachment = (new StorageLocationAttachment())->setName('Attachment')->setURL('https://example.com/a.pdf');
+            $attachment->setAttachmentType($this->em()->find(AttachmentType::class, 1));
+            $location = (new StorageLocation())->setName('Location');
+            $location->addAttachment($attachment);
+            $this->em()->persist($location);
+            $part = $this->createPart(2);
+            foreach ($part->getPartLots() as $lot) {
+                $lot->setStorageLocation($location);
+            }
+            $this->em()->flush();
+
+            return [$part, $location, $attachment];
+        });
+        $attachmentId = $attachment->getID();
+        $this->at('-1 hour', function () use ($part): void {
+            $part->setName('Changed');
+            $this->em()->flush();
+        });
+        $location->removeAttachment($attachment);
+        $this->em()->remove($attachment);
+        foreach ($part->getPartLots() as $lot) {
+            $lot->setDescription('Changed');
+        }
+        $this->em()->flush();
+
+        $this->submit('revert', $this->logId(ElementEditedLogEntry::class, LogTargetType::PART, $part->getID()), 'success', 'log.undo.revert_success');
+
+        $attachments = $this->em()->find(StorageLocation::class, $location->getID())->getAttachments();
+        self::assertCount(1, $attachments);
+        self::assertSame($attachmentId, $attachments->first()->getID());
+    }
+
+    /**
+     * Creates a part with 10 pieces in the first lot, and moves some of them to the second one.
+     * @return array{int, int, int} The IDs of the part and its lots
+     */
+    private function moveStock(float $amount, bool $delete = false): array
+    {
+        $part = $this->at('-1 hour', function (): Part {
+            $part = $this->createPart(2);
+            $part->getPartLots()->first()->setAmount(10);
+            $this->em()->flush();
+
+            return $part;
+        });
+        [$origin, $target] = $part->getPartLots()->toArray();
+        $ids = [$part->getID(), $origin->getID(), $target->getID()];
+        $this->client->getContainer()->get(PartLotWithdrawAddHelper::class)->move($origin, $target, $amount, delete_lot_if_empty: $delete);
+        $this->em()->flush();
+
+        return $ids;
+    }
+
+    private function assertStock(float $origin, float $target, int $originId, int $targetId): void
+    {
+        self::assertEqualsWithDelta($origin, $this->em()->find(PartLot::class, $originId)?->getAmount(), 0.001);
+        self::assertEqualsWithDelta($target, $this->em()->find(PartLot::class, $targetId)?->getAmount(), 0.001);
+    }
+
+    public static function lotProvider(): \Iterator
+    {
+        yield 'origin' => [1];
+        yield 'target' => [2];
+    }
+
+    #[DataProvider('lotProvider')]
+    public function testUndoStockMoveChangesBothLots(int $lot): void
+    {
+        $ids = $this->moveStock(4);
+
+        $this->submit('undo', $this->logId(ElementEditedLogEntry::class, LogTargetType::PART_LOT, $ids[$lot]), 'success', 'log.undo.element_change_undone');
+
+        $this->assertStock(10, 0, $ids[1], $ids[2]);
+    }
+
+    public function testUndoStockMoveIsRejectedIfStockWasUsed(): void
+    {
+        [, $origin, $target] = $this->moveStock(4);
+        $logId = $this->logId(ElementEditedLogEntry::class, LogTargetType::PART_LOT, $origin);
+        $this->em()->find(PartLot::class, $target)->setAmount(1);
+        $this->em()->flush();
+
+        $this->submit('undo', $logId, 'error', 'log.undo.stock_move_not_possible');
+
+        $this->assertStock(6, 1, $origin, $target);
+    }
+
+    public function testUndoStockMoveThatDeletedTheOrigin(): void
+    {
+        [$part, $origin, $target] = $this->moveStock(10, true);
+        self::assertSame([$target], $this->lotIds($part));
+
+        $this->submit('undo', $this->logId(ElementDeletedLogEntry::class, LogTargetType::PART_LOT, $origin), 'success', 'log.undo.element_undelete_success');
+
+        $this->assertStock(10, 0, $origin, $target);
+    }
+
+    public function testInvalidTimestampsAreRejected(): void
+    {
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        foreach (['/en/part/1/info/', '/en/category/1/edit/'] as $url) {
+            foreach (['invalid', (string) (time() + 86400)] as $timestamp) {
+                $this->client->request('GET', $url.$timestamp);
+                self::assertResponseStatusCodeSame(400);
+            }
+        }
+    }
+}

@@ -23,7 +23,9 @@ declare(strict_types=1);
 namespace App\Tests\Services\LogSystem;
 
 use App\Entity\Base\AbstractDBElement;
+use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
@@ -36,6 +38,7 @@ use App\Entity\UserSystem\ApiToken;
 use App\Entity\UserSystem\User;
 use App\Services\LogSystem\TimeTravel;
 use Brick\Math\BigDecimal;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -219,5 +222,47 @@ final class TimeTravelTest extends KernelTestCase
         $this->applyOldData($lot, ['owner' => ['@id' => 999999]]);
 
         $this->assertNull($lot->getOwner());
+    }
+
+    public function testChangesOfTheSameSecondAreRevertedInOrder(): void
+    {
+        $category = (new Category())->setName('Current');
+        $this->em->persist($category);
+        $this->em->flush();
+
+        $timestamp = new \DateTimeImmutable('-1 hour');
+        foreach (['First', 'Second', 'Third'] as $name) {
+            $entry = new ElementEditedLogEntry($category);
+            $entry->setOldData(['name' => $name])->setTimestamp($timestamp);
+            $this->em->persist($entry);
+            $this->em->flush();
+        }
+
+        $this->service->revertEntityToTimestamp($category, new \DateTimeImmutable('-2 hours'));
+
+        $this->assertSame('First', $category->getName());
+    }
+
+    public function testLargeCollectionsAreReverted(): void
+    {
+        $part = (new Part())->setName('Part');
+        $part->setCategory($this->em->find(Category::class, 1));
+        for ($i = 0; $i < 11; $i++) {
+            $part->addPartLot((new PartLot())->setDescription('Old'));
+        }
+        $this->em->persist($part);
+        $this->em->flush();
+        $this->em->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.timestamp = :timestamp WHERE l.target_type = :type')
+            ->setParameter('timestamp', new \DateTimeImmutable('-2 hours'), Types::DATETIME_IMMUTABLE)
+            ->setParameter('type', LogTargetType::PART_LOT)
+            ->execute();
+        foreach ($part->getPartLots() as $lot) {
+            $lot->setDescription('New');
+        }
+        $this->em->flush();
+
+        $this->service->revertEntityToTimestamp($part, new \DateTimeImmutable('-1 hour'));
+
+        $this->assertSame(array_fill(0, 11, 'Old'), $part->getPartLots()->map(static fn(PartLot $lot): string => $lot->getDescription())->toArray());
     }
 }

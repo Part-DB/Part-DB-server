@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Services\LogSystem;
 
+use App\EventListener\LogSystem\EventLoggerListener;
 use Jfcherng\Diff\DiffHelper;
 
 class LogDiffFormatter
@@ -47,6 +48,10 @@ class LogDiffFormatter
 
     private function diffString(string $old_data, string $new_data): string
     {
+        //The new data is logged in shortened form, so shorten the old data too, to not show the remaining text as removed
+        $old_data = mb_strimwidth($old_data, 0, EventLoggerListener::MAX_STRING_LENGTH, '...');
+        $new_data = mb_strimwidth($new_data, 0, EventLoggerListener::MAX_STRING_LENGTH, '...');
+
         return DiffHelper::calculate($old_data, $new_data, 'Combined',
             [ //Diff options
                 'context' => 2,

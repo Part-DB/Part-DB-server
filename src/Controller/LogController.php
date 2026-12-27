@@ -32,18 +32,21 @@ use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\NoUndeleteDataException;
+use App\Exceptions\StockConflictException;
 use App\Form\Filters\LogFilterType;
-use App\Repository\DBElementRepository;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\EventUndoHelper;
 use App\Services\LogSystem\EventUndoMode;
 use App\Services\LogSystem\LogEntryExtraFormatter;
 use App\Services\LogSystem\LogLevelHelper;
 use App\Services\LogSystem\LogTargetHelper;
+use App\Services\LogSystem\RevertContext;
+use App\Services\LogSystem\StockMoveUndoHelper;
 use App\Services\LogSystem\TimeTravel;
 use App\Services\AdminPages\AdminDeleteHelper;
 use App\Settings\BehaviorSettings\TableSettings;
@@ -64,15 +67,13 @@ class LogController extends AbstractController
 {
     use SafeRedirectTrait;
 
-    protected DBElementRepository $dbRepository;
-
     public function __construct(
         protected EntityManagerInterface $entityManager,
         protected TimeTravel $timeTravel,
         private readonly EntityConfigRegistry $entityConfigRegistry,
         private readonly AdminDeleteHelper $deleteHelper,
+        private readonly StockMoveUndoHelper $stockMoveUndoHelper,
     ) {
-        $this->dbRepository = $entityManager->getRepository(AbstractDBElement::class);
     }
 
     #[Route(path: '/', name: 'log_view')]
@@ -174,6 +175,9 @@ class LogController extends AbstractController
             } else {
                 $this->revertLog($log_element);
             }
+        } catch (StockConflictException) {
+            //The edit was caused by a stock move, but the stock can not be moved back (e.g. it was already used)
+            $this->addFlash('error', 'log.undo.stock_move_not_possible');
         } catch (ActiveReservationsException) {
             //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for. Nothing
             //was saved then.
@@ -181,9 +185,9 @@ class LogController extends AbstractController
         } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException) {
             //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted
             $this->addFlash('error', 'log.undo.missing_data');
+        } finally {
+            $eventUndoHelper->clearUndoneEvent();
         }
-
-        $eventUndoHelper->clearUndoneEvent();
 
         return $this->safeRedirect($request->request->get('redirect_back'), 'log_view');
     }
@@ -197,23 +201,26 @@ class LogController extends AbstractController
             $timestamp = min($timestamp->modify('+1 second'), new \DateTimeImmutable());
         }
         $element = $this->entityManager->find($logEntry->getTargetClass(), $logEntry->getTargetID());
-        //If the element is not available in DB try to undelete it
-        if (null === $element) {
-            $element = $this->timeTravel->undeleteEntity($logEntry->getTargetClass(), $logEntry->getTargetID());
-            $this->entityManager->persist($element);
-            $this->entityManager->flush();
-            $this->dbRepository->changeID($element, $logEntry->getTargetID());
+        if ($element instanceof AbstractDBElement) {
+            $context = $this->timeTravel->revertEntityToTimestamp($element, $timestamp, $this->mayRevertAssociated(...));
+        } else { //If the element is not available in DB try to undelete it
+            $context = $this->timeTravel->undeleteAndRevertToTimestamp($logEntry->getTargetClass(), $logEntry->getTargetID(),
+                $timestamp, $this->mayRevertAssociated(...));
         }
 
-        if (!$element instanceof AbstractDBElement) {
-            $this->addFlash('error', 'log.undo.target_not_found');
-
-            return;
-        }
-
-        $this->timeTravel->revertEntityToTimestamp($element, $timestamp, may_revert: $this->mayRevertAssociated(...));
-        $this->entityManager->flush();
+        $this->timeTravel->flush($context);
         $this->addFlash('success', 'log.undo.revert_success');
+        $this->warnIfIncomplete($context);
+    }
+
+    /**
+     * Informs the user, if some texts could not be restored, because the log only contains a shortened version of them.
+     */
+    private function warnIfIncomplete(RevertContext $context): void
+    {
+        if ($context->isIncomplete()) {
+            $this->addFlash('warning', 'log.undo.shortened_data');
+        }
     }
 
     /**
@@ -246,11 +253,15 @@ class LogController extends AbstractController
 
             //Check if the element we want to undelete already exits
             if (null === $this->entityManager->find($element_class, $element_id)) {
-                $undeleted_element = $this->timeTravel->undeleteEntity($element_class, $element_id);
-                $this->entityManager->persist($undeleted_element);
-                $this->entityManager->flush();
-                $this->dbRepository->changeID($undeleted_element, $element_id);
+                $move = $element_class === PartLot::class ? $this->stockMoveUndoHelper->findMoveOfDeletion($element_id, $log_element) : null;
+                if ($move !== null) {
+                    $context = $this->stockMoveUndoHelper->undoDeletion($move);
+                } else {
+                    $context = $this->timeTravel->undeleteWithChildren($element_class, $element_id);
+                    $this->timeTravel->flush($context);
+                }
                 $this->addFlash('success', 'log.undo.element_undelete_success');
+                $this->warnIfIncomplete($context);
             } else {
                 $this->addFlash('warning', 'log.undo.element_element_already_undeleted');
             }
@@ -272,9 +283,15 @@ class LogController extends AbstractController
         } elseif ($log_element instanceof ElementEditedLogEntry) {
             $element = $this->entityManager->find($log_element->getTargetClass(), $log_element->getTargetID());
             if ($element instanceof AbstractDBElement) {
-                $this->timeTravel->applyEntry($element, $log_element);
-                $this->entityManager->flush();
+                $move = $element instanceof PartLot ? $this->stockMoveUndoHelper->findMoveOfEdit($element, $log_element) : null;
+                if ($move !== null) {
+                    $context = $this->stockMoveUndoHelper->undoEdit($element, $log_element, $move);
+                } else {
+                    $context = $this->timeTravel->undoEdit($element, $log_element);
+                    $this->timeTravel->flush($context);
+                }
                 $this->addFlash('success', 'log.undo.element_change_undone');
+                $this->warnIfIncomplete($context);
             } else {
                 $this->addFlash('error', 'log.undo.do_undelete_before');
             }

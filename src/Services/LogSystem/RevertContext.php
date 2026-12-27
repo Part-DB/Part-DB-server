@@ -1,0 +1,118 @@
+<?php
+/*
+ * This file is part of Part-DB (https://github.com/Part-DB/Part-DB-symfony).
+ *
+ *  Copyright (C) 2019 - 2022 Jan Böhmer (https://github.com/jbtronics)
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU Affero General Public License as published
+ *  by the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU Affero General Public License for more details.
+ *
+ *  You should have received a copy of the GNU Affero General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+declare(strict_types=1);
+
+namespace App\Services\LogSystem;
+
+use App\Entity\Base\AbstractDBElement;
+use App\Entity\LogSystem\LogTargetType;
+
+/**
+ * The state of a single undo or revert operation of the TimeTravel service, shared between all elements it affects.
+ */
+final class RevertContext
+{
+    /** @var \WeakMap<AbstractDBElement, true> The elements that were already reverted */
+    private \WeakMap $reverted;
+
+    /** @var array<string, AbstractDBElement> The elements that were undeleted, but are not in the database yet */
+    private array $undeleted = [];
+
+    private bool $incomplete = false;
+
+    /**
+     * @param  bool  $forSaving Whether the changes will be written to the database, and are not only displayed
+     * @param  (\Closure(AbstractDBElement): bool)|null  $mayRevert Decides whether an associated element may be reverted
+     */
+    public function __construct(public readonly bool $forSaving, private readonly ?\Closure $mayRevert = null)
+    {
+        $this->reverted = new \WeakMap();
+    }
+
+    public function mayRevert(AbstractDBElement $element): bool
+    {
+        return $this->mayRevert === null || ($this->mayRevert)($element);
+    }
+
+    /**
+     * Marks the element as reverted.
+     * @return bool False if the element was already reverted before
+     */
+    public function markReverted(AbstractDBElement $element): bool
+    {
+        if (isset($this->reverted[$element])) {
+            return false;
+        }
+        $this->reverted[$element] = true;
+
+        return true;
+    }
+
+    public function addUndeleted(AbstractDBElement $element): void
+    {
+        $this->undeleted[$this->key($element::class, $element->getID())] = $element;
+    }
+
+    /**
+     * Returns the element with the given class and ID, if it was undeleted in this operation.
+     * @param  class-string  $class
+     */
+    public function getUndeleted(string $class, int $id): ?AbstractDBElement
+    {
+        return $this->undeleted === [] ? null : ($this->undeleted[$this->key($class, $id)] ?? null);
+    }
+
+    /**
+     * @return AbstractDBElement[]
+     */
+    public function getAllUndeleted(): array
+    {
+        return array_values($this->undeleted);
+    }
+
+    /**
+     * Whether some values could not be restored completely, because the log only contains a shortened version of them.
+     */
+    public function isIncomplete(): bool
+    {
+        return $this->incomplete;
+    }
+
+    public function markIncomplete(): void
+    {
+        $this->incomplete = true;
+    }
+
+    /**
+     * @param  class-string  $class
+     */
+    private function key(string $class, ?int $id): string
+    {
+        try {
+            //Associations and log entries can refer to the abstract base class of an element (e.g. Attachment)
+            $type = LogTargetType::fromElementClass($class)->value;
+        } catch (\InvalidArgumentException) {
+            $type = $class;
+        }
+
+        return $type.':'.$id;
+    }
+}
