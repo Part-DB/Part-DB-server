@@ -27,6 +27,7 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\Parts\PartLot;
 use App\Exceptions\StockConflictException;
+use App\Exceptions\UndoNotPossibleException;
 use App\Repository\LogEntryRepository;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use Doctrine\ORM\EntityManagerInterface;
@@ -101,11 +102,12 @@ final readonly class StockMoveUndoHelper
 
     /**
      * Undoes the edit of a part lot, that was caused by the given move. The changes are not saved yet.
-     * @throws StockConflictException If the stock can not be moved back
+     * @throws StockConflictException|UndoNotPossibleException If the stock can not be moved back
      */
     public function undoEdit(PartLot $lot, ElementEditedLogEntry $entry, PartStockChangedLogEntry $move): RevertContext
     {
-        $this->withdrawAddHelper->move($this->getLot($move->getMoveToTargetID()), $this->getLot($move->getTargetID()), $move->getChangeAmount());
+        $this->checkNotUndone($move);
+        $this->withdrawAddHelper->move($this->getLot($move->getMoveToTargetID()), $this->getLot($move->getTargetID()), $move->getChangeAmount(), undone_move: $move);
 
         //The stock is handled by the move, so that later changes of it are kept
         return $this->timeTravel->undoEdit($lot, $entry, ['amount']);
@@ -113,10 +115,11 @@ final readonly class StockMoveUndoHelper
 
     /**
      * Undeletes the part lot, that was emptied by the given move. The changes are not saved yet.
-     * @throws StockConflictException If the stock can not be moved back
+     * @throws StockConflictException|UndoNotPossibleException If the stock can not be moved back
      */
     public function undoDeletion(PartStockChangedLogEntry $move): RevertContext
     {
+        $this->checkNotUndone($move);
         $target = $this->getLot($move->getMoveToTargetID());
         $context = $this->timeTravel->undeleteWithChildren(PartLot::class, $move->getTargetID());
         $origin = $context->getUndeleted(PartLot::class, $move->getTargetID());
@@ -127,9 +130,19 @@ final readonly class StockMoveUndoHelper
         $origin->setAmount(0);
         //The total stock of the part is written to the log, so the part must know the lot
         $target->getPart()->addPartLot($origin);
-        $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount());
+        $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount(), undone_move: $move);
 
         return $context;
+    }
+
+    /**
+     * A move is logged as an edit of both lots, but undoing one of them already moves the stock back.
+     */
+    private function checkNotUndone(PartStockChangedLogEntry $move): void
+    {
+        if ($this->repo->isStockMoveUndone($move)) {
+            throw new UndoNotPossibleException('log.undo.stock_move_already_undone');
+        }
     }
 
     /**

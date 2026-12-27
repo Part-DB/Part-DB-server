@@ -28,7 +28,8 @@ namespace App\Services\LogSystem;
 final readonly class UndoPreview
 {
     /**
-     * @param  list<array{label: string, changes: list<array{field: string, before: string, after: string, conflict: bool}>}>  $changed
+     * @param  list<array{label: string, changes: list<array{field: string, before: string, after: string, hash: string, conflict: bool}>}>  $changed The
+     *      hash is only set for texts, which can be shortened in the displayed values
      * @param  string[]  $undeleted The labels of the elements that would be restored
      * @param  string[]  $removed The labels of the elements that would be deleted
      * @param  list<array{label: string, reason: string, fields: string[]}>  $skipped The elements that would not be

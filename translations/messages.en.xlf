@@ -17549,6 +17549,12 @@ Buerklin-API Authentication server:
         <target>This change was caused by a stock move, which can not be undone: The stock was already used, a [[part_lot]] of the move does not exist anymore, or its storage location is full.</target>
       </segment>
     </unit>
+    <unit id="MWALDvL" name="log.undo.stock_move_already_undone">
+      <segment state="translated">
+        <source>log.undo.stock_move_already_undone</source>
+        <target>The stock was already moved back, by undoing this stock move before.</target>
+      </segment>
+    </unit>
     <unit id="6v4rdQ7" name="log.undo.shortened_data">
       <segment state="translated">
         <source>log.undo.shortened_data</source>
@@ -17739,6 +17745,36 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>log.undo.request.skipped.stock</source>
         <target>The stock can not be moved back.</target>
+      </segment>
+    </unit>
+    <unit id="NAJbuKC" name="log.undo.request.skipped.stock_already_undone">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock_already_undone</source>
+        <target>The stock was already moved back.</target>
+      </segment>
+    </unit>
+    <unit id="DM7I2xV" name="log.undo.request.skipped.stock_kept">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock_kept</source>
+        <target>It still contains stock that could not be moved back.</target>
+      </segment>
+    </unit>
+    <unit id="JFc8GfC" name="log.undo.request.skipped.stock_reserved">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock_reserved</source>
+        <target>More stock is reserved for planned builds than there was before.</target>
+      </segment>
+    </unit>
+    <unit id="Ux7.3hx" name="log.undo.request.skipped.name_in_use">
+      <segment state="translated">
+        <source>log.undo.request.skipped.name_in_use</source>
+        <target>Another element with the same name (or IPN) exists now.</target>
+      </segment>
+    </unit>
+    <unit id="f4IVDyC" name="log.undo.request.skipped.protected_user">
+      <segment state="translated">
+        <source>log.undo.request.skipped.protected_user</source>
+        <target>Your own user account and the anonymous user can not be deleted.</target>
       </segment>
     </unit>
     <unit id="njNWB.b" name="log.undo.request.skipped.changed_later">

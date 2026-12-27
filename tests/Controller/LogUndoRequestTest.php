@@ -28,14 +28,20 @@ use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\LogSystem\LogTargetType;
+use App\Entity\LogSystem\PartStockChangedLogEntry;
+use App\Entity\Parameters\CategoryParameter;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Tag;
+use App\Entity\ProjectSystem\PartLotReservation;
 use App\Entity\ProjectSystem\PlannedBuild;
 use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Services\LogSystem\RequestUndoHandler;
 use App\Services\Parts\PartLotWithdrawAddHelper;
@@ -476,16 +482,15 @@ final class LogUndoRequestTest extends WebTestCase
     {
         $part = $this->createPart('Old');
         $user_id = 0;
-        $create_user = function () use (&$user_id): void {
+        $this->asRequest(function () use (&$user_id): void {
             $user = (new User())->setName('undo-request')->setPassword('x');
             $this->em()->persist($user);
             $this->em()->flush();
             $user_id = $user->getID();
-        };
-        $this->asRequest($create_user);
+        });
         $entry = $this->asRequest(function () use ($part, $user_id): void {
             $this->find(Part::class, $part)->setName('Bulk');
-            $this->em()->remove($this->find(User::class, $user_id));
+            $this->find(User::class, $user_id)->setName('undo-request2');
             $this->em()->flush();
         });
         //The name of a user must be unique
@@ -498,6 +503,372 @@ final class LogUndoRequestTest extends WebTestCase
 
         self::assertSame(['error' => ['log.undo.missing_data']], $this->flashes());
         self::assertSame('Bulk', $this->find(Part::class, $part)->getName());
+    }
+
+    /**
+     * @return array{int, int[]} The IDs of the part and of its lots
+     */
+    private function createLots(float ...$amounts): array
+    {
+        $part_id = 0;
+        $ids = [];
+        $this->asRequest(function () use ($amounts, &$part_id, &$ids): void {
+            $part = $this->newPart('Part');
+            foreach ($amounts as $amount) {
+                $part->addPartLot((new PartLot())->setAmount($amount));
+            }
+            $this->em()->flush();
+            $part_id = $part->getID();
+            $ids = $part->getPartLots()->map(static fn(PartLot $lot): int => $lot->getID())->toArray();
+        });
+
+        return [$part_id, $ids];
+    }
+
+    private function moveStock(int $origin, int $target, float $amount): int
+    {
+        return $this->asRequest(function () use ($origin, $target, $amount): void {
+            self::getContainer()->get(PartLotWithdrawAddHelper::class)
+                ->move($this->find(PartLot::class, $origin), $this->find(PartLot::class, $target), $amount);
+            $this->em()->flush();
+        });
+    }
+
+    /**
+     * @param  int[]  $ids
+     * @return array<float|null>
+     */
+    private function amounts(array $ids): array
+    {
+        $this->em()->clear();
+
+        return array_map(fn(int $id): ?float => $this->find(PartLot::class, $id)?->getAmount(), $ids);
+    }
+
+    private function assertNothingToUndo(int $entry, string $reason): void
+    {
+        $crawler = $this->preview($entry);
+        self::assertResponseIsSuccessful();
+        $this->assertSkipped([$reason], $crawler);
+        self::assertCount(0, $crawler->filter('form[action$="/log/undo_request"] button'));
+    }
+
+    public function testStockMoveCanNotBeUndoneTwice(): void
+    {
+        [, $ids] = $this->createLots(10, 20);
+        $entry = $this->moveStock($ids[0], $ids[1], 5);
+        $last = $this->lastLogId();
+        $this->undo($entry);
+        self::assertSame([10.0, 20.0], $this->amounts($ids));
+
+        $this->assertNothingToUndo($entry, 'stock_already_undone');
+
+        //Undoing the undo does the original move again, which can then be undone again
+        $this->undo($this->asLoggedRequest($last));
+        self::assertSame([5.0, 25.0], $this->amounts($ids));
+        $this->undo($entry);
+        self::assertSame([10.0, 20.0], $this->amounts($ids));
+    }
+
+    public function testStockMoveCanNotBeUndoneViaBothLots(): void
+    {
+        [, $ids] = $this->createLots(10, 20);
+        $this->moveStock($ids[0], $ids[1], 5);
+        $logs = [];
+        foreach ($ids as $id) {
+            $logs[] = $this->em()->getRepository(ElementEditedLogEntry::class)
+                ->findOneBy(['target_id' => $id, 'target_type' => LogTargetType::PART_LOT], ['id' => 'DESC'])->getID();
+        }
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $crawler = $this->client->request('GET', '/en/log/undo', ['undo' => $logs[0]]);
+        $this->client->submit($crawler->filter('form[action$="/log/undo"] button')->form());
+        self::assertSame([10.0, 20.0], $this->amounts($ids));
+
+        $this->client->request('GET', '/en/log/undo', ['undo' => $logs[1]]);
+
+        self::assertResponseRedirects();
+        self::assertContains('log.undo.stock_move_already_undone', $this->flashes()['warning'] ?? []);
+    }
+
+    public function testStockMoveToNewLotInWebInterface(): void
+    {
+        [$part, $ids] = $this->createLots(10);
+        $location = 0;
+        $this->asRequest(function () use (&$location): void {
+            $element = (new StorageLocation())->setName('Location');
+            $this->em()->persist($element);
+            $this->em()->flush();
+            $location = $element->getID();
+        });
+        $last = $this->lastLogId();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $token = $this->client->request('GET', "/en/part/$part/info")->filter('input[name="_csfr"]')->attr('value');
+        $this->client->request('POST', "/en/part/$part/add_withdraw", ['_csfr' => $token, 'lot_id' => $ids[0], 'target_id' => 'new',
+            'action' => 'move', 'amount' => 4, 'comment' => 'My comment', 'part_lot' => ['storage_location' => $location]]);
+        self::assertSame(['success' => ['part.withdraw.success']], $this->flashes());
+        $this->em()->clear();
+        $lots = $this->find(Part::class, $part)->getPartLots()->map(static fn(PartLot $lot): float => $lot->getAmount())->toArray();
+        self::assertSame([6.0, 4.0], $lots);
+        $created = $this->em()->getRepository(ElementCreatedLogEntry::class)->findOneBy(['target_type' => LogTargetType::PART_LOT], ['id' => 'DESC']);
+        self::assertSame('My comment', $created->getComment());
+        $entry = $this->asLoggedRequest($last);
+
+        $this->undo($entry);
+
+        self::assertSame([10.0, null], $this->amounts([$ids[0], $created->getTargetID()]));
+    }
+
+    /**
+     * Marks the entries of a real request as created by the web interface, as the tests are run on the console.
+     */
+    private function asLoggedRequest(int $last_id): int
+    {
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.access_method = :method WHERE l.id > :id')
+            ->setParameter('method', AccessMethod::WEB)->setParameter('id', $last_id)->execute();
+        $this->em()->clear();
+
+        return (int) $this->em()->createQuery('SELECT MIN(l.id) FROM '.AbstractLogEntry::class.' l WHERE l.id > :id AND l.target_type = :type')
+            ->setParameter('id', $last_id)->setParameter('type', LogTargetType::PART_LOT)->getSingleScalarResult();
+    }
+
+    /**
+     * Older entries do not contain the ID of a target lot, that was created together with the move.
+     */
+    public function testStockIsNotLostIfTheTargetIsUnknown(): void
+    {
+        [$part, $ids] = $this->createLots(10);
+        $entry = $this->asRequest(function () use ($ids): void {
+            $origin = $this->find(PartLot::class, $ids[0]);
+            $target = new PartLot();
+            $origin->getPart()->addPartLot($target);
+            self::getContainer()->get(PartLotWithdrawAddHelper::class)->move($origin, $target, 4);
+            $this->em()->flush();
+        });
+
+        $this->assertSkipped(['stock', 'stock_kept'], $this->preview($entry));
+        $lots = $this->find(Part::class, $part)->getPartLots()->map(static fn(PartLot $lot): float => $lot->getAmount())->toArray();
+        self::assertSame([6.0, 4.0], $lots);
+    }
+
+    public function testStockMoveNeedsPermission(): void
+    {
+        [, $ids] = $this->createLots(10, 20);
+        $this->moveStock($ids[0], $ids[1], 5);
+        //E.g. the edits were removed by partdb:logs:purge
+        $this->em()->createQuery('DELETE FROM '.ElementEditedLogEntry::class.' l')->execute();
+        $entry = $this->em()->getRepository(PartStockChangedLogEntry::class)->findOneBy([], ['id' => 'DESC'])->getID();
+        $user = $this->em()->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->getPermissions()->setPermissionValue('system', 'show_logs', true)
+            ->setPermissionValue('parts', 'show_history', true)->setPermissionValue('parts', 'revert_element', false);
+        $this->em()->flush();
+
+        $this->assertRefused($entry, 'log.undo.request.no_permission', 'user');
+    }
+
+    public function testReservedStockIsKept(): void
+    {
+        [, $ids] = $this->createLots(0);
+        $entry = $this->asRequest(function () use ($ids): void {
+            $this->find(PartLot::class, $ids[0])->setAmount(10);
+            $this->em()->flush();
+        });
+        $this->asRequest(function () use ($ids): void {
+            $lot = $this->find(PartLot::class, $ids[0]);
+            $project = (new Project())->setName('Project');
+            $bom_entry = (new ProjectBOMEntry())->setPart($lot->getPart())->setQuantity(8);
+            $project->addBomEntry($bom_entry);
+            $plan = (new PlannedBuild())->setProject($project);
+            $plan->addReservation(new PartLotReservation($plan, $bom_entry, $lot, 8));
+            $this->em()->persist($project);
+            $this->em()->persist($plan);
+            $this->em()->flush();
+        });
+
+        $this->assertNothingToUndo($entry, 'stock_reserved');
+    }
+
+    public function testParametersNeedPermissionOfTheirOwner(): void
+    {
+        $id = 0;
+        $create = $this->asRequest(function () use (&$id): void {
+            $category = (new Category())->setName('Category');
+            $parameter = (new CategoryParameter())->setName('Old');
+            $category->addParameter($parameter);
+            $this->em()->persist($category);
+            $this->em()->flush();
+            $id = $parameter->getID();
+        });
+        self::assertGreaterThan(0, $create);
+        $edit = $this->asRequest(function () use ($id): void {
+            $this->find(CategoryParameter::class, $id)->setName('New');
+            $this->em()->flush();
+        });
+        $user = $this->em()->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->getPermissions()->setPermissionValue('system', 'show_logs', true)
+            ->setPermissionValue('parts', 'revert_element', true)
+            ->setPermissionValue('categories', 'revert_element', false);
+        $this->em()->flush();
+
+        $this->assertRefused($edit, 'log.undo.request.no_permission', 'user');
+        $this->client->request('GET', '/en/log/undo', ['undo' => $edit]);
+        self::assertResponseStatusCodeSame(403);
+
+        //Remove the old flash messages
+        $this->client->getCookieJar()->clear();
+        $delete = $this->asRequest(function () use ($id): void {
+            $parameter = $this->find(CategoryParameter::class, $id);
+            $parameter->getElement()->removeParameter($parameter);
+            $this->em()->flush();
+        });
+        $this->assertRefused($delete, 'log.undo.request.no_permission', 'user');
+        $this->client->getCookieJar()->clear();
+        $this->undo($delete);
+        self::assertSame('New', $this->find(CategoryParameter::class, $id)->getName());
+    }
+
+    public function testMissingAssociationsAreSkipped(): void
+    {
+        [$other, $id] = [$this->createPart('Other'), 0];
+        $elements = [];
+        $this->asRequest(function () use (&$id, &$elements): void {
+            $category = (new Category())->setName('Old category');
+            $footprint = (new Footprint())->setName('Old footprint');
+            $this->em()->persist($category);
+            $this->em()->persist($footprint);
+            $part = $this->newPart('Part', $category)->setFootprint($footprint);
+            $this->em()->flush();
+            $id = $part->getID();
+            $elements = [[Category::class, $category->getID()], [Footprint::class, $footprint->getID()]];
+        });
+        $entry = $this->asRequest(function () use ($id, $other): void {
+            $this->find(Part::class, $id)->setName('Bulk')->setCategory($this->find(Category::class, 1))->setFootprint($this->find(Footprint::class, 1));
+            $this->find(Part::class, $other)->setName('Bulk');
+            $this->em()->flush();
+        });
+        $this->asRequest(function () use ($elements): void {
+            foreach ($elements as [$class, $element]) {
+                $this->em()->remove($this->find($class, $element));
+            }
+            $this->em()->flush();
+        });
+
+        $this->undo($entry, ['missing_element']);
+
+        $part = $this->find(Part::class, $id);
+        self::assertSame(['Part', 1, 1], [$part->getName(), $part->getCategory()->getID(), $part->getFootprint()?->getID()]);
+        self::assertSame('Other', $this->find(Part::class, $other)->getName());
+    }
+
+    /**
+     * @return array{int, int, int} The IDs of the two parts, and the log entry that removed the tags of the first one
+     */
+    private function removeTags(): array
+    {
+        [$a, $b] = [$this->createPart('A'), $this->createPart('B')];
+        $this->asRequest(function () use ($a, $b): void {
+            $this->find(Part::class, $a)->setTags('common-tag,rare-tag');
+            $this->find(Part::class, $b)->setTags('common-tag');
+            $this->em()->flush();
+        });
+        $entry = $this->asRequest(function () use ($a): void {
+            $this->find(Part::class, $a)->setTags('');
+            $this->em()->flush();
+        });
+
+        return [$a, $b, $entry];
+    }
+
+    public function testDeletedAndExistingTagsAreRestoredTogether(): void
+    {
+        [$a, , $entry] = $this->removeTags();
+
+        $this->undo($entry);
+
+        self::assertEqualsCanonicalizing(['common-tag', 'rare-tag'], explode(',', $this->find(Part::class, $a)->getTags()));
+    }
+
+    public function testRecreatedTagIsUsed(): void
+    {
+        [$a, $b, $entry] = $this->removeTags();
+        $this->asRequest(function () use ($b): void {
+            $this->find(Part::class, $b)->setTags('common-tag,rare-tag');
+            $this->em()->flush();
+        });
+
+        $this->undo($entry, ['name_in_use']);
+
+        self::assertEqualsCanonicalizing(['common-tag', 'rare-tag'], explode(',', $this->find(Part::class, $a)->getTags()));
+    }
+
+    public function testDeletedPartWithUsedIPNIsSkipped(): void
+    {
+        [$other, $id] = [$this->createPart('Other'), 0];
+        $this->asRequest(function () use (&$id): void {
+            $part = $this->newPart('Part')->setIpn('undo-ipn');
+            $this->em()->flush();
+            $id = $part->getID();
+        });
+        $entry = $this->asRequest(function () use ($id, $other): void {
+            $this->em()->remove($this->find(Part::class, $id));
+            $this->find(Part::class, $other)->setName('Bulk');
+            $this->em()->flush();
+        });
+        $this->asRequest(function (): void {
+            $this->newPart('New')->setIpn('undo-ipn');
+            $this->em()->flush();
+        });
+
+        $this->undo($entry, ['name_in_use']);
+
+        self::assertNull($this->find(Part::class, $id));
+        self::assertSame('Other', $this->find(Part::class, $other)->getName());
+    }
+
+    public function testUsersAreKept(): void
+    {
+        $ids = [];
+        $entry = $this->asRequest(function () use (&$ids): void {
+            foreach (['undo-self', 'undo-changed', 'undo-unused'] as $name) {
+                $user = (new User())->setName($name)->setPassword('x')->setNeedPwChange(false);
+                $user->getPermissions()->setPermissionValue('system', 'show_logs', true);
+                foreach (['read', 'show_history', 'revert_element', 'edit_permissions', 'delete'] as $operation) {
+                    $user->getPermissions()->setPermissionValue('users', $operation, true);
+                }
+                $this->em()->persist($user);
+                $this->em()->flush();
+                $ids[] = $user->getID();
+            }
+        });
+        //Only a field that is never logged is changed
+        $this->asRequest(function () use ($ids): void {
+            $this->find(User::class, $ids[1])->setPassword('y');
+            $this->em()->flush();
+        });
+
+        $crawler = $this->preview($entry, 'undo-self');
+        self::assertResponseIsSuccessful();
+        $this->assertSkipped(['protected_user', 'element_changed_later'], $crawler);
+        $this->confirm($crawler);
+
+        self::assertSame([true, true, false], array_map(fn(int $id): bool => $this->find(User::class, $id) !== null, $ids));
+    }
+
+    /**
+     * The settings can be changed, so that the log does not contain what was changed.
+     */
+    public function testUnknownNewerChangesAreKept(): void
+    {
+        $id = $this->createPart('Old');
+        $entry = $this->asRequest(function () use ($id): void {
+            $this->find(Part::class, $id)->setName('Bulk');
+            $this->em()->flush();
+        });
+        $this->asRequest(function () use ($id): void {
+            $this->em()->persist(new ElementEditedLogEntry($this->find(Part::class, $id)));
+            $this->em()->flush();
+        });
+
+        $this->assertNothingToUndo($entry, 'changed_later');
     }
 
     public function testEverythingIsRefusedWithoutPermission(): void

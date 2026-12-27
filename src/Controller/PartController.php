@@ -864,7 +864,10 @@ final class PartController extends AbstractController
                                             return 'part.created_flash.invalid';
                                         }
 
+                                        //The log entry of the move contains the ID of the lot, which is needed to undo it
                                         $em->persist($targetLot);
+                                        $this->commentHelper->setMessage($comment);
+                                        $em->flush();
                                     } else {
                                         $this->denyAccessUnlessGranted('move', $targetLot);
                                     }

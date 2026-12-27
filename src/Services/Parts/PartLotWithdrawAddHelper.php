@@ -230,8 +230,10 @@ final readonly class PartLotWithdrawAddHelper
      * @param  string|null  $comment A comment describing the reason for the move
      * @param  \DateTimeInterface|null  $action_timestamp The optional timestamp, where the action happened. Useful if the action happened in the past, and the log entry is created afterwards.
      * @param bool  $delete_lot_if_empty If true, the part lot will be deleted if the amount is 0 after the withdrawal.
+     * @param PartStockChangedLogEntry|null  $undone_move The earlier move that is undone by this one, so that it can not be undone again
      */
-    public function move(PartLot $origin, PartLot $target, float $amount, ?string $comment = null, ?\DateTimeInterface $action_timestamp = null, bool $delete_lot_if_empty = false): void
+    public function move(PartLot $origin, PartLot $target, float $amount, ?string $comment = null, ?\DateTimeInterface $action_timestamp = null, bool $delete_lot_if_empty = false,
+        ?PartStockChangedLogEntry $undone_move = null): void
     {
         if ($amount <= 0) {
             throw new \InvalidArgumentException('Amount must be positive');
@@ -276,6 +278,9 @@ final readonly class PartLotWithdrawAddHelper
         $target->setAmount(round($target->getAmount() + $amount, PartLot::AMOUNT_PRECISION));
 
         $event = PartStockChangedLogEntry::move($origin, $oldOriginAmount, $origin->getAmount(), $part->getAmountSum() , $comment, $target, $action_timestamp);
+        if ($undone_move !== null) {
+            $event->setUndoneMove($undone_move);
+        }
         $this->eventLogger->log($event);
 
         //Apply the comment also to global events, so it gets associated with the elementChanged log entry

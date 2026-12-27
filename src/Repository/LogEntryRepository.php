@@ -236,6 +236,31 @@ class LogEntryRepository extends DBElementRepository
     }
 
     /**
+     * Checks if the stock of the given move was already moved back by undoing it (and this was not undone itself).
+     */
+    public function isStockMoveUndone(PartStockChangedLogEntry $move): bool
+    {
+        if ($move->getMoveToTargetID() === null) {
+            return false;
+        }
+
+        //A move is logged for its origin, which is the target of the undone one
+        $entries = $this->createQueryBuilder('log')
+            ->where('log INSTANCE OF '.PartStockChangedLogEntry::class)
+            ->andWhere('log.target_type = :target_type')
+            ->andWhere('log.target_id = :target_id')
+            ->andWhere('log.id > :id')
+            ->setParameter('target_type', LogTargetType::PART_LOT)
+            ->setParameter('target_id', $move->getMoveToTargetID())
+            ->setParameter('id', $move->getID())
+            ->getQuery()
+            ->getResult();
+
+        return array_any($entries, fn(AbstractLogEntry $log): bool => $log instanceof PartStockChangedLogEntry
+            && $log->getUndoneMoveID() === $move->getID() && !$this->isStockMoveUndone($log));
+    }
+
+    /**
      * Checks if stock was moved from or to the given lot since the given timestamp.
      */
     public function wasStockMovedSince(PartLot $lot, \DateTimeInterface $since): bool
@@ -293,6 +318,23 @@ class LogEntryRepository extends DBElementRepository
         }
 
         return array_values(array_unique(array_merge(...$fields)));
+    }
+
+    /**
+     * Counts the elements that were created, edited and deleted by the given request.
+     * @param  LogTargetType[]  $ignored_types
+     */
+    public function countChangesOfRequest(Uuid $request_id, array $ignored_types): int
+    {
+        return (int) $this->createQueryBuilder('log')
+            ->select('COUNT(log.id)')
+            ->where('log INSTANCE OF ('.ElementCreatedLogEntry::class.', '.ElementEditedLogEntry::class.', '.ElementDeletedLogEntry::class.')')
+            ->andWhere('log.request_id = :request_id')
+            ->andWhere('log.target_type NOT IN (:ignored_types)')
+            ->setParameter('request_id', $request_id, 'uuid')
+            ->setParameter('ignored_types', $ignored_types)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**

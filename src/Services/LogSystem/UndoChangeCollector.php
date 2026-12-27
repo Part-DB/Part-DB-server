@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
+use App\Entity\AlternativeNames\AbstractAlternativeName;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Services\ElementTypeNameGenerator;
@@ -47,7 +48,7 @@ final readonly class UndoChangeCollector
      *
      * @param  AbstractLogEntry  $entry The log entry that is undone
      * @param  string[]  $conflicts The fields of the target element, that were changed again after the entry
-     * @return list<array{label: string, changes: list<array{field: string, before: string, after: string, conflict: bool}>}>
+     * @return list<array{label: string, changes: list<array{field: string, before: string, after: string, hash: string, conflict: bool}>}>
      */
     public function getChanges(AbstractLogEntry $entry, RevertContext $context, array $conflicts): array
     {
@@ -57,6 +58,8 @@ final readonly class UndoChangeCollector
         $new = [...$context->getAllUndeleted(), ...$context->getRemoved()];
         $result = [];
         foreach ($uow->getIdentityMap() as $elements) {
+            //The database returns the elements in any order, but the preview must always be the same
+            ksort($elements, SORT_NATURAL);
             foreach ($elements as $element) {
                 if (!$element instanceof AbstractDBElement || $element instanceof AbstractLogEntry || in_array($element, $new, true)
                     || $this->em->isUninitializedObject($element)) {
@@ -72,8 +75,15 @@ final readonly class UndoChangeCollector
                     }
                     $before = $this->formatValue($change[0], $entry, $field);
                     $after = $this->formatValue($change[1], $entry, $field);
-                    if ($before !== $after) {
+                    //Long texts are shortened for display, so the difference could be missing in the formatted values
+                    $is_text = is_string($change[0]) && is_string($change[1]);
+                    if ($is_text && $before === $after && $change[0] !== $change[1]) {
+                        [$before, $after] = array_map(fn(string $text): string => $this->formatValue($text, $entry, $field),
+                            $this->removeCommonStart($change[0], $change[1]));
+                    }
+                    if ($is_text ? $change[0] !== $change[1] : $before !== $after) {
                         $changes[] = ['field' => $field, 'before' => $before, 'after' => $after,
+                            'hash' => $is_text ? hash('sha256', serialize($change)) : '',
                             'conflict' => $is_target && in_array($field, $conflicts, true)];
                     }
                 }
@@ -88,6 +98,17 @@ final readonly class UndoChangeCollector
     }
 
     /**
+     * Shortens the texts, so that they start shortly before their first difference.
+     * @return array{string, string}
+     */
+    private function removeCommonStart(string $a, string $b): array
+    {
+        $start = max(0, strspn($a ^ $b, "\0") - 50);
+
+        return $start === 0 ? [$a, $b] : ['…'.mb_strcut($a, $start), '…'.mb_strcut($b, $start)];
+    }
+
+    /**
      * Tags and alternative names are elements of their own, but are logged like a field containing their names.
      * @return array<string, array{string, string}>
      */
@@ -95,15 +116,29 @@ final readonly class UndoChangeCollector
     {
         $result = [];
         $metadata = $this->em->getClassMetadata($element::class);
-        foreach (['tagEntities' => 'tags', 'alternative_names' => 'alternative_names'] as $association => $field) {
-            $collection = $metadata->hasAssociation($association) ? $metadata->getFieldValue($element, $association) : null;
-            if ($collection instanceof PersistentCollection && $collection->isDirty()) {
-                $names = static function (array $elements): string {
-                    $names = array_map(static fn(object $e): string => (string) $e->getName(), $elements);
-                    natcasesort($names);
-                    return implode(', ', $names);
-                };
-                $result[$field] = [$names($collection->getSnapshot()), $names($collection->toArray())];
+        $tags = $metadata->hasAssociation('tagEntities') ? $metadata->getFieldValue($element, 'tagEntities') : null;
+        if ($tags instanceof PersistentCollection && $tags->isDirty()) {
+            $names = static function (array $elements): string {
+                $names = array_map(static fn(object $e): string => (string) $e->getName(), $elements);
+                natcasesort($names);
+                return implode(', ', $names);
+            };
+            $result['tags'] = [$names($tags->getSnapshot()), $names($tags->toArray())];
+        }
+
+        $alternative_names = $metadata->hasAssociation('alternative_names') ? $metadata->getFieldValue($element, 'alternative_names') : null;
+        if ($alternative_names instanceof PersistentCollection && $alternative_names->isInitialized()) {
+            //The order of alternative names is relevant, and can be changed without changing the collection
+            $uow = $this->em->getUnitOfWork();
+            $names = static function (array $elements, \Closure $index): string {
+                usort($elements, static fn(AbstractAlternativeName $a, AbstractAlternativeName $b): int => $index($a) <=> $index($b));
+                return implode(', ', array_map(static fn(AbstractAlternativeName $e): string => $e->getName(), $elements));
+            };
+            $before = $names($alternative_names->getSnapshot(),
+                static fn(AbstractAlternativeName $e): int => $uow->getEntityChangeSet($e)['sort_index'][0] ?? $e->getSortIndex());
+            $after = $names($alternative_names->toArray(), static fn(AbstractAlternativeName $e): int => $e->getSortIndex());
+            if ($before !== $after) {
+                $result['alternative_names'] = [$before, $after];
             }
         }
 

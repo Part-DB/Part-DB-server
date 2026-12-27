@@ -29,6 +29,7 @@ use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Entity\Parameters\AbstractParameter;
 use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\NoUndeleteDataException;
 use App\Exceptions\StockConflictException;
@@ -315,7 +316,10 @@ class LogController extends AbstractController
             throw $this->createNotFoundException('No log entry with the given ID is existing!');
         }
 
-        $this->denyAccessUnlessGranted('revert_element', $log_element->getTargetClass());
+        $class = $log_element->getTargetClass();
+        //The log only contains the base class of parameters, but the permissions depend on the element they belong to
+        $parameter = is_a($class, AbstractParameter::class, true) ? $this->entityManager->find($class, $log_element->getTargetID()) : null;
+        $this->denyAccessUnlessGranted('revert_element', $parameter ?? $class);
 
         return $log_element;
     }

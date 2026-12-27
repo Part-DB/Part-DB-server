@@ -179,6 +179,24 @@ class PartStockChangedLogEntry extends AbstractLogEntry
     /**
      * Returns the target lot ID (where the instock was moved to) if the type is TYPE_MOVE.
      */
+    /**
+     * Marks this move as the one that moved the stock of the given earlier move back.
+     */
+    public function setUndoneMove(self $move): self
+    {
+        $this->extra['r'] = $move->getID();
+
+        return $this;
+    }
+
+    /**
+     * Returns the ID of the earlier move whose stock was moved back by this one, or null if this is a normal move.
+     */
+    public function getUndoneMoveID(): ?int
+    {
+        return $this->extra['r'] ?? null;
+    }
+
     public function getMoveToTargetID(): ?int
     {
         return $this->extra['m'] ?? null;

@@ -50,6 +50,7 @@ use Doctrine\ORM\Id\AbstractIdGenerator;
 use Doctrine\ORM\Id\AssignedGenerator;
 use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\FieldMapping;
 use Doctrine\ORM\Mapping\InverseSideMapping;
 use Doctrine\ORM\Mapping\MappingException;
 use Doctrine\ORM\Mapping\OneToManyAssociationMapping;
@@ -181,6 +182,44 @@ class TimeTravel
         $this->doRevert($element, $timestamp, $context);
 
         return $context;
+    }
+
+    /**
+     * Returns the fields in the given logged data, which refer to an element that does not exist anymore.
+     *
+     * @param  array<string, mixed>  $data
+     * @return string[]
+     */
+    public function getFieldsWithMissingTarget(AbstractDBElement $element, array $data, RevertContext $context): array
+    {
+        $metadata = $this->em->getClassMetadata($element::class);
+
+        return array_keys(array_filter($data, function (mixed $value, string $field) use ($metadata, $context): bool {
+            if (!is_array($value) || !isset($value['@id']) || !$metadata->hasAssociation($field)) {
+                return false;
+            }
+            $class = $metadata->getAssociationMapping($field)->targetEntity;
+
+            return $context->getUndeleted($class, $value['@id']) === null && $this->em->find($class, $value['@id']) === null;
+        }, ARRAY_FILTER_USE_BOTH));
+    }
+
+    /**
+     * Checks if the deleted element can not be restored, because another element uses its name (or another value that
+     * must be unique) now.
+     *
+     * @param class-string<AbstractDBElement> $class
+     */
+    public function isUniqueValueInUse(string $class, ElementDeletedLogEntry $log): bool
+    {
+        $repo = $this->em->getRepository($class);
+        $data = $log->getOldData();
+        if ($repo instanceof TagRepository) {
+            return is_string($data['name'] ?? null) && $repo->findOneByName($data['name']) !== null;
+        }
+
+        return array_any($this->em->getClassMetadata($class)->fieldMappings, static fn(FieldMapping $mapping, string $field): bool =>
+            $mapping->unique === true && isset($data[$field]) && $repo->findOneBy([$field => $data[$field]]) !== null);
     }
 
     /**
@@ -705,9 +744,15 @@ class TimeTravel
             return;
         }
 
+        /** @var TagRepository $repo */
+        $repo = $this->em->getRepository(Tag::class);
         foreach ($part->getTagEntities()->toArray() as $tag) {
-            $replacement = $undeleted[$tag->getNameKey()] ?? $tag;
-            if ($tag->isCreatedForAssignment() && $replacement !== $tag) {
+            if (!$tag->isCreatedForAssignment()) {
+                continue;
+            }
+            //The IDs of new tags are not generated while tags are undeleted, so existing ones must be resolved here, too
+            $replacement = $undeleted[$tag->getNameKey()] ?? $repo->findOneByName($tag->getName());
+            if ($replacement !== null) {
                 $part->getTagEntities()->removeElement($tag);
                 $part->getTagEntities()->add($replacement);
             }

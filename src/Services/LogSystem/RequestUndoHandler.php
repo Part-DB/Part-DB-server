@@ -33,9 +33,11 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\PartStockChangeType;
+use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Entity\UserSystem\User;
 use App\Exceptions\StockConflictException;
 use App\Exceptions\UndoNotPossibleException;
 use App\Repository\LogEntryRepository;
@@ -123,10 +125,16 @@ final readonly class RequestUndoHandler
         $entries = $this->loadEntries($entry);
         $lots = [];
         foreach ($entries as $log) {
-            foreach ($log instanceof PartStockChangedLogEntry ? [$log->getTargetID(), $log->getMoveToTargetID()] : [] as $id) {
+            $ids = match (true) {
+                $log instanceof PartStockChangedLogEntry => [$log->getTargetID(), $log->getMoveToTargetID()],
+                //The new stock is compared with the reservations
+                $log instanceof ElementEditedLogEntry && $log->getTargetClass() === PartLot::class => [$log->getTargetID()],
+                default => [],
+            };
+            foreach ($ids as $id) {
                 $lot = $id === null ? null : $this->em->find(PartLot::class, $id);
                 if ($lot !== null) {
-                    $lots[] = $lot;
+                    $lots[$id] = $lot;
                 }
             }
         }
@@ -157,13 +165,15 @@ final readonly class RequestUndoHandler
             throw new UndoNotPossibleException('log.undo.request.not_supported');
         }
 
+        //A large import can create too many entries to load all of them
+        if ($this->repo->countChangesOfRequest($request_id, self::IGNORED_TYPES) > self::MAX_CHANGES) {
+            throw new UndoNotPossibleException('log.undo.request.too_many_changes');
+        }
+
         $entries = array_filter($this->repo->getEntriesOfRequest($request_id),
             static fn(AbstractLogEntry $log): bool => !in_array($log->getTargetType(), self::IGNORED_TYPES, true));
         if (array_any($entries, static fn(AbstractLogEntry $log): bool => in_array($log->getTargetType(), self::FORBIDDEN_TYPES, true))) {
             throw new UndoNotPossibleException('log.undo.request.contains_build');
-        }
-        if (count(array_filter($entries, $this->isChange(...))) > self::MAX_CHANGES) {
-            throw new UndoNotPossibleException('log.undo.request.too_many_changes');
         }
 
         return array_values($entries);
@@ -205,14 +215,16 @@ final readonly class RequestUndoHandler
         }
         $this->preload($entries);
 
-        foreach (array_filter($entries, $this->isChange(...)) as $log) {
-            if (!$this->mayUndo($log, $owners[$this->key($log)][1] ?? null)) {
+        foreach ($entries as $log) {
+            if (($this->isChange($log) || $log instanceof PartStockChangedLogEntry) && !$this->mayUndo($log, $owners[$this->key($log)][1] ?? null)) {
                 throw new UndoNotPossibleException('log.undo.request.no_permission');
             }
         }
 
         $this->undeleteElements($before, $after, $owners, $context, $skip);
-        $moved_lots = $this->undoStockMoves($entries, $context, $skip);
+        $created = array_filter($after, static fn(AbstractLogEntry $log, string $key): bool => $log instanceof ElementCreatedLogEntry
+            && $before[$key] instanceof ElementCreatedLogEntry, ARRAY_FILTER_USE_BOTH);
+        [$moved_lots, $kept] = $this->undoStockMoves($entries, $created, $context, $skip);
 
         foreach ($edits as $key => $logs) {
             //Elements created by the request are deleted below
@@ -221,9 +233,7 @@ final readonly class RequestUndoHandler
             }
         }
 
-        $created = array_filter($after, static fn(AbstractLogEntry $log, string $key): bool => $log instanceof ElementCreatedLogEntry
-            && $before[$key] instanceof ElementCreatedLogEntry, ARRAY_FILTER_USE_BOTH);
-        $this->removeElements($created, $entry, $context, $skip);
+        $this->removeElements($created, $kept, $entry, $context, $skip);
 
         return [$context, $skipped];
     }
@@ -250,6 +260,9 @@ final readonly class RequestUndoHandler
             } elseif ($this->repo->getUndeleteDataForElement($class, $log->getTargetID()) !== $log) {
                 //It was restored, and then deleted again
                 $skip($log, 'deleted_later');
+            } elseif ($this->timeTravel->isUniqueValueInUse($class, $log)) {
+                //If it is a tag, the parts get the existing tag with the same name instead
+                $skip($log, 'name_in_use');
             } else {
                 $elements[$key] = [$class, $log->getTargetID()];
             }
@@ -264,10 +277,12 @@ final readonly class RequestUndoHandler
      * Moves the stock back. This is done relative to the current stock, so that newer changes are kept.
      *
      * @param  AbstractLogEntry[]  $entries
+     * @param  array<string, AbstractLogEntry>  $created The creations by the request
      * @param  \Closure(AbstractLogEntry, string, string[]=): void  $skip
-     * @return array<string, true> The keys of the moved lots. Their stock must not be changed otherwise.
+     * @return array{array<string, true>, array<string, string>} The keys of the moved lots, whose stock must not be
+     *      changed otherwise, and the keys of the lots that must not be deleted, because they still contain moved stock
      */
-    private function undoStockMoves(array $entries, RevertContext $context, \Closure $skip): array
+    private function undoStockMoves(array $entries, array $created, RevertContext $context, \Closure $skip): array
     {
         $changes = array_filter($entries, static fn(AbstractLogEntry $log): bool => $log instanceof PartStockChangedLogEntry);
         $moves = array_filter($changes, static fn(PartStockChangedLogEntry $log): bool => $log->getInstockChangeType() === PartStockChangeType::MOVE);
@@ -290,22 +305,54 @@ final readonly class RequestUndoHandler
             }
         }
 
+        $kept = [];
         foreach ($moves as $move) {
+            if ($this->repo->isStockMoveUndone($move)) {
+                $skip($move, 'stock_already_undone');
+                continue;
+            }
+
             $origin = $this->findElement(PartLot::class, $move->getTargetID(), $context);
             $target = $this->findElement(PartLot::class, $move->getMoveToTargetID(), $context);
             if (!$origin instanceof PartLot || !$target instanceof PartLot) {
                 $skip($move, 'stock');
+                $kept += $this->getPossibleTargets($move, $origin, $created);
                 continue;
             }
 
             try {
-                $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount());
+                $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount(), undone_move: $move);
             } catch (StockConflictException) {
                 $skip($move, 'stock');
+                $kept += $this->getPossibleTargets($move, $origin, $created);
             }
         }
 
-        return $lots;
+        return [$lots, $kept];
+    }
+
+    /**
+     * Returns the keys of the created lots, that could contain the stock of the given move.
+     *
+     * @param  array<string, AbstractLogEntry>  $created
+     * @return array<string, string> The values are the reason why the lot has to be kept
+     */
+    private function getPossibleTargets(PartStockChangedLogEntry $move, ?AbstractDBElement $origin, array $created): array
+    {
+        if ($move->getMoveToTargetID() !== null) {
+            return [LogTargetType::PART_LOT->value.':'.$move->getMoveToTargetID() => 'stock_kept'];
+        }
+
+        //Older entries do not contain the ID of the target, if it was created together with the move
+        $result = [];
+        foreach ($created as $key => $log) {
+            $lot = $log->getTargetClass() === PartLot::class ? $this->em->find(PartLot::class, $log->getTargetID()) : null;
+            if ($lot !== null && (!$origin instanceof PartLot || $origin->getPart() === $lot->getPart())) {
+                $result[$key] = 'stock_kept';
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -325,16 +372,34 @@ final readonly class RequestUndoHandler
             return;
         }
 
-        $newer = $this->getChangedFields($this->repo->getEditsByOtherRequests($logs[0]->getTargetType(),
-            [$logs[0]->getTargetID()], $logs[0]->getID(), $entry->getRequestId()));
+        $newer_logs = $this->repo->getEditsByOtherRequests($logs[0]->getTargetType(), [$logs[0]->getTargetID()], $logs[0]->getID(), $entry->getRequestId());
+        if (array_any($newer_logs, static fn(AbstractLogEntry $log): bool => $log instanceof ElementEditedLogEntry && $log->isChangeUnknown())) {
+            $skip($logs[0], 'changed_later');
+            return;
+        }
+        $newer = $this->getChangedFields($newer_logs);
         $fields = array_merge(...array_map(static fn(ElementEditedLogEntry $log): array => $log->getChangedFields(), $logs));
         $conflicts = array_values(array_unique(array_diff(array_intersect($fields, $newer), $ignored_fields)));
         if ($conflicts !== []) {
             $skip($logs[0], 'changed_later', $conflicts);
         }
+        $ignored_fields = [...$ignored_fields, ...$conflicts];
+
+        //The oldest edit contains the values from before the request
+        $old_data = array_diff_key(array_merge(...array_map(static fn(ElementEditedLogEntry $log): array => $log->getOldData(), $logs)),
+            array_flip($ignored_fields));
+        $missing = $this->timeTravel->getFieldsWithMissingTarget($element, $old_data, $context);
+        if ($missing !== []) {
+            $skip($logs[0], 'missing_element', $missing);
+            array_push($ignored_fields, ...$missing);
+        }
+        if ($element instanceof PartLot && isset($old_data['amount']) && $old_data['amount'] < $element->getReservedAmount()) {
+            $skip($logs[0], 'stock_reserved', ['amount']);
+            $ignored_fields[] = 'amount';
+        }
 
         foreach ($logs as $log) {
-            $this->timeTravel->undoEdit($element, $log, [...$ignored_fields, ...$conflicts], $context);
+            $this->timeTravel->undoEdit($element, $log, $ignored_fields, $context);
         }
     }
 
@@ -374,13 +439,21 @@ final readonly class RequestUndoHandler
      * Marks the elements created by the request as removed, if this does not affect anything else.
      *
      * @param  array<string, AbstractLogEntry>  $created
+     * @param  array<string, string>  $kept The keys of elements that must be kept, and the reasons
      * @param  \Closure(AbstractLogEntry, string, string[]=): void  $skip
      */
-    private function removeElements(array $created, AbstractLogEntry $entry, RevertContext $context, \Closure $skip): void
+    private function removeElements(array $created, array $kept, AbstractLogEntry $entry, RevertContext $context, \Closure $skip): void
     {
         //Elements that do not exist anymore are already in the wanted state
         $elements = array_filter(array_map(fn(AbstractLogEntry $log): ?AbstractDBElement => $this->em->find($log->getTargetClass(), $log->getTargetID()), $created));
-        $kept = [];
+        $kept = array_intersect_key($kept, $elements);
+        $current_user = $this->security->getUser();
+        foreach ($elements as $key => $element) {
+            if ($element instanceof User && ($element->getID() === User::ID_ANONYMOUS
+                || ($current_user instanceof User && $current_user->getID() === $element->getID()))) {
+                $kept[$key] = 'protected_user';
+            }
+        }
 
         $by_type = [];
         foreach (array_keys($elements) as $key) {
@@ -392,9 +465,10 @@ final readonly class RequestUndoHandler
                 $edits[$this->key($edit)][] = $edit;
             }
             foreach ($edits as $key => $logs) {
-                if (array_any($logs, static fn(AbstractLogEntry $log): bool => $log instanceof CollectionElementDeleted)
+                //An edit without fields is also a change: e.g. a user has changed their password
+                if (array_any($logs, static fn(AbstractLogEntry $log): bool => !$log instanceof ElementEditedLogEntry || $log->getChangedFields() === [])
                     || $this->getChangedFields($logs) !== []) {
-                    $kept[$key] = 'element_changed_later';
+                    $kept[$key] ??= 'element_changed_later';
                 }
             }
         }
@@ -441,6 +515,12 @@ final readonly class RequestUndoHandler
             $owner = $attachment instanceof Attachment ? $attachment->getElement() : $owner_class;
             //Nothing is changed, if the attachment does not exist anymore and was not deleted by the request
             return $owner === null ? !$log instanceof ElementDeletedLogEntry : $this->security->isGranted('revert_element', $owner);
+        }
+
+        //The log only contains the base class of parameters, but the permissions depend on the element they belong to
+        if (is_a($class, AbstractParameter::class, true)) {
+            $subject = $this->em->find($class, $log->getTargetID()) ?? $owner_class;
+            return $subject === null ? !$log instanceof ElementDeletedLogEntry : $this->security->isGranted('revert_element', $subject);
         }
 
         return $this->security->isGranted('revert_element', is_a($class, ProjectBOMEntry::class, true) ? Project::class : $class);

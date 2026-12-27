@@ -53,6 +53,15 @@ class ElementEditedLogEntry extends AbstractLogEntry implements TimeTravelInterf
     }
 
     /**
+     * Checks if it is unknown what was changed. In contrast to that, an entry with empty data tells that only fields
+     * were changed that are never logged (e.g. the password of a user).
+     */
+    public function isChangeUnknown(): bool
+    {
+        return !isset($this->extra['f']) && !isset($this->extra['d']);
+    }
+
+    /**
      * Return the names of all fields that were changed during the change.
      *
      * @return string[]

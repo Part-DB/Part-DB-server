@@ -98,6 +98,44 @@ final class LogUndoPreviewTest extends WebTestCase
         self::assertSame($logs, $this->em()->getRepository(ElementEditedLogEntry::class)->count([]));
     }
 
+    /**
+     * Long texts are shortened in the preview, but a change at their end must still be shown.
+     */
+    public function testChangeAtEndOfLongTextIsShown(): void
+    {
+        $part = $this->createPart();
+        $text = str_repeat('ä', 1500);
+        $part->setComment($text.' Last paragraph');
+        $this->em()->flush();
+        $part->setComment($text);
+        $this->em()->flush();
+
+        $crawler = $this->preview('undo', $this->logId(ElementEditedLogEntry::class, $part->getID()));
+
+        self::assertStringContainsString('Last paragraph', $crawler->filter('table tbody tr')->text());
+        $this->client->submit($crawler->filter('form[action$="/log/undo"] button')->form());
+        $this->em()->clear();
+        self::assertSame($text.' Last paragraph', $this->em()->find(Part::class, $part->getID())->getComment());
+    }
+
+    public function testChangedOrderOfAlternativeNamesIsShown(): void
+    {
+        $category = (new Category())->setName('Category')->setAlternativeNames(['A', 'B']);
+        $this->em()->persist($category);
+        $this->em()->flush();
+        $category->setAlternativeNames(['B', 'A']);
+        $this->em()->flush();
+        $log = $this->em()->getRepository(ElementEditedLogEntry::class)
+            ->findOneBy(['target_type' => LogTargetType::CATEGORY, 'target_id' => $category->getID()], ['id' => 'DESC']);
+
+        $crawler = $this->preview('undo', $log->getID());
+
+        self::assertStringContainsString('"B, A" "A, B"', $crawler->filter('table tbody tr')->text());
+        $this->client->submit($crawler->filter('form[action$="/log/undo"] button')->form());
+        $this->em()->clear();
+        self::assertSame(['A', 'B'], $this->em()->find(Category::class, $category->getID())->getAlternativeNames());
+    }
+
     public function testNewerChangesAreMarkedAsConflict(): void
     {
         $part = $this->createPart();
