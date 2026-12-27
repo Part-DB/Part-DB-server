@@ -125,6 +125,11 @@ to get all parts, whose name starts with "BC", you can use `/api/parts.jsonld?na
 There are other filters available for some entities, allowing you to search on other fields, or restricting the results
 by numeric values or dates. See the endpoint documentation for the available filters.
 
+For example, you can search the parameters of all elements with the `/api/parameters` endpoint: To get all parameters named
+"Resistance" with a typical value between 1000 and 10000, use
+`/api/parameters?name=Resistance&value_typical[between]=1000..10000`. The `element` field of the results contains the part
+(or other element) the parameter belongs to. Only parameters of elements you are allowed to read are returned.
+
 ## Filter by associated entities
 
 To get all parts with a certain category, manufacturer, etc. you can use the `category`, `manufacturer`, etc. query

@@ -47,6 +47,7 @@ use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
@@ -54,6 +55,7 @@ use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
 use App\ApiPlatform\Filter\NumericFilter;
 use App\Repository\ParameterRepository;
+use App\State\PreloadElementsCollectionProvider;
 use App\Validator\Constraints\UniqueEntityIgnoringOrphans;
 use App\Validator\UniqueValidatableInterface;
 use Doctrine\DBAL\Types\Types;
@@ -86,6 +88,8 @@ use function sprintf;
     shortName: 'Parameter',
     operations: [
         new Get(security: 'is_granted("read", object)'),
+        //The result only contains the parameters the user can read, see ReadableParametersExtension
+        new GetCollection(provider: PreloadElementsCollectionProvider::class),
         new Post(securityPostDenormalize: 'is_granted("create", object)'),
         new Patch(security: 'is_granted("edit", object)'),
         new Delete(security: 'is_granted("delete", object)'),

@@ -25,21 +25,23 @@ namespace App\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use App\Entity\Attachments\Attachment;
-use App\Repository\AttachmentRepository;
+use App\Entity\Parameters\AbstractParameter;
+use App\Repository\DBElementRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Provides the attachments of the collection endpoint, with the elements they belong to already loaded.
+ * Provides the attachments or parameters of the collection endpoints, with the elements they belong to already loaded.
  *
- * API Platform can not do this on its own, as the association to the element is only defined in the subclasses of Attachment.
+ * API Platform can not do this on its own, as the association to the element is only defined in the
+ * subclasses of Attachment and AbstractParameter.
  *
- * @implements ProviderInterface<Attachment>
+ * @implements ProviderInterface<Attachment|AbstractParameter>
  */
-final readonly class AttachmentCollectionProvider implements ProviderInterface
+final readonly class PreloadElementsCollectionProvider implements ProviderInterface
 {
     /**
-     * @param  ProviderInterface<Attachment>  $collectionProvider
+     * @param  ProviderInterface<Attachment|AbstractParameter>  $collectionProvider
      */
     public function __construct(
         #[Autowire(service: 'api_platform.doctrine.orm.state.collection_provider')]
@@ -50,15 +52,14 @@ final readonly class AttachmentCollectionProvider implements ProviderInterface
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): object|array|null
     {
-        $attachments = $this->collectionProvider->provide($operation, $uriVariables, $context);
+        $entries = $this->collectionProvider->provide($operation, $uriVariables, $context);
 
         //The paginator keeps its results, so this does not run its query twice
-        if (is_iterable($attachments)) {
-            /** @var AttachmentRepository<Attachment> $repository */
-            $repository = $this->entityManager->getRepository(Attachment::class);
-            $repository->preloadElements(iterator_to_array($attachments, false));
+        $repository = $this->entityManager->getRepository($operation->getClass());
+        if (is_iterable($entries) && $repository instanceof DBElementRepository) {
+            $repository->preloadElements(iterator_to_array($entries, false));
         }
 
-        return $attachments;
+        return $entries;
     }
 }

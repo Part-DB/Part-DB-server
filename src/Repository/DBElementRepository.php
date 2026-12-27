@@ -42,7 +42,9 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Doctrine\Helpers\FieldHelper;
+use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
+use App\Entity\Parameters\AbstractParameter;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Query;
@@ -206,5 +208,38 @@ class DBElementRepository extends EntityRepository
         $reflection = new ReflectionClass($element::class);
         $property = $reflection->getProperty($field);
         $property->setValue($element, $new_value);
+    }
+
+    /**
+     * Loads the elements of all given attachments or parameters with one query per type of element, instead
+     * of one query per element when they are accessed.
+     *
+     * @param  array<Attachment|AbstractParameter>  $entries
+     */
+    public function preloadElements(array $entries): void
+    {
+        $em = $this->getEntityManager();
+
+        $ids = [];
+        foreach ($entries as $entry) {
+            $element = $entry->getElement();
+            if ($element !== null && $em->isUninitializedObject($element)) {
+                $ids[$em->getClassMetadata($element::class)->getName()][$element->getID()] = $element->getID();
+            }
+        }
+
+        foreach ($ids as $class => $class_ids) {
+            //The number of parameters of a query is limited
+            foreach (array_chunk($class_ids, 1000) as $chunk) {
+                //The elements are already managed, so this only initializes them
+                $em->createQueryBuilder()
+                    ->select('element')
+                    ->from($class, 'element')
+                    ->where('element.id IN (:ids)')
+                    ->setParameter('ids', $chunk)
+                    ->getQuery()
+                    ->getResult();
+            }
+        }
     }
 }
