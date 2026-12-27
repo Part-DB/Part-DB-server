@@ -35,6 +35,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -71,14 +73,13 @@ final class WebauthnPasswordlessController extends AbstractController
      * Allows an existing key to be used for passwordless logins, after the user has proven that it is suitable for this.
      */
     #[Route(path: '/passwordless/enable', name: 'webauthn_passwordless_enable', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER')] //When user change its settings, he should be logged in fully.
+    #[IsCsrfTokenValid('webauthn_passwordless', '_token')]
     public function enable(Request $request): Response
     {
         $this->webauthnManager->denyUnlessAllowed();
 
-        $user = $this->getUserForChange($request);
-        if ($user === null) {
-            return $this->redirectToRoute('user_settings');
-        }
+        $user = $this->getUserForChange();
 
         try {
             $key = $this->webauthnManager->finishAuthentication($request, $request->request->getString('_auth_code'));
@@ -101,12 +102,11 @@ final class WebauthnPasswordlessController extends AbstractController
      * Restricts a key to be only usable as second factor.
      */
     #[Route(path: '/passwordless/disable', name: 'webauthn_passwordless_disable', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER')] //When user change its settings, he should be logged in fully.
+    #[IsCsrfTokenValid('webauthn_passwordless', '_token')]
     public function disable(Request $request): Response
     {
-        $user = $this->getUserForChange($request);
-        if ($user === null) {
-            return $this->redirectToRoute('user_settings');
-        }
+        $user = $this->getUserForChange();
 
         $key = $this->entityManager->find(WebauthnKey::class, $request->request->getInt('key_id'));
         if ($key === null || $key->getUser() !== $user) {
@@ -121,13 +121,10 @@ final class WebauthnPasswordlessController extends AbstractController
     }
 
     /**
-     * Returns the current user, if they are allowed to change their keys. Null is returned if the CSRF token is invalid.
+     * Returns the current user, if they are allowed to change their keys.
      */
-    private function getUserForChange(Request $request): ?User
+    private function getUserForChange(): User
     {
-        //When user change its settings, he should be logged in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
-
         if ($this->demo_mode) {
             throw new \RuntimeException('You can not change security keys in demo mode');
         }
@@ -139,11 +136,6 @@ final class WebauthnPasswordlessController extends AbstractController
 
         if ($user->isSamlUser()) {
             throw new \RuntimeException('SAML users can not use security keys!');
-        }
-
-        if (!$this->isCsrfTokenValid('webauthn_passwordless'.$user->getID(), $request->request->getString('_token'))) {
-            $this->addFlash('error', 'csfr_invalid');
-            return null;
         }
 
         return $user;

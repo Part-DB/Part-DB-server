@@ -324,6 +324,7 @@ final class WebauthnPasswordlessTest extends WebTestCase
         //Nor without a valid CSRF token
         $authenticator->userVerified = true;
         $this->client->request('POST', '/en/webauthn/passwordless/enable', ['_auth_code' => $authenticator->get($this->getOptions())]);
+        self::assertResponseStatusCodeSame(403);
         self::assertFalse($this->em()->find(WebauthnKey::class, $id)->isPasswordlessLogin());
 
         $this->client->request('POST', '/en/webauthn/passwordless/enable', ['_token' => $token, '_auth_code' => $authenticator->get($this->getOptions())]);
@@ -332,6 +333,12 @@ final class WebauthnPasswordlessTest extends WebTestCase
         $this->assertLastSecurityEvent(SecurityEvents::PASSWORDLESS_ENABLED);
 
         $token = $this->getSettingsCsrfToken('#webauthn-passwordless-disable');
+        foreach ([[], ['_token' => 'invalid']] as $invalid_token) {
+            $this->client->request('POST', '/en/webauthn/passwordless/disable', $invalid_token + ['key_id' => $id]);
+            self::assertResponseStatusCodeSame(403);
+            self::assertTrue($this->em()->find(WebauthnKey::class, $id)->isPasswordlessLogin());
+        }
+
         $this->client->request('POST', '/en/webauthn/passwordless/disable', ['_token' => $token, 'key_id' => $id]);
         self::assertResponseRedirects('/en/user/settings');
         self::assertFalse($this->em()->find(WebauthnKey::class, $id)->isPasswordlessLogin());
