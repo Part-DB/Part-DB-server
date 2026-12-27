@@ -172,7 +172,7 @@ class LogEntryExtraFormatter
         if ($context instanceof CollectionElementDeleted) {
             $array['log.collection_deleted.deleted'] = sprintf(
                 '%s: %s (%s)',
-                $this->elementTypeNameGenerator->getLocalizedTypeLabel($context->getDeletedElementClass($this->entityConfigRegistry)),
+                $this->elementTypeNameGenerator->typeLabel($context->getDeletedElementClass($this->entityConfigRegistry)),
                 htmlspecialchars($context->getOldName() ?? (string) $context->getDeletedElementID()),
                 htmlspecialchars($context->getCollectionName())
             );
@@ -194,7 +194,7 @@ class LogEntryExtraFormatter
             }
             if ($context->getInstockChangeType() === PartStockChangeType::MOVE) {
                 $array['log.part_stock_changed.move_target'] =
-                    htmlspecialchars($this->elementTypeNameGenerator->getLocalizedTypeLabel(PartLot::class))
+                    htmlspecialchars($this->elementTypeNameGenerator->typeLabel(PartLot::class))
                     .' ' . $context->getMoveToTargetID();
             }
             if ($context->getActionTimestamp() !== null) {

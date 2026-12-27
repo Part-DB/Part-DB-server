@@ -51,24 +51,6 @@ final readonly class ElementTypeNameGenerator
     {
     }
 
-    /**
-     * Gets a localized label for the type of the entity.
-     * A part element becomes "Part" ("Bauteil" in german) and a category object becomes "Category".
-     * Useful when the type should be shown to user.
-     * Throws an exception if the class is not supported.
-     *
-     * @param object|string $entity The element or class for which the label should be generated
-     *
-     * @return string the localized label for the entity type
-     *
-     * @throws EntityNotSupportedException when the passed entity is not supported
-     * @deprecated Use label() instead
-     */
-    public function getLocalizedTypeLabel(object|string $entity): string
-    {
-        return $this->typeLabel($entity);
-    }
-
     private function resolveSynonymLabel(ElementTypes $type, ?string $locale, bool $plural): ?string
     {
         $locale ??= $this->translator->getLocale();
@@ -128,7 +110,7 @@ final readonly class ElementTypeNameGenerator
     /**
      * Returns a string like in the format ElementType: ElementName.
      * For example this could be something like: "Part: BC547".
-     * It uses getLocalizedLabel to determine the type.
+     * It uses typeLabel to determine the type.
      *
      * @param NamedElementInterface $entity   the entity for which the string should be generated
      * @param bool                  $use_html If set to true, a html string is returned, where the type is set italic, and the name is escaped

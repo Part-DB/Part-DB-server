@@ -230,7 +230,7 @@ class LabelController extends AbstractController
 
     protected function getLabelName(AbstractDBElement $element, ?LabelProfile $profile = null): string
     {
-        $ret = 'label_'.$this->elementTypeNameGenerator->getLocalizedTypeLabel($element);
+        $ret = 'label_'.$this->elementTypeNameGenerator->typeLabel($element);
         $ret .= $element->getID();
 
         return $ret.'.pdf';

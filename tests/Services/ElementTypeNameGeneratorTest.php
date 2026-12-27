@@ -70,20 +70,20 @@ final class ElementTypeNameGeneratorTest extends WebTestCase
     public function testGetLocalizedTypeNameCombination(): void
     {
         //We only test in english
-        $this->assertSame('Part', $this->service->getLocalizedTypeLabel(new Part()));
-        $this->assertSame('Category', $this->service->getLocalizedTypeLabel(new Category()));
-        $this->assertSame('Bulk info provider import', $this->service->getLocalizedTypeLabel(new BulkInfoProviderImportJob()));
+        $this->assertSame('Part', $this->service->typeLabel(new Part()));
+        $this->assertSame('Category', $this->service->typeLabel(new Category()));
+        $this->assertSame('Bulk info provider import', $this->service->typeLabel(new BulkInfoProviderImportJob()));
 
         //Test inheritance
-        $this->assertSame('Attachment', $this->service->getLocalizedTypeLabel(new PartAttachment()));
+        $this->assertSame('Attachment', $this->service->typeLabel(new PartAttachment()));
 
         //Test for class name
-        $this->assertSame('Part', $this->service->getLocalizedTypeLabel(Part::class));
-        $this->assertSame('Bulk info provider import', $this->service->getLocalizedTypeLabel(BulkInfoProviderImportJob::class));
+        $this->assertSame('Part', $this->service->typeLabel(Part::class));
+        $this->assertSame('Bulk info provider import', $this->service->typeLabel(BulkInfoProviderImportJob::class));
 
         //Test exception for unknpwn type
         $this->expectException(EntityNotSupportedException::class);
-        $this->service->getLocalizedTypeLabel(new class () extends AbstractDBElement {
+        $this->service->typeLabel(new class () extends AbstractDBElement {
         });
     }
 
