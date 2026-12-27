@@ -34,6 +34,7 @@
 
 {% block additional_controls %}
     {{ form_row(form.description) }}
+    {{ form_row(form.ipn) }}
     {{ form_row(form.status) }}
     {% if entity.id and is_granted('@parts.read') %}
         <div class="mb-2 row">

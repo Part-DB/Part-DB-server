@@ -44,7 +44,9 @@ use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
+use App\Entity\Parameters\ProjectParameter;
 use App\Entity\Parts\Part;
+use App\Entity\ProjectSystem\Project;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkResolver;
 use App\Settings\ExternalPartLinkSettings;
 use App\Tests\SettingsTestHelper;
@@ -279,5 +281,81 @@ final class ExternalPartLinkResolverTest extends TestCase
 
         $links = $resolver->resolve($part);
         $this->assertSame(['Second', 'First'], [$links[0]->name, $links[1]->name]);
+    }
+
+    private function createProject(): Project
+    {
+        $project = new Project();
+        $project->setName('cp56-i2');
+        $project->setIpn('68494651');
+
+        return $project;
+    }
+
+    public function testProjectLinkIsResolvedFromTheProjectIpn(): void
+    {
+        $resolver = $this->createResolver([
+            $this->templateLink(['name' => 'ERP', 'target' => 'project', 'source' => 'https://erp.example.com/article/{ipn}?name={name}']),
+        ]);
+
+        $links = $resolver->resolveForProject($this->createProject());
+        $this->assertCount(1, $links);
+        $this->assertSame('https://erp.example.com/article/68494651?name=cp56-i2', $links[0]->url);
+    }
+
+    public function testLinksAreOnlyShownOnTheirTarget(): void
+    {
+        $part = $this->createPart();
+        $part->setManufacturerProductNumber('BC847C');
+        $part->setIpn('12345');
+
+        $resolver = $this->createResolver([
+            //Definitions without a target (created before project links existed) are meant for parts
+            $this->templateLink(['name' => 'Part link', 'source' => 'https://example.com/{ipn}']),
+            $this->templateLink(['name' => 'Explicit part link', 'target' => 'part', 'source' => 'https://example.com/{ipn}']),
+            $this->templateLink(['name' => 'Project link', 'target' => 'project', 'source' => 'https://example.com/{ipn}']),
+        ]);
+
+        $this->assertSame(['Part link', 'Explicit part link'], array_map(static fn ($l) => $l->name, $resolver->resolve($part)));
+        $this->assertSame(['Project link'], array_map(static fn ($l) => $l->name, $resolver->resolveForProject($this->createProject())));
+    }
+
+    public function testProjectLinkWithoutIpnIsNotShown(): void
+    {
+        $project = $this->createProject();
+        $project->setIpn('  ');
+
+        $resolver = $this->createResolver([
+            $this->templateLink(['target' => 'project', 'source' => 'https://erp.example.com/article/{ipn}']),
+        ]);
+
+        $this->assertNull($project->getIpn());
+        $this->assertSame([], $resolver->resolveForProject($project));
+    }
+
+    public function testPartOnlyPlaceholderSuppressesAProjectLink(): void
+    {
+        $resolver = $this->createResolver([
+            $this->templateLink(['target' => 'project', 'source' => 'https://example.com/{mpn}']),
+        ]);
+
+        $this->assertSame([], $resolver->resolveForProject($this->createProject()));
+    }
+
+    public function testProjectParameterUrlIsResolved(): void
+    {
+        $project = $this->createProject();
+        $parameter = new ProjectParameter();
+        $parameter->setName('ERP URL');
+        $parameter->setValueText('https://erp.example.com/article/68494651');
+        $project->addParameter($parameter);
+
+        $resolver = $this->createResolver([
+            $this->templateLink(['target' => 'project', 'source_type' => 'parameter', 'source' => 'ERP URL']),
+        ]);
+
+        $links = $resolver->resolveForProject($project);
+        $this->assertCount(1, $links);
+        $this->assertSame('https://erp.example.com/article/68494651', $links[0]->url);
     }
 }

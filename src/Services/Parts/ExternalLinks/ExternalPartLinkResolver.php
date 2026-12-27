@@ -23,14 +23,16 @@ declare(strict_types=1);
 namespace App\Services\Parts\ExternalLinks;
 
 use App\Entity\Parts\Part;
+use App\Entity\ProjectSystem\Project;
 use App\Settings\ExternalPartLinkSettings;
 
 /**
- * Resolves the administrator-configured external part link definitions (see
- * ExternalPartLinkSettings) into safe, ready-to-render links for a given part.
+ * Resolves the administrator-configured external link definitions (see
+ * ExternalPartLinkSettings) into safe, ready-to-render links for a given part or project.
  *
- * A definition is only included in the result if it is enabled and its source
- * (a URL template or a part parameter) resolves to a complete, allowed URL.
+ * A definition is only included in the result if it is enabled, targets the given kind of element
+ * (parts, if the definition does not specify a target) and its source (a URL template or a parameter)
+ * resolves to a complete, allowed URL.
  * This class never renders HTML - it only ever returns ResolvedExternalPartLink
  * view models, whose values are safe to pass through Twig's normal escaping.
  */
@@ -45,10 +47,26 @@ final class ExternalPartLinkResolver
      */
     public function resolve(Part $part): array
     {
+        return $this->resolveFor($part, ExternalPartLinkTarget::PART);
+    }
+
+    /**
+     * @return ResolvedExternalPartLink[] In the order the links are configured in
+     */
+    public function resolveForProject(Project $project): array
+    {
+        return $this->resolveFor($project, ExternalPartLinkTarget::PROJECT);
+    }
+
+    /**
+     * @return ResolvedExternalPartLink[]
+     */
+    private function resolveFor(Part|Project $element, ExternalPartLinkTarget $target): array
+    {
         $result = [];
 
         foreach ($this->settings->links as $link) {
-            $resolved = $this->resolveLink(is_array($link) ? $link : [], $part);
+            $resolved = $this->resolveLink(is_array($link) ? $link : [], $element, $target);
             if ($resolved !== null) {
                 $result[] = $resolved;
             }
@@ -57,9 +75,15 @@ final class ExternalPartLinkResolver
         return $result;
     }
 
-    private function resolveLink(array $link, Part $part): ?ResolvedExternalPartLink
+    private function resolveLink(array $link, Part|Project $element, ExternalPartLinkTarget $target): ?ResolvedExternalPartLink
     {
         if (!(bool) ($link['enabled'] ?? false)) {
+            return null;
+        }
+
+        //Definitions created before links for projects existed have no target and are meant for parts
+        $linkTarget = ExternalPartLinkTarget::tryFrom((string) ($link['target'] ?? '')) ?? ExternalPartLinkTarget::PART;
+        if ($linkTarget !== $target) {
             return null;
         }
 
@@ -75,8 +99,8 @@ final class ExternalPartLinkResolver
         }
 
         $url = match ($sourceType) {
-            ExternalPartLinkSourceType::TEMPLATE => $this->resolveTemplate($source, $part),
-            ExternalPartLinkSourceType::PARAMETER => $this->resolveParameter($source, $part),
+            ExternalPartLinkSourceType::TEMPLATE => $this->resolveTemplate($source, $this->getPlaceholderValues($element), $target),
+            ExternalPartLinkSourceType::PARAMETER => $this->resolveParameter($source, $element),
         };
 
         if ($url === null) {
@@ -90,27 +114,44 @@ final class ExternalPartLinkResolver
     }
 
     /**
-     * Substitutes the placeholders in $template with the part's values (see
-     * ExternalPartLinkTemplateValidator::ALLOWED_PLACEHOLDERS), each percent-encoded as a single URL path
-     * segment. Returns null (no link) if the template uses an unknown placeholder, or one of its placeholders
-     * has no value on this part.
+     * @return array<string, string|null> The values of the placeholders for the given element
      */
-    private function resolveTemplate(string $template, Part $part): ?string
+    private function getPlaceholderValues(Part|Project $element): array
     {
-        $values = [
-            'mpn' => $part->getManufacturerProductNumber(),
-            'manufacturer' => $part->getManufacturer()?->getName(),
-            'ipn' => $part->getIpn(),
-            'name' => $part->getName(),
-            'category' => $part->getCategory()?->getName(),
-            'footprint' => $part->getFootprint()?->getName(),
-            //A part which was not saved yet has no ID, so a link using it is simply not shown for it
-            'id' => $part->getID() === null ? null : (string) $part->getID(),
-        ];
+        //An element which was not saved yet has no ID, so a link using it is simply not shown for it
+        $id = $element->getID() === null ? null : (string) $element->getID();
 
+        if ($element instanceof Project) {
+            return [
+                'ipn' => $element->getIpn(),
+                'name' => $element->getName(),
+                'id' => $id,
+            ];
+        }
+
+        return [
+            'mpn' => $element->getManufacturerProductNumber(),
+            'manufacturer' => $element->getManufacturer()?->getName(),
+            'ipn' => $element->getIpn(),
+            'name' => $element->getName(),
+            'category' => $element->getCategory()?->getName(),
+            'footprint' => $element->getFootprint()?->getName(),
+            'id' => $id,
+        ];
+    }
+
+    /**
+     * Substitutes the placeholders in $template with the element's values (see
+     * ExternalPartLinkTarget::allowedPlaceholders()), each percent-encoded as a single URL path
+     * segment. Returns null (no link) if the template uses an unknown placeholder, or one of its placeholders
+     * has no value on this element.
+     * @param array<string, string|null> $values
+     */
+    private function resolveTemplate(string $template, array $values, ExternalPartLinkTarget $target): ?string
+    {
         if (preg_match_all('/\{([^}]+)}/', $template, $matches) > 0) {
             foreach (array_unique($matches[1]) as $placeholder) {
-                if (!in_array($placeholder, ExternalPartLinkTemplateValidator::ALLOWED_PLACEHOLDERS, true)) {
+                if (!in_array($placeholder, $target->allowedPlaceholders(), true)) {
                     return null;
                 }
                 $value = $values[$placeholder] ?? null;
@@ -130,11 +171,11 @@ final class ExternalPartLinkResolver
     }
 
     /**
-     * Looks up the exactly-one part parameter named $parameterName and uses its full value as
+     * Looks up the exactly-one parameter named $parameterName and uses its full value as
      * the (already complete) URL. Returns null if the parameter is missing, empty, ambiguous
      * (more than one parameter with that name), or its value is not an allowed URL.
      */
-    private function resolveParameter(string $parameterName, Part $part): ?string
+    private function resolveParameter(string $parameterName, Part|Project $element): ?string
     {
         $parameterName = trim($parameterName);
         if ($parameterName === '') {
@@ -142,7 +183,7 @@ final class ExternalPartLinkResolver
         }
 
         $matches = [];
-        foreach ($part->getParameters() as $parameter) {
+        foreach ($element->getParameters() as $parameter) {
             if ($parameter->getName() === $parameterName) {
                 $matches[] = $parameter;
             }

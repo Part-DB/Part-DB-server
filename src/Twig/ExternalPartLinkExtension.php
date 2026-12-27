@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\Parts\Part;
+use App\Entity\ProjectSystem\Project;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkResolver;
 use App\Services\Parts\ExternalLinks\ResolvedExternalPartLink;
 use Twig\Attribute\AsTwigFunction;
@@ -42,5 +43,16 @@ final readonly class ExternalPartLinkExtension
     public function externalPartLinks(Part $part): array
     {
         return $this->resolver->resolve($part);
+    }
+
+    /**
+     * Returns the resolved, ready-to-render external links for the given project, in the order
+     * they are configured in.
+     * @return ResolvedExternalPartLink[]
+     */
+    #[AsTwigFunction('external_project_links')]
+    public function externalProjectLinks(Project $project): array
+    {
+        return $this->resolver->resolveForProject($project);
     }
 }

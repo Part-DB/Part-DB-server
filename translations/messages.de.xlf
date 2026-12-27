@@ -6992,6 +6992,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Suche Teile mit dem Suchbegriff &lt;b&gt;%keyword%&lt;/b&gt;</target>
       </segment>
     </unit>
+    <unit id="1au6Gpk" name="parts_list.search.projects">
+      <segment state="translated">
+        <source>parts_list.search.projects</source>
+        <target>Projekte (%count%)</target>
+      </segment>
+    </unit>
     <unit id="4vomKLa" name="parts_list.search_options.caption">
       <segment state="translated">
         <source>parts_list.search_options.caption</source>
@@ -16785,13 +16791,13 @@ Buerklin-API-Authentication-Server:
     <unit id="G9i5NMy" name="settings.external_part_links">
       <segment state="translated">
         <source>settings.external_part_links</source>
-        <target>Externe Bauteil-Links</target>
+        <target>Externe Links</target>
       </segment>
     </unit>
     <unit id=".iW8w38" name="settings.external_part_links.help">
       <segment state="translated">
         <source>settings.external_part_links.help</source>
-        <target>Definieren Sie Schnelllinks zu externen Diensten, die auf der Bauteil-Detailseite angezeigt werden. Die URL eines Links wird entweder aus einer Vorlage mit Platzhaltern berechnet oder direkt aus einem der Bauteilparameter gelesen.</target>
+        <target>Definieren Sie Schnelllinks zu externen Diensten, die auf der Detailseite von Bauteilen oder Projekten angezeigt werden. Die URL eines Links wird entweder aus einer Vorlage mit Platzhaltern berechnet oder direkt aus einem der Parameter gelesen.</target>
       </segment>
     </unit>
     <unit id="YZnItr6" name="settings.external_part_links.links">
@@ -16803,13 +16809,13 @@ Buerklin-API-Authentication-Server:
     <unit id="07OwrPf" name="settings.external_part_links.links.help">
       <segment state="translated">
         <source>settings.external_part_links.links.help</source>
-        <target>Ein Link wird für ein Bauteil nur angezeigt, wenn seine Quelle vollständig zu einer gültigen, erlaubten URL für dieses Bauteil aufgelöst wird.</target>
+        <target>Ein Link wird für ein Bauteil oder Projekt nur angezeigt, wenn seine Quelle vollständig zu einer gültigen, erlaubten URL für dieses Element aufgelöst wird.</target>
       </segment>
     </unit>
     <unit id="uTYu64n" name="settings.external_part_links.rules.placeholders_hint">
       <segment state="translated">
         <source>settings.external_part_links.rules.placeholders_hint</source>
-        <target>Unterstützte Vorlagen-Platzhalter: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Nur http- und https-URLs sind erlaubt.</target>
+        <target>Unterstützte Vorlagen-Platzhalter für Bauteile: {mpn}, {manufacturer}, {ipn}, {name}, {category}, {footprint}, {id}. Für Projekte: {ipn}, {name}, {id}. Nur http- und https-URLs sind erlaubt.</target>
       </segment>
     </unit>
     <unit id="7tGNrSr" name="external_part_link.name">
@@ -17302,6 +17308,24 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>perm.custom_views.share</source>
         <target>Ansichten mit allen Benutzern teilen</target>
+      </segment>
+    </unit>
+    <unit id="020zEn2" name="external_part_link.target">
+      <segment state="translated">
+        <source>external_part_link.target</source>
+        <target>Anzeigen bei</target>
+      </segment>
+    </unit>
+    <unit id=".C_sC_2" name="external_part_link.target.part">
+      <segment state="translated">
+        <source>external_part_link.target.part</source>
+        <target>Bauteilen</target>
+      </segment>
+    </unit>
+    <unit id="8yDHEX_" name="external_part_link.target.project">
+      <segment state="translated">
+        <source>external_part_link.target.project</source>
+        <target>Projekten</target>
       </segment>
     </unit>
     <unit id="is8gYTc" name="bool.unknown">

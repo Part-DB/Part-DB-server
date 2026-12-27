@@ -747,6 +747,65 @@ final class ProjectControllerTest extends WebTestCase
         $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
     }
 
+    public function testTheIpnOfTheProjectIsShownOnTheProjectAndWhereItsPartsAreUsed(): void
+    {
+        $project = $this->createProject('IPN test project');
+        $project->setIpn('68494651');
+        $projectWithoutIpn = $this->createProject('Project without IPN');
+
+        $part = new Part();
+        $part->setName('IPN test part');
+        $part->setCategory(
+            $this->entityManager->getRepository(Category::class)->findOneBy([])
+        );
+        $this->entityManager->persist($part);
+        $this->entitiesToRemove[] = $part;
+
+        $entry = $this->createBOMEntry($project, '', 'Q1', 1.0, '');
+        $entry->setPart($part);
+        $this->entityManager->flush();
+
+        $this->client->request('GET', sprintf('/en/project/%d/info', $project->getID()));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.card-header', '68494651');
+        $this->assertSelectorTextContains('#project-info-ipn', '68494651');
+
+        //The projects tab of the part lists the IPN of every project using it
+        $crawler = $this->client->request('GET', sprintf('/en/part/%d/info', $part->getID()));
+        $this->assertResponseIsSuccessful();
+        $row = $crawler->filter('#projects table tbody tr')->first();
+        $this->assertStringContainsString('IPN test project', $row->text());
+        $this->assertStringContainsString('68494651', $row->text());
+
+        //Without an IPN there is no empty IPN line
+        $this->client->request('GET', sprintf('/en/project/%d/info', $projectWithoutIpn->getID()));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('#project-info-ipn');
+    }
+
+    public function testProjectsAreFoundByTheirIpnAndNameInThePartSearch(): void
+    {
+        $project = $this->createProject('Searchable assembly');
+        $project->setIpn('65469843');
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/en/parts/search?name=1&ipn=1&keyword=65469843');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('#search-projects tbody tr'));
+        $this->assertSelectorTextContains('#search-projects tbody tr', 'Searchable assembly');
+        $this->assertSelectorTextContains('#search-projects tbody tr', '65469843');
+
+        //Case-insensitive, by a part of the name
+        $crawler = $this->client->request('GET', '/en/parts/search?name=1&keyword=SEARCHABLE');
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('#search-projects tbody tr'));
+
+        //Only in the enabled fields
+        $this->client->request('GET', '/en/parts/search?name=1&keyword=65469843');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorNotExists('#search-projects');
+    }
+
     private function createProject(string $name): Project
     {
         $project = new Project();

@@ -27,6 +27,9 @@ use App\Entity\ProjectSystem\Project;
 use App\Repository\StructuralDBElementRepository;
 use InvalidArgumentException;
 
+/**
+ * @extends StructuralDBElementRepository<Project>
+ */
 class DeviceRepository extends StructuralDBElementRepository
 {
 
@@ -50,5 +53,36 @@ class DeviceRepository extends StructuralDBElementRepository
         //TODO: Change this later, when properly implemented devices
         //Prevent user from deleting devices, to not accidentally remove filled devices from old versions
         return 1;
+    }
+
+    /**
+     * Finds the projects whose name or IPN contains the given keyword (case-insensitive).
+     * @param  bool  $name Search in the name of the projects
+     * @param  bool  $ipn Search in the IPN of the projects
+     * @param  int  $limit The maximum number of projects to return
+     * @return Project[]
+     */
+    public function findBySearchKeyword(string $keyword, bool $name = true, bool $ipn = true, int $limit = 20): array
+    {
+        $keyword = trim($keyword);
+        if ($keyword === '' || (!$name && !$ipn)) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('project');
+        $expressions = [];
+        if ($name) {
+            $expressions[] = $qb->expr()->like('LOWER(project.name)', ':keyword');
+        }
+        if ($ipn) {
+            $expressions[] = $qb->expr()->like('LOWER(project.ipn)', ':keyword');
+        }
+
+        return $qb->where($qb->expr()->orX(...$expressions))
+            ->setParameter('keyword', '%'.mb_strtolower($keyword).'%')
+            ->orderBy('project.name', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
     }
 }
