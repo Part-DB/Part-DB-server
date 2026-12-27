@@ -26,6 +26,10 @@ use App\Form\Settings\ExternalPartLinkRulesCollectionType;
 use App\Form\Settings\ExternalPartLinkRuleType;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkIcon;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkSourceType;
+use App\Settings\ExternalPartLinkSettings;
+use App\Tests\SettingsTestHelper;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\PreloadedExtension;
 use Symfony\Component\Form\Test\TypeTestCase;
@@ -34,15 +38,21 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
 {
+    private ?string $savedAdditionalUrlSchemes = null;
+
     protected function getExtensions(): array
     {
+        /** @var ExternalPartLinkSettings $settings */
+        $settings = SettingsTestHelper::createSettingsDummy(ExternalPartLinkSettings::class);
+        $settings->additionalUrlSchemes = $this->savedAdditionalUrlSchemes;
+
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')->willReturnArgument(0);
 
         return [
             new ValidatorExtension(Validation::createValidator()),
             new PreloadedExtension([
-                new ExternalPartLinkRulesCollectionType($translator),
+                new ExternalPartLinkRulesCollectionType($translator, $settings),
                 new ExternalPartLinkRuleType($translator),
             ], []),
         ];
@@ -99,5 +109,85 @@ final class ExternalPartLinkRulesCollectionTypeTest extends TypeTestCase
             'open_new_tab' => true,
             'enabled' => true,
         ]], $form->getData());
+    }
+
+    private function submitTemplate(string $template): \Symfony\Component\Form\FormInterface
+    {
+        $form = $this->factory->create(ExternalPartLinkRulesCollectionType::class, []);
+        $form->submit([[
+            'name' => 'Open in ERP',
+            'sourceType' => 'template',
+            'source' => $template,
+            'icon' => 'external-link',
+            'openNewTab' => false,
+            'enabled' => true,
+        ]]);
+
+        return $form;
+    }
+
+    public function testATemplateWithAnUnknownSchemeIsRejected(): void
+    {
+        $form = $this->submitTemplate('myerp:%3Citem%3E{ipn}%3Cshow%3E?client=main');
+
+        $this->assertCount(1, $form->get('0')->get('source')->getErrors());
+    }
+
+    public function testATemplateWithAnAllowedAdditionalSchemeIsAccepted(): void
+    {
+        $this->savedAdditionalUrlSchemes = 'myerp';
+        $this->setUp();
+
+        $form = $this->submitTemplate('myerp:%3Citem%3E{ipn}%3Cshow%3E?client=main');
+
+        $this->assertCount(0, $form->get('0')->get('source')->getErrors());
+        $this->assertTrue($form->isValid());
+    }
+
+    /**
+     * Submits the schemes and the links together through a parent form, like the settings page does.
+     */
+    private function submitSchemesAndTemplate(string $schemes, string $template): \Symfony\Component\Form\FormInterface
+    {
+        //The settings form lists the schemes before the links, so they are submitted first
+        $form = $this->factory->createBuilder(FormType::class, ['additionalUrlSchemes' => null, 'links' => []])
+            ->add('additionalUrlSchemes', TextType::class, ['required' => false])
+            ->add('links', ExternalPartLinkRulesCollectionType::class)
+            ->getForm();
+
+        $form->submit([
+            'additionalUrlSchemes' => $schemes,
+            'links' => [[
+                'name' => 'Open in ERP',
+                'sourceType' => 'template',
+                'source' => $template,
+                'icon' => 'external-link',
+                'openNewTab' => false,
+                'enabled' => true,
+            ]],
+        ]);
+
+        return $form;
+    }
+
+    public function testASchemeAndATemplateUsingItCanBeSavedTogether(): void
+    {
+        //Nothing saved yet: the scheme entered in the same form must be used
+        $form = $this->submitSchemesAndTemplate('myerp', 'myerp:%3Citem%3E{ipn}%3Cshow%3E?client=main');
+
+        $this->assertCount(0, $form->get('links')->get('0')->get('source')->getErrors());
+        $this->assertTrue($form->isValid());
+    }
+
+    public function testASchemeRemovedInTheSameFormIsNoLongerAllowed(): void
+    {
+        $this->savedAdditionalUrlSchemes = 'myerp';
+        $this->setUp();
+
+        //The submitted schemes win over the saved ones
+        $form = $this->submitSchemesAndTemplate('', 'myerp:%3Citem%3E{ipn}%3Cshow%3E?client=main');
+
+        $this->assertCount(1, $form->get('links')->get('0')->get('source')->getErrors());
+        $this->assertFalse($form->isValid());
     }
 }

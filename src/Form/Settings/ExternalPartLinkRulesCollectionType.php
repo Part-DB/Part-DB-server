@@ -25,6 +25,7 @@ namespace App\Form\Settings;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkIcon;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkSourceType;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkTemplateValidator;
+use App\Settings\ExternalPartLinkSettings;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -42,7 +43,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class ExternalPartLinkRulesCollectionType extends AbstractType
 {
-    public function __construct(private readonly TranslatorInterface $translator)
+    public function __construct(private readonly TranslatorInterface $translator, private readonly ExternalPartLinkSettings $settings)
     {
     }
 
@@ -123,6 +124,13 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
                 return;
             }
 
+            //Validate against the additional URL schemes submitted together with the links (if they are part of the
+            //same form), so that a scheme and a link using it can be added at once
+            $schemesField = $form->getParent()?->has('additionalUrlSchemes') ? $form->getParent()->get('additionalUrlSchemes') : null;
+            $additionalSchemes = ExternalPartLinkTemplateValidator::parseUrlSchemes(
+                $schemesField !== null && $schemesField->isSubmitted() ? $schemesField->getData() : $this->settings->additionalUrlSchemes
+            );
+
             foreach ($rows as $idx => $row) {
                 if (!is_array($row) || !($row['sourceType'] ?? null) instanceof ExternalPartLinkSourceType) {
                     continue;
@@ -131,7 +139,7 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
                     continue;
                 }
 
-                $error = $this->validateTemplate((string) ($row['source'] ?? ''));
+                $error = $this->validateTemplate((string) ($row['source'] ?? ''), $additionalSchemes);
                 if ($error !== null && $form->has((string) $idx) && $form->get((string) $idx)->has('source')) {
                     $form->get((string) $idx)->get('source')->addError(new FormError($error));
                 }
@@ -142,7 +150,7 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
     /**
      * Returns a translated error message if $template is invalid, or null if it's fine.
      */
-    private function validateTemplate(string $template): ?string
+    private function validateTemplate(string $template, array $additionalSchemes): ?string
     {
         $unknownPlaceholder = ExternalPartLinkTemplateValidator::findUnknownPlaceholder($template);
         if ($unknownPlaceholder !== null) {
@@ -153,7 +161,7 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
             );
         }
 
-        if (!ExternalPartLinkTemplateValidator::resolvesToAllowedUrlWithSampleValues($template)) {
+        if (!ExternalPartLinkTemplateValidator::resolvesToAllowedUrlWithSampleValues($template, $additionalSchemes)) {
             return $this->translator->trans('settings.external_part_links.rules.invalid_template', [], 'validators');
         }
 
