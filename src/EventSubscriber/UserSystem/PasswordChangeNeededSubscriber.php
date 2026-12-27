@@ -26,7 +26,9 @@ use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\User;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -105,22 +107,47 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
             return;
         }
 
-        if (!$stateless) {
-            /** @var Session $session */
-            $session = $request->getSession();
-            $flashBag = $session->getFlashBag();
+        //The settings page can not be opened with an API token, so a redirect to it would be useless for API clients
+        if ($stateless) {
+            $event->setResponse($this->createErrorResponse($user->isNeedPwChange(), $tfa_redirect_needed));
+            return;
+        }
 
-            //Show appropriate message to user about the reason he was redirected
-            if ($user->isNeedPwChange()) {
-                $flashBag->add('warning', 'user.pw_change_needed.flash');
-            }
+        /** @var Session $session */
+        $session = $request->getSession();
+        $flashBag = $session->getFlashBag();
 
-            if ($tfa_redirect_needed) {
-                $flashBag->add('warning', 'user.2fa_needed.flash');
-            }
+        //Show appropriate message to user about the reason he was redirected
+        if ($user->isNeedPwChange()) {
+            $flashBag->add('warning', 'user.pw_change_needed.flash');
+        }
+
+        if ($tfa_redirect_needed) {
+            $flashBag->add('warning', 'user.2fa_needed.flash');
         }
 
         $event->setResponse($this->httpUtils->createRedirectResponse($request, static::REDIRECT_TARGET));
+    }
+
+    /**
+     * Creates the response for requests authenticated by an API token (in the RFC 7807 format, like the other API errors).
+     */
+    private function createErrorResponse(bool $pw_change_needed, bool $tfa_needed): JsonResponse
+    {
+        $details = [];
+        if ($pw_change_needed) {
+            $details[] = 'The password of the user has to be changed.';
+        }
+        if ($tfa_needed) {
+            $details[] = 'The group of the user requires two-factor authentication, but the user has not set it up yet.';
+        }
+        $details[] = 'Log in to Part-DB in a browser to do this. Afterwards the API can be used again.';
+
+        return new JsonResponse([
+            'title' => 'User action required',
+            'status' => Response::HTTP_FORBIDDEN,
+            'detail' => implode(' ', $details),
+        ], Response::HTTP_FORBIDDEN, ['Content-Type' => 'application/problem+json']);
     }
 
     /**

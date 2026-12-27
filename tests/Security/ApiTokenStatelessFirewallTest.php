@@ -79,19 +79,49 @@ final class ApiTokenStatelessFirewallTest extends WebTestCase
         self::assertSame([], $client->getResponse()->headers->getCookies());
     }
 
-    public function testUsersWhichMustChangeTheirPasswordAreStillRedirected(): void
+    public static function requiredActionProvider(): \Iterator
+    {
+        yield 'password change' => [true, false, '/api/parts', APITokenFixtures::TOKEN_READONLY];
+        yield '2FA' => [false, true, '/api/parts', APITokenFixtures::TOKEN_READONLY];
+        yield 'both' => [true, true, '/kicad-api/v1/', APITokenFixtures::TOKEN_READONLY];
+        yield 'web page' => [true, false, '/en/parts', APITokenFixtures::TOKEN_FULL];
+    }
+
+    /**
+     * The settings page can not be opened with a token, so API clients must get an error instead of a redirect to it.
+     */
+    #[DataProvider('requiredActionProvider')]
+    public function testRequiredUserActionIsReportedAsError(bool $passwordChange, bool $tfa, string $url, string $tokenSecret): void
     {
         $client = self::createClient();
         $doctrine = self::getContainer()->get('doctrine');
-        $token = $doctrine->getRepository(ApiToken::class)->findOneBy(['token' => APITokenFixtures::TOKEN_READONLY]);
-        $token->getUser()->setNeedPwChange(true);
+        $token = $doctrine->getRepository(ApiToken::class)->findOneBy(['token' => $tokenSecret]);
+        $token->getUser()->setNeedPwChange($passwordChange);
+        $token->getUser()->getGroup()->setEnforce2FA($tfa);
         $doctrine->getManager()->flush();
 
-        $this->requestWithToken($client, '/api/parts', APITokenFixtures::TOKEN_READONLY);
+        $this->requestWithToken($client, $url, $tokenSecret);
 
-        self::assertResponseStatusCodeSame(302);
+        self::assertResponseStatusCodeSame(403);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        $error = json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(403, $error['status']);
+        self::assertSame($passwordChange, str_contains($error['detail'], 'password'));
+        self::assertSame($tfa, str_contains($error['detail'], 'two-factor'));
         self::assertFalse($client->getRequest()->getSession()->isStarted());
         self::assertSame([], $client->getResponse()->headers->getCookies());
+    }
+
+    public function testBrowserLoginIsStillRedirectedToTheSettings(): void
+    {
+        $client = $this->createLoggedInClient();
+        $doctrine = self::getContainer()->get('doctrine');
+        $doctrine->getRepository(User::class)->findOneBy(['name' => 'admin'])->setNeedPwChange(true);
+        $doctrine->getManager()->flush();
+
+        $client->request('GET', '/en/parts');
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/user/settings', (string) $client->getResponse()->headers->get('Location'));
     }
 
     public function testTokenRequestsDoNotChangeTheBrowserLogin(): void
