@@ -32,7 +32,6 @@ use App\Services\EntityURLGenerator;
 use App\Services\Trees\TreeViewGenerator;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Attribute\AsTwigTest;
-use Twig\DeprecatedCallableInfo;
 
 /**
  * @see \App\Tests\Twig\EntityExtensionTest
@@ -154,16 +153,6 @@ final readonly class EntityExtension
         }
 
         return json_encode($tree, JSON_THROW_ON_ERROR);
-    }
-
-    /**
-     * Gets the localized type label for the given entity. E.g. for a Part, it will return "Part" in English and "Bauteil" in German.
-     * @deprecated Use the "type_label" function instead, which does the same but is more concise.
-     */
-    #[AsTwigFunction("entity_type_label", deprecationInfo: new DeprecatedCallableInfo("Part-DB", "2", "Use the 'type_label' function instead."))]
-    public function entityTypeLabel(object|string $entity): string
-    {
-        return $this->nameGenerator->getLocalizedTypeLabel($entity);
     }
 
     /**
