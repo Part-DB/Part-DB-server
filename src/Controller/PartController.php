@@ -118,13 +118,7 @@ final class PartController extends AbstractController
         $timeTravel_timestamp = null;
         if (null !== $timestamp) {
             $this->denyAccessUnlessGranted('show_history', $part);
-            //If the timestamp only contains numbers interpret it as unix timestamp
-            if (ctype_digit($timestamp)) {
-                $timeTravel_timestamp = new DateTime();
-                $timeTravel_timestamp->setTimestamp((int) $timestamp);
-            } else { //Try to parse it via DateTime
-                $timeTravel_timestamp = new DateTime($timestamp);
-            }
+            $timeTravel_timestamp = TimeTravel::parseTimestamp($timestamp);
             $timeTravel->revertEntityToTimestamp($part, $timeTravel_timestamp);
         }
 

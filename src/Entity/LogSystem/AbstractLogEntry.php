@@ -296,7 +296,7 @@ abstract class AbstractLogEntry extends AbstractDBElement
      */
     public function setLevelString(string $level): self
     {
-        LogLevel::fromPSR3LevelString($level);
+        $this->level = LogLevel::fromPSR3LevelString($level);
         return $this;
     }
 

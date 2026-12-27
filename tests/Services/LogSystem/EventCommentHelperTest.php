@@ -115,4 +115,11 @@ final class EventCommentHelperTest extends WebTestCase
         $this->assertLessThanOrEqual(255, mb_strlen($stored));
         $this->assertStringEndsWith('...', $stored);
     }
+
+    public function testReset(): void
+    {
+        $this->service->setMessage('Test');
+        $this->service->reset();
+        $this->assertFalse($this->service->isMessageSet());
+    }
 }

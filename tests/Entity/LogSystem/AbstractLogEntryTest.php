@@ -134,4 +134,11 @@ final class AbstractLogEntryTest extends TestCase
         $log->setTransactionId($uuid);
         $this->assertSame($uuid, $log->getTransactionId());
     }
+
+    public function testSetLevelString(): void
+    {
+        $log = new UserLoginLogEntry('127.0.0.1');
+        $log->setLevelString('error');
+        $this->assertSame('error', $log->getLevelString());
+    }
 }

@@ -472,7 +472,7 @@ final readonly class AdminPageHandler
             return null;
         }
         $this->denyAccess('show_history', $entity);
-        $dt = ctype_digit($timestamp) ? (new DateTime())->setTimestamp((int) $timestamp) : new DateTime($timestamp);
+        $dt = TimeTravel::parseTimestamp($timestamp);
         $this->timeTravel->revertEntityToTimestamp($entity, $dt);
 
         return $dt;

@@ -41,10 +41,12 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
+use Symfony\Contracts\Service\ResetInterface;
+
 /**
  * @see \App\Tests\Services\LogSystem\EventCommentHelperTest
  */
-class EventCommentHelper
+class EventCommentHelper implements ResetInterface
 {
     protected const MAX_MESSAGE_LENGTH = 255;
 
@@ -87,5 +89,14 @@ class EventCommentHelper
     public function isMessageSet(): bool
     {
         return is_string($this->message);
+    }
+
+    /**
+     * Called automatically between two requests, so that nothing is carried over to the next request, if this one failed
+     * before its changes were flushed.
+     */
+    public function reset(): void
+    {
+        $this->message = null;
     }
 }

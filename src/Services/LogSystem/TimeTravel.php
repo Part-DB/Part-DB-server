@@ -50,6 +50,7 @@ use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Exception;
 use InvalidArgumentException;
 use ReflectionClass;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 class TimeTravel
 {
@@ -62,6 +63,26 @@ class TimeTravel
         $this->repo = $em->getRepository(AbstractLogEntry::class);
     }
 
+
+    /**
+     * Parses the timestamp given in the URL of a history view, which is either a unix timestamp or a date string.
+     *
+     * @throws BadRequestHttpException If the timestamp is invalid or in the future
+     */
+    public static function parseTimestamp(string $timestamp): DateTime
+    {
+        try {
+            $result = ctype_digit($timestamp) ? (new DateTime())->setTimestamp((int) $timestamp) : new DateTime($timestamp);
+        } catch (Exception $e) {
+            throw new BadRequestHttpException('The given timestamp is invalid!', $e);
+        }
+
+        if ($result > new DateTime('now')) {
+            throw new BadRequestHttpException('You can not travel to the future (yet)...');
+        }
+
+        return $result;
+    }
 
     /**
      * Undeletes the element with the given ID.
@@ -331,10 +352,10 @@ class TimeTravel
                 if (!$data instanceof \DateTimeInterface
                     && (in_array($metadata->getFieldMapping($field)->type,
                         [
-                            Types::DATETIME_IMMUTABLE,
+                            Types::DATETIME_MUTABLE,
                             Types::DATETIME_IMMUTABLE,
                             Types::DATE_MUTABLE,
-                            Types::DATETIME_IMMUTABLE
+                            Types::DATE_IMMUTABLE,
                         ], true))) {
                     $data = $this->dateTimeDecode($data, $metadata->getFieldMapping($field)->type);
                 }

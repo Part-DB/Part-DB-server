@@ -39,11 +39,11 @@ class PartStockChangedLogEntry extends AbstractLogEntry
      * @param  float  $old_stock The old stock of the lot.
      * @param  float  $new_stock The new stock of the lot.
      * @param  float $new_total_part_instock The new total instock of the part.
-     * @param  string  $comment The comment associated with the change.
+     * @param  string|null  $comment The comment associated with the change.
      * @param  PartLot|null  $move_to_target The target lot if the type is TYPE_MOVE.
      * @param  \DateTimeInterface|null  $action_timestamp The optional timestamp, where the action happened. Useful if the action happened in the past, and the log entry is created afterwards.
      */
-    protected function __construct(PartStockChangeType $type, PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, string $comment, ?PartLot $move_to_target = null,
+    protected function __construct(PartStockChangeType $type, PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, ?string $comment, ?PartLot $move_to_target = null,
         ?\DateTimeInterface $action_timestamp = null)
     {
         parent::__construct();
@@ -58,7 +58,7 @@ class PartStockChangedLogEntry extends AbstractLogEntry
             'n' => $new_stock,
             'p' => $new_total_part_instock,
         ]);
-        if ($comment !== '') {
+        if ($comment !== null && $comment !== '') {
             $this->extra['c'] = mb_strimwidth($comment, 0, self::COMMENT_MAX_LENGTH, '...');
         }
 
@@ -82,11 +82,11 @@ class PartStockChangedLogEntry extends AbstractLogEntry
      * @param  float  $old_stock The old stock of the lot.
      * @param  float  $new_stock The new stock of the lot.
      * @param  float  $new_total_part_instock The new total instock of the part.
-     * @param  string  $comment The comment associated with the change.
+     * @param  string|null  $comment The comment associated with the change.
      * @param  \DateTimeInterface|null  $action_timestamp The optional timestamp, where the action happened. Useful if the action happened in the past, and the log entry is created afterwards.
      * @return self
      */
-    public static function add(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, string $comment, ?\DateTimeInterface $action_timestamp = null): self
+    public static function add(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, ?string $comment, ?\DateTimeInterface $action_timestamp = null): self
     {
         return new self(PartStockChangeType::ADD, $lot, $old_stock, $new_stock, $new_total_part_instock, $comment, action_timestamp: $action_timestamp);
     }
@@ -97,11 +97,11 @@ class PartStockChangedLogEntry extends AbstractLogEntry
      * @param  float  $old_stock The old stock of the lot.
      * @param  float  $new_stock The new stock of the lot.
      * @param  float  $new_total_part_instock The new total instock of the part.
-     * @param  string  $comment The comment associated with the change.
+     * @param  string|null  $comment The comment associated with the change.
      * @param  \DateTimeInterface|null  $action_timestamp The optional timestamp, where the action happened. Useful if the action happened in the past, and the log entry is created afterwards.
      * @return self
      */
-    public static function withdraw(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, string $comment, ?\DateTimeInterface $action_timestamp = null): self
+    public static function withdraw(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, ?string $comment, ?\DateTimeInterface $action_timestamp = null): self
     {
         return new self(PartStockChangeType::WITHDRAW, $lot, $old_stock, $new_stock, $new_total_part_instock, $comment, action_timestamp: $action_timestamp);
     }
@@ -112,17 +112,17 @@ class PartStockChangedLogEntry extends AbstractLogEntry
      * @param  float  $old_stock The old stock of the lot.
      * @param  float  $new_stock The new stock of the lot.
      * @param  float  $new_total_part_instock The new total instock of the part.
-     * @param  string  $comment The comment associated with the change.
+     * @param  string|null  $comment The comment associated with the change.
      * @param  PartLot  $move_to_target The target lot.
      * @param  \DateTimeInterface|null  $action_timestamp The optional timestamp, where the action happened. Useful if the action happened in the past, and the log entry is created afterwards.
      * @return self
      */
-    public static function move(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, string $comment, PartLot $move_to_target, ?\DateTimeInterface $action_timestamp = null): self
+    public static function move(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, ?string $comment, PartLot $move_to_target, ?\DateTimeInterface $action_timestamp = null): self
     {
         return new self(PartStockChangeType::MOVE, $lot, $old_stock, $new_stock, $new_total_part_instock, $comment, $move_to_target, action_timestamp:  $action_timestamp);
     }
 
-    public static function stocktake(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, string $comment, ?\DateTimeInterface $action_timestamp = null): self
+    public static function stocktake(PartLot $lot, float $old_stock, float $new_stock, float $new_total_part_instock, ?string $comment, ?\DateTimeInterface $action_timestamp = null): self
     {
         return new self(PartStockChangeType::STOCKTAKE, $lot, $old_stock, $new_stock, $new_total_part_instock, $comment, action_timestamp:  $action_timestamp);
     }

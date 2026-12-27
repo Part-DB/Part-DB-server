@@ -42,8 +42,9 @@ declare(strict_types=1);
 namespace App\Services\LogSystem;
 
 use App\Entity\LogSystem\AbstractLogEntry;
+use Symfony\Contracts\Service\ResetInterface;
 
-class EventUndoHelper
+class EventUndoHelper implements ResetInterface
 {
     protected ?AbstractLogEntry $undone_event = null;
     protected EventUndoMode $mode = EventUndoMode::UNDO;
@@ -93,5 +94,15 @@ class EventUndoHelper
     public function isUndo(): bool
     {
         return $this->undone_event instanceof AbstractLogEntry;
+    }
+
+    /**
+     * Called automatically between two requests, so that nothing is carried over to the next request, if this one failed
+     * before its changes were flushed.
+     */
+    public function reset(): void
+    {
+        $this->undone_event = null;
+        $this->mode = EventUndoMode::UNDO;
     }
 }
