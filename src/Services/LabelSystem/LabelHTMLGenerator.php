@@ -98,11 +98,10 @@ final readonly class LabelHTMLGenerator
         'captionHeight' => 2.709,
         'bottom' => 8.4667,
     ];
-
     /** The start of the src of the barcode placeholder image, inserted by the label editor (see PartDBLabelBarcode.js) */
     public const BARCODE_IMAGE_SRC_PREFIX = 'data:image/svg+xml;partdb=barcode';
     /** Images with this class are replaced by the barcode too (e.g. for handwritten HTML or twig mode) */
-    public const BARCODE_IMAGE_CLASS = 'partdb-barcode';
+    public const BARCODE_IMAGE_CLASS = 'partdb-barcode';                                                  
     /** The start of the src of the part image placeholder, inserted by the label editor (see PartDBLabelPartImage.js) */
     public const PART_IMAGE_SRC_PREFIX = 'data:image/svg+xml;partdb=part-image';
     /** Images with this class are replaced by the part image too (e.g. for handwritten HTML or twig mode) */
@@ -126,6 +125,7 @@ final readonly class LabelHTMLGenerator
         private SandboxedTwigFactory $sandboxedTwigProvider,
         private Security $security,
         private CustomizationSettings $customizationSettings,
+        private LabelSheetProvider $sheetProvider,
         private LabelPartImageProvider $partImageProvider)
     {
     }
@@ -143,6 +143,8 @@ final readonly class LabelHTMLGenerator
             $current_user = $this->security->getUser();
         }
 
+        //The effective label size (the sheet's label size if a sheet is used), so that all parts of the rendering agree
+        [$label_width, $label_height] = $this->getLabelSize($options);
         $barcode_layout = $this->getBarcodeLayout($options);
 
         $page = 1;
@@ -158,8 +160,8 @@ final readonly class LabelHTMLGenerator
                             'user' => $current_user,
                             'install_title' => $this->customizationSettings->instanceName,
                             'partdb_title' => $this->customizationSettings->instanceName,
-                            'paper_width' => $options->getWidth(),
-                            'paper_height' => $options->getHeight(),
+                            'paper_width' => $label_width,
+                            'paper_height' => $label_height,
                         ]
                     );
                 } catch (\Throwable $exception) {
@@ -168,11 +170,11 @@ final readonly class LabelHTMLGenerator
             } else {
                 $lines = $this->replacer->replace($options->getLines(), $element);
             }
-
+            
             $barcode = $this->barcodeGenerator->generateSVG($options, $element);
             $barcode_content = $this->barcodeGenerator->getContent($options, $element);
             //Placed 1D barcodes get their content as caption, like in the default layout (2D barcodes have none)
-            $barcode_caption = $barcode_layout !== null && !$barcode_layout['side'] ? $barcode_content : null;
+            $barcode_caption = $barcode_layout !== null && !$barcode_layout['side'] ? $barcode_content : null;                                                                                          
             [$placed_lines, $barcode_placed] = $this->processLines($lines, $element, $options, $barcode, $barcode_layout, $barcode_caption);
 
             $twig_elements[] = [
@@ -193,8 +195,35 @@ final readonly class LabelHTMLGenerator
             'meta_title' => $this->getPDFTitle($options, $elements[0]),
             'elements' => $twig_elements,
             'options' => $options,
+            'sheet' => $this->buildSheet($options, $twig_elements),
             'barcode_layout' => $barcode_layout,
         ]);
+    }
+
+    /**
+     * Distributes the labels over the sheets: the first skip_count positions of the first sheet stay empty.
+     * Returns null in single label mode (one label per page).
+     * @return array{label: array{float, float}, pages: list<list<array{x: float, y: float}>>}|null
+     */
+    private function buildSheet(LabelOptions $options, array $twig_elements): ?array
+    {
+        $layout = $this->sheetProvider->getLayout($options);
+        //Without any position there is no sheet to fill (an invalid grid is rejected by the form, but the editor still
+        //renders its preview). Generating a PDF from such a grid is rejected by LabelGenerator instead.
+        if ($layout === null || $layout['slots'] === []) {
+            return null;
+        }
+
+        $slots = $layout['slots'];
+        $position = max(0, $options->getSkipCount()) % count($slots);
+        $pages = [];
+        foreach ($twig_elements as $twig_element) {
+            [$x, $y] = $slots[$position % count($slots)];
+            $pages[intdiv($position, count($slots))][] = $twig_element + ['x' => $x, 'y' => $y];
+            ++$position;
+        }
+
+        return ['label' => $layout['label'], 'pages' => $pages];
     }
 
     /**
@@ -213,7 +242,7 @@ final readonly class LabelHTMLGenerator
             //Size of the barcode, if no barcode size is set (see getBarcodeLayout())
             'default1DMaxWidth' => self::DEFAULT_1D_MAX_WIDTH,
             'default1DHeight' => self::DEFAULT_1D_HEIGHT,
-            'default2DWidthFactor' => self::DEFAULT_2D_WIDTH_FACTOR,
+            'default2DWidthFactor' => self::DEFAULT_2D_WIDTH_FACTOR,                                                        
             //Layout used if a barcode size is set (see label_page_barcode.html.twig and getBarcodeLayout())
             'sizedLayout' => [
                 'sideGap' => self::SIDE_GAP,
@@ -335,8 +364,8 @@ final readonly class LabelHTMLGenerator
 
         return $changed;
     }
-
-    /**
+    
+        /**
      * dompdf ignores the float of elements nested in inline elements (it places the text on top of them), e.g. of an inline
      * image wrapped left inside bold text (CKEditor applies the formatting of the text to inline images), and of images
      * inside a link. Browsers (and the label editor) float them like any other image.
@@ -435,12 +464,24 @@ final readonly class LabelHTMLGenerator
         $target->setAttribute('class', trim($target->getAttribute('class').' '.implode(' ', $styles)));
     }
 
+
+    /**
+     * Returns the size (in mm) of one label: the size of the sheet layout if a sheet is used, otherwise the label size of the options.
+     * @return array{float, float}                                  
+     */
+    private function getLabelSize(LabelOptions $options): array
+    {
+        return $this->sheetProvider->getLayout($options)['label'] ?? [$options->getWidth(), $options->getHeight()];                                                                                     
+    }
+
     /**
      * Returns the width (in mm) available for the lines, depending on the layout used for the barcode.
      */
     private function getAvailableWidth(LabelOptions $options, bool $barcode_placed): float
     {
-        $content_width = max($options->getWidth() - 2 * self::PAGE_MARGIN_X, 1.0);
+        //On a sheet, the label has the size of the sheet layout, not the width and height of the options
+        [$label_width, $label_height] = $this->getLabelSize($options);
+        $content_width = max($label_width - 2 * self::PAGE_MARGIN_X, 1.0);
         $type = $options->getBarcodeType();
 
         //The lines use the whole label, if there is no barcode next to them (or it is placed inside the lines)
@@ -743,12 +784,12 @@ final readonly class LabelHTMLGenerator
     /**
      * Returns the CKEditor image style (align-left, align-right or side), if the given element is a floating image: An
      * image, its figure, or an element wrapping it, which got the image style of the image (a link, see liftNestedFloats(),
-     * or the caption block of a barcode, see addBarcodeCaption()).
+     * or the caption block of a barcode, see addBarcodeCaption()).                                                     
      */
     private function getFloatStyle(\DOMElement $element): ?string
     {
         if (!in_array($element->nodeName, ['figure', 'img', 'a', 'span'], true)
-            || (in_array($element->nodeName, ['a', 'span'], true) && $element->getElementsByTagName('img')->length === 0)) {
+            || (in_array($element->nodeName, ['a', 'span'], true) && $element->getElementsByTagName('img')->length === 0)) {                                                                                                                          
             return null;
         }
 
@@ -921,6 +962,7 @@ final readonly class LabelHTMLGenerator
         $img->setAttribute('data-box-height', sprintf('%.2F', ($layout['height'] + self::LEGACY_1D_LAYOUT['captionHeight']) * self::PX_PER_MM));
     }
 
+
     /**
      * Replaces a part image placeholder with the image of the part: The placeholder keeps its size (as set in the editor),
      * and the image is centered in it and scaled so that its larger dimension fits. If there is no image, the placeholder
@@ -1000,8 +1042,9 @@ final readonly class LabelHTMLGenerator
         }
 
         //The area usable for content, without the page margins defined in label_style.css.twig
-        $content_width = max($options->getWidth() - 2 * self::PAGE_MARGIN_X, 1.0);
-        $content_height = max($options->getHeight() - 2 * self::PAGE_MARGIN_Y, 1.0);
+        [$label_width, $label_height] = $this->getLabelSize($options);
+        $content_width = max($label_width - 2 * self::PAGE_MARGIN_X, 1.0);
+        $content_height = max($label_height - 2 * self::PAGE_MARGIN_Y, 1.0);
 
         if ($type->is2D()) {
             $width = $options->getBarcodeSize() ?? min($content_width * self::DEFAULT_2D_WIDTH_FACTOR, $content_height);
@@ -1039,3 +1082,4 @@ final readonly class LabelHTMLGenerator
         return 'Part-DB label';
     }
 }
+
