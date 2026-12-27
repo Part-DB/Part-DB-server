@@ -22,6 +22,9 @@ declare(strict_types=1);
  */
 namespace App\Tests\Command\Migrations;
 
+use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\GroupAttachment;
+use App\Entity\Attachments\UserAttachment;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
@@ -29,6 +32,8 @@ use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\PriceInformations\Currency;
+use App\Entity\UserSystem\User;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -39,18 +44,74 @@ final class ImportPartKeeprCommandTest extends KernelTestCase
 {
     private const CLASSES = [Category::class, Footprint::class, Manufacturer::class, StorageLocation::class, Supplier::class, Part::class];
 
-    public function testElementsCanBeCreatedAfterImport(): void
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
     {
         self::bootKernel();
-        $em = self::getContainer()->get(EntityManagerInterface::class);
-        if ($em->getConnection()->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+
+        if ($this->em->getConnection()->getDatabasePlatform() instanceof AbstractMySQLPlatform) {
             //Resetting the auto increment values commits the transaction, so the fixtures would be lost for all other tests
             self::markTestSkipped('The import can not be rolled back on MySQL.');
         }
+    }
 
+    public function testElementsCanBeCreatedAfterImport(): void
+    {
+        $this->import();
+
+        foreach (self::CLASSES as $class) {
+            $max_id = (int) $this->em->createQuery("SELECT MAX(e.id) FROM $class e")->getSingleScalarResult();
+            $this->assertGreaterThan(0, $max_id, "No $class was imported");
+
+            /** @var AbstractNamedDBElement $element */
+            $element = new $class();
+            $element->setName('Created after import');
+            if ($element instanceof Part) {
+                $element->setCategory($this->em->getRepository(Category::class)->findOneBy([]));
+            }
+            $this->em->persist($element);
+            $this->em->flush();
+
+            $this->assertGreaterThan($max_id, $element->getID());
+        }
+    }
+
+    public function testKeptUsersAndGroupsDoNotReferenceDeletedElements(): void
+    {
+        $currency = (new Currency())->setName('Preferred')->setIsoCode('ISK');
+        $this->em->persist($currency);
+
+        $user = $this->em->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->setCurrency($currency);
+        $group = $user->getGroup();
+        $this->assertNotNull($group);
+
+        foreach ([[$user, new UserAttachment()], [$group, new GroupAttachment()]] as [$element, $attachment]) {
+            $attachment->setName('Picture');
+            $attachment->setAttachmentType($this->em->getRepository(AttachmentType::class)->findOneBy([]));
+            $attachment->setURL('https://example.com/picture.png');
+            $element->addAttachment($attachment);
+            $element->setMasterPictureAttachment($attachment);
+        }
+        $this->em->flush();
+
+        $this->import();
+
+        $connection = $this->em->getConnection();
+        $user_row = $connection->fetchAssociative('SELECT currency_id, id_preview_attachment, group_id FROM users WHERE id = ?', [$user->getID()]);
+        $this->assertSame(['currency_id' => null, 'id_preview_attachment' => null, 'group_id' => $group->getID()], $user_row);
+        $this->assertNull($connection->fetchOne(
+            'SELECT id_preview_attachment FROM '.$connection->quoteSingleIdentifier('groups').' WHERE id = ?', [$group->getID()]
+        ));
+    }
+
+    private function import(): void
+    {
         //The import changes how IDs are generated for the rest of the process, which would also affect the other tests
         $generators = [];
-        foreach ($em->getMetadataFactory()->getAllMetadata() as $metadata) {
+        foreach ($this->em->getMetadataFactory()->getAllMetadata() as $metadata) {
             $generators[] = [$metadata, $metadata->generatorType, $metadata->idGenerator];
         }
 
@@ -65,22 +126,6 @@ final class ImportPartKeeprCommandTest extends KernelTestCase
                 $metadata->setIdGenerator($generator);
             }
         }
-        $em->clear();
-
-        foreach (self::CLASSES as $class) {
-            $max_id = (int) $em->createQuery("SELECT MAX(e.id) FROM $class e")->getSingleScalarResult();
-            $this->assertGreaterThan(0, $max_id, "No $class was imported");
-
-            /** @var AbstractNamedDBElement $element */
-            $element = new $class();
-            $element->setName('Created after import');
-            if ($element instanceof Part) {
-                $element->setCategory($em->getRepository(Category::class)->findOneBy([]));
-            }
-            $em->persist($element);
-            $em->flush();
-
-            $this->assertGreaterThan($max_id, $element->getID());
-        }
+        $this->em->clear();
     }
 }

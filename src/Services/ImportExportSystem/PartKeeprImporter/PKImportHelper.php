@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace App\Services\ImportExportSystem\PartKeeprImporter;
 
 use App\Doctrine\Purger\ResetAutoIncrementORMPurger;
+use App\Entity\UserSystem\Group;
+use App\Entity\UserSystem\User;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -37,13 +39,24 @@ class PKImportHelper
 
     /**
      * Purges the database tables for the import, so that all data can be created from scratch.
-     * Existing users and groups are not purged.
+     * Existing users and groups are not purged, but lose their preferred currency and preview image, as these get deleted.
      * This is needed to avoid ID collisions.
      */
     public function purgeDatabaseForImport(?EntityManagerInterface $entityManager = null, array $excluded_tables = ['users', 'groups', 'u2f_keys', 'internal', 'migration_versions']): void
     {
+        $entityManager ??= $this->em;
+
+        //The elements which are kept must not reference elements that get deleted. The database can not do this on its own,
+        //as the purger disables the foreign key checks on MySQL and SQLite.
+        if (in_array('users', $excluded_tables, true)) {
+            $entityManager->createQuery('UPDATE '.User::class.' u SET u.currency = NULL, u.master_picture_attachment = NULL')->execute();
+        }
+        if (in_array('groups', $excluded_tables, true)) {
+            $entityManager->createQuery('UPDATE '.Group::class.' g SET g.master_picture_attachment = NULL')->execute();
+        }
+
         //We use the ResetAutoIncrementORMPurger to reset the auto increment values of the tables. Also it normalizes table names before checking for exclusion.
-        $purger = new ResetAutoIncrementORMPurger($entityManager ?? $this->em, $excluded_tables);
+        $purger = new ResetAutoIncrementORMPurger($entityManager, $excluded_tables);
         $purger->purge();
     }
 
