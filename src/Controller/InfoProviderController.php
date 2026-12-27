@@ -95,6 +95,8 @@ class InfoProviderController extends  AbstractController
     {
         $this->denyAccessUnlessGranted('@config.change_system_settings');
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
+        //The form contains the stored API secrets in plaintext, so API tokens must not be able to access it
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $providerInstance = $this->providerRegistry->getProviderByKey($provider);
         $settingsClass = $providerInstance->getProviderInfo()->settingsClass ?? throw new \LogicException('Provider ' . $provider . ' does not have a settings class defined');
