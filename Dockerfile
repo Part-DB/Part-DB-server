@@ -95,6 +95,7 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
       php${PHP_VERSION}-mbstring \
       php${PHP_VERSION}-xml \
       php${PHP_VERSION}-bcmath \
+      php${PHP_VERSION}-gmp \
       php${PHP_VERSION}-intl \
       php${PHP_VERSION}-zip \
       php${PHP_VERSION}-xsl \

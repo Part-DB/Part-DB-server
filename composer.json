@@ -186,6 +186,13 @@
             "phpstan/extension-installer": true,
             "symfony/runtime": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-8t27-w1tz-x58n": "xmlseclibs DoS, only fixed in 5.0.3 which requires PHP 8.3 and is not supported by onelogin/php-saml ^4.4. Mitigated by phpseclib >= 3.0.60 and ext-gmp. Remove once a compatible fix is available."
+                }
+            }
         }
     },
     "autoload": {

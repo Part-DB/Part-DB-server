@@ -47,7 +47,7 @@ Install PHP with required extensions and apache2:
 ```bash
 sudo apt install apache2 php8.4 libapache2-mod-php8.4 \
   php8.4-opcache php8.4-curl php8.4-gd php8.4-mbstring \
-  php8.4-xml php8.4-bcmath php8.4-intl php8.4-zip php8.4-xsl \
+  php8.4-xml php8.4-bcmath php8.4-gmp php8.4-intl php8.4-zip php8.4-xsl \
   php8.4-sqlite3 php8.4-mysql
 ```
 

@@ -104,6 +104,7 @@ RUN set -eux; \
         pdo_pgsql \
         gd \
         bcmath \
+        gmp \
         xsl \
 	;
 
