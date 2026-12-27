@@ -53,6 +53,16 @@ class WebauthnKey extends BasePublicKeyCredentialSource implements TimeStampable
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     protected ?\DateTimeImmutable $last_time_used = null;
 
+    /**
+     * @var bool Whether this key can be used as the only factor to log in (without a password), and not just as second factor.
+     *
+     * This must only be set to true, if the user has explicitly opted in and a webauthn ceremony has proven that the key is
+     * suitable: It has to be a discoverable credential, and the authenticator must have verified the user (PIN, biometrics).
+     * Keys which were registered as second factor do not guarantee either of these, therefore it is false by default.
+     */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    protected bool $passwordless_login = false;
+
     public function getName(): string
     {
         return $this->name;
@@ -97,6 +107,24 @@ class WebauthnKey extends BasePublicKeyCredentialSource implements TimeStampable
         $this->last_time_used = new \DateTimeImmutable('now');
     }
 
+    /**
+     * Whether this key can be used as the only factor to log in, and not just as second factor.
+     */
+    public function isPasswordlessLogin(): bool
+    {
+        return $this->passwordless_login;
+    }
+
+    /**
+     * Set whether this key can be used as the only factor to log in.
+     * Only enable this, after a ceremony has proven that the key is discoverable and that it verifies the user.
+     */
+    public function setPasswordlessLogin(bool $passwordless_login): self
+    {
+        $this->passwordless_login = $passwordless_login;
+        return $this;
+    }
+
     public static function fromRegistration(BasePublicKeyCredentialSource $registration): self
     {
         return new self(
@@ -113,6 +141,7 @@ class WebauthnKey extends BasePublicKeyCredentialSource implements TimeStampable
             backupEligible:  $registration->backupEligible,
             backupStatus:  $registration->backupStatus,
             uvInitialized:  $registration->uvInitialized,
+            rpId:  $registration->rpId,
         );
     }
 }

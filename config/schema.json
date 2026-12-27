@@ -15449,195 +15449,9 @@
                                     "additionalProperties": false
                                 },
                                 "webauthn": {
-                                    "$ref": "#/$defs/types/object_null_or_true",
-                                    "properties": {
-                                        "user_provider": {
-                                            "$ref": "#/$defs/types/scalar",
-                                            "default": null
-                                        },
-                                        "options_storage": {
-                                            "$ref": "#/$defs/types/scalar",
-                                            "default": null,
-                                            "deprecated": true,
-                                            "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.2.0: The child node \"options_storage\" at path \"security.firewalls..webauthn.options_storage\" is deprecated. Please use the root option \"options_storage\" instead."
-                                        },
-                                        "success_handler": {
-                                            "$ref": "#/$defs/types/scalar",
-                                            "default": "Webauthn\\Bundle\\Security\\Handler\\DefaultSuccessHandler"
-                                        },
-                                        "failure_handler": {
-                                            "$ref": "#/$defs/types/scalar",
-                                            "default": "Webauthn\\Bundle\\Security\\Handler\\DefaultFailureHandler"
-                                        },
-                                        "secured_rp_ids": {
-                                            "$ref": "#/$defs/types/object_null_or_boolean",
-                                            "additionalProperties": {
-                                                "$ref": "#/$defs/types/scalar"
-                                            },
-                                            "deprecated": true,
-                                            "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.2.0: The \"secured_rp_ids\" node is deprecated. Please use \"allowed_origins\" and \"allow_subdomains\" instead."
-                                        },
-                                        "authentication": {
-                                            "anyOf": [
-                                                {
-                                                    "$ref": "#/$defs/types/object_null",
-                                                    "properties": {
-                                                        "enabled": {
-                                                            "$ref": "#/$defs/types/boolean",
-                                                            "default": true
-                                                        },
-                                                        "profile": {
-                                                            "$ref": "#/$defs/types/scalar",
-                                                            "default": "default"
-                                                        },
-                                                        "options_builder": {
-                                                            "$ref": "#/$defs/types/scalar",
-                                                            "default": null
-                                                        },
-                                                        "routes": {
-                                                            "$ref": "#/$defs/types/object_null_or_true",
-                                                            "properties": {
-                                                                "host": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": null
-                                                                },
-                                                                "options_method": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "POST"
-                                                                },
-                                                                "options_path": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "/login/options"
-                                                                },
-                                                                "result_method": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "POST"
-                                                                },
-                                                                "result_path": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "/login"
-                                                                }
-                                                            },
-                                                            "additionalProperties": false,
-                                                            "default": {
-                                                                "host": null,
-                                                                "options_method": "POST",
-                                                                "options_path": "/login/options",
-                                                                "result_method": "POST",
-                                                                "result_path": "/login"
-                                                            }
-                                                        },
-                                                        "options_handler": {
-                                                            "$ref": "#/$defs/types/scalar",
-                                                            "default": "Webauthn\\Bundle\\Security\\Handler\\DefaultRequestOptionsHandler"
-                                                        }
-                                                    },
-                                                    "additionalProperties": false
-                                                },
-                                                {
-                                                    "type": [
-                                                        "boolean"
-                                                    ]
-                                                }
-                                            ],
-                                            "default": {
-                                                "enabled": true,
-                                                "profile": "default",
-                                                "options_builder": null,
-                                                "routes": {
-                                                    "host": null,
-                                                    "options_method": "POST",
-                                                    "options_path": "/login/options",
-                                                    "result_method": "POST",
-                                                    "result_path": "/login"
-                                                },
-                                                "options_handler": "Webauthn\\Bundle\\Security\\Handler\\DefaultRequestOptionsHandler"
-                                            }
-                                        },
-                                        "registration": {
-                                            "anyOf": [
-                                                {
-                                                    "$ref": "#/$defs/types/object_null",
-                                                    "properties": {
-                                                        "enabled": {
-                                                            "$ref": "#/$defs/types/boolean",
-                                                            "default": false
-                                                        },
-                                                        "hide_existing_credentials": {
-                                                            "$ref": "#/$defs/types/boolean",
-                                                            "default": true
-                                                        },
-                                                        "profile": {
-                                                            "$ref": "#/$defs/types/scalar",
-                                                            "default": "default"
-                                                        },
-                                                        "options_builder": {
-                                                            "$ref": "#/$defs/types/scalar",
-                                                            "default": null
-                                                        },
-                                                        "routes": {
-                                                            "$ref": "#/$defs/types/object_null_or_true",
-                                                            "properties": {
-                                                                "host": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": null
-                                                                },
-                                                                "options_method": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "POST"
-                                                                },
-                                                                "options_path": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "/register/options"
-                                                                },
-                                                                "result_method": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "POST"
-                                                                },
-                                                                "result_path": {
-                                                                    "$ref": "#/$defs/types/scalar",
-                                                                    "default": "/register"
-                                                                }
-                                                            },
-                                                            "additionalProperties": false,
-                                                            "default": {
-                                                                "host": null,
-                                                                "options_method": "POST",
-                                                                "options_path": "/register/options",
-                                                                "result_method": "POST",
-                                                                "result_path": "/register"
-                                                            }
-                                                        },
-                                                        "options_handler": {
-                                                            "$ref": "#/$defs/types/scalar",
-                                                            "default": "Webauthn\\Bundle\\Security\\Handler\\DefaultCreationOptionsHandler"
-                                                        }
-                                                    },
-                                                    "additionalProperties": false
-                                                },
-                                                {
-                                                    "type": [
-                                                        "boolean"
-                                                    ]
-                                                }
-                                            ],
-                                            "default": {
-                                                "enabled": false,
-                                                "hide_existing_credentials": true,
-                                                "profile": "default",
-                                                "options_builder": null,
-                                                "routes": {
-                                                    "host": null,
-                                                    "options_method": "POST",
-                                                    "options_path": "/register/options",
-                                                    "result_method": "POST",
-                                                    "result_path": "/register"
-                                                },
-                                                "options_handler": "Webauthn\\Bundle\\Security\\Handler\\DefaultCreationOptionsHandler"
-                                            }
-                                        }
-                                    },
-                                    "additionalProperties": false
+                                    "$ref": "#/$defs/types/variable",
+                                    "deprecated": true,
+                                    "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.2.0: The \"webauthn\" authenticator of the firewall at path \"security.firewalls..webauthn\" is deprecated and will be removed in 6.0.0. Write an authenticator that returns a \"Webauthn\\Bundle\\Security\\Authentication\\WebauthnPassport\" and build its options endpoints with the autowired \"Webauthn\\Bundle\\Service\\WebauthnOptionsResponse\"; see the \"Firewall\" and \"Options Helpers\" documentation."
                                 },
                                 "x509": {
                                     "$ref": "#/$defs/types/object_null_or_true",
@@ -20477,11 +20291,59 @@
                         "$ref": "#/$defs/types/object_null_or_boolean",
                         "additionalProperties": {
                             "$ref": "#/$defs/types/scalar"
-                        }
+                        },
+                        "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.4.0: The \"allowed_origins\" YAML node is deprecated and will be removed in 6.0. Call \"WebauthnAttestationVerifier::withAllowedOrigins(...)\" / \"WebauthnAssertionVerifier::withAllowedOrigins(...)\" on the helper instead. Multi-origin apps can spread a Symfony parameter into the call. Without allowed origins, 5.x accepts the Relying Party ID and its subdomains, with a deprecation for any origin other than the host of the request; 6.0 only accepts an HTTPS origin on the host of the request, so single-origin apps can omit the call. The origins published on \"/.well-known/webauthn\" move to \"webauthn.related_origins.origins\".\n\nOrigins accepted for every ceremony. Security: origins sharing a Relying Party ID rarely share a trust level, and any response produced on any entry of this list is accepted for any ceremony. List only the origins that share the trust level of the endpoint, and prefer several narrow lists (per controller, or per verifier through the helpers) over a single broad one. See webauthn.ceremony_origin_pinning to also require the response to come from the origin the ceremony was started on.",
+                        "deprecated": true
                     },
                     "allow_subdomains": {
                         "$ref": "#/$defs/types/boolean",
-                        "default": false
+                        "default": false,
+                        "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.4.0: The \"allow_subdomains\" YAML node is deprecated and will be removed in 6.0. Call \"WebauthnAttestationVerifier::withAllowSubdomains()\" / \"WebauthnAssertionVerifier::withAllowSubdomains()\" on the helper instead.\n\nAccept any subdomain of every allowed origin. Security: MUST stay false whenever a subdomain can be controlled by a third party (customer-provisioned hostnames, user content, staging hosts), since an assertion obtained on such a subdomain would then be accepted on the high-trust origin.",
+                        "deprecated": true
+                    },
+                    "ceremony_origin_pinning": {
+                        "$ref": "#/$defs/types/boolean",
+                        "default": false,
+                        "description": "For ordinary WebAuthn, require the response origin to match the origin of the HTTP options request in addition to the allow list. The verifier helpers use this setting as their default. Override it on a verifier with withCeremonyOriginPinning(). When enabled, stored ceremonies without an origin are rejected. Keep it disabled for native app facets (android:apk-key-hash:...) and ordinary flows whose options request and ceremony use different origins. SPC verification checks the caller origin, framing and top origin from the issued SpcContext. The options endpoint may use a different HTTP origin. See https://github.com/w3c/webauthn/issues/2466"
+                    },
+                    "related_origins": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "origins": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    }
+                                ],
+                                "description": "Origins published on the \"/.well-known/webauthn\" endpoint, which is only served when this list or \"webauthn.allowed_origins\" is not empty. The list is independent from the origins the verifiers accept. When it is empty, the endpoint publishes the deprecated \"webauthn.allowed_origins\" instead; 6.0 publishes this list only."
+                            },
+                            "public_suffix_resolver": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "Service implementing Webauthn\\Util\\PublicSuffixResolver, used to derive the eTLD+1 label of the published origins. Without it the label limit cannot be checked. \"Webauthn\\Util\\PdpPublicSuffixResolver\" adapts \"jeremykendall/php-domain-parser\"."
+                            },
+                            "label_limit_check": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Warns when the published origins resolve to more than 5 distinct eTLD+1 labels: clients silently ignore the extra ones. Set to false to opt out of the check."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "origins": [],
+                            "public_suffix_resolver": null,
+                            "label_limit_check": true
+                        },
+                        "description": "Related Origin Requests (WebAuthn Level 3) settings, applied to the \"/.well-known/webauthn\" endpoint."
                     },
                     "secured_rp_ids": {
                         "$ref": "#/$defs/types/object",
@@ -20826,7 +20688,7 @@
                                             "direct",
                                             "enterprise"
                                         ],
-                                        "description": "List of allowed values for attestation conveyance. Allowing \"none\" lets the client waive the attestation verification the profile requests"
+                                        "description": "List of allowed values for attestation conveyance. Allowing \"none\" lets the client waive the attestation verification the profile requests. Whatever the list, an \"enterprise\" conveyance of the profile is never replaced"
                                     }
                                 },
                                 "additionalProperties": false,
@@ -20936,7 +20798,8 @@
                                 ]
                             }
                         },
-                        "description": "Configuration for allowing client request values to override profile configuration"
+                        "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.4.0: The \"client_override_policy\" YAML section is deprecated and will be removed in 6.0. Build a \"Webauthn\\Bundle\\Policy\\ClientOverridePolicy\" inline in your controller and attach it to the helper via \"WebauthnCreationOptionsBuilder::withClientOverrides()\" / \"WebauthnRequestOptionsBuilder::withClientOverrides()\".\n\nConfiguration for allowing client request values to override profile configuration",
+                        "deprecated": true
                     },
                     "metadata": {
                         "anyOf": [
@@ -20960,10 +20823,33 @@
                                         "default": "Webauthn\\MetadataService\\CertificateChain\\PhpCertificateChainValidator",
                                         "description": "A Certificate Chain checker."
                                     },
+                                    "require_statement": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": true,
+                                        "description": "Refuse a full attestation (basic, AttCA or AnonCA) whose AAGUID, the null AAGUID included, has no Metadata Statement. When false, such an attestation is accepted without its certificate chain being verified, and the \"Webauthn\\Event\\AttestationCheckedAgainstMetadata\" event tells whether the authenticator model was verified or only declared. The status reports of the AAGUID still apply."
+                                    },
                                     "tpm_acknowledge_insecure_algorithm": {
                                         "$ref": "#/$defs/types/boolean",
                                         "default": false,
-                                        "description": "Acknowledge that RS1 (RSASSA-PKCS1-v1_5 with SHA-1) is insecure and verify the TPM attestation statements signed with it. Without this acknowledgement, verifying such a statement emits a warning, which the Symfony error handler turns into an exception in debug mode and which cose-lib v5 will replace with an exception. Enable it only when the application has to keep registering these TPMs, for instance to pass the platform attestation tests of the FIDO Conformance Tools."
+                                        "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.4.0: The \"webauthn.metadata.tpm_acknowledge_insecure_algorithm.tpm_acknowledge_insecure_algorithm\" option is deprecated and will be removed in 6.0.0, which rejects the TPM attestation statements signed with RS1.\n\nAcknowledge that RS1 (RSASSA-PKCS1-v1_5 with SHA-1) is insecure and verify the TPM attestation statements signed with it. Without this acknowledgement, verifying such a statement emits a warning, which the Symfony error handler turns into an exception in debug mode and which cose-lib v5 will replace with an exception. Enable it only when the application has to keep registering these TPMs, for instance to pass the platform attestation tests of the FIDO Conformance Tools.",
+                                        "deprecated": true
+                                    },
+                                    "enterprise_attestation_trust_anchors": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
+                                        "description": "Trust anchors of the enterprise attestations, as PEM or Base64-encoded DER certificates. When the creation options ask for the \"enterprise\" attestation conveyance preference, a full attestation must chain up to one of them, whether its AAGUID has a Metadata Statement or not: the root certificates of the Metadata Statements do not count. The status reports of the AAGUID still apply."
                                     }
                                 },
                                 "additionalProperties": false
@@ -20977,7 +20863,9 @@
                         "default": {
                             "enabled": false,
                             "certificate_chain_checker": "Webauthn\\MetadataService\\CertificateChain\\PhpCertificateChainValidator",
-                            "tpm_acknowledge_insecure_algorithm": false
+                            "require_statement": true,
+                            "tpm_acknowledge_insecure_algorithm": false,
+                            "enterprise_attestation_trust_anchors": []
                         },
                         "description": "Enable the support of the Metadata Statements. Please read the documentation for this feature."
                     },
@@ -21053,11 +20941,13 @@
                                                     "$ref": "#/$defs/types/object_null_or_boolean",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/scalar"
-                                                    }
+                                                    },
+                                                    "description": "Origins accepted by this controller only. Overrides the global \"webauthn.allowed_origins\" list. Security: list only the origins that share the trust level of this endpoint, so that a response produced on a lower-trust origin of the global list cannot be replayed here."
                                                 },
                                                 "allow_subdomains": {
                                                     "$ref": "#/$defs/types/boolean",
-                                                    "default": false
+                                                    "default": false,
+                                                    "description": "Accept any subdomain of this controller allowed origins. Security: MUST stay false whenever a subdomain can be controlled by a third party."
                                                 },
                                                 "secured_rp_ids": {
                                                     "$ref": "#/$defs/types/object_null_or_boolean",
@@ -21142,11 +21032,13 @@
                                                     "$ref": "#/$defs/types/object_null_or_boolean",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/scalar"
-                                                    }
+                                                    },
+                                                    "description": "Origins accepted by this controller only. Overrides the global \"webauthn.allowed_origins\" list. Security: list only the origins that share the trust level of this endpoint, so that a response produced on a lower-trust origin of the global list cannot be replayed here."
                                                 },
                                                 "allow_subdomains": {
                                                     "$ref": "#/$defs/types/boolean",
-                                                    "default": false
+                                                    "default": false,
+                                                    "description": "Accept any subdomain of this controller allowed origins. Security: MUST stay false whenever a subdomain can be controlled by a third party."
                                                 },
                                                 "secured_rp_ids": {
                                                     "$ref": "#/$defs/types/object_null_or_boolean",
@@ -21188,7 +21080,9 @@
                             "enabled": false,
                             "creation": [],
                             "request": []
-                        }
+                        },
+                        "deprecated": true,
+                        "description": "Deprecated since web-auth/webauthn-symfony-bundle 5.4.0: The \"controllers\" YAML section is deprecated and will be removed in 6.0. Write your own controllers using the autowired \"Webauthn\\Bundle\\Service\\WebauthnOptionsResponse\" and \"Webauthn\\Bundle\\Service\\WebauthnResponseVerifier\" helpers; see the \"Options Helpers\" and \"Verification Helpers\" documentation."
                     },
                     "passkey_endpoints": {
                         "anyOf": [
@@ -21355,6 +21249,12 @@
                     "user_repository": "Webauthn\\Bundle\\Repository\\DummyPublicKeyCredentialUserEntityRepository",
                     "allowed_origins": [],
                     "allow_subdomains": false,
+                    "ceremony_origin_pinning": false,
+                    "related_origins": {
+                        "origins": [],
+                        "public_suffix_resolver": null,
+                        "label_limit_check": true
+                    },
                     "secured_rp_ids": [],
                     "counter_checker": "Webauthn\\Counter\\ThrowExceptionIfInvalid",
                     "top_origin_validator": null,
@@ -21405,7 +21305,9 @@
                     "metadata": {
                         "enabled": false,
                         "certificate_chain_checker": "Webauthn\\MetadataService\\CertificateChain\\PhpCertificateChainValidator",
-                        "tpm_acknowledge_insecure_algorithm": false
+                        "require_statement": true,
+                        "tpm_acknowledge_insecure_algorithm": false,
+                        "enterprise_attestation_trust_anchors": []
                     },
                     "controllers": {
                         "enabled": false,

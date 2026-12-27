@@ -1165,8 +1165,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             cache_pool?: string|Param, // The cache pool to use for storing the limiter state // Resolved at compile time // Default: "cache.rate_limiter"
  *             storage_service?: string|Param|null, // The service ID of a custom storage implementation, this precedes any configured "cache_pool" // Resolved at compile time // Default: null
  *         },
- *         webauthn?: array{
- *             user_provider?: scalar|Param|null, // Default: null
+ *         webauthn?: array{ // Deprecated: The "webauthn" authenticator of the firewall at path "security.firewalls..webauthn" is deprecated and will be removed in 6.0.0. Write an authenticator that returns a "Webauthn\Bundle\Security\Authentication\WebauthnPassport" and build its options endpoints with the autowired "Webauthn\Bundle\Service\WebauthnOptionsResponse"; see the "Firewall" and "Options Helpers" documentation.
+ *             provider?: scalar|Param|null, // The user provider the credentials of this firewall sign in with. Defaults to the one of the firewall.
+ *             user_provider?: scalar|Param|null, // Deprecated: The child node "user_provider" at path "security.firewalls..webauthn.user_provider" is deprecated. Please use "provider" instead. // Default: null
  *             options_storage?: scalar|Param|null, // Deprecated: The child node "options_storage" at path "security.firewalls..webauthn.options_storage" is deprecated. Please use the root option "options_storage" instead. // Default: null
  *             success_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Security\\Handler\\DefaultSuccessHandler"
  *             failure_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Security\\Handler\\DefaultFailureHandler"
@@ -1198,6 +1199,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 },
  *                 options_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Security\\Handler\\DefaultCreationOptionsHandler"
  *             },
+ *             ...<string, mixed>
  *         },
  *         x509?: array{
  *             provider?: scalar|Param|null, // Resolved at compile time
@@ -2357,7 +2359,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     credential_repository?: scalar|Param|null, // This repository is responsible of the credential storage // Default: "Webauthn\\Bundle\\Repository\\DummyPublicKeyCredentialSourceRepository"
  *     user_repository?: scalar|Param|null, // This repository is responsible of the user storage // Default: "Webauthn\\Bundle\\Repository\\DummyPublicKeyCredentialUserEntityRepository"
  *     allowed_origins?: array<scalar|Param|null>,
- *     allow_subdomains?: bool|Param, // Default: false
+ *     allow_subdomains?: bool|Param, // Deprecated: The "allow_subdomains" YAML node is deprecated and will be removed in 6.0. Call "WebauthnAttestationVerifier::withAllowSubdomains()" / "WebauthnAssertionVerifier::withAllowSubdomains()" on the helper instead. // Accept any subdomain of every allowed origin. Security: MUST stay false whenever a subdomain can be controlled by a third party (customer-provisioned hostnames, user content, staging hosts), since an assertion obtained on such a subdomain would then be accepted on the high-trust origin. // Default: false
+ *     ceremony_origin_pinning?: bool|Param, // For ordinary WebAuthn, require the response origin to match the origin of the HTTP options request in addition to the allow list. The verifier helpers use this setting as their default. Override it on a verifier with withCeremonyOriginPinning(). When enabled, stored ceremonies without an origin are rejected. Keep it disabled for native app facets (android:apk-key-hash:...) and ordinary flows whose options request and ceremony use different origins. SPC verification checks the caller origin, framing and top origin from the issued SpcContext. The options endpoint may use a different HTTP origin. See https://github.com/w3c/webauthn/issues/2466 // Default: false
+ *     related_origins?: array{ // Related Origin Requests (WebAuthn Level 3) settings, applied to the "/.well-known/webauthn" endpoint.
+ *         origins?: list<scalar|Param|null>,
+ *         public_suffix_resolver?: scalar|Param|null, // Service implementing Webauthn\Util\PublicSuffixResolver, used to derive the eTLD+1 label of the published origins. Without it the label limit cannot be checked. "Webauthn\Util\PdpPublicSuffixResolver" adapts "jeremykendall/php-domain-parser". // Default: null
+ *         label_limit_check?: bool|Param, // Warns when the published origins resolve to more than 5 distinct eTLD+1 labels: clients silently ignore the extra ones. Set to false to opt out of the check. // Default: true
+ *     },
  *     secured_rp_ids?: array<scalar|Param|null>,
  *     counter_checker?: scalar|Param|null, // This service will check if the counter is valid. By default it throws an exception (recommended). // Default: "Webauthn\\Counter\\ThrowExceptionIfInvalid"
  *     top_origin_validator?: scalar|Param|null, // For cross origin (e.g. iframe), this service will be in charge of verifying the top origin. // Default: null
@@ -2387,7 +2395,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         user_verification?: scalar|Param|null, // Default: "preferred"
  *         extensions?: array<scalar|Param|null>,
  *     }>,
- *     client_override_policy?: array{ // Configuration for allowing client request values to override profile configuration
+ *     client_override_policy?: array{ // Deprecated: The "client_override_policy" YAML section is deprecated and will be removed in 6.0. Build a "Webauthn\Bundle\Policy\ClientOverridePolicy" inline in your controller and attach it to the helper via "WebauthnCreationOptionsBuilder::withClientOverrides()" / "WebauthnRequestOptionsBuilder::withClientOverrides()". // Configuration for allowing client request values to override profile configuration
  *         user_verification?: array{
  *             enabled?: bool|Param, // Whether to allow client requests to override the user verification requirement // Default: false
  *             allowed_values?: list<scalar|Param|null>,
@@ -2417,9 +2425,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         mds_repository?: scalar|Param|null, // The Metadata Statement repository.
  *         status_report_repository?: scalar|Param|null, // The Status Report repository.
  *         certificate_chain_checker?: scalar|Param|null, // A Certificate Chain checker. // Default: "Webauthn\\MetadataService\\CertificateChain\\PhpCertificateChainValidator"
- *         tpm_acknowledge_insecure_algorithm?: bool|Param, // Acknowledge that RS1 (RSASSA-PKCS1-v1_5 with SHA-1) is insecure and verify the TPM attestation statements signed with it. Without this acknowledgement, verifying such a statement emits a warning, which the Symfony error handler turns into an exception in debug mode and which cose-lib v5 will replace with an exception. Enable it only when the application has to keep registering these TPMs, for instance to pass the platform attestation tests of the FIDO Conformance Tools. // Default: false
+ *         require_statement?: bool|Param, // Refuse a full attestation (basic, AttCA or AnonCA) whose AAGUID, the null AAGUID included, has no Metadata Statement. When false, such an attestation is accepted without its certificate chain being verified, and the "Webauthn\Event\AttestationCheckedAgainstMetadata" event tells whether the authenticator model was verified or only declared. The status reports of the AAGUID still apply. // Default: true
+ *         tpm_acknowledge_insecure_algorithm?: bool|Param, // Deprecated: The "webauthn.metadata.tpm_acknowledge_insecure_algorithm.tpm_acknowledge_insecure_algorithm" option is deprecated and will be removed in 6.0.0, which rejects the TPM attestation statements signed with RS1. // Acknowledge that RS1 (RSASSA-PKCS1-v1_5 with SHA-1) is insecure and verify the TPM attestation statements signed with it. Without this acknowledgement, verifying such a statement emits a warning, which the Symfony error handler turns into an exception in debug mode and which cose-lib v5 will replace with an exception. Enable it only when the application has to keep registering these TPMs, for instance to pass the platform attestation tests of the FIDO Conformance Tools. // Default: false
+ *         enterprise_attestation_trust_anchors?: list<scalar|Param|null>,
  *     },
- *     controllers?: bool|array{
+ *     controllers?: bool|array{ // Deprecated: The "controllers" YAML section is deprecated and will be removed in 6.0. Write your own controllers using the autowired "Webauthn\Bundle\Service\WebauthnOptionsResponse" and "Webauthn\Bundle\Service\WebauthnResponseVerifier" helpers; see the "Options Helpers" and "Verification Helpers" documentation.
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
  *         creation?: array<array{ // Default: []
  *             options_method?: scalar|Param|null, // Default: "POST"
@@ -2436,7 +2446,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             failure_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Service\\DefaultFailureHandler"
  *             options_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Security\\Handler\\DefaultCreationOptionsHandler"
  *             allowed_origins?: array<scalar|Param|null>,
- *             allow_subdomains?: bool|Param, // Default: false
+ *             allow_subdomains?: bool|Param, // Accept any subdomain of this controller allowed origins. Security: MUST stay false whenever a subdomain can be controlled by a third party. // Default: false
  *             secured_rp_ids?: array<scalar|Param|null>,
  *         }>,
  *         request?: array<array{ // Default: []
@@ -2452,7 +2462,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             failure_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Service\\DefaultFailureHandler"
  *             options_handler?: scalar|Param|null, // Default: "Webauthn\\Bundle\\Security\\Handler\\DefaultRequestOptionsHandler"
  *             allowed_origins?: array<scalar|Param|null>,
- *             allow_subdomains?: bool|Param, // Default: false
+ *             allow_subdomains?: bool|Param, // Accept any subdomain of this controller allowed origins. Security: MUST stay false whenever a subdomain can be controlled by a third party. // Default: false
  *             secured_rp_ids?: array<scalar|Param|null>,
  *         }>,
  *     },
