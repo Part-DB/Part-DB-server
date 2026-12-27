@@ -48,7 +48,8 @@ class PKImportHelper
     }
 
     /**
-     * Sets the counters used to generate new IDs to the highest existing ID of each table.
+     * Advances the counters used to generate new IDs to at least the highest existing ID of each table. They are never
+     * set back, so that IDs of deleted elements do not get reused.
      * This must be called after elements were created with predefined IDs: PostgreSQL does not notice these, and would
      * use the same IDs again for new elements. The other platforms do this on their own.
      */
@@ -80,8 +81,8 @@ class PKImportHelper
                             IF seq IS NOT NULL THEN
                                 EXECUTE format('SELECT MAX(id) FROM %I', rec.table_name) INTO max_id;
                                 IF max_id IS NOT NULL THEN
-                                    PERFORM setval(seq, max_id);
-                                    RAISE NOTICE 'Reset: %.id → %', rec.table_name, max_id;
+                                    PERFORM setval(seq, GREATEST(nextval(seq), max_id));
+                                    RAISE NOTICE 'Advanced: %.id to at least %', rec.table_name, max_id;
                                 END IF;
                             END IF;
                         EXCEPTION WHEN OTHERS THEN
