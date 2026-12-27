@@ -97,6 +97,12 @@
         <target>Ansehen</target>
       </segment>
     </unit>
+    <unit id="zxrOrBF" name="part.edit.show">
+      <segment state="translated">
+        <source>part.edit.show</source>
+        <target>Ansehen</target>
+      </segment>
+    </unit>
     <unit id="SZUtnh1" name="project.edit.show_bom">
       <segment state="translated">
         <source>project.edit.show_bom</source>
