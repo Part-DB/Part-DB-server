@@ -29,4 +29,5 @@
     </button>
 </div>
 
-{{ datatables.datatable(datatable, 'elements/datatables/datatables', 'projects') }}
+{# The saved state of the table is discarded, when the default columns are changed #}
+{{ datatables.datatable(datatable, 'elements/datatables/datatables', 'projects', settings_instance('table').defaultColumnsHash('bom')) }}
