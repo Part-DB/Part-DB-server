@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace App\Tests\Mcp;
 
 use App\Entity\Parts\Category;
+use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
@@ -186,6 +187,54 @@ final class McpToolPermissionEnforcementTest extends WebTestCase
         foreach (['SecretPart', 'SecretBuildPart'] as $name) {
             self::assertSame($canReadParts, str_contains($json, $name), $json);
         }
+    }
+
+    /**
+     * Regression test for GHSA-xhq2-8m8m-3v4w: The info provider tools must not create new manufacturers, etc. if the
+     * user is not allowed to create them.
+     */
+    #[DataProvider('infoProviderWriteToolProvider')]
+    public function testInfoProviderToolsRequireCreatePermissionForNewRelatedEntities(string $tool, bool $isUpdate): void
+    {
+        $settingsManager = self::getContainer()->get(SettingsManagerInterface::class);
+        $settingsManager->get(McpSettings::class)->editingEnabled = true;
+        $settingsManager->save(McpSettings::class);
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'noread']);
+        $permissionManager = self::getContainer()->get(PermissionManager::class);
+        foreach (['read', 'edit', 'create'] as $operation) {
+            $permissionManager->setPermission($user, 'parts', $operation, true);
+        }
+        $permissionManager->setPermission($user, 'info_providers', 'create_parts', true);
+        //Everything except the manufacturer may be created
+        foreach (['footprints', 'attachment_types'] as $permission) {
+            $permissionManager->setPermission($user, $permission, 'create', true);
+        }
+        $em->flush();
+        $categoryId = $em->getRepository(Category::class)->findOneBy([])->getID();
+        $em->clear();
+
+        $arguments = ['provider_key' => 'test', 'provider_id' => 'element1'];
+        $arguments += $isUpdate ? ['part_id' => 1] : ['category_id' => $categoryId];
+
+        $sessionId = $this->initialize();
+        $data = $this->sendRpc('tools/call', ['name' => $tool, 'arguments' => $arguments], $sessionId, 2);
+
+        self::assertTrue($data['result']['isError'] ?? false, json_encode($data, JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('Manufacturer "Test Manufacturer"', $data['result']['content'][0]['text']);
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        self::assertNull($em->getRepository(Manufacturer::class)->findOneBy(['name' => 'Test Manufacturer']));
+        self::assertNull($em->getRepository(Part::class)->findOneBy(['name' => 'Test Element']));
+        self::assertNotSame('1234', $em->find(Part::class, 1)->getManufacturerProductNumber());
+    }
+
+    public static function infoProviderWriteToolProvider(): iterable
+    {
+        yield 'create' => ['create_part_from_info_provider', false];
+        yield 'update' => ['update_part_from_info_provider', true];
     }
 
     public static function projectDetailsProvider(): iterable

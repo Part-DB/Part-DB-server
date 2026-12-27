@@ -25,6 +25,8 @@ namespace App\Services\InfoProviderSystem\Providers;
 
 use App\Services\InfoProviderSystem\DTOs\FileDTO;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
+use App\Services\InfoProviderSystem\DTOs\PriceDTO;
+use App\Services\InfoProviderSystem\DTOs\PurchaseInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\ProviderInfoDTO;
 use App\Services\InfoProviderSystem\DTOs\SearchResultDTO;
 use Symfony\Component\DependencyInjection\Attribute\When;
@@ -65,6 +67,9 @@ class TestProvider implements InfoProviderInterface
         ];
     }
 
+    /** The ID of an element, which additionally has purchase information from a new supplier in a foreign currency */
+    public const ID_WITH_PURCHASE_INFO = 'element_with_purchase_info';
+
     public function getDetails(string $id, array $options = []): PartDetailDTO
     {
         return new PartDetailDTO(
@@ -82,7 +87,10 @@ class TestProvider implements InfoProviderInterface
             ],
             images: [
                 new FileDTO('https://invalid.invalid/invalid.png', 'Image')
-            ]
+            ],
+            vendor_infos: $id === self::ID_WITH_PURCHASE_INFO ? [
+                new PurchaseInfoDTO('Test Distributor', 'ORDER-1', [new PriceDTO(1, '1.23', 'JPY')]),
+            ] : null,
         );
     }
 }
