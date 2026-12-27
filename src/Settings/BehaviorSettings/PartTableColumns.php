@@ -47,6 +47,7 @@ enum PartTableColumns : string implements TranslatableInterface
     case PART_UNIT = "partUnit";
     case ADDED_DATE = "addedDate";
     case LAST_MODIFIED = "lastModified";
+    case SUPPLY_SECURED_UNTIL = "supplySecuredUntil";
     case NEEDS_REVIEW = "needs_review";
     case FAVORITE = "favorite";
     case MANUFACTURING_STATUS = "manufacturing_status";
@@ -74,6 +75,7 @@ enum PartTableColumns : string implements TranslatableInterface
             self::NEEDS_REVIEW => 'part.table.needsReview',
             self::MANUFACTURING_STATUS => 'part.table.manufacturingStatus',
             self::MPN => 'part.table.mpn',
+            self::SUPPLY_SECURED_UNTIL => 'supply_secured.until',
             default => 'part.table.' . $this->value,
         };
 
