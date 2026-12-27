@@ -2,8 +2,13 @@ dompdf_font_loader:
   auto_install: true
 
   fonts:
+    # Unifont is the fallback for characters missing in the default fonts (e.g. CJK). It only has one style, so
+    # it is used for all of them: otherwise bold or italic CJK text would be rendered as empty boxes.
     unifont:
       normal: "%kernel.project_dir%/vendor/part-db/label-fonts/fonts/unifont.ttf"
+      bold: "%kernel.project_dir%/vendor/part-db/label-fonts/fonts/unifont.ttf"
+      italic: "%kernel.project_dir%/vendor/part-db/label-fonts/fonts/unifont.ttf"
+      bold_italic: "%kernel.project_dir%/vendor/part-db/label-fonts/fonts/unifont.ttf"
 
   # Enable autodiscovery of fonts, so that font installation is much easier
   autodiscovery:
