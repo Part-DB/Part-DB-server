@@ -329,19 +329,18 @@ final readonly class LogDataTable implements DataTableTypeInterface
         }
 
         if (!empty($options['filter_elements'])) {
+            //Group the elements by their type, as databases can use the index on the target much better this way, than with
+            //a separate condition for each element
+            $ids_by_type = [];
             foreach ($options['filter_elements'] as $element) {
                 /** @var AbstractDBElement $element */
+                $ids_by_type[LogTargetType::fromElementClass($element)->value][] = $element->getID();
+            }
 
-                $target_type = LogTargetType::fromElementClass($element);
-                $target_id = $element->getID();
-
-                //We have to create unique parameter names for each element
-                $target_type_var = 'filter_target_type_' . uniqid('', false);
-                $target_id_var = 'filter_target_id_' . uniqid('', false);
-
-                $builder->orWhere("log.target_type = :$target_type_var AND log.target_id = :$target_id_var");
-                $builder->setParameter($target_type_var, $target_type);
-                $builder->setParameter($target_id_var, $target_id);
+            foreach ($ids_by_type as $type => $ids) {
+                $builder->orWhere("log.target_type = :filter_target_type_$type AND log.target_id IN (:filter_target_ids_$type)");
+                $builder->setParameter("filter_target_type_$type", LogTargetType::from($type));
+                $builder->setParameter("filter_target_ids_$type", $ids);
             }
         }
     }
