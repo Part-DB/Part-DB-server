@@ -39,6 +39,7 @@ use App\Entity\ProjectSystem\Project;
 use App\Entity\UserSystem\User;
 use App\Services\LogSystem\RequestUndoHandler;
 use App\Services\Parts\PartLotWithdrawAddHelper;
+use App\Services\Misc\ConsoleInfoHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -202,6 +203,36 @@ final class LogUndoRequestTest extends WebTestCase
 
         $this->undo($entry);
         self::assertSame(['A', '', 'B'], [$this->find(Part::class, $a)->getName(), $this->find(Part::class, $a)->getComment(), $this->find(Part::class, $b)->getName()]);
+    }
+
+    /**
+     * All log entries created by the tests are normally marked as console entries, which have no user.
+     */
+    public function testUserIsLoggedInWebInterface(): void
+    {
+        $part = $this->createPart('A');
+        $entry = $this->asRequest(function () use ($part): void {
+            $this->find(Part::class, $part)->setName('A1');
+            $this->em()->flush();
+        });
+        $crawler = $this->preview($entry);
+        $logs = $this->lastLogId();
+
+        //The replaced service must be kept for the request
+        $this->client->getKernel()->shutdown();
+        $this->client->getKernel()->boot();
+        $this->client->disableReboot();
+        $console_info = $this->createStub(ConsoleInfoHelper::class);
+        $console_info->method('isCLI')->willReturn(false);
+        self::getContainer()->set(ConsoleInfoHelper::class, $console_info);
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $this->confirm($crawler);
+
+        self::assertSame(['success' => ['log.undo.request.success']], $this->flashes());
+        self::assertSame('A', $this->find(Part::class, $part)->getName());
+        $log = $this->em()->getRepository(AbstractLogEntry::class)->findOneBy(['id' => $logs + 1]);
+        self::assertSame('admin', $log?->getUser()?->getUsername());
     }
 
     /**

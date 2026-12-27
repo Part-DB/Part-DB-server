@@ -71,6 +71,11 @@ class EventLogger
             $user = $this->currentUserProvider->getEffectiveUser();
 
             if ($user instanceof User) {
+                //The entity manager could have been cleared since the user was loaded (e.g. by the preview of an undo).
+                //An entry that references a detached user can not be saved.
+                if ($user->getID() !== null && !$this->em->contains($user)) {
+                    $user = $this->em->find(User::class, $user->getID()) ?? $user;
+                }
                 $logEntry->setUser($user);
             } elseif ($this->security->getUser() === null && !$logEntry instanceof LoginFailedLogEntry) {
                 //If no anonymous user is available skip the log (needed for data fixtures). Failed logins must always be
