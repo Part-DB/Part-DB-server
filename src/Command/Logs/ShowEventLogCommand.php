@@ -61,6 +61,12 @@ class ShowEventLogCommand extends Command
         $page = (int) $input->getOption('page');
         $showExtra = $input->getOption('showExtra');
 
+        if ($limit < 1) {
+            $io->error('The number of log entries per page (--count) must be at least 1.');
+
+            return Command::FAILURE;
+        }
+
         $total_count = $this->repo->count([]);
         $max_page = (int) ceil($total_count / $limit);
 
