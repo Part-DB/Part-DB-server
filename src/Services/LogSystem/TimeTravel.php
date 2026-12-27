@@ -251,8 +251,10 @@ class TimeTravel
     /**
      * Revert the given element to the state it has on the given timestamp.
      *
-     * Associated elements are reverted too, except for users and groups: They are only reverted, if they are passed as
-     * $element directly, as the caller only checks the permissions for that element.
+     * If the changes are only displayed, associated elements are reverted too, except for users and groups: They are only
+     * reverted, if they are passed as $element directly, as the caller only checks the permissions for that element.
+     * If the changes should be saved ($may_revert is given), only elements that belong to the given element (e.g. the lots
+     * of a part) are reverted with it, but never independent elements used by others too (e.g. its category).
      *
      * @param (\Closure(AbstractDBElement): bool)|null $may_revert Decides whether an associated element may be reverted
      * (or removed) too. This does not apply to $element itself, which the caller has to check. If null, all associated
@@ -300,7 +302,7 @@ class TimeTravel
 
         //The tags are the owning side of their association, so they are not reverted below. As renaming a tag does not
         //change the parts, their history does not contain the old names, which are taken from the tags' history instead
-        if ($element instanceof Part) {
+        if ($element instanceof Part && !$context->forSaving) {
             $this->revertTagsToTimestamp($element, $timestamp, $context);
         }
 
@@ -329,8 +331,7 @@ class TimeTravel
                 || ClassMetadata::ONE_TO_ONE === $mapping['type']
             ) {
                 $target_element = $this->getField($element, $field);
-                if (null !== $target_element && $element->getLastModified() > $timestamp
-                    && $context->mayRevert($target_element)) {
+                if (null !== $target_element && !$context->forSaving && $element->getLastModified() > $timestamp) {
                     $this->doRevert($target_element, $timestamp, $context);
                 }
             } elseif ( //Revert *_TO_MANY associations (collection properties)
@@ -380,9 +381,9 @@ class TimeTravel
         }
 
         //Elements that belong to the element (e.g. the lots of a part) are always reverted. Others (e.g. the BOM entries
-        //using a part) only if there are few of them
+        //using a part) are only reverted for display, and only if there are few of them
         $owned = $mapping instanceof OneToManyAssociationMapping && $mapping->orphanRemoval;
-        if (!$owned && count($collection) > self::MAX_FOREIGN_COLLECTION_SIZE) {
+        if (!$owned && ($context->forSaving || count($collection) > self::MAX_FOREIGN_COLLECTION_SIZE)) {
             return;
         }
 
@@ -406,6 +407,7 @@ class TimeTravel
             //Remove the element from collection, if it did not exist at $timestamp
             if ($collection instanceof Collection && !$this->repo->getElementExistedAtTimestamp($target_element, $timestamp)) {
                 $collection->removeElement($target_element);
+                $context->addRemoved($target_element);
                 continue;
             }
 
@@ -459,9 +461,7 @@ class TimeTravel
                 $tag = $existing;
             }
 
-            if ($context->mayRevert($tag)) {
-                $this->doRevert($tag, $timestamp, $context);
-            }
+            $this->doRevert($tag, $timestamp, $context);
         }
     }
 

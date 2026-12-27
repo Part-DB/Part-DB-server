@@ -107,8 +107,11 @@ final class LogControllerTest extends WebTestCase
         $this->loginAsAdmin($client);
         [$partId, $logId] = $this->createEditedPart($client);
 
-        //Load the element history page to start a session and get the real token from the undo form
+        //The buttons of the element history lead to the preview, which contains the real token
         $crawler = $client->request('GET', "/en/part/{$partId}/info");
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('form[method="get"][action$="/log/undo"] input[name="redirect_back"]'));
+        $crawler = $client->request('GET', '/en/log/undo', ['undo' => $logId, 'redirect_back' => '/en/']);
         self::assertResponseIsSuccessful();
         $token = (string) $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
         self::assertNotEmpty($token);
@@ -119,13 +122,17 @@ final class LogControllerTest extends WebTestCase
     }
 
     /**
-     * Sends an undo or revert request for the given log entry, like the buttons on its details page.
+     * Sends an undo or revert request for the given log entry, after confirming the preview.
      */
     private function submit(KernelBrowser $client, string $mode, int $logId): void
     {
         $client->getContainer()->get('doctrine')->getManager()->clear();
         $this->loginAsAdmin($client);
-        $crawler = $client->request('GET', "/en/log/$logId/details");
+        $crawler = $client->request('GET', '/en/log/undo', [$mode => $logId, 'redirect_back' => '/en/']);
+        //The preview already shows an error, if this is not possible
+        if ($client->getResponse()->isRedirect()) {
+            return;
+        }
         self::assertResponseIsSuccessful();
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
         $client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'redirect_back' => '/en/']);
@@ -186,7 +193,8 @@ final class LogControllerTest extends WebTestCase
 
         $this->submit($client, 'revert', $entry->getID());
 
-        self::assertSame('Original name', $this->getPartName($client, $part->getID()));
+        //Reverting a lot must not revert the part it belongs to
+        self::assertSame($type === LogTargetType::PART ? 'Original name' : 'Changed name', $this->getPartName($client, $part->getID()));
         $lot = $client->getContainer()->get('doctrine')->getManager()->find(PartLot::class, $lot->getID());
         self::assertSame('Original lot', $lot?->getDescription());
     }

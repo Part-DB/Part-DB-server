@@ -25,40 +25,35 @@ namespace App\Controller;
 use App\DataTables\Filters\LogFilter;
 use App\Controller\Helpers\SafeRedirectTrait;
 use App\DataTables\LogDataTable;
-use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
-use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
-use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
-use App\Entity\Parts\PartLot;
-use App\Entity\ProjectSystem\Project;
-use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\NoUndeleteDataException;
 use App\Exceptions\StockConflictException;
+use App\Exceptions\UndoNotPossibleException;
 use App\Form\Filters\LogFilterType;
-use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\LogSystem\EventUndoHelper;
 use App\Services\LogSystem\EventUndoMode;
 use App\Services\LogSystem\LogEntryExtraFormatter;
 use App\Services\LogSystem\LogLevelHelper;
 use App\Services\LogSystem\LogTargetHelper;
-use App\Services\LogSystem\RevertContext;
-use App\Services\LogSystem\StockMoveUndoHelper;
-use App\Services\LogSystem\TimeTravel;
+use App\Services\LogSystem\LogUndoHandler;
+use App\Services\LogSystem\UndoPreview;
+use App\Services\ElementTypeNameGenerator;
 use App\Services\AdminPages\AdminDeleteHelper;
 use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\DBAL\Exception\ConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityNotFoundException;
-use InvalidArgumentException;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
@@ -69,10 +64,8 @@ class LogController extends AbstractController
 
     public function __construct(
         protected EntityManagerInterface $entityManager,
-        protected TimeTravel $timeTravel,
-        private readonly EntityConfigRegistry $entityConfigRegistry,
         private readonly AdminDeleteHelper $deleteHelper,
-        private readonly StockMoveUndoHelper $stockMoveUndoHelper,
+        private readonly ElementTypeNameGenerator $elementTypeNameGenerator,
     ) {
     }
 
@@ -142,49 +135,74 @@ class LogController extends AbstractController
     }
 
 
+    /**
+     * Shows what undoing or reverting a log entry would change, and lets the user confirm it.
+     */
+    #[Route(path: '/undo', name: 'log_undo_preview', methods: ['GET'])]
+    public function previewUndoRevertLog(Request $request, LogUndoHandler $undoHandler): Response
+    {
+        [$id, $mode] = $this->getUndoneEntry($request->query);
+        $redirect_back = $request->query->get('redirect_back');
+        $log_element = $this->findUndoneEntry($id);
+
+        $preview = $this->runUndo(function () use ($log_element, $mode, $undoHandler): UndoPreview {
+            $element = $this->findElementToDelete($log_element, $mode);
+
+            return $element === null
+                ? $undoHandler->preview($log_element, $mode)
+                : new UndoPreview(removed: [$this->elementTypeNameGenerator->formatLabelHTMLForEntity($element)]);
+        });
+
+        if ($preview === null) {
+            return $this->safeRedirect($redirect_back, 'log_view');
+        }
+
+        return $this->render('log_system/undo_preview.html.twig', [
+            //The entity manager was cleared by the preview
+            'log_entry' => $this->findUndoneEntry($id),
+            'mode' => $mode,
+            'preview' => $preview,
+            'redirect_back' => static::sanitizeRedirectTarget($redirect_back) ?? $this->generateUrl('log_view'),
+        ]);
+    }
+
     #[Route(path: '/undo', name: 'log_undo', methods: ['POST'])]
     #[IsCsrfTokenValid('log_undo', '_token')]
-    public function undoRevertLog(Request $request, EventUndoHelper $eventUndoHelper): RedirectResponse
+    public function undoRevertLog(Request $request, EventUndoHelper $eventUndoHelper, LogUndoHandler $undoHandler): RedirectResponse
     {
-        $mode = EventUndoMode::UNDO;
-        $id = $request->request->getInt('undo');
-
-        //If no undo value was set check if a revert was set
-        if (0 === $id) {
-            $id = $request->request->getInt('revert');
-            $mode = EventUndoMode::REVERT;
-        }
-
-        if (0 === $id) {
-            throw new InvalidArgumentException('No log entry ID was given!');
-        }
-
-        $log_element = $this->entityManager->find(AbstractLogEntry::class, $id);
-        if (!$log_element instanceof AbstractLogEntry) {
-            throw new InvalidArgumentException('No log entry with the given ID is existing!');
-        }
-
-        $this->denyAccessUnlessGranted('revert_element', $log_element->getTargetClass());
+        [$id, $mode] = $this->getUndoneEntry($request->request);
+        $log_element = $this->findUndoneEntry($id);
 
         $eventUndoHelper->setMode($mode);
         $eventUndoHelper->setUndoneEvent($log_element);
 
         try {
-            if (EventUndoMode::UNDO === $mode) {
-                $this->undoLog($log_element);
-            } else {
-                $this->revertLog($log_element);
-            }
-        } catch (StockConflictException) {
-            //The edit was caused by a stock move, but the stock can not be moved back (e.g. it was already used)
-            $this->addFlash('error', 'log.undo.stock_move_not_possible');
-        } catch (ActiveReservationsException) {
-            //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for. Nothing
-            //was saved then.
-            $this->addFlash('error', 'log.undo.blocked_by_reservations');
-        } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException) {
-            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted
-            $this->addFlash('error', 'log.undo.missing_data');
+            $this->runUndo(function () use ($log_element, $mode, $undoHandler): true {
+                $element = $this->findElementToDelete($log_element, $mode);
+                if ($element !== null) {
+                    $this->deleteHelper->remove($element);
+                    $this->entityManager->flush();
+                    $this->addFlash('success', 'log.undo.element_delete_success');
+
+                    return true;
+                }
+
+                $context = $undoHandler->execute($log_element, $mode);
+                $this->addFlash('success', match (true) {
+                    $mode === EventUndoMode::REVERT => 'log.undo.revert_success',
+                    $log_element instanceof ElementEditedLogEntry => 'log.undo.element_change_undone',
+                    default => 'log.undo.element_undelete_success',
+                });
+                //Some texts could not be restored, because the log only contains a shortened version of them
+                if ($context->isIncomplete()) {
+                    $this->addFlash('warning', 'log.undo.shortened_data');
+                }
+                if ($context->isStockKept()) {
+                    $this->addFlash('warning', 'log.undo.stock_kept');
+                }
+
+                return true;
+            });
         } finally {
             $eventUndoHelper->clearUndoneEvent();
         }
@@ -192,111 +210,91 @@ class LogController extends AbstractController
         return $this->safeRedirect($request->request->get('redirect_back'), 'log_view');
     }
 
-    protected function revertLog(AbstractLogEntry $logEntry): void
+    /**
+     * Reads the ID of the log entry and the mode from the submitted undo or revert button.
+     * @param  InputBag<string>  $input
+     * @return array{int, EventUndoMode}
+     */
+    private function getUndoneEntry(InputBag $input): array
     {
-        $timestamp = $logEntry->getTimestamp();
-        //Reverting restores the state before the timestamp. For a creation we want the state directly after it, otherwise
-        //the element itself, and everything created together with it (e.g. the lots of a part) would be removed
-        if ($logEntry instanceof ElementCreatedLogEntry) {
-            $timestamp = min($timestamp->modify('+1 second'), new \DateTimeImmutable());
-        }
-        $element = $this->entityManager->find($logEntry->getTargetClass(), $logEntry->getTargetID());
-        if ($element instanceof AbstractDBElement) {
-            $context = $this->timeTravel->revertEntityToTimestamp($element, $timestamp, $this->mayRevertAssociated(...));
-        } else { //If the element is not available in DB try to undelete it
-            $context = $this->timeTravel->undeleteAndRevertToTimestamp($logEntry->getTargetClass(), $logEntry->getTargetID(),
-                $timestamp, $this->mayRevertAssociated(...));
+        $id = $input->getInt('undo');
+        if (0 !== $id) {
+            return [$id, EventUndoMode::UNDO];
         }
 
-        $this->timeTravel->flush($context);
-        $this->addFlash('success', 'log.undo.revert_success');
-        $this->warnIfIncomplete($context);
+        //If no undo value was set check if a revert was set
+        $id = $input->getInt('revert');
+        if (0 === $id) {
+            throw new BadRequestHttpException('No log entry ID was given!');
+        }
+
+        return [$id, EventUndoMode::REVERT];
     }
 
     /**
-     * Informs the user, if some texts could not be restored, because the log only contains a shortened version of them.
+     * Returns the log entry with the given ID, if the user is allowed to undo it.
      */
-    private function warnIfIncomplete(RevertContext $context): void
+    private function findUndoneEntry(int $id): AbstractLogEntry
     {
-        if ($context->isIncomplete()) {
-            $this->addFlash('warning', 'log.undo.shortened_data');
+        $log_element = $this->entityManager->find(AbstractLogEntry::class, $id);
+        if (!$log_element instanceof AbstractLogEntry) {
+            throw $this->createNotFoundException('No log entry with the given ID is existing!');
         }
+
+        $this->denyAccessUnlessGranted('revert_element', $log_element->getTargetClass());
+
+        return $log_element;
     }
 
     /**
-     * Checks if the current user may revert an element, which is associated with the element being reverted.
+     * Undoing the creation of an element deletes it, so the same rules as for a normal deletion apply.
+     * @return AbstractDBElement|null The element to delete, or null if the log entry does not have to be undone this way
      */
-    private function mayRevertAssociated(AbstractDBElement $element): bool
+    private function findElementToDelete(AbstractLogEntry $log_element, EventUndoMode $mode): ?AbstractDBElement
     {
-        //The voters of attachments and BOM entries do not know the revert operation, so their owner is decisive
-        if ($element instanceof Attachment) {
-            $owner = $element->getElement();
-            return $owner !== null && $this->isGranted('revert_element', $owner);
-        }
-        if ($element instanceof ProjectBOMEntry) {
-            return $this->isGranted('revert_element', $element->getProject() ?? Project::class);
+        if ($mode !== EventUndoMode::UNDO || !$log_element instanceof ElementCreatedLogEntry) {
+            return null;
         }
 
-        return $this->isGranted('revert_element', $element);
+        $element = $this->entityManager->find($log_element->getTargetClass(), $log_element->getTargetID());
+        if (!$element instanceof AbstractDBElement) {
+            throw new UndoNotPossibleException('log.undo.element.element_already_delted');
+        }
+
+        $this->denyAccessUnlessGranted('delete', $element);
+        //This already informs the user about the reason
+        if (!$this->deleteHelper->checkDelete($element)) {
+            throw new UndoNotPossibleException();
+        }
+
+        return $element;
     }
 
-    protected function undoLog(AbstractLogEntry $log_element): void
+    /**
+     * Runs the operation, and informs the user if the log entry can not be undone.
+     * @template T
+     * @param  callable(): T  $operation
+     * @return T|null Null if the log entry can not be undone. Nothing was saved then.
+     */
+    private function runUndo(callable $operation): mixed
     {
-        if ($log_element instanceof ElementDeletedLogEntry || $log_element instanceof CollectionElementDeleted) {
-            if ($log_element instanceof ElementDeletedLogEntry) {
-                $element_class = $log_element->getTargetClass();
-                $element_id = $log_element->getTargetID();
-            } else {
-                $element_class = $log_element->getDeletedElementClass($this->entityConfigRegistry);
-                $element_id = $log_element->getDeletedElementID();
+        try {
+            return $operation();
+        } catch (UndoNotPossibleException $e) {
+            if ($e->getMessage() !== '') {
+                $this->addFlash('warning', $e->getMessage());
             }
-
-            //Check if the element we want to undelete already exits
-            if (null === $this->entityManager->find($element_class, $element_id)) {
-                $move = $element_class === PartLot::class ? $this->stockMoveUndoHelper->findMoveOfDeletion($element_id, $log_element) : null;
-                if ($move !== null) {
-                    $context = $this->stockMoveUndoHelper->undoDeletion($move);
-                } else {
-                    $context = $this->timeTravel->undeleteWithChildren($element_class, $element_id);
-                    $this->timeTravel->flush($context);
-                }
-                $this->addFlash('success', 'log.undo.element_undelete_success');
-                $this->warnIfIncomplete($context);
-            } else {
-                $this->addFlash('warning', 'log.undo.element_element_already_undeleted');
-            }
-        } elseif ($log_element instanceof ElementCreatedLogEntry) {
-            $element = $this->entityManager->find($log_element->getTargetClass(), $log_element->getTargetID());
-            if (null !== $element) {
-                //Undoing the creation deletes the element, so the same rules as for a normal deletion apply
-                $this->denyAccessUnlessGranted('delete', $element);
-                if (!$this->deleteHelper->checkDelete($element)) {
-                    return;
-                }
-
-                $this->deleteHelper->remove($element);
-                $this->entityManager->flush();
-                $this->addFlash('success', 'log.undo.element_delete_success');
-            } else {
-                $this->addFlash('warning', 'log.undo.element.element_already_delted');
-            }
-        } elseif ($log_element instanceof ElementEditedLogEntry) {
-            $element = $this->entityManager->find($log_element->getTargetClass(), $log_element->getTargetID());
-            if ($element instanceof AbstractDBElement) {
-                $move = $element instanceof PartLot ? $this->stockMoveUndoHelper->findMoveOfEdit($element, $log_element) : null;
-                if ($move !== null) {
-                    $context = $this->stockMoveUndoHelper->undoEdit($element, $log_element, $move);
-                } else {
-                    $context = $this->timeTravel->undoEdit($element, $log_element);
-                    $this->timeTravel->flush($context);
-                }
-                $this->addFlash('success', 'log.undo.element_change_undone');
-                $this->warnIfIncomplete($context);
-            } else {
-                $this->addFlash('error', 'log.undo.do_undelete_before');
-            }
-        } else {
-            $this->addFlash('error', 'log.undo.log_type_invalid');
+        } catch (StockConflictException) {
+            //The edit was caused by a stock move, but the stock can not be moved back (e.g. it was already used)
+            $this->addFlash('error', 'log.undo.stock_move_not_possible');
+        } catch (ActiveReservationsException) {
+            //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for.
+            $this->addFlash('error', 'log.undo.blocked_by_reservations');
+        } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException) {
+            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted
+            $this->addFlash('error', 'log.undo.missing_data');
         }
+
+        return null;
     }
 }

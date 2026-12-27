@@ -88,45 +88,48 @@ final readonly class StockMoveUndoHelper
     }
 
     /**
-     * Undoes the edit of a part lot, that was caused by the given move, and saves the changes.
+     * Returns the existing lots that are changed by undoing the move. They must be locked before the changes are saved.
+     * @return PartLot[]
+     * @throws StockConflictException If a needed lot does not exist anymore
+     */
+    public function getChangedLots(PartStockChangedLogEntry $move, bool $origin_deleted): array
+    {
+        $target = $this->getLot($move->getMoveToTargetID());
+
+        return $origin_deleted ? [$target] : [$this->getLot($move->getTargetID()), $target];
+    }
+
+    /**
+     * Undoes the edit of a part lot, that was caused by the given move. The changes are not saved yet.
      * @throws StockConflictException If the stock can not be moved back
      */
     public function undoEdit(PartLot $lot, ElementEditedLogEntry $entry, PartStockChangedLogEntry $move): RevertContext
     {
-        $origin = $this->getLot($move->getTargetID());
-        $target = $this->getLot($move->getMoveToTargetID());
+        $this->withdrawAddHelper->move($this->getLot($move->getMoveToTargetID()), $this->getLot($move->getTargetID()), $move->getChangeAmount());
 
-        return $this->withdrawAddHelper->withLockedLots([$origin, $target], function () use ($lot, $entry, $move, $origin, $target): RevertContext {
-            $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount());
-
-            //The stock is handled by the move, so that later changes of it are kept
-            return $this->timeTravel->undoEdit($lot, $entry, ['amount']);
-        });
+        //The stock is handled by the move, so that later changes of it are kept
+        return $this->timeTravel->undoEdit($lot, $entry, ['amount']);
     }
 
     /**
-     * Undeletes the part lot, that was emptied by the given move, and saves the changes.
+     * Undeletes the part lot, that was emptied by the given move. The changes are not saved yet.
      * @throws StockConflictException If the stock can not be moved back
      */
     public function undoDeletion(PartStockChangedLogEntry $move): RevertContext
     {
         $target = $this->getLot($move->getMoveToTargetID());
+        $context = $this->timeTravel->undeleteWithChildren(PartLot::class, $move->getTargetID());
+        $origin = $context->getUndeleted(PartLot::class, $move->getTargetID());
+        if (!$origin instanceof PartLot) {
+            throw new \LogicException('The part lot was not undeleted!');
+        }
 
-        return $this->withdrawAddHelper->withLockedLots([$target], function () use ($move, $target): RevertContext {
-            $context = $this->timeTravel->undeleteWithChildren(PartLot::class, $move->getTargetID());
-            $origin = $context->getUndeleted(PartLot::class, $move->getTargetID());
-            if (!$origin instanceof PartLot) {
-                throw new \LogicException('The part lot was not undeleted!');
-            }
+        $origin->setAmount(0);
+        //The total stock of the part is written to the log, so the part must know the lot
+        $target->getPart()->addPartLot($origin);
+        $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount());
 
-            $origin->setAmount(0);
-            //The total stock of the part is written to the log, so the part must know the lot
-            $target->getPart()->addPartLot($origin);
-            $this->withdrawAddHelper->move($target, $origin, $move->getChangeAmount());
-            $this->timeTravel->flush($context);
-
-            return $context;
-        });
+        return $context;
     }
 
     /**

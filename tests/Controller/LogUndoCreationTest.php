@@ -96,8 +96,13 @@ final class LogUndoCreationTest extends WebTestCase
         //The first request uses the same entity manager, so ensure that it starts with a clean state
         $this->em()->clear();
 
-        $crawler = $this->client->request('GET', "/en/log/{$entry->getID()}/details");
-        self::assertResponseIsSuccessful();
+        $crawler = $this->client->request('GET', '/en/log/undo', ['undo' => $entry->getID(), 'redirect_back' => '/en/']);
+        //The preview is not shown, if the element can not be deleted
+        if (!$this->client->getResponse()->isSuccessful()) {
+            $this->em()->clear();
+
+            return $this->em()->find($class, $id);
+        }
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
         $this->client->request('POST', '/en/log/undo', ['undo' => $entry->getID(), '_token' => $token, 'redirect_back' => '/en/']);
 

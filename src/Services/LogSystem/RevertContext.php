@@ -36,7 +36,12 @@ final class RevertContext
     /** @var array<string, AbstractDBElement> The elements that were undeleted, but are not in the database yet */
     private array $undeleted = [];
 
+    /** @var AbstractDBElement[] The elements that were removed, because they did not exist yet */
+    private array $removed = [];
+
     private bool $incomplete = false;
+
+    private bool $stockKept = false;
 
     /**
      * @param  bool  $forSaving Whether the changes will be written to the database, and are not only displayed
@@ -86,6 +91,32 @@ final class RevertContext
     public function getAllUndeleted(): array
     {
         return array_values($this->undeleted);
+    }
+
+    public function addRemoved(AbstractDBElement $element): void
+    {
+        $this->removed[] = $element;
+    }
+
+    /**
+     * @return AbstractDBElement[]
+     */
+    public function getRemoved(): array
+    {
+        return $this->removed;
+    }
+
+    /**
+     * Whether the stock of a part lot was not reverted, because it was moved from or to another lot since then.
+     */
+    public function isStockKept(): bool
+    {
+        return $this->stockKept;
+    }
+
+    public function markStockKept(): void
+    {
+        $this->stockKept = true;
     }
 
     /**

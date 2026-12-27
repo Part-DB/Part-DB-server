@@ -1,0 +1,90 @@
+{% extends "main_card.html.twig" %}
+
+{% import "log_system/details/helper.macro.html.twig" as log_helper %}
+
+{# @var preview \App\Services\LogSystem\UndoPreview #}
+{% set revert = mode.value == 'revert' %}
+
+{% block title %}{{ (revert ? 'log.undo.preview.title_revert' : 'log.undo.preview.title_undo')|trans }}{% endblock %}
+
+{% block card_title %}
+    <i class="fas fa-fw {{ revert ? 'fa-backward' : 'fa-undo' }}"></i>
+    {{ (revert ? 'log.undo.preview.title_revert' : 'log.undo.preview.title_undo')|trans }}
+{% endblock %}
+
+{% block card_content %}
+    <p>
+        {{ (revert ? 'log.undo.preview.description_revert' : 'log.undo.preview.description_undo')|trans }}
+        <a href="{{ path('log_details', {'id': log_entry.iD}) }}">
+            {{ ('log.type.' ~ log_entry.type)|trans }} ({{ log_entry.timestamp|format_datetime('short') }})</a>
+    </p>
+
+    {% if preview.hasConflicts %}
+        <div class="alert alert-warning">
+            <i class="fas fa-fw fa-exclamation-triangle"></i> {% trans %}log.undo.preview.conflicts{% endtrans %}
+        </div>
+    {% endif %}
+    {% if preview.incomplete %}
+        <div class="alert alert-warning">{% trans %}log.undo.shortened_data{% endtrans %}</div>
+    {% endif %}
+    {% if preview.stockKept %}
+        <div class="alert alert-warning">{% trans %}log.undo.stock_kept{% endtrans %}</div>
+    {% endif %}
+
+    {% if preview.empty %}
+        <div class="alert alert-info">{% trans %}log.undo.preview.no_changes{% endtrans %}</div>
+    {% endif %}
+
+    {% for list in [
+        {'labels': preview.undeleted, 'title': 'log.undo.preview.undeleted', 'icon': 'fa-trash-restore text-success'},
+        {'labels': preview.removed, 'title': 'log.undo.preview.removed', 'icon': 'fa-trash text-danger'},
+    ] %}
+        {% if list.labels is not empty %}
+            <h5><i class="fas fa-fw {{ list.icon }}"></i> {{ list.title|trans }}</h5>
+            <ul>
+                {% for label in list.labels %}
+                    <li>{{ label|raw }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endfor %}
+
+    {% for element in preview.changed %}
+        <h5><i class="fas fa-fw fa-edit"></i> {{ element.label|raw }}</h5>
+        <table class="table table-hover table-striped table-sm table-bordered">
+            <thead>
+            <tr>
+                <th>{% trans %}log.element_changed.field{% endtrans %}</th>
+                <th>{% trans %}log.undo.preview.current{% endtrans %}</th>
+                <th>{% trans %}log.undo.preview.after{% endtrans %}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for change in element.changes %}
+                <tr {% if change.conflict %}class="table-warning"{% endif %}>
+                    <td>
+                        {{ log_helper.translate_field(change.field) }}
+                        {% if change.conflict %}
+                            <span class="badge text-bg-warning">{% trans %}log.undo.preview.conflict{% endtrans %}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ change.before|raw }}</td>
+                    <td>{{ change.after|raw }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endfor %}
+
+    <form method="post" action="{{ path('log_undo') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('log_undo') }}">
+        <input type="hidden" name="redirect_back" value="{{ redirect_back }}">
+
+        {% if not preview.empty %}
+            <button type="submit" class="btn btn-primary" name="{{ mode.value }}" value="{{ log_entry.iD }}">
+                {{ (revert ? 'log.undo.preview.confirm_revert' : 'log.undo.preview.confirm_undo')|trans }}
+            </button>
+        {% endif %}
+        <a class="btn btn-secondary" href="{{ redirect_back }}">{% trans %}log.undo.preview.cancel{% endtrans %}</a>
+    </form>
+{% endblock %}

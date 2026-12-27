@@ -32,6 +32,7 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\PartStockChangeType;
+use App\Entity\Parts\PartLot;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
 use App\Exceptions\NoUndeleteDataException;
@@ -231,6 +232,66 @@ class LogEntryRepository extends DBElementRepository
             static fn(AbstractLogEntry $log): bool => $log instanceof PartStockChangedLogEntry
                 && $log->getInstockChangeType() === PartStockChangeType::MOVE
                 && ($log->getTargetID() === $lot_id || $log->getMoveToTargetID() === $lot_id)));
+    }
+
+    /**
+     * Checks if stock was moved from or to the given lot since the given timestamp.
+     */
+    public function wasStockMovedSince(PartLot $lot, \DateTimeInterface $since): bool
+    {
+        //A move is only logged for its origin, which can be any lot of the part, or one that was deleted since then
+        $lot_ids = [$lot->getID()];
+        $part = $lot->getPart();
+        foreach ($part->getPartLots() as $other) {
+            $lot_ids[] = $other->getID();
+        }
+        foreach ($this->getTimetravelDataForElement($part, $since) as $entry) {
+            if ($entry instanceof CollectionElementDeleted && $entry->getCollectionName() === 'partLots') {
+                $lot_ids[] = $entry->getDeletedElementID();
+            }
+        }
+
+        $entries = $this->createQueryBuilder('log')
+            ->where('log INSTANCE OF '.PartStockChangedLogEntry::class)
+            ->andWhere('log.target_type = :target_type')
+            ->andWhere('log.target_id IN (:ids)')
+            ->andWhere('log.timestamp >= :since')
+            ->setParameter('target_type', LogTargetType::PART_LOT)
+            ->setParameter('ids', array_values(array_unique($lot_ids)))
+            ->setParameter('since', $since)
+            ->getQuery()
+            ->getResult();
+
+        return array_any($entries, static fn(AbstractLogEntry $log): bool => $log instanceof PartStockChangedLogEntry
+            && $log->getInstockChangeType() === PartStockChangeType::MOVE
+            && in_array($lot->getID(), [$log->getTargetID(), $log->getMoveToTargetID()], true));
+    }
+
+    /**
+     * Returns the names of all fields of the target element, that were changed again after the given edit.
+     * @return string[]
+     */
+    public function getFieldsChangedAfter(ElementEditedLogEntry $entry): array
+    {
+        $entries = $this->createQueryBuilder('log')
+            ->where('log INSTANCE OF '.ElementEditedLogEntry::class)
+            ->andWhere('log.target_type = :target_type')
+            ->andWhere('log.target_id = :target_id')
+            ->andWhere('log.id > :id')
+            ->setParameter('target_type', $entry->getTargetType())
+            ->setParameter('target_id', $entry->getTargetID())
+            ->setParameter('id', $entry->getID())
+            ->getQuery()
+            ->getResult();
+
+        $fields = [];
+        foreach ($entries as $log) {
+            if ($log instanceof ElementEditedLogEntry) {
+                $fields[] = $log->getChangedFields();
+            }
+        }
+
+        return array_values(array_unique(array_merge(...$fields)));
     }
 
     /**

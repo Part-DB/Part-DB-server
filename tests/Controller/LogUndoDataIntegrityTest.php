@@ -37,6 +37,7 @@ use App\Entity\Parts\Supplier;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
+use App\Services\LogSystem\TimeTravel;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use Brick\Math\BigDecimal;
 use Doctrine\DBAL\Types\Types;
@@ -115,7 +116,14 @@ final class LogUndoDataIntegrityTest extends WebTestCase
     {
         $this->em()->clear();
         $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
-        $crawler = $this->client->request('GET', "/en/log/$logId/details");
+        $crawler = $this->client->request('GET', '/en/log/undo', [$mode => $logId, 'redirect_back' => '/en/']);
+        //The preview already shows an error, if this is not possible
+        if ($this->client->getResponse()->isRedirect()) {
+            self::assertSame([$message], $this->client->getRequest()->getSession()->getFlashBag()->get($type));
+            $this->em()->clear();
+
+            return;
+        }
         self::assertResponseIsSuccessful();
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
         $this->client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'redirect_back' => '/en/']);
@@ -269,11 +277,43 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         }
         $this->em()->flush();
 
-        $this->submit('revert', $this->logId(ElementEditedLogEntry::class, LogTargetType::PART, $part->getID()), 'success', 'log.undo.revert_success');
+        $partId = $part->getID();
+        $edit = $this->logId(ElementEditedLogEntry::class, LogTargetType::PART, $partId);
 
-        $attachments = $this->em()->find(StorageLocation::class, $location->getID())->getAttachments();
+        //The history view shows the old state of the location too, but only once per element
+        $this->em()->clear();
+        $part = $this->em()->find(Part::class, $partId);
+        $this->client->getContainer()->get(TimeTravel::class)->revertEntityToTimestamp($part, new \DateTimeImmutable('-2 hours'));
+        $attachments = $part->getPartLots()->first()->getStorageLocation()->getAttachments();
         self::assertCount(1, $attachments);
         self::assertSame($attachmentId, $attachments->first()->getID());
+
+        //Reverting the part must not change the location, as it is used by other parts too
+        $this->submit('revert', $edit, 'success', 'log.undo.revert_success');
+        self::assertCount(0, $this->em()->find(StorageLocation::class, $location->getID())->getAttachments());
+        self::assertSame('Original', $this->em()->find(Part::class, $partId)->getName());
+    }
+
+    public function testRevertOfSingleLotKeepsMovedStock(): void
+    {
+        [, $origin, $target] = $this->moveStock(4);
+        foreach ([$origin, $target] as $lot) {
+            $this->submit('revert', $this->logId(ElementEditedLogEntry::class, LogTargetType::PART_LOT, $lot), 'warning', 'log.undo.stock_kept');
+            $this->assertStock(6, 4, $origin, $target);
+        }
+    }
+
+    public function testRevertOfPartRevertsMovedStockOfAllLots(): void
+    {
+        [$part, $origin, $target] = $this->moveStock(4);
+        $entry = new ElementEditedLogEntry($this->em()->find(Part::class, $part));
+        $entry->setOldData(['name' => 'Old']);
+        $this->em()->persist($entry->setTimestamp(new \DateTimeImmutable('-30 minutes')));
+        $this->em()->flush();
+
+        $this->submit('revert', $entry->getID(), 'success', 'log.undo.revert_success');
+
+        $this->assertStock(10, 0, $origin, $target);
     }
 
     /**

@@ -975,24 +975,6 @@ Sub elements will be moved upwards.</target>
         <target>System log</target>
       </segment>
     </unit>
-    <unit id="ihhOK4d" name="log.undo.confirm_title">
-      <notes>
-        <note priority="1">new</note>
-      </notes>
-      <segment state="final">
-        <source>log.undo.confirm_title</source>
-        <target>Really undo change / revert to timestamp?</target>
-      </segment>
-    </unit>
-    <unit id="7Cowq9j" name="log.undo.confirm_message">
-      <notes>
-        <note priority="1">new</note>
-      </notes>
-      <segment state="final">
-        <source>log.undo.confirm_message</source>
-        <target>Do you really want to undo the given change / reset the element to the given timestamp?</target>
-      </segment>
-    </unit>
     <unit id="lM5TX19" name="mail.footer.email_sent_by">
       <segment state="translated">
         <source>mail.footer.email_sent_by</source>
@@ -2535,15 +2517,6 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
       <segment state="translated">
         <source>label_generator.no_entities_found</source>
         <target>No entities matching the range found.</target>
-      </segment>
-    </unit>
-    <unit id="tcut_xQ" name="log.undo.target_not_found">
-      <notes>
-        <note priority="1">new</note>
-      </notes>
-      <segment state="final">
-        <source>log.undo.target_not_found</source>
-        <target>Target element could not be found in DB!</target>
       </segment>
     </unit>
     <unit id="9PUq9PQ" name="log.undo.revert_success">
@@ -17580,6 +17553,96 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>log.undo.shortened_data</source>
         <target>Some long texts could not be restored completely, because the log only contains a shortened version of them.</target>
+      </segment>
+    </unit>
+    <unit id="jUU2KVK" name="log.undo.stock_kept">
+      <segment state="translated">
+        <source>log.undo.stock_kept</source>
+        <target>The stock of the [[part_lot]] was not reverted, because stock was moved from or to it since then.</target>
+      </segment>
+    </unit>
+    <unit id="sEQDthH" name="log.undo.preview.title_undo">
+      <segment state="translated">
+        <source>log.undo.preview.title_undo</source>
+        <target>Undo change</target>
+      </segment>
+    </unit>
+    <unit id="VF2G9sL" name="log.undo.preview.title_revert">
+      <segment state="translated">
+        <source>log.undo.preview.title_revert</source>
+        <target>Revert to earlier state</target>
+      </segment>
+    </unit>
+    <unit id="udXwyyr" name="log.undo.preview.description_undo">
+      <segment state="translated">
+        <source>log.undo.preview.description_undo</source>
+        <target>The following changes will be made to undo this log entry:</target>
+      </segment>
+    </unit>
+    <unit id="zXWtlN3" name="log.undo.preview.description_revert">
+      <segment state="translated">
+        <source>log.undo.preview.description_revert</source>
+        <target>The following changes will be made to restore the state of this log entry:</target>
+      </segment>
+    </unit>
+    <unit id="wgro_GS" name="log.undo.preview.conflicts">
+      <segment state="translated">
+        <source>log.undo.preview.conflicts</source>
+        <target>Some of the fields were changed again after this change. Undoing it will overwrite these newer changes.</target>
+      </segment>
+    </unit>
+    <unit id="Mpp4tnC" name="log.undo.preview.conflict">
+      <segment state="translated">
+        <source>log.undo.preview.conflict</source>
+        <target>Changed again since then</target>
+      </segment>
+    </unit>
+    <unit id="FCZymz7" name="log.undo.preview.no_changes">
+      <segment state="translated">
+        <source>log.undo.preview.no_changes</source>
+        <target>There is nothing to change. The element already has this state.</target>
+      </segment>
+    </unit>
+    <unit id="vdttNan" name="log.undo.preview.undeleted">
+      <segment state="translated">
+        <source>log.undo.preview.undeleted</source>
+        <target>Elements that will be restored</target>
+      </segment>
+    </unit>
+    <unit id="P0Uh6T7" name="log.undo.preview.removed">
+      <segment state="translated">
+        <source>log.undo.preview.removed</source>
+        <target>Elements that will be deleted</target>
+      </segment>
+    </unit>
+    <unit id="pkXRYda" name="log.undo.preview.current">
+      <segment state="translated">
+        <source>log.undo.preview.current</source>
+        <target>Current value</target>
+      </segment>
+    </unit>
+    <unit id="rFUkdh4" name="log.undo.preview.after">
+      <segment state="translated">
+        <source>log.undo.preview.after</source>
+        <target>Value afterwards</target>
+      </segment>
+    </unit>
+    <unit id="9GMHZDi" name="log.undo.preview.confirm_undo">
+      <segment state="translated">
+        <source>log.undo.preview.confirm_undo</source>
+        <target>Undo change</target>
+      </segment>
+    </unit>
+    <unit id="juxtTj1" name="log.undo.preview.confirm_revert">
+      <segment state="translated">
+        <source>log.undo.preview.confirm_revert</source>
+        <target>Revert</target>
+      </segment>
+    </unit>
+    <unit id="pktsMnF" name="log.undo.preview.cancel">
+      <segment state="translated">
+        <source>log.undo.preview.cancel</source>
+        <target>Cancel</target>
       </segment>
     </unit>
   </file>

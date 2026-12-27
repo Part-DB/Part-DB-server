@@ -147,7 +147,7 @@ final class TimeTravelPrivilegeEscalationTest extends WebTestCase
 
     private function revert(int $logId): void
     {
-        $crawler = $this->client->request('GET', "/en/log/$logId/details");
+        $crawler = $this->client->request('GET', '/en/log/undo', ['revert' => $logId, 'redirect_back' => '/en/']);
         self::assertResponseIsSuccessful();
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
         $this->client->request('POST', '/en/log/undo', ['revert' => $logId, '_token' => $token, 'redirect_back' => '/en/']);
@@ -190,16 +190,15 @@ final class TimeTravelPrivilegeEscalationTest extends WebTestCase
 
     public static function categoryPermissionProvider(): \Iterator
     {
-        //May the user revert categories => the expected name of the category after reverting the part
-        yield 'without permission' => [false, 'Renamed category'];
-        yield 'with permission' => [true, 'Original category'];
+        yield 'without permission' => [false];
+        yield 'with permission' => [true];
     }
 
     /**
-     * Reverting a part must only revert the associated elements, which the user is allowed to revert.
+     * Reverting a part must only revert the elements belonging to it, but not its category, as other parts use it too.
      */
     #[DataProvider('categoryPermissionProvider')]
-    public function testRevertingAPartRespectsPermissionsOfAssociatedElements(bool $allowed, string $expectedName): void
+    public function testRevertingAPartOnlyRevertsItsOwnElements(bool $allowed): void
     {
         $em = $this->em();
         $lastLogId = $this->lastLogId();
@@ -234,7 +233,7 @@ final class TimeTravelPrivilegeEscalationTest extends WebTestCase
 
         self::assertResponseRedirects();
         $this->em()->clear();
-        self::assertSame($expectedName, $this->em()->find(Category::class, $categoryId)->getName());
+        self::assertSame('Renamed category', $this->em()->find(Category::class, $categoryId)->getName());
         //Attachments belong to the part, so they are reverted together with it
         self::assertSame('Original attachment', $this->em()->find(PartAttachment::class, $attachmentId)->getName());
     }

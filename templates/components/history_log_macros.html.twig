@@ -13,11 +13,8 @@
 {% macro log_component(datatable, tag = null) %}
     {% import "components/datatables.macro.html.twig" as datatables %}
 
-    <form method="post" action="{{ path("log_undo") }}"
-            {{ stimulus_controller('elements/delete_btn') }} {{ stimulus_action('elements/delete_btn', "submit", "submit") }}
-          data-delete-title="{% trans %}log.undo.confirm_title{% endtrans %}"
-          data-delete-message="{% trans %}log.undo.confirm_message{% endtrans %}">
-        <input type="hidden" name="_token" value="{{ csrf_token('log_undo') }}">
+    {# This only shows a preview of the changes, which the user has to confirm #}
+    <form method="get" action="{{ path("log_undo_preview") }}">
         <input type="hidden" name="redirect_back" value="{{  uri_without_host(app.request) }}">
 
         {{ datatables.logDataTable(datatable, tag) }}
