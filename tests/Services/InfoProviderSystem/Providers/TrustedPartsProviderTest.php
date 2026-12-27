@@ -117,6 +117,8 @@ final class TrustedPartsProviderTest extends TestCase
                                         ['Type' => 'View', 'Url' => 'https://www.trustedparts.com/productredirect?id=view-mouser'],
                                         //Empty datasheet links must be skipped
                                         ['Type' => 'Datasheet', 'Url' => ''],
+                                        //The same datasheet link as DigiKey
+                                        ['Type' => 'Datasheet', 'Url' => 'https://www.trustedparts.com/productredirect?id=datasheet'],
                                     ],
                                     'Pricing' => ['CurrencyCode' => 'USD', 'MinimumQuantity' => 0.0],
                                 ],
@@ -179,10 +181,14 @@ final class TrustedPartsProviderTest extends TestCase
         //Specifications without a value are skipped
         $this->assertCount(3, $result->parameters);
 
-        //Datasheets without an URL are skipped
-        $this->assertCount(1, $result->datasheets);
+        //Datasheets without an URL are skipped. The same URL of another distributor is kept, so the datasheet is
+        //still there, when one of the distributors is ignored
+        $this->assertCount(2, $result->datasheets);
         $this->assertSame('https://www.trustedparts.com/productredirect?id=datasheet', $result->datasheets[0]->url);
         $this->assertSame('Datasheet (DigiKey)', $result->datasheets[0]->name);
+        $this->assertSame('DigiKey', $result->datasheets[0]->distributor_name);
+        $this->assertSame('https://www.trustedparts.com/productredirect?id=datasheet', $result->datasheets[1]->url);
+        $this->assertSame('Mouser Electronics', $result->datasheets[1]->distributor_name);
         //The datasheet links are tracking redirects on trustedparts.com, which always reject non-browser requests
         $this->assertFalse($result->datasheets[0]->downloadable);
 

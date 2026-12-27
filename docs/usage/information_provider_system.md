@@ -564,6 +564,17 @@ Certain providers (like Adafruit, Pololu) have their own rate limits, configurab
 These are enforced in addition to the global limits, and are usually lower than the global limits, as no offical API
 exists and the provider is scraping the website and have to be polite to the shop.
 
+## Ignoring distributors
+
+Providers which aggregate the offers of many distributors (like TrustedParts or Octopart) also list distributors you
+never buy from, for example brokers of obsolete parts. Under *System settings → Info providers → General* you can
+list these distributors in **Ignored distributors**. Their offers are then skipped when a part is created or updated
+from an info provider, together with the datasheets the provider names after them (currently TrustedParts).
+The names are compared case-insensitively, so enter them as the provider spells them (e.g. `Rochester Electronics`).
+
+Orderdetails which already exist on a part are not removed, only no new ones are added. Search results still show
+all offers.
+
 ## Automated access via API and MCP
 
 Creating a part from a provider and updating it later are also available without the web interface, for scripts

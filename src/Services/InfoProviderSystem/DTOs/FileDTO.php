@@ -42,11 +42,14 @@ readonly class FileDTO
      * false for URLs which are known to never be downloadable by a server (e.g. tracking redirects which reject
      * non-browser requests), so the file is not pre-selected for automatic download and the user is not shown a
      * download error on every save.
+     * @param  string|null  $distributor_name The distributor this copy of the file comes from, for providers which
+     * aggregate the offers of several distributors. Files of an ignored distributor are skipped on import.
      */
     public function __construct(
         string $url,
         public ?string $name = null,
         public bool $downloadable = true,
+        public ?string $distributor_name = null,
     ) {
         //Find all occurrences of non URL safe characters and replace them with their URL encoded version.
         //We only want to replace characters which can not have a valid meaning in a URL (what would break the URL).
