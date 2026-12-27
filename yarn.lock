@@ -4940,9 +4940,9 @@ svgo@^4.0.1:
     sax "1.6.1"
 
 sweetalert2@^11.26.25:
-  version "11.26.37"
-  resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.26.37.tgz#a7242808bc3d89a382715a882503ccd16405f2c0"
-  integrity sha512-LMDEstCdI8KoSYdHI0jWHFoNa0LHAcF7n+krNhQOZoybW4Nty977FBgzb+rlv1Usizb93rtcxFB+d0rjkXbfJQ==
+  version "11.26.39"
+  resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.26.39.tgz#d7f226131589b09fed3eb9fe39a771f2b05e94b8"
+  integrity sha512-PL30w1rx72t5CR9uhZCxotJuroTGo/YWUpo2EN8SlebGozhASmm8NTfW7Qi0hyt7uRArV1rtAU2RnCzhBLeqrQ==
 
 tapable@^2.0.0, tapable@^2.2.1, tapable@^2.3.3, tapable@^2.3.5:
   version "2.3.6"
