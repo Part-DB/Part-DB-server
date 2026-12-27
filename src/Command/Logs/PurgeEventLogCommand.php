@@ -31,6 +31,7 @@ use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\ExceptionLogEntry;
 use App\Entity\LogSystem\LegacyInstockChangedLogEntry;
+use App\Entity\LogSystem\LoginFailedLogEntry;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\SecurityEventLogEntry;
 use App\Entity\LogSystem\UserLoginLogEntry;
@@ -56,6 +57,7 @@ final class PurgeEventLogCommand extends Command
         'user_login' => UserLoginLogEntry::class,
         'user_logout' => UserLogoutLogEntry::class,
         'user_not_allowed' => UserNotAllowedLogEntry::class,
+        'login_failed' => LoginFailedLogEntry::class,
         'security' => SecurityEventLogEntry::class,
         'exception' => ExceptionLogEntry::class,
         'config_changed' => ConfigChangedLogEntry::class,
@@ -69,7 +71,7 @@ final class PurgeEventLogCommand extends Command
     ];
 
     /** The types that can be deleted without losing anything besides the information, that the event happened */
-    private const DEFAULT_TYPES = ['user_login', 'user_logout', 'user_not_allowed'];
+    private const DEFAULT_TYPES = ['user_login', 'user_logout', 'user_not_allowed', 'login_failed'];
 
     /** The types that are needed to show the history of elements, and to undo changes */
     private const HISTORY_TYPES = ['element_created', 'element_edited', 'element_deleted', 'collection_element_deleted',
@@ -92,8 +94,8 @@ final class PurgeEventLogCommand extends Command
             ->addOption('all', null, InputOption::VALUE_NONE, 'Delete entries of all types, including the history of elements.')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Only show how many entries would be deleted.')
             ->setHelp(<<<'HELP'
-                By default, only logins, logouts and denied accesses are deleted. All other types have to be selected explicitly
-                with <info>--type</info> or <info>--all</info>:
+                By default, only logins, failed logins, logouts and denied accesses are deleted. All other types have to be
+                selected explicitly with <info>--type</info> or <info>--all</info>:
 
                   <info>%command.full_name% --older-than="90 days"</info>
                   <info>%command.full_name% --older-than="2 years" --type=element_edited --type=element_created</info>

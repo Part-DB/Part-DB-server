@@ -49,7 +49,7 @@ docker exec --user=www-data partdb php bin/console cache:clear
   version (this is normally automatically done when the user visits a page)
 * `php bin/console partdb:logs:show`: Show the most recent entries of the Part-DB event log / recent activity
 * `php bin/console partdb:logs:purge --older-than="90 days"`: Delete old entries from the event log, to reduce the size of
-  the database. By default, only logins, logouts and denied accesses are deleted. Use `--type` (multiple times) or `--all`
+  the database. By default, only logins, failed logins, logouts and denied accesses are deleted. Use `--type` (multiple times) or `--all`
   to delete other entries too. Please note that changes can not be viewed or undone anymore, after their log entries were
   deleted. Use `--dry-run` to only show how many entries would be deleted, and `--no-interaction` to run it in a cronjob.
 * `php bin/console partdb:user:convert-to-saml-user`: Convert a local user to a SAML/SSO user. This is needed, if you

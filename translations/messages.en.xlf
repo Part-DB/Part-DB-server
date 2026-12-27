@@ -17765,10 +17765,70 @@ Buerklin-API Authentication server:
         <target>It belongs to an element that is not deleted.</target>
       </segment>
     </unit>
+    <unit id="Ma7b.1x" name="log.type.login_failed">
+      <segment state="translated">
+        <source>log.type.login_failed</source>
+        <target>Login failed</target>
+      </segment>
+    </unit>
     <unit id="OQr_GXG" name="log.type.config_changed">
       <segment state="translated">
         <source>log.type.config_changed</source>
         <target>Settings changed</target>
+      </segment>
+    </unit>
+    <unit id="dkTNUe0" name="log.login_failed.reason">
+      <segment state="translated">
+        <source>log.login_failed.reason</source>
+        <target>Reason</target>
+      </segment>
+    </unit>
+    <unit id="gOU7hU3" name="log.login_failed.reason.password">
+      <segment state="translated">
+        <source>log.login_failed.reason.password</source>
+        <target>Wrong username or password</target>
+      </segment>
+    </unit>
+    <unit id="wQQt24H" name="log.login_failed.reason.two_factor">
+      <segment state="translated">
+        <source>log.login_failed.reason.two_factor</source>
+        <target>Wrong two-factor code</target>
+      </segment>
+    </unit>
+    <unit id="khvy9dV" name="log.login_failed.reason.security_key">
+      <segment state="translated">
+        <source>log.login_failed.reason.security_key</source>
+        <target>Security key was rejected</target>
+      </segment>
+    </unit>
+    <unit id="5kFe1Cy" name="log.login_failed.reason.sso">
+      <segment state="translated">
+        <source>log.login_failed.reason.sso</source>
+        <target>Single sign-on failed</target>
+      </segment>
+    </unit>
+    <unit id="74hIJui" name="log.login_failed.reason.api_token">
+      <segment state="translated">
+        <source>log.login_failed.reason.api_token</source>
+        <target>Unknown API token</target>
+      </segment>
+    </unit>
+    <unit id="Bx6dDcX" name="log.login_failed.reason.account">
+      <segment state="translated">
+        <source>log.login_failed.reason.account</source>
+        <target>The account is not allowed to log in</target>
+      </segment>
+    </unit>
+    <unit id="4osO1Ft" name="log.login_failed.reason.throttled">
+      <segment state="translated">
+        <source>log.login_failed.reason.throttled</source>
+        <target>Too many failed logins before</target>
+      </segment>
+    </unit>
+    <unit id="GcxzJhj" name="log.login_failed.limit_reached">
+      <segment state="translated">
+        <source>log.login_failed.limit_reached</source>
+        <target>There were many failed logins, so further ones are not logged for some time.</target>
       </segment>
     </unit>
     <unit id="p_FR1bg" name="log.config_changed.settings">

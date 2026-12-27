@@ -33,6 +33,7 @@ use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\ExceptionLogEntry;
 use App\Entity\LogSystem\LegacyInstockChangedLogEntry;
+use App\Entity\LogSystem\LoginFailedLogEntry;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\PartStockChangeType;
 use App\Entity\LogSystem\SecurityEventLogEntry;
@@ -110,6 +111,14 @@ class LogEntryExtraFormatter
         $array = [];
         if ($context instanceof UserLoginLogEntry || $context instanceof UserLogoutLogEntry || $context instanceof SecurityEventLogEntry) {
             $array['log.user_login.ip'] = htmlspecialchars($context->getIPAddress());
+        }
+
+        if ($context instanceof LoginFailedLogEntry) {
+            $array['log.login_failed.reason'] = htmlspecialchars($this->translator->trans($context->getReason()->getTranslationKey()));
+            $array['log.user_login.ip'] = htmlspecialchars($context->getIPAddress());
+            if ($context->isLimitReached()) {
+                $array[] = htmlspecialchars($this->translator->trans('log.login_failed.limit_reached'));
+            }
         }
 
         if ($context instanceof ConfigChangedLogEntry && $context->getSettingsName() !== null) {

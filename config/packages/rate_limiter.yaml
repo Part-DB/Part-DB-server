@@ -8,3 +8,15 @@ framework:
             policy: 'sliding_window'
             limit: 20
             interval: '1 hour'
+
+        # Failed logins are written to the event log (App\EventSubscriber\LogSystem\LogLoginFailureSubscriber). As everybody
+        # can cause them, these limits prevent that somebody fills the database with them: one per IP address, and one
+        # for all of them together. They do not limit the logins themselves, see login_throttling in security.yaml.
+        failed_login_log:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'
+        failed_login_log_global:
+            policy: 'sliding_window'
+            limit: 200
+            interval: '1 hour'

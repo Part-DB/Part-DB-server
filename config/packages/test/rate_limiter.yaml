@@ -14,3 +14,8 @@ framework:
     rate_limiter:
         oauth_client_registration:
             cache_pool: test.rate_limiter.cache
+        # Also triggered by failed logins in many other tests
+        failed_login_log:
+            cache_pool: test.rate_limiter.cache
+        failed_login_log_global:
+            cache_pool: test.rate_limiter.cache

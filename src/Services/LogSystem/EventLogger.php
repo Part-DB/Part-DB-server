@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Services\LogSystem;
 
 use App\Entity\LogSystem\AccessMethod;
+use App\Entity\LogSystem\LoginFailedLogEntry;
 use App\Entity\LogSystem\LogLevel;
 use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\LogSystem\AbstractLogEntry;
@@ -71,8 +72,9 @@ class EventLogger
 
             if ($user instanceof User) {
                 $logEntry->setUser($user);
-            } elseif ($this->security->getUser() === null) {
-                //If no anonymous user is available skip the log (needed for data fixtures)
+            } elseif ($this->security->getUser() === null && !$logEntry instanceof LoginFailedLogEntry) {
+                //If no anonymous user is available skip the log (needed for data fixtures). Failed logins must always be
+                //logged, even if the anonymous user was deleted
                 return false;
             }
             //Otherwise the logged-in user is not a Part-DB user, then log the event without a user
