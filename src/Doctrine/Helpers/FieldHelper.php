@@ -34,7 +34,7 @@ final class FieldHelper
 {
     /**
      * Add an ORDER BY FIELD expression to the query builder. The correct FIELD function is used depending on the database platform.
-     * In this function an already bound paramater is used. If you want to a not already bound value, use the addOrderByFieldValues function.
+     * In this function an already bound paramater is used.
      * @param  QueryBuilder  $qb The query builder to apply the order by to
      * @param  string  $field_expr The expression to compare with the values
      * @param  string|int  $bound_param The already bound parameter to use for the values
@@ -89,36 +89,5 @@ final class FieldHelper
         $qb->orderBy("LOCATE(CONCAT(',', $field_expr, ','), :$key)", $order);
         //The string must be padded with a comma on both sides, otherwise the search using INSTR will fail
         $qb->setParameter($key, ',' .implode(',', $values) . ',');
-    }
-
-    /**
-     * Add an ORDER BY FIELD expression to the query builder. The correct FIELD function is used depending on the database platform.
-     * In this function the values are passed as an array. If you want to reuse an existing bound parameter, use the addOrderByFieldParam function.
-     * @param  QueryBuilder  $qb The query builder to apply the order by to
-     * @param  string  $field_expr The expression to compare with the values
-     * @param  array  $values The values to compare with the expression as array
-     * @param  string|null  $order The order direction (ASC or DESC)
-     * @return QueryBuilder
-     */
-    public static function addOrderByFieldValues(QueryBuilder $qb, string $field_expr, array $values, ?string $order = null): QueryBuilder
-    {
-        $db_platform = $qb->getEntityManager()->getConnection()->getDatabasePlatform();
-
-        $key = 'field2_' . hash('xxh3', $field_expr);
-
-        //If we are on MySQL, we can just use the FIELD function
-        if ($db_platform instanceof AbstractMySQLPlatform) {
-            $qb->orderBy("FIELD2($field_expr, :field_arr)", $order);
-        } elseif ($db_platform instanceof PostgreSQLPlatform) {
-            //Use the postgres native array_position function
-            self::addPostgresOrderBy($qb, $field_expr, $key, $values, $order);
-        } else {
-            //Otherwise use the portable version using string concatenation
-            self::addSqliteOrderBy($qb, $field_expr, $key, $values, $order);
-        }
-
-        $qb->setParameter($key, $values);
-
-        return $qb;
     }
 }
