@@ -2070,7 +2070,7 @@ Sub elements will be moved upwards.</target>
     <unit id="MhULnmd" name="tfa_backup.codes.help">
       <segment state="translated">
         <source>tfa_backup.codes.help</source>
-        <target>If you no longer have access to your device with the Authenticator App (lost smartphone, data loss, etc.) you can use one of these codes to access your account and possibly set up a new Authenticator App. Each of these codes can be used once, it is recommended to delete used codes. Anyone with access to these codes can potentially access your account, so keep them in a safe place.</target>
+        <target>If you no longer have access to your security key or your device with the Authenticator App (lost smartphone, data loss, etc.) you can use one of these codes to access your account and possibly set up a new Authenticator App. Each of these codes can be used once, it is recommended to delete used codes. Anyone with access to these codes can potentially access your account, so keep them in a safe place.</target>
       </segment>
     </unit>
     <unit id="Bb1CfFr" name="tfa_backup.username">
@@ -2281,13 +2281,13 @@ Also note that without two-factor authentication, your account is no longer as w
     <unit id="B6SWLm." name="tfa_backup.disabled">
       <segment state="translated">
         <source>tfa_backup.disabled</source>
-        <target>Backup codes disabled. Setup authenticator app to enable backup codes.</target>
+        <target>Backup codes disabled. Setup an authenticator app or a security key to enable backup codes.</target>
       </segment>
     </unit>
     <unit id="JfAWdYn" name="tfa_backup.explanation">
       <segment state="translated">
         <source>tfa_backup.explanation</source>
-        <target>You can use these backup codes to access your account even if you lose the device with the Authenticator App. Print out the codes and keep them in a safe place.</target>
+        <target>You can use these backup codes to access your account even if you lose the device with the Authenticator App or your security key. Print out the codes and keep them in a safe place.</target>
       </segment>
     </unit>
     <unit id="rL_dWDY" name="tfa_backup.reset_codes.confirm_title">
@@ -17544,6 +17544,30 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>webauthn_passwordless.not_allowed</source>
         <target>Passwordless login is currently not allowed by the administrator. All keys can only be used as second factor.</target>
+      </segment>
+    </unit>
+    <unit id="A7NFMnA" name="tfa_u2f.add_key.2fa_hint">
+      <segment state="translated">
+        <source>tfa_u2f.add_key.2fa_hint</source>
+        <target>After adding a key, logging in with your password also requires a second factor. You will get backup codes, which you can use if you lose the key.</target>
+      </segment>
+    </unit>
+    <unit id="CGxwedj" name="tfa_u2f.single_key_hint">
+      <segment state="translated">
+        <source>tfa_u2f.single_key_hint</source>
+        <target>Your only second factor is a single security key. Register another key or set up an authenticator app, and keep your backup codes in a safe place, so that you do not lose access to your account if you lose the key.</target>
+      </segment>
+    </unit>
+    <unit id="OlQzP93" name="tfa_u2f.backup_code.label">
+      <segment state="translated">
+        <source>tfa_u2f.backup_code.label</source>
+        <target>You do not have access to your key? Use a backup code instead:</target>
+      </segment>
+    </unit>
+    <unit id="_jUNszU" name="tfa_backup.created_hint">
+      <segment state="translated">
+        <source>tfa_backup.created_hint</source>
+        <target>Backup codes were created for your account. You need one of them to log in, if you lose your security key. Save or print them now!</target>
       </segment>
     </unit>
   </file>

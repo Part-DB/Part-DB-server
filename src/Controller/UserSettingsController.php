@@ -135,8 +135,10 @@ class UserSettingsController extends AbstractController
 
                     return $this->redirectToRoute('user_settings');
                 }
-                $backupCodeManager->disableBackupCodesIfUnused($user);
                 $entityManager->remove($u2f);
+                $entityManager->flush();
+                //This must happen after the key was removed, as it is counted as active 2FA method otherwise
+                $backupCodeManager->disableBackupCodesIfUnused($user);
                 $entityManager->flush();
                 $this->addFlash('success', 'tfa.u2f.u2f_delete.success');
                 $security_event = new SecurityEvent($user);
@@ -157,8 +159,10 @@ class UserSettingsController extends AbstractController
 
                     return $this->redirectToRoute('user_settings');
                 }
-                $backupCodeManager->disableBackupCodesIfUnused($user);
                 $entityManager->remove($key);
+                $entityManager->flush();
+                //This must happen after the key was removed, as it is counted as active 2FA method otherwise
+                $backupCodeManager->disableBackupCodesIfUnused($user);
                 $entityManager->flush();
                 $this->addFlash('success', 'tfa.u2f.u2f_delete.success');
                 $security_event = new SecurityEvent($user);
@@ -368,15 +372,21 @@ class UserSettingsController extends AbstractController
             'attr' => [
                 'class' => 'btn-danger',
             ],
-            'disabled' => $user->getBackupCodes() === [],
+            'disabled' => $user->getBackupCodes() === [] && !$google_enabled && !$user->isWebAuthnAuthenticatorEnabled(),
         ])->getForm();
 
         $backup_form->handleRequest($request);
         if (!$this->demo_mode && !$user->isSamlUser() && $backup_form->isSubmitted() && $backup_form->isValid()) {
+            if (!$google_enabled) {
+                //Do not save the secret, which was only generated to be shown in the form. This would enable Google Authenticator
+                $user->setGoogleAuthenticatorSecret(null);
+            }
             $backupCodeManager->regenerateBackupCodes($user);
             $em->flush();
             $this->addFlash('success', 'user.settings.2fa.backup_codes.regenerated');
             $this->eventDispatcher->dispatch($security_event, SecurityEvents::BACKUP_KEYS_RESET);
+
+            return $this->redirectToRoute('user_settings');
         }
 
         /******************************

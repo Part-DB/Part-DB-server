@@ -9,6 +9,17 @@
     </div>
     <div class="card-body">
 
+        {% if app.request.query.has('backup_codes_created') and user.backupCodes is not empty %}
+            <div class="alert alert-warning" role="alert" id="backup-codes-created">
+                <p>{% trans %}tfa_backup.created_hint{% endtrans %}</p>
+                <a href="{{ path('show_backup_codes') }}" target="_blank" data-turbo="false" class="btn btn-primary">{% trans %}tfa_backup.show_codes{% endtrans %}</a>
+            </div>
+        {% endif %}
+
+        {% if not tfa_google.enabled and (user.legacyU2FKeys|length + user.webauthnKeys|length) == 1 %}
+            <div class="alert alert-warning" role="alert" id="single-key-hint">{% trans %}tfa_u2f.single_key_hint{% endtrans %}</div>
+        {% endif %}
+
         <ul class="nav nav-tabs" id="tfa-tabs" role="tablist">
             <li class="nav-item">
                 <a class="nav-link active" id="google-tab" data-bs-toggle="tab" href="#tfa-google" role="tab"
@@ -85,6 +96,13 @@
                         <h6>{% trans %}tfa_backup.disabled{% endtrans %}</h6>
                         <span>{% trans %}tfa_backup.explanation{% endtrans %}</span>
                     </div>
+                    {% if not backup_form.reset_codes.vars.disabled %}
+                        {{ form_start(backup_form) }}
+                        <div class="{{ offset_label }} mt-2">
+                            {{ form_widget(backup_form.reset_codes) }}
+                        </div>
+                        {{ form_end(backup_form) }}
+                    {% endif %}
                 {% else %}
                     {% set backup_form_attr = { 'data-delete-form': true, 'data-controller': 'elements--delete-btn', 'data-action': 'submit->elements--delete-btn#submit',
                         'data-delete-title': 'tfa_backup.reset_codes.confirm_title' | trans, 'data-delete-message': 'tfa_backup.reset_codes.confirm_message' | trans} %}

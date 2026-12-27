@@ -33,6 +33,7 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderInterface
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Webauthn\PublicKeyCredential;
 
 /**
@@ -97,9 +98,18 @@ readonly class WebauthnKeyLastUseTwoFactorProvider implements TwoFactorProviderI
         $serializer = $this->webauthnProvider->getWebauthnSerializer();
 
         //Try to load the public key credential from the code
-        $publicKeyCredential = $serializer->deserialize($authenticationCode, PublicKeyCredential::class, 'json', [
-            'json_decode_options' => JSON_THROW_ON_ERROR
-        ]);
+        try {
+            $publicKeyCredential = $serializer->deserialize($authenticationCode, PublicKeyCredential::class, 'json', [
+                'json_decode_options' => JSON_THROW_ON_ERROR
+            ]);
+        } catch (ExceptionInterface) {
+            //The code can be anything entered by the user (e.g. a wrong backup code)
+            return null;
+        }
+
+        if (!$publicKeyCredential instanceof PublicKeyCredential) {
+            return null;
+        }
 
         //Find the credential source for the given credential id
         $publicKeyCredentialSource = $this->publicKeyCredentialSourceRepository->findOneByCredentialId($publicKeyCredential->rawId);

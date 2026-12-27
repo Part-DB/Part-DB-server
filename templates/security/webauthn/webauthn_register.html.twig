@@ -4,6 +4,7 @@
 
 {% block card_content %}
     <p>{% trans %}tfa_u2f.explanation{% endtrans %}</p>
+    <p>{% trans %}tfa_u2f.add_key.2fa_hint{% endtrans %}</p>
     <p><b>{% trans %}tfa_u2f.add_key.backup_hint{% endtrans %}</b></p>
 
     {% if not app.request.secure %}

@@ -13,3 +13,17 @@
 
 {% block submit_btn %}
 {% endblock %}
+
+{% block after_form %}
+    {# The key might be lost, so it must be possible to use a backup code instead #}
+    <form class="mt-4" action="{{ path('2fa_login_check') }}" method="post" id="backup-code-form">
+        <label for="backup_code" class="form-label">{% trans %}tfa_u2f.backup_code.label{% endtrans %}</label>
+        <div class="input-group">
+            <input id="backup_code" class="form-control" type="text" autocomplete="off" name="{{ authCodeParameterName }}" required>
+            <button type="submit" class="btn btn-secondary">{% trans %}login.btn{% endtrans %}</button>
+        </div>
+        {% if isCsrfProtectionEnabled %}
+            <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+        {% endif %}
+    </form>
+{% endblock %}

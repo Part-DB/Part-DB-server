@@ -27,6 +27,7 @@ use App\Entity\UserSystem\WebauthnKey;
 use App\Events\SecurityEvent;
 use App\Events\SecurityEvents;
 use App\Services\UserSystem\PasswordlessWebauthnManager;
+use App\Services\UserSystem\TFA\BackupCodeManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Jbtronics\TFAWebauthn\Services\TFAWebauthnRegistrationHelper;
 use RuntimeException;
@@ -47,6 +48,7 @@ class WebauthnKeyRegistrationController extends AbstractController
         private readonly bool $demo_mode,
         private readonly PasswordlessWebauthnManager $passwordlessManager,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly BackupCodeManager $backupCodeManager,
     )
     {
     }
@@ -103,6 +105,10 @@ class WebauthnKeyRegistrationController extends AbstractController
             $keyEntity->setPasswordlessLogin($passwordless);
 
             $em->persist($keyEntity);
+
+            //Password logins need the key from now on, so the user needs a way to log in if the key gets lost
+            $backup_codes_created = $user->getBackupCodes() === [];
+            $this->backupCodeManager->enableBackupCodes($user);
             $em->flush();
 
             if ($passwordless) {
@@ -110,7 +116,7 @@ class WebauthnKeyRegistrationController extends AbstractController
             }
 
             $this->addFlash('success', 'Key registered successfully');
-            return $this->redirectToRoute('user_settings');
+            return $this->redirectToRoute('user_settings', $backup_codes_created ? ['backup_codes_created' => 1] : []);
         }
 
 

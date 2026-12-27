@@ -267,7 +267,7 @@ final class WebauthnPasswordlessTest extends WebTestCase
         $this->client->loginUser($this->getUser());
         $authenticator = new VirtualAuthenticator();
         $this->register($authenticator, true);
-        self::assertResponseRedirects('/en/user/settings');
+        self::assertResponseRedirects('/en/user/settings?backup_codes_created=1');
         self::assertTrue($this->findNewKey()?->isPasswordlessLogin());
         $this->assertLastSecurityEvent(SecurityEvents::PASSWORDLESS_ENABLED);
 
