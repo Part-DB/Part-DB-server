@@ -17645,5 +17645,11 @@ Buerklin-API Authentication server:
         <target>Cancel</target>
       </segment>
     </unit>
+    <unit id="OLm.vBO" name="log.undo.elements_skipped">
+      <segment state="translated">
+        <source>log.undo.elements_skipped</source>
+        <target>Some elements can not be restored, because another element they need does not exist anymore (e.g. the other part of a part association, or the supplier of a purchase information). Restore that element first, if you need them.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

@@ -115,6 +115,7 @@ final readonly class LogUndoHandler
                 removed: array_map($this->formatLabel(...), $context->getRemoved()),
                 incomplete: $context->isIncomplete(),
                 stockKept: $context->isStockKept(),
+                elementsSkipped: $context->areElementsSkipped(),
             );
         } finally {
             $this->em->clear();

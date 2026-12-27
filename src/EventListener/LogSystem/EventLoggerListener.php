@@ -34,6 +34,7 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\OAuthToken;
 use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartAssociation;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\Tag;
 use App\EntityListeners\TagAssignmentListener;
@@ -80,6 +81,7 @@ class EventLoggerListener
         Attachment::class => ['element'],
         AbstractParameter::class => ['element'],
         ProjectBOMEntry::class => ['project'],
+        PartAssociation::class => ['owner', 'other'],
     ];
 
     /**

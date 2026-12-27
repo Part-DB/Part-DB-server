@@ -38,6 +38,7 @@ final readonly class UndoPreview
         public array $removed = [],
         public bool $incomplete = false,
         public bool $stockKept = false,
+        public bool $elementsSkipped = false,
     ) {
     }
 

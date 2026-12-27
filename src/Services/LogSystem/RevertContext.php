@@ -43,6 +43,8 @@ final class RevertContext
 
     private bool $stockKept = false;
 
+    private bool $elementsSkipped = false;
+
     /**
      * @param  bool  $forSaving Whether the changes will be written to the database, and are not only displayed
      * @param  (\Closure(AbstractDBElement): bool)|null  $mayRevert Decides whether an associated element may be reverted
@@ -117,6 +119,20 @@ final class RevertContext
     public function markStockKept(): void
     {
         $this->stockKept = true;
+    }
+
+    /**
+     * Whether some elements could not be restored, because an element they need (e.g. the other part of a part
+     * association) does not exist anymore.
+     */
+    public function areElementsSkipped(): bool
+    {
+        return $this->elementsSkipped;
+    }
+
+    public function markElementsSkipped(): void
+    {
+        $this->elementsSkipped = true;
     }
 
     /**

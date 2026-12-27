@@ -30,7 +30,9 @@ use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
+use App\Entity\Parts\AssociationType;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartAssociation;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
@@ -264,6 +266,89 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         $this->submit($mode, $this->logId(CollectionElementDeleted::class, LogTargetType::PROJECT, $ids[0]), 'success', $message);
 
         $this->assertBOM(...$ids);
+    }
+
+    /**
+     * @return array{int, int, int} The IDs of the owner, the other part and their association
+     */
+    private function createAssociatedParts(): array
+    {
+        return $this->at('-1 hour', function (): array {
+            [$owner, $other] = [$this->createPart(), $this->createPart()];
+            $association = (new PartAssociation())->setType(AssociationType::SUPERSEDES)->setComment('Comment')->setOther($other);
+            $owner->addAssociatedPartsAsOwner($association);
+            $this->em()->flush();
+
+            return [$owner->getID(), $other->getID(), $association->getID()];
+        });
+    }
+
+    private function deletePart(int $id): int
+    {
+        $this->em()->clear();
+        $this->em()->remove($this->em()->find(Part::class, $id));
+        $this->em()->flush();
+
+        return $this->logId(ElementDeletedLogEntry::class, LogTargetType::PART, $id);
+    }
+
+    private function assertAssociation(int $owner, int $other, int $association): void
+    {
+        $entity = $this->em()->find(PartAssociation::class, $association);
+        self::assertSame([$owner, $other], [$entity?->getOwner()->getID(), $entity?->getOther()->getID()]);
+        self::assertSame([AssociationType::SUPERSEDES, 'Comment'], [$entity->getType(), $entity->getComment()]);
+    }
+
+    public static function associatedPartProvider(): \Iterator
+    {
+        foreach (self::modeProvider() as $name => $mode) {
+            yield "$name owner" => [0, ...$mode];
+            yield "$name other" => [1, ...$mode];
+        }
+    }
+
+    #[DataProvider('associatedPartProvider')]
+    public function testUndeletedPartKeepsItsAssociations(int $part, string $mode, string $message): void
+    {
+        $ids = $this->createAssociatedParts();
+        $logId = $this->deletePart($ids[$part]);
+        self::assertNull($this->em()->find(PartAssociation::class, $ids[2]));
+
+        $this->submit($mode, $logId, 'success', $message);
+
+        $this->assertAssociation(...$ids);
+    }
+
+    #[DataProvider('modeProvider')]
+    public function testAssociationIsSkippedUntilBothPartsExist(string $mode, string $message): void
+    {
+        $ids = $this->createAssociatedParts();
+        //Both parts are deleted at once, like by a bulk action
+        $this->em()->clear();
+        $this->em()->remove($this->em()->find(Part::class, $ids[0]));
+        $this->em()->remove($this->em()->find(Part::class, $ids[1]));
+        $this->em()->flush();
+        $logs = array_map(fn(int $id): int => $this->logId(ElementDeletedLogEntry::class, LogTargetType::PART, $id), [$ids[0], $ids[1]]);
+
+        $this->submit($mode, $logs[0], 'warning', 'log.undo.elements_skipped');
+        self::assertNotNull($this->em()->find(Part::class, $ids[0]));
+        self::assertNull($this->em()->find(PartAssociation::class, $ids[2]));
+
+        $this->submit($mode, $logs[1], 'success', $message);
+        $this->assertAssociation(...$ids);
+    }
+
+    public function testHistoryViewWithDeletedAssociatedPart(): void
+    {
+        $ids = $this->createAssociatedParts();
+        $this->deletePart($ids[1]);
+        //Like in a real request, the log entries must be loaded from the database
+        $this->em()->clear();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $this->client->request('GET', "/en/part/$ids[0]/info/".(time() - 1800));
+
+        self::assertResponseIsSuccessful();
     }
 
     public function testChildrenDeletedBeforeThePartAreNotUndeleted(): void

@@ -198,6 +198,9 @@ class TimeTravel
         if ((new ReflectionClass($class))->isAbstract()) {
             throw new NoUndeleteDataException('The concrete class of the deleted element is unknown');
         }
+        if ($context->forSaving && $this->isRequiredElementMissing($class, $log, $context)) {
+            throw new NoUndeleteDataException('An element that is needed by the deleted element does not exist anymore');
+        }
 
         $element = new $class();
         $this->doApplyEntry($element, $log, $context);
@@ -209,6 +212,28 @@ class TimeTravel
         $this->setField($element, 'addedDate', null);
 
         return $element;
+    }
+
+    /**
+     * Checks if the deleted element can not exist without another element, that does not exist anymore.
+     * @param class-string<AbstractDBElement> $class
+     */
+    private function isRequiredElementMissing(string $class, ElementDeletedLogEntry $log, RevertContext $context): bool
+    {
+        $metadata = $this->em->getClassMetadata($class);
+        foreach ($log->getOldData() as $field => $data) {
+            if (!is_array($data) || !isset($data['@id']) || !$metadata->hasAssociation($field)) {
+                continue;
+            }
+            $mapping = $metadata->getAssociationMapping($field);
+            if ($mapping instanceof ToOneOwningSideMapping && !$this->isNullableAssociation($class, $mapping)
+                && $context->getUndeleted($mapping->targetEntity, $data['@id']) === null
+                && $this->em->find($mapping->targetEntity, $data['@id']) === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -224,6 +249,10 @@ class TimeTravel
             $child_class = $entry->getDeletedElementClass($this->entityConfigRegistry);
             $child_id = $entry->getDeletedElementID();
             if ($context->getUndeleted($child_class, $child_id) !== null || $this->em->find($child_class, $child_id) !== null) {
+                continue;
+            }
+            if ($this->isRequiredElementMissing($child_class, $this->repo->getUndeleteDataForElement($child_class, $child_id), $context)) {
+                $context->markElementsSkipped();
                 continue;
             }
             $this->addToCollection($element, $entry->getCollectionName(), $this->doUndeleteWithChildren($child_class, $child_id, $context));
@@ -359,7 +388,13 @@ class TimeTravel
             return;
         }
 
-        $undeleted = $this->createUndeleted($class, $id, $this->repo->getUndeleteDataForElement($class, $id), $context);
+        $log = $this->repo->getUndeleteDataForElement($class, $id);
+        if ($this->isRequiredElementMissing($class, $log, $context)) {
+            $context->markElementsSkipped();
+            return;
+        }
+
+        $undeleted = $this->createUndeleted($class, $id, $log, $context);
         if (!$this->repo->getElementExistedAtTimestamp($undeleted, $timestamp)) {
             return;
         }
@@ -586,11 +621,11 @@ class TimeTravel
                     $entity = $context->getUndeleted($target_class, $data['@id']) ?? $this->em->find($target_class, $data['@id']);
                     //If the old element does not exist anymore, the association is cleared. If this is not possible, use a
                     //reference, as the element could be restored later
-                    if ($entity === null && !$this->isNullableAssociation($element, $mapping)) {
+                    if ($entity === null && !$this->isNullableAssociation($element::class, $mapping)) {
                         $entity = $this->em->getReference($target_class, $data['@id']);
                     }
                     $this->setField($element, $field, $entity);
-                } elseif ($data === null && $this->isNullableAssociation($element, $mapping)) {
+                } elseif ($data === null && $this->isNullableAssociation($element::class, $mapping)) {
                     $this->setField($element, $field, null);
                 }
             }
@@ -600,9 +635,10 @@ class TimeTravel
     }
 
     /**
-     * Checks if the given association is stored in the given element, and can be empty.
+     * Checks if the given association is stored in elements of the given class, and can be empty.
+     * @param class-string<AbstractDBElement> $class
      */
-    private function isNullableAssociation(AbstractDBElement $element, AssociationMapping $mapping): bool
+    private function isNullableAssociation(string $class, AssociationMapping $mapping): bool
     {
         if (!$mapping instanceof ToOneOwningSideMapping) {
             return false;
@@ -614,7 +650,7 @@ class TimeTravel
             }
         }
 
-        return (new ReflectionClass($element::class))->getProperty($mapping->fieldName)->getType()?->allowsNull() ?? true;
+        return (new ReflectionClass($class))->getProperty($mapping->fieldName)->getType()?->allowsNull() ?? true;
     }
 
     protected function getField(AbstractDBElement $element, string $field): mixed
