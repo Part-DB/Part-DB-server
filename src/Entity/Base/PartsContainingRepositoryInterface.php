@@ -30,11 +30,11 @@ interface PartsContainingRepositoryInterface
      * Returns all parts associated with this element.
      *
      * @param object $element  the element for which the parts should be determined
-     * @param string $nameOrderDirection  the direction in which the parts should be ordered by name, either ASC or DESC
+     * @param \SortDirection $nameOrderDirection  the direction in which the parts should be ordered by name
      *
      * @return Part[]
      */
-    public function getParts(object $element, string $nameOrderDirection = "ASC"): array;
+    public function getParts(object $element, \SortDirection $nameOrderDirection = \SortDirection::Ascending): array;
 
     /**
      * Gets the count of the parts associated with this element.

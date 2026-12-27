@@ -50,8 +50,12 @@ final class MultiSortFilter implements FilterInterface, OpenApiParameterFilterIn
         }
 
         foreach ($value as $property => $direction) {
-            $direction = is_string($direction) ? strtoupper($direction) : '';
-            if (in_array($property, $parameter->getProperties() ?? [], true) && in_array($direction, ['ASC', 'DESC'], true)) {
+            $direction = match (is_string($direction) ? strtoupper($direction) : null) {
+                'ASC' => \SortDirection::Ascending,
+                'DESC' => \SortDirection::Descending,
+                default => null,
+            };
+            if (in_array($property, $parameter->getProperties() ?? [], true) && $direction !== null) {
                 $queryBuilder->addOrderBy($queryBuilder->getRootAliases()[0].'.'.$property, $direction);
             }
         }

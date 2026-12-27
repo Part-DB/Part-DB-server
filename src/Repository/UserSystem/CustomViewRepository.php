@@ -42,8 +42,8 @@ class CustomViewRepository extends NamedDBElementRepository
         return $this->createVisibleQueryBuilder($user)
             ->leftJoin('view.owner', 'owner')
             ->addSelect('owner')
-            ->orderBy('view.name', 'ASC')
-            ->addOrderBy('view.id', 'ASC')
+            ->orderBy('view.name', \SortDirection::Ascending)
+            ->addOrderBy('view.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

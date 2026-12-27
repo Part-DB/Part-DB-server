@@ -74,7 +74,7 @@ class NamedDBElementRepository extends DBElementRepository
     {
         $qb = $this->createQueryBuilder('e');
         $q = $qb->select('e')
-            ->orderBy('NATSORT(e.name)', 'ASC')
+            ->orderBy('NATSORT(e.name)', \SortDirection::Ascending)
             ->getQuery();
 
         return $q->getResult();

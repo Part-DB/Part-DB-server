@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Parts\Part;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Constraints\Length;
@@ -58,7 +59,7 @@ trait AdvancedPropertyTrait
     #[ORM\JoinTable(name: 'parts_tags')]
     #[ORM\JoinColumn(name: 'part_id', onDelete: 'CASCADE')]
     #[ORM\InverseJoinColumn(name: 'tag_id', onDelete: 'CASCADE')]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => SortDirection::Ascending])]
     protected Collection $tagEntities;
 
     /**

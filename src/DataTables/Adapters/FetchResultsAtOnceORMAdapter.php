@@ -29,6 +29,7 @@ use Omines\DataTablesBundle\Adapter\Doctrine\Event\ORMAdapterQueryEvent;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapterEvents;
 use Omines\DataTablesBundle\Column\AbstractColumn;
+use Omines\DataTablesBundle\DataTable;
 
 /**
  * This class is very similar to the original ORMAdapter, but instead of getting each line one by one, it gets all the results at once,
@@ -46,7 +47,10 @@ class FetchResultsAtOnceORMAdapter extends ORMAdapter
         foreach ($state->getOrderBy() as [$column, $direction]) {
             /** @var AbstractColumn $column */
             if ($column->isOrderable()) {
-                $builder->addOrderBy($column->getOrderField(), $direction);
+                $builder->addOrderBy(
+                    $column->getOrderField(),
+                    strtolower($direction) === DataTable::SORT_DESCENDING ? \SortDirection::Descending : \SortDirection::Ascending
+                );
             }
         }
         if (null !== $state->getLength()) {

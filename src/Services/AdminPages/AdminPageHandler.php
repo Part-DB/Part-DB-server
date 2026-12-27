@@ -567,8 +567,8 @@ final readonly class AdminPageHandler
                 ->select('an.name AS alt_name', 'e.id AS element_id')
                 ->from($altNameClass, 'an')
                 ->join('an.element', 'e')
-                ->orderBy('an.name', 'ASC')
-                ->addOrderBy('e.name', 'ASC')
+                ->orderBy('an.name', \SortDirection::Ascending)
+                ->addOrderBy('e.name', \SortDirection::Ascending)
                 ->getQuery()
                 ->getArrayResult();
 

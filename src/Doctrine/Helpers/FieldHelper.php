@@ -38,10 +38,10 @@ final class FieldHelper
      * @param  QueryBuilder  $qb The query builder to apply the order by to
      * @param  string  $field_expr The expression to compare with the values
      * @param  string|int  $bound_param The already bound parameter to use for the values
-     * @param  string|null  $order The order direction (ASC or DESC)
+     * @param  \SortDirection  $order The order direction
      * @return QueryBuilder
      */
-    public static function addOrderByFieldParam(QueryBuilder $qb, string $field_expr, string|int $bound_param, ?string $order = null): QueryBuilder
+    public static function addOrderByFieldParam(QueryBuilder $qb, string $field_expr, string|int $bound_param, \SortDirection $order = \SortDirection::Ascending): QueryBuilder
     {
         $db_platform = $qb->getEntityManager()->getConnection()->getDatabasePlatform();
 
@@ -70,7 +70,7 @@ final class FieldHelper
     }
 
 
-    private static function addPostgresOrderBy(QueryBuilder $qb, string $field_expr, string $key, array $values, ?string $order = null): void
+    private static function addPostgresOrderBy(QueryBuilder $qb, string $field_expr, string $key, array $values, \SortDirection $order = \SortDirection::Ascending): void
     {
         //Use postgres native array_position function, to get the index of the value in the array
         //In the end it gives a similar result as the FIELD function
@@ -83,7 +83,7 @@ final class FieldHelper
         $qb->setParameter($key, $literalArray);
     }
 
-    private static function addSqliteOrderBy(QueryBuilder $qb, string $field_expr, string $key, array $values, ?string $order = null): void
+    private static function addSqliteOrderBy(QueryBuilder $qb, string $field_expr, string $key, array $values, \SortDirection $order = \SortDirection::Ascending): void
     {
         //Otherwise we emulate it using
         $qb->orderBy("LOCATE(CONCAT(',', $field_expr, ','), :$key)", $order);

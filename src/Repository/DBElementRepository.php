@@ -94,7 +94,7 @@ class DBElementRepository extends EntityRepository
         $q = $qb->select('element')
             ->where('element.id IN (?1)')
             ->setParameter(1, $ids)
-            ->orderBy('element.id', 'ASC')
+            ->orderBy('element.id', \SortDirection::Ascending)
             ->getQuery();
 
         return $q->getResult();
@@ -128,7 +128,7 @@ class DBElementRepository extends EntityRepository
 
         $query = $this->createQueryBuilder('element')
             ->where('element.id IN (:ids)')
-            ->orderBy('element.id', 'ASC')
+            ->orderBy('element.id', \SortDirection::Ascending)
             ->setParameter('ids', array_values(array_unique($ids)))
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE);

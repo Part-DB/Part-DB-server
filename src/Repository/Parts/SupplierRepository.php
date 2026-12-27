@@ -30,7 +30,7 @@ use InvalidArgumentException;
 
 class SupplierRepository extends AbstractPartsContainingRepository
 {
-    public function getParts(object $element, string $nameOrderDirection = "ASC"): array
+    public function getParts(object $element, \SortDirection $nameOrderDirection = \SortDirection::Ascending): array
     {
         if (!$element instanceof Supplier) {
             throw new InvalidArgumentException('$element must be an Supplier!');

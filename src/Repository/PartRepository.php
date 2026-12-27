@@ -222,12 +222,12 @@ class PartRepository extends NamedDBElementRepository
             //The databases disagree on where NULL values are sorted, so explicitly put them last in both directions
             if ($value !== null) {
                 $qb->addSelect('CASE WHEN ' . $value . ' IS NULL THEN 1 ELSE 0 END AS HIDDEN sort_is_null')
-                    ->addOrderBy('sort_is_null', 'ASC');
+                    ->addOrderBy('sort_is_null', \SortDirection::Ascending);
             }
 
-            $qb->addOrderBy($order, $direction === \SortDirection::Descending ? 'DESC' : 'ASC')
-                ->addOrderBy('NATSORT(part.name)', 'ASC')
-                ->addOrderBy('part.id', 'ASC')
+            $qb->addOrderBy($order, $direction)
+                ->addOrderBy('NATSORT(part.name)', \SortDirection::Ascending)
+                ->addOrderBy('part.id', \SortDirection::Ascending)
                 ->setMaxResults($max_limits);
 
             $ids = array_column($qb->getQuery()->getArrayResult(), 'id');
@@ -332,8 +332,8 @@ class PartRepository extends NamedDBElementRepository
     private function getIdsSortedByTopCategory(QueryBuilder $qb, \SortDirection $direction, int $max_limits): array
     {
         $rows = $qb->addSelect('IDENTITY(part.category) AS category_id')
-            ->addOrderBy('NATSORT(part.name)', 'ASC')
-            ->addOrderBy('part.id', 'ASC')
+            ->addOrderBy('NATSORT(part.name)', \SortDirection::Ascending)
+            ->addOrderBy('part.id', \SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
 
@@ -494,7 +494,7 @@ class PartRepository extends NamedDBElementRepository
         $qb->select('part')
             ->where('part.description LIKE :descriptionPattern')
             ->setParameter('descriptionPattern', $description.'%')
-            ->orderBy('part.id', 'ASC');
+            ->orderBy('part.id', \SortDirection::Ascending);
 
         $partsBySameDescription = $qb->getQuery()->getResult();
         $givenIpnsWithSameDescription = [];
@@ -518,7 +518,7 @@ class PartRepository extends NamedDBElementRepository
         $qb->select('part.ipn')
             ->where('REGEXP(part.ipn, :ipnPattern) = TRUE')
             ->setParameter('ipnPattern', '^' . preg_quote($this->ipnSuggestSettings->globalPrefix, '/') . '\d+$')
-            ->orderBy('NATSORT(part.ipn)', 'DESC')
+            ->orderBy('NATSORT(part.ipn)', \SortDirection::Descending)
             ->setMaxResults(1)
         ;
 
@@ -565,7 +565,7 @@ class PartRepository extends NamedDBElementRepository
             ->andWhere('LENGTH(part.ipn) = :expectedLength')
             ->setParameter('ipnPattern', $currentPath . '%')
             ->setParameter('expectedLength', $expectedLength)
-            ->orderBy('part.id', 'ASC');
+            ->orderBy('part.id', \SortDirection::Ascending);
 
         $parts = $qb->getQuery()->getResult();
 

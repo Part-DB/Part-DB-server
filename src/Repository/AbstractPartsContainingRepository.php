@@ -37,11 +37,11 @@ abstract class AbstractPartsContainingRepository extends StructuralDBElementRepo
      * Returns all parts associated with this element.
      *
      * @param  object  $element  the element for which the parts should be determined
-     * @param string $nameOrderDirection  the direction in which the parts should be ordered by name, either ASC or DESC
+     * @param \SortDirection $nameOrderDirection  the direction in which the parts should be ordered by name
      *
      * @return Part[]
      */
-    abstract public function getParts(object $element, string $nameOrderDirection = "ASC"): array;
+    abstract public function getParts(object $element, \SortDirection $nameOrderDirection = \SortDirection::Ascending): array;
 
     /**
      * Gets the count of the parts associated with this element.
@@ -109,7 +109,7 @@ abstract class AbstractPartsContainingRepository extends StructuralDBElementRepo
                 ->from(Part::class, 'part')
                 ->where('part.'.$field_name.' IN (:elements)')
                 ->setParameter('elements', $chunk)
-                ->orderBy('NATSORT(part.name)', 'ASC')
+                ->orderBy('NATSORT(part.name)', \SortDirection::Ascending)
                 ->getQuery()
                 ->getResult();
             foreach ($rows as $row) {
@@ -125,7 +125,7 @@ abstract class AbstractPartsContainingRepository extends StructuralDBElementRepo
         return $parts;
     }
 
-    protected function getPartsByField(object $element, string $nameOrderDirection, string $field_name): array
+    protected function getPartsByField(object $element, \SortDirection $nameOrderDirection, string $field_name): array
     {
         if (!$element instanceof AbstractPartsContainingDBElement) {
             throw new InvalidArgumentException('$element must be an instance of AbstractPartContainingDBElement!');

@@ -47,10 +47,10 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
     /**
      * Finds all nodes for the given parent node, ordered by name in a natural sort way
      * @param  AbstractStructuralDBElement|null  $parent
-     * @param  string  $nameOrdering  The ordering of the names. Either ASC or DESC
+     * @param  \SortDirection  $nameOrdering  The ordering of the names
      * @return array
      */
-    public function findNodesForParent(?AbstractStructuralDBElement $parent, string $nameOrdering = "ASC"): array
+    public function findNodesForParent(?AbstractStructuralDBElement $parent, \SortDirection $nameOrdering = \SortDirection::Ascending): array
     {
         $qb = $this->createQueryBuilder('e');
         $qb->select('e')
@@ -105,7 +105,7 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
                 $qb = $this->createQueryBuilder('e')
                     ->where('e.parent IN (:parents)')
                     ->setParameter('parents', $chunk)
-                    ->orderBy('e.name', 'ASC');
+                    ->orderBy('e.name', \SortDirection::Ascending);
                 //@phpstan-ignore-next-line [parent is only defined by the sub classes]
                 $children = $qb->getQuery()->getResult();
                 foreach ($children as $child) {

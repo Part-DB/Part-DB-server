@@ -33,7 +33,7 @@ class MeasurementUnitRepository extends AbstractPartsContainingRepository
         return 'partUnit';
     }
 
-    public function getParts(object $element, string $nameOrderDirection = "ASC"): array
+    public function getParts(object $element, \SortDirection $nameOrderDirection = \SortDirection::Ascending): array
     {
         if (!$element instanceof MeasurementUnit) {
             throw new InvalidArgumentException('$element must be an MeasurementUnit!');

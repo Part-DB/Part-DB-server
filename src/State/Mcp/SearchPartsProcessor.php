@@ -71,7 +71,7 @@ readonly class SearchPartsProcessor implements ProcessorInterface
 
         $qb->addGroupBy('part');
         //Always return the same parts, if there are more results than allowed
-        $qb->orderBy('part.name', 'ASC')->addOrderBy('part.id', 'ASC');
+        $qb->orderBy('part.name', \SortDirection::Ascending)->addOrderBy('part.id', \SortDirection::Ascending);
         $qb->setMaxResults($limit);
 
         $parts = $qb->getQuery()->getResult();

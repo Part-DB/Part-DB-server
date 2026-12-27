@@ -86,7 +86,7 @@ class LogEntryRepository extends DBElementRepository
             ->where('log INSTANCE OF '.ElementDeletedLogEntry::class)
             ->andWhere('log.target_type = :target_type')
             ->andWhere('log.target_id = :target_id')
-            ->orderBy('log.timestamp', 'DESC')
+            ->orderBy('log.timestamp', \SortDirection::Descending)
             ->setMaxResults(1);
 
         $qb->setParameter('target_type', LogTargetType::fromElementClass($class));
@@ -120,7 +120,7 @@ class LogEntryRepository extends DBElementRepository
             ->andWhere('log.target_type = :target_type')
             ->andWhere('log.target_id = :target_id')
             ->andWhere('log.timestamp >= :until')
-            ->orderBy('log.timestamp', 'DESC')
+            ->orderBy('log.timestamp', \SortDirection::Descending)
             ;
 
         $qb->setParameter('target_type', LogTargetType::fromElementClass($element));
@@ -215,9 +215,9 @@ class LogEntryRepository extends DBElementRepository
         $qb->select('log')
             ->addSelect('user')
             ->leftJoin('log.user', 'user')
-            ->orderBy('log.timestamp', 'DESC')
+            ->orderBy('log.timestamp', \SortDirection::Descending)
             //Use id as fallback, if timestamp is the same (higher id means newer entry)
-            ->addOrderBy('log.id', 'DESC')
+            ->addOrderBy('log.id', \SortDirection::Descending)
             ->setMaxResults(1);
 
         //Creation (which also sets the last modified timestamp) and edits of the element itself, or removal of elements
@@ -352,9 +352,9 @@ class LogEntryRepository extends DBElementRepository
             ->leftJoin('log.user', 'user')
             ->andWhere('log.target_type = :target_type')
             ->andWhere('log.target_id = :target_id')
-            ->orderBy('log.timestamp', 'DESC')
+            ->orderBy('log.timestamp', \SortDirection::Descending)
             //Use id as fallback, if timestamp is the same (higher id means newer entry)
-            ->addOrderBy('log.id', 'DESC')
+            ->addOrderBy('log.id', \SortDirection::Descending)
         ;
 
         $qb->setParameter('target_type', LogTargetType::fromElementClass($element));

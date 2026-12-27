@@ -601,7 +601,7 @@ final readonly class PartsDataTable implements DataTableTypeInterface
         foreach ($orderByParts as $orderBy) {
             foreach ($orderBy->getParts() as $part) {
                 if (str_contains($part, 'SI_VALUE_SORT')) {
-                    $direction = str_contains($part, 'DESC') ? 'DESC' : 'ASC';
+                    $direction = str_contains($part, 'DESC') ? \SortDirection::Descending : \SortDirection::Ascending;
                     $builder->addOrderBy('NATSORT(part.name)', $direction);
                     break 2;
                 }

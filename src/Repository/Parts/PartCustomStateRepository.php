@@ -33,7 +33,7 @@ class PartCustomStateRepository extends AbstractPartsContainingRepository
         return 'partCustomState';
     }
 
-    public function getParts(object $element, string $nameOrderDirection = "ASC"): array
+    public function getParts(object $element, \SortDirection $nameOrderDirection = \SortDirection::Ascending): array
     {
         if (!$element instanceof PartCustomState) {
             throw new InvalidArgumentException('$element must be an PartCustomState!');

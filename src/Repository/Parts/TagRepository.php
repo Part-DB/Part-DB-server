@@ -37,7 +37,7 @@ use InvalidArgumentException;
  */
 class TagRepository extends AbstractPartsContainingRepository
 {
-    public function getParts(object $element, string $nameOrderDirection = "ASC"): array
+    public function getParts(object $element, \SortDirection $nameOrderDirection = \SortDirection::Ascending): array
     {
         if (!$element instanceof Tag) {
             throw new InvalidArgumentException('$element must be a Tag!');
@@ -81,7 +81,7 @@ class TagRepository extends AbstractPartsContainingRepository
         }
 
         return $this->createPartsWithTagsQuery($this->getSubtree($element))
-            ->orderBy('NATSORT(part.name)', 'ASC')
+            ->orderBy('NATSORT(part.name)', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -135,7 +135,7 @@ class TagRepository extends AbstractPartsContainingRepository
             ->select('tag.name AS name', 'tag.not_selectable AS notSelectable')
             ->where('ILIKE(tag.nameKey, :keyword) = TRUE')
             ->setParameter('keyword', addcslashes(Tag::nameKey($keyword), '%_\\').'%')
-            ->orderBy('tag.name', 'ASC')
+            ->orderBy('tag.name', \SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getArrayResult();
@@ -198,7 +198,7 @@ class TagRepository extends AbstractPartsContainingRepository
             ->where('tag.id IN (:ids)')
             ->andWhere('tag.autoDelete = true')
             //A fixed order prevents deadlocks between concurrent cleanups
-            ->orderBy('tag.id', 'ASC')
+            ->orderBy('tag.id', \SortDirection::Ascending)
             ->setParameter('ids', $ids)
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
