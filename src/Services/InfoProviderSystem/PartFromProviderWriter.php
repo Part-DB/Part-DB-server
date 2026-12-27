@@ -26,6 +26,7 @@ use ApiPlatform\Validator\ValidatorInterface;
 use App\ApiResource\InfoProviderSystem\InfoProviderPartWriteResult;
 use App\ApiResource\InfoProviderSystem\PartFieldChange;
 use App\Entity\Attachments\AttachmentUpload;
+use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
@@ -38,6 +39,8 @@ use App\Settings\SystemSettings\AttachmentsSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Creates or updates a part from an info provider, for callers which have no human to review the result
@@ -60,6 +63,7 @@ final readonly class PartFromProviderWriter
         private AttachmentSubmitHandler $attachmentSubmitHandler,
         private AttachmentsSettings $attachmentsSettings,
         private UploadedDocumentAttachmentHelper $uploadedDocumentHelper,
+        private AuthorizationCheckerInterface $authorizationChecker,
     ) {
     }
 
@@ -128,12 +132,14 @@ final readonly class PartFromProviderWriter
      *
      * Validation runs for a dry run as well, so that a preview cannot report success for a write which would
      * be rejected afterwards (a part created from provider data alone, for example, usually still needs a
-     * category before Part-DB accepts it).
+     * category before Part-DB accepts it). The same applies to the permission to create the related entities.
      *
      * @param PartFieldChange[] $changes
+     * @throws AccessDeniedException if the user is not allowed to create one of the new related entities
      */
     private function finish(Part $part, string $status, array $changes, bool $dry_run): InfoProviderPartWriteResult
     {
+        $this->denyUnlessNewRelatedEntitiesAllowed($part);
         $this->persistNewRelatedEntities($part);
 
         try {
@@ -195,31 +201,14 @@ final readonly class PartFromProviderWriter
     }
 
     /**
-     * Validates structural entities that the provider created on the fly (and that have no DB id yet), so
-     * that a dry_run gives the same validation outcome as the real write - a name that is too long will fail
-     * validation here rather than silently passing the preview and then failing during flush.
+     * Validates the related entities that the provider created on the fly (and that have no DB id yet), so that a
+     * dry_run gives the same validation outcome as the real write - a name that is too long will fail validation
+     * here rather than silently passing the preview and then failing during flush.
      */
     private function validateNewRelatedEntities(Part $part): void
     {
-        $candidates = [$part->getCategory(), $part->getFootprint(), $part->getManufacturer(), $part->getPartUnit()];
-
-        foreach ($part->getAttachments() as $attachment) {
-            $candidates[] = $attachment->getAttachmentType();
-        }
-
-        foreach ($part->getPartLots() as $lot) {
-            $candidates[] = $lot->getStorageLocation();
-        }
-
-        foreach ($part->getOrderdetails() as $orderdetail) {
-            $candidates[] = $orderdetail->getSupplier();
-        }
-
-        foreach ($candidates as $entity) {
-            while ($entity !== null && $entity->getID() === null) {
-                $this->validator->validate($entity);
-                $entity = $entity instanceof AbstractStructuralDBElement ? $entity->getParent() : null;
-            }
+        foreach ($this->getNewRelatedEntities($part) as $entity) {
+            $this->validator->validate($entity);
         }
     }
 
@@ -234,6 +223,41 @@ final readonly class PartFromProviderWriter
      */
     private function persistNewRelatedEntities(Part $part): void
     {
+        foreach ($this->getNewRelatedEntities($part) as $entity) {
+            $this->entityManager->persist($entity);
+        }
+    }
+
+    /**
+     * Ensures that the current user is allowed to create all the entities persistNewRelatedEntities() would add.
+     * The web UI enforces this with the allow_add option of the part form (GHSA-xhq2-8m8m-3v4w).
+     *
+     * @throws AccessDeniedException if the user is not allowed to create one of the new entities
+     */
+    private function denyUnlessNewRelatedEntitiesAllowed(Part $part): void
+    {
+        foreach ($this->getNewRelatedEntities($part) as $entity) {
+            if (!$this->authorizationChecker->isGranted('create', $entity)) {
+                //The provider data is already merged into the part, so ensure that no later flush can write it
+                $this->entityManager->clear();
+
+                throw new AccessDeniedException(sprintf(
+                    'The provider data would create the new %s "%s", but you are not allowed to create entries of this type.',
+                    (new \ReflectionClass($entity))->getShortName(),
+                    $entity->getName()
+                ));
+            }
+        }
+    }
+
+    /**
+     * Returns all entities related to the part, which do not exist in the database yet, including new parents.
+     *
+     * @return AbstractNamedDBElement[]
+     */
+    private function getNewRelatedEntities(Part $part): array
+    {
+        $new = [];
         $candidates = [$part->getCategory(), $part->getFootprint(), $part->getManufacturer(), $part->getPartUnit()];
 
         foreach ($part->getAttachments() as $attachment) {
@@ -256,11 +280,13 @@ final readonly class PartFromProviderWriter
             //A structural element can be created together with a whole parent path, so walk up until we reach
             //one that is already known to the database
             while ($entity !== null && $entity->getID() === null) {
-                $this->entityManager->persist($entity);
+                $new[] = $entity;
 
                 $entity = $entity instanceof AbstractStructuralDBElement ? $entity->getParent() : null;
             }
         }
+
+        return $new;
     }
 
     /**

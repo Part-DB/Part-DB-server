@@ -22,10 +22,19 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use App\Entity\Attachments\AttachmentType;
+use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\Parts\Category;
+use App\Entity\Parts\Footprint;
+use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\Supplier;
+use App\Entity\PriceInformations\Currency;
+use App\Entity\UserSystem\User;
+use App\Services\InfoProviderSystem\Providers\TestProvider;
 use App\Tests\API\AuthenticatedApiTestCase;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Tests the endpoints which create and update parts from an info provider, using the built-in TestProvider
@@ -35,6 +44,13 @@ final class InfoProviderPartWriteEndpointTest extends AuthenticatedApiTestCase
 {
     private const CREATE_URL = '/api/info_providers/create_part';
     private const UPDATE_URL = '/api/info_providers/update_part';
+
+    protected function setUp(): void
+    {
+        //The rate limit counters of the info providers are stored in the cache, which is not reset between the tests
+        static::getContainer()->get('cache.app')->clear();
+        static::ensureKernelShutdown();
+    }
 
     private function entityManager(): EntityManagerInterface
     {
@@ -300,5 +316,108 @@ final class InfoProviderPartWriteEndpointTest extends AuthenticatedApiTestCase
         $em = $this->entityManager();
         $em->clear();
         self::assertCount($expected, $em->find(Part::class, $created['part_id'])->getAttachments());
+    }
+
+    /**
+     * @return iterable<string, array{string, class-string<AbstractNamedDBElement>, string, bool}>
+     */
+    public static function newRelatedEntityProvider(): iterable
+    {
+        $types = [
+            'manufacturers' => [Manufacturer::class, 'Test Manufacturer'],
+            'footprints' => [Footprint::class, 'Footprint'],
+            'suppliers' => [Supplier::class, 'Test Distributor'],
+            'currencies' => [Currency::class, 'Japanese Yen'],
+            'attachment_types' => [AttachmentType::class, 'Image'],
+        ];
+
+        foreach ($types as $permission => [$class, $name]) {
+            foreach ([false, true] as $dry_run) {
+                yield $permission.($dry_run ? ' (dry run)' : '') => [$permission, $class, $name, $dry_run];
+            }
+        }
+    }
+
+    private function denyCreatePermission(string $permission): void
+    {
+        $em = $this->entityManager();
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        self::assertNotNull($user);
+        $user->getPermissions()->setPermissionValue($permission, 'create', false);
+        $em->flush();
+        $em->clear();
+    }
+
+    /**
+     * Regression test for GHSA-xhq2-8m8m-3v4w
+     * @param class-string<AbstractNamedDBElement> $class
+     */
+    #[DataProvider('newRelatedEntityProvider')]
+    public function testCreateRequiresCreatePermissionForNewRelatedEntities(string $permission, string $class, string $name, bool $dry_run): void
+    {
+        $client = static::createAuthenticatedClient();
+        $this->denyCreatePermission($permission);
+        $before = $this->partCount();
+
+        $response = $client->request('POST', self::CREATE_URL, ['json' => [
+            'provider_key' => 'test',
+            'provider_id' => TestProvider::ID_WITH_PURCHASE_INFO,
+            'category_id' => $this->anyCategoryId(),
+            'dry_run' => $dry_run,
+        ]]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString($name, $response->getContent(false));
+        self::assertSame($before, $this->partCount());
+        self::assertNull($this->entityManager()->getRepository($class)->findOneBy(['name' => $name]));
+    }
+
+    /**
+     * Regression test for GHSA-xhq2-8m8m-3v4w
+     * @param class-string<AbstractNamedDBElement> $class
+     */
+    #[DataProvider('newRelatedEntityProvider')]
+    public function testUpdateRequiresCreatePermissionForNewRelatedEntities(string $permission, string $class, string $name, bool $dry_run): void
+    {
+        $client = static::createAuthenticatedClient();
+        $this->denyCreatePermission($permission);
+
+        //Part 1 has neither a manufacturer nor a footprint
+        $client->request('POST', self::UPDATE_URL, ['json' => [
+            'part_id' => 1,
+            'provider_key' => 'test',
+            'provider_id' => TestProvider::ID_WITH_PURCHASE_INFO,
+            'dry_run' => $dry_run,
+        ]]);
+
+        self::assertResponseStatusCodeSame(403);
+
+        $em = $this->entityManager();
+        $em->clear();
+        self::assertNull($em->getRepository($class)->findOneBy(['name' => $name]));
+        //The part itself must not be changed either
+        self::assertNotSame('1234', $em->find(Part::class, 1)->getManufacturerProductNumber());
+    }
+
+    public function testExistingRelatedEntitiesDoNotRequireCreatePermission(): void
+    {
+        $client = static::createAuthenticatedClient();
+        $payload = ['json' => [
+            'provider_key' => 'test',
+            'provider_id' => TestProvider::ID_WITH_PURCHASE_INFO,
+            'category_id' => $this->anyCategoryId(),
+        ]];
+
+        //With all permissions, the related entities are created
+        $client->request('POST', self::CREATE_URL, $payload);
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($this->entityManager()->getRepository(Supplier::class)->findOneBy(['name' => 'Test Distributor']));
+
+        //Afterwards they can be reused by a user, who is not allowed to create them
+        foreach (['manufacturers', 'footprints', 'suppliers', 'currencies', 'attachment_types'] as $permission) {
+            $this->denyCreatePermission($permission);
+        }
+        $client->request('POST', self::CREATE_URL, $payload);
+        self::assertResponseIsSuccessful();
     }
 }

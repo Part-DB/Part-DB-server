@@ -578,6 +578,11 @@ buttons in the web interface, so an automated run produces the same result as a 
 Both require the *Create parts from info providers* permission; updating additionally requires edit permission on
 the part itself, and creating requires the permission to create parts.
 
+If the provider data contains a manufacturer, supplier, footprint, currency or attachment type which does not exist in
+your Part-DB yet, it is created together with the part. This additionally requires the *create* permission for the
+respective type. If it is missing, the whole request is rejected (HTTP status 403, or an error result for the MCP tools)
+and nothing is written. This also applies to a dry run.
+
 The important difference to the web interface is the missing review step: there, the merged part is shown in the
 part form and a user saves it, while here it is saved right away. The response therefore reports what was
 written:

@@ -47,6 +47,7 @@ class OAuthClientHandlerController extends AbstractController
     public function connect(string $name): Response
     {
         $this->denyAccessUnlessGranted('@system.manage_oauth_tokens');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         return $this->clientRegistry
             ->getClient($name) // key used in config/packages/knpu_oauth2_client.yaml
@@ -57,6 +58,7 @@ class OAuthClientHandlerController extends AbstractController
     public function check(string $name): Response
     {
         $this->denyAccessUnlessGranted('@system.manage_oauth_tokens');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         $client = $this->clientRegistry->getClient($name);
 

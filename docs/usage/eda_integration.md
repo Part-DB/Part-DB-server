@@ -60,6 +60,8 @@ To connect KiCad with Part-DB do the following steps:
 
 {: .note }
 > Before Part-DB 3.0, the URL contained a language code (`/en/kicad-api/`). This URL still works, so existing library files do not have to be changed immediately. It is deprecated however and will be removed in a future major version.
+>
+> The KiCad API can only be used with a valid token, even if the `anonymous` user is allowed to read parts. The user of the token needs the permission to access the API (`API -> Access API`). Part-DB 2.22.4 and older did not enforce this, so check both if KiCad can not connect anymore after an update.
 
 If you then place a new part, the library dialog opens, and you should be able to see the categories and parts from Part-DB.
 
