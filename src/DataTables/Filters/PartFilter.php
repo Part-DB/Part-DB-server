@@ -80,6 +80,8 @@ class PartFilter implements NormalizableFilterInterface
     public readonly TextConstraint $comment;
     public readonly TagsConstraint $tags;
     public readonly NumberConstraint $minAmount;
+    public readonly NumberConstraint $orderAmount;
+    public readonly DateTimeConstraint $orderDelivery;
     public readonly BooleanConstraint $favorite;
     public readonly BooleanConstraint $needsReview;
     public readonly NumberConstraint $mass;
@@ -157,6 +159,8 @@ class PartFilter implements NormalizableFilterInterface
         $this->lastModified = new DateTimeConstraint('part.lastModified');
 
         $this->minAmount = new NumberConstraint('part.minamount');
+        $this->orderAmount = new NumberConstraint('part.orderamount');
+        $this->orderDelivery = new DateTimeConstraint('part.orderDelivery');
         $this->amountSum = (new NumberConstraint('(
                     SELECT COALESCE(SUM(__partLot.amount), 0.0)
                     FROM ' . PartLot::class . ' __partLot
