@@ -36,6 +36,8 @@ use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
+use App\Entity\ProjectSystem\Project;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Services\LogSystem\TimeTravel;
 use App\Services\Parts\PartLotWithdrawAddHelper;
@@ -205,6 +207,63 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         //New elements must still get their IDs from the database
         $this->em()->clear();
         self::assertGreaterThan($partId, $this->createPart(1)->getID());
+    }
+
+    /**
+     * Creates a project with a BOM entry for a part, and one without a part, one hour ago.
+     * @return array{int, int, int} The IDs of the project and its BOM entries
+     */
+    private function createProject(): array
+    {
+        return $this->at('-1 hour', function (): array {
+            $with_part = (new ProjectBOMEntry())->setPart($this->em()->find(Part::class, 1))->setQuantity(3)->setMountnames('R1,R2,R3');
+            $without_part = (new ProjectBOMEntry())->setName('Screw');
+            $without_part->setPrice(BigDecimal::of('0.05'));
+            $project = (new Project())->setName('Project')->addBomEntry($with_part)->addBomEntry($without_part);
+            $this->em()->persist($project);
+            $this->em()->flush();
+
+            return [$project->getID(), $with_part->getID(), $without_part->getID()];
+        });
+    }
+
+    private function assertBOM(int $project, int $with_part, int $without_part): void
+    {
+        self::assertCount(2, $this->em()->find(Project::class, $project)->getBomEntries());
+        $entry = $this->em()->find(ProjectBOMEntry::class, $with_part);
+        self::assertSame($project, $entry?->getProject()->getID());
+        self::assertSame([1, 3.0, 'R1,R2,R3'], [$entry->getPart()?->getID(), $entry->getQuantity(), $entry->getMountnames()]);
+        $entry = $this->em()->find(ProjectBOMEntry::class, $without_part);
+        self::assertSame($project, $entry?->getProject()->getID());
+        self::assertSame('Screw', $entry->getName());
+        self::assertTrue($entry->getPrice()?->isEqualTo('0.05'));
+    }
+
+    #[DataProvider('modeProvider')]
+    public function testUndeletedProjectKeepsItsBOM(string $mode, string $message): void
+    {
+        $ids = $this->createProject();
+        $this->em()->remove($this->em()->find(Project::class, $ids[0]));
+        $this->em()->flush();
+
+        $this->submit($mode, $this->logId(ElementDeletedLogEntry::class, LogTargetType::PROJECT, $ids[0]), 'success', $message);
+
+        $this->assertBOM(...$ids);
+    }
+
+    #[DataProvider('modeProvider')]
+    public function testDeletedBOMEntryCanBeUndeleted(string $mode, string $message): void
+    {
+        $ids = $this->createProject();
+        $entry = $this->em()->find(ProjectBOMEntry::class, $ids[1]);
+        $this->em()->find(Project::class, $ids[0])->removeBomEntry($entry);
+        $this->em()->flush();
+        $this->em()->clear();
+        self::assertNull($this->em()->find(ProjectBOMEntry::class, $ids[1]));
+
+        $this->submit($mode, $this->logId(CollectionElementDeleted::class, LogTargetType::PROJECT, $ids[0]), 'success', $message);
+
+        $this->assertBOM(...$ids);
     }
 
     public function testChildrenDeletedBeforeThePartAreNotUndeleted(): void

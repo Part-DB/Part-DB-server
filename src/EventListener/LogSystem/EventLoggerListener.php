@@ -39,6 +39,7 @@ use App\Entity\Parts\Tag;
 use App\EntityListeners\TagAssignmentListener;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
+use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
@@ -78,6 +79,7 @@ class EventLoggerListener
         Pricedetail::class => ['orderdetail'],
         Attachment::class => ['element'],
         AbstractParameter::class => ['element'],
+        ProjectBOMEntry::class => ['project'],
     ];
 
     /**
@@ -327,6 +329,10 @@ class EventLoggerListener
                     foreach ($mappings as $field => $mapping) {
                         if (in_array($field, $whitelist, true)) {
                             $changed = $this->propertyAccessor->getValue($entity, $field);
+                            //The element could have already been detached from its owner
+                            if (!$changed instanceof AbstractDBElement) {
+                                continue;
+                            }
                             $log = new CollectionElementDeleted($changed, $mapping['inversedBy'], $entity);
                             if ($this->eventUndoHelper->isUndo()) {
                                 $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
