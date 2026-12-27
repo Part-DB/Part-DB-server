@@ -17,6 +17,22 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_(profiler|wdt)|assets|build|css|images|js|\.well-known)/
             security: false
+
+        # All requests with an API token or OAuth2 access token (no matter to which URL). They must not use the session:
+        # every request is authenticated by its token only, so storing the login in a session would be useless.
+        api_token:
+            request_matcher: App\Security\ApiTokenRequestMatcher
+            stateless: true
+            provider: app_user_provider
+            user_checker: App\Security\UserChecker
+            entry_point: App\Security\AuthenticationEntryPoint
+            custom_authenticators:
+                - App\Security\ApiTokenAuthenticator
+                - App\Security\OAuth\OAuthBearerAuthenticator
+            login_throttling:
+                # Share the limiter with the main firewall, so that wrong tokens and wrong passwords are counted together
+                limiter: security.login_throttling.main.limiter
+
         main:
             provider: app_user_provider
             lazy: true
@@ -30,10 +46,6 @@ security:
                 role: CAN_SWITCH_USER
                 path: switch_user
                 enable_csrf: true
-
-            custom_authenticators:
-                - App\Security\ApiTokenAuthenticator
-                - App\Security\OAuth\OAuthBearerAuthenticator
 
             two_factor:
                 auth_form_path: 2fa_login

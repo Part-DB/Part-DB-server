@@ -82,8 +82,12 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
             return;
         }
 
+        //Requests authenticated by an API token must not use the session
+        $stateless = $this->security->getFirewallConfig($request)?->isStateless() === true;
+        $tfa_redirect_needed = $stateless ? self::isTFAMissing($user) : self::TFARedirectNeeded($user, $request);
+
         //Abort if we dont need to redirect the user.
-        if (!$user->isNeedPwChange() && !self::TFARedirectNeeded($user, $request)) {
+        if (!$user->isNeedPwChange() && !$tfa_redirect_needed) {
             return;
         }
 
@@ -101,17 +105,19 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
             return;
         }
 
-        /** @var Session $session */
-        $session = $request->getSession();
-        $flashBag = $session->getFlashBag();
+        if (!$stateless) {
+            /** @var Session $session */
+            $session = $request->getSession();
+            $flashBag = $session->getFlashBag();
 
-        //Show appropriate message to user about the reason he was redirected
-        if ($user->isNeedPwChange()) {
-            $flashBag->add('warning', 'user.pw_change_needed.flash');
-        }
+            //Show appropriate message to user about the reason he was redirected
+            if ($user->isNeedPwChange()) {
+                $flashBag->add('warning', 'user.pw_change_needed.flash');
+            }
 
-        if (self::TFARedirectNeeded($user, $request)) {
-            $flashBag->add('warning', 'user.2fa_needed.flash');
+            if ($tfa_redirect_needed) {
+                $flashBag->add('warning', 'user.2fa_needed.flash');
+            }
         }
 
         $event->setResponse($this->httpUtils->createRedirectResponse($request, static::REDIRECT_TARGET));
@@ -140,9 +146,7 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
 
         //Otherwise we check the user again
 
-        $tfa_enabled = $user->isWebAuthnAuthenticatorEnabled() || $user->isGoogleAuthenticatorEnabled();
-
-        $result = $user->getGroup() instanceof Group && $user->getGroup()->isEnforce2FA() && !$tfa_enabled;
+        $result = self::isTFAMissing($user);
 
         //If no redirect is needed, we set the last check time to now
         if (!$result) {
@@ -150,6 +154,16 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
         }
 
         return $result;
+    }
+
+    /**
+     * Check if the group of the user enforces 2FA, but the user has no 2FA method set up.
+     */
+    private static function isTFAMissing(User $user): bool
+    {
+        $tfa_enabled = $user->isWebAuthnAuthenticatorEnabled() || $user->isGoogleAuthenticatorEnabled();
+
+        return $user->getGroup() instanceof Group && $user->getGroup()->isEnforce2FA() && !$tfa_enabled;
     }
 
     public static function getSubscribedEvents(): array

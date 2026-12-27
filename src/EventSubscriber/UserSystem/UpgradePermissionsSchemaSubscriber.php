@@ -27,6 +27,7 @@ use App\Services\LogSystem\EventCommentHelper;
 use App\Services\UserSystem\CurrentUserProvider;
 use App\Services\UserSystem\PermissionSchemaUpdater;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -37,7 +38,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private CurrentUserProvider $currentUserProvider, private PermissionSchemaUpdater $permissionSchemaUpdater, private EntityManagerInterface $entityManager, private EventCommentHelper $eventCommentHelper)
+    public function __construct(private CurrentUserProvider $currentUserProvider, private PermissionSchemaUpdater $permissionSchemaUpdater, private EntityManagerInterface $entityManager, private EventCommentHelper $eventCommentHelper, private Security $security)
     {
     }
 
@@ -49,10 +50,6 @@ readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInte
 
         $user = $this->currentUserProvider->getEffectiveUser();
 
-        /** @var Session $session */
-        $session = $event->getRequest()->getSession();
-        $flashBag = $session->getFlashBag();
-
         //Check if the user could be resolved, otherwise we can't upgrade the schema
         if (!$user instanceof User) {
             return;
@@ -62,7 +59,13 @@ readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInte
             $this->eventCommentHelper->setMessage('Automatic permission schema update');
             $this->permissionSchemaUpdater->userUpgradeSchemaRecursively($user);
             $this->entityManager->flush();
-            $flashBag->add('notice', 'user.permissions_schema_updated');
+
+            //API token requests must not start a session, and nobody would see the message there
+            if ($this->security->getFirewallConfig($event->getRequest())?->isStateless() !== true) {
+                /** @var Session $session */
+                $session = $event->getRequest()->getSession();
+                $session->getFlashBag()->add('notice', 'user.permissions_schema_updated');
+            }
         }
     }
 
