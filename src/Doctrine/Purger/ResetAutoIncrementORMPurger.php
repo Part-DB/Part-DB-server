@@ -31,7 +31,9 @@ use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Identifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\JoinColumnMapping;
 use Doctrine\ORM\Mapping\ManyToManyOwningSideMapping;
+use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 
 use function array_reverse;
 use function assert;
@@ -247,6 +249,13 @@ class ResetAutoIncrementORMPurger implements PurgerInterface, ORMPurgerInterface
 
             foreach ($class->associationMappings as $assoc) {
                 if (! $assoc['isOwningSide']) {
+                    continue;
+                }
+
+                // The database removes these references on its own, so they do not restrict the order. Respecting them
+                // would create cycles (e.g. attachments <-> attachment types), which get resolved in an arbitrary way
+                if ($assoc instanceof ToOneOwningSideMapping
+                    && array_all($assoc->joinColumns, static fn (JoinColumnMapping $column): bool => strtoupper($column->onDelete ?? '') === 'SET NULL')) {
                     continue;
                 }
 

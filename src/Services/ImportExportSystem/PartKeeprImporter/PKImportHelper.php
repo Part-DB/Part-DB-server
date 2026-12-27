@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Services\ImportExportSystem\PartKeeprImporter;
 
 use App\Doctrine\Purger\ResetAutoIncrementORMPurger;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -44,6 +45,53 @@ class PKImportHelper
         //We use the ResetAutoIncrementORMPurger to reset the auto increment values of the tables. Also it normalizes table names before checking for exclusion.
         $purger = new ResetAutoIncrementORMPurger($entityManager ?? $this->em, $excluded_tables);
         $purger->purge();
+    }
+
+    /**
+     * Sets the counters used to generate new IDs to the highest existing ID of each table.
+     * This must be called after elements were created with predefined IDs: PostgreSQL does not notice these, and would
+     * use the same IDs again for new elements. The other platforms do this on their own.
+     */
+    public function fixAutoIncrements(?EntityManagerInterface $entityManager = null): void
+    {
+        $connection = ($entityManager ?? $this->em)->getConnection();
+        $platform = $connection->getDatabasePlatform();
+
+        if ($platform instanceof PostgreSQLPlatform) {
+            $connection->executeStatement(
+            //See https://github.com/Part-DB/Part-DB-server/issues/1362
+                <<<SQL
+                DO $$
+                DECLARE
+                    rec    RECORD;
+                    max_id BIGINT;
+                    seq    TEXT;
+                BEGIN
+                    FOR rec IN
+                        SELECT c.table_name
+                        FROM information_schema.columns c
+                        JOIN pg_tables t
+                          ON t.tablename = c.table_name AND t.schemaname = 'public'
+                        WHERE c.column_name = 'id'
+                          AND c.table_schema = 'public'
+                    LOOP
+                        BEGIN
+                            seq := pg_get_serial_sequence(rec.table_name, 'id');
+                            IF seq IS NOT NULL THEN
+                                EXECUTE format('SELECT MAX(id) FROM %I', rec.table_name) INTO max_id;
+                                IF max_id IS NOT NULL THEN
+                                    PERFORM setval(seq, max_id);
+                                    RAISE NOTICE 'Reset: %.id → %', rec.table_name, max_id;
+                                END IF;
+                            END IF;
+                        EXCEPTION WHEN OTHERS THEN
+                            RAISE NOTICE 'Skipped %: %', rec.table_name, SQLERRM;
+                        END;
+                    END LOOP;
+                END;
+                $$;
+                SQL);
+        }
     }
 
     /**

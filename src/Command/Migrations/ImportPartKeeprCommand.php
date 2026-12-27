@@ -106,6 +106,9 @@ class ImportPartKeeprCommand extends Command
             $io->success('Imported '.$count.' users.');
         }
 
+        //The elements were created with the IDs from PartKeepr, so the database must be told which IDs are free
+        $this->importHelper->fixAutoIncrements();
+
         return Command::SUCCESS;
     }
 

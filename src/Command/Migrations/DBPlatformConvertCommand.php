@@ -26,7 +26,6 @@ namespace App\Command\Migrations;
 use App\Entity\UserSystem\User;
 use App\Services\ImportExportSystem\PartKeeprImporter\PKImportHelper;
 use Doctrine\Bundle\DoctrineBundle\ConnectionFactory;
-use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\Migrations\Configuration\EntityManager\ExistingEntityManager;
 use Doctrine\Migrations\Configuration\Migration\ExistingConfiguration;
 use Doctrine\ORM\EntityManager;
@@ -161,7 +160,7 @@ class DBPlatformConvertCommand extends Command
 
         //Fix sequences / auto increment values on target database
         $io->info('Fixing sequences / auto increment values on target database...');
-        $this->fixAutoIncrements($this->targetEM);
+        $this->importHelper->fixAutoIncrements($this->targetEM);
 
         $io->success('Database migration completed successfully.');
 
@@ -218,48 +217,6 @@ class DBPlatformConvertCommand extends Command
                 }
             }
             $this->targetEM->persist($user);
-        }
-    }
-
-    private function fixAutoIncrements(EntityManagerInterface $em): void
-    {
-        $connection = $em->getConnection();
-        $platform = $connection->getDatabasePlatform();
-
-        if ($platform instanceof PostgreSQLPlatform) {
-            $connection->executeStatement(
-            //See https://github.com/Part-DB/Part-DB-server/issues/1362
-                <<<SQL
-                DO $$
-                DECLARE
-                    rec    RECORD;
-                    max_id BIGINT;
-                    seq    TEXT;
-                BEGIN
-                    FOR rec IN
-                        SELECT c.table_name
-                        FROM information_schema.columns c
-                        JOIN pg_tables t
-                          ON t.tablename = c.table_name AND t.schemaname = 'public'
-                        WHERE c.column_name = 'id'
-                          AND c.table_schema = 'public'
-                    LOOP
-                        BEGIN
-                            seq := pg_get_serial_sequence(rec.table_name, 'id');
-                            IF seq IS NOT NULL THEN
-                                EXECUTE format('SELECT MAX(id) FROM %I', rec.table_name) INTO max_id;
-                                IF max_id IS NOT NULL THEN
-                                    PERFORM setval(seq, max_id);
-                                    RAISE NOTICE 'Reset: %.id → %', rec.table_name, max_id;
-                                END IF;
-                            END IF;
-                        EXCEPTION WHEN OTHERS THEN
-                            RAISE NOTICE 'Skipped %: %', rec.table_name, SQLERRM;
-                        END;
-                    END LOOP;
-                END;
-                $$;
-                SQL);
         }
     }
 }
