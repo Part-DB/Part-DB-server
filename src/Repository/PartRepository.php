@@ -34,6 +34,7 @@ use App\Services\Trees\StructuralElementPathCache;
 use App\Settings\MiscSettings\IpnSuggestSettings;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -695,5 +696,33 @@ class PartRepository extends NamedDBElementRepository
         $qb->setParameter('spn', $spn);
 
         return $qb->getQuery()->getOneOrNullResult();
+    }
+
+    /**
+     * Loads the tags (with their parents, which give the color) of the given parts in one query. Doctrine hydrates them
+     * into the already managed parts, so showing the tags of many parts (e.g. in a table) needs no lazy loading per part.
+     * @param  iterable<Part|null>  $parts The parts, nulls are ignored
+     */
+    public function loadTags(iterable $parts): void
+    {
+        $ids = [];
+        foreach ($parts as $part) {
+            if ($part instanceof Part && $part->getID() !== null) {
+                $ids[$part->getID()] = true;
+            }
+        }
+        if ($ids === []) {
+            return;
+        }
+
+        $this->createQueryBuilder('part')
+            ->select('PARTIAL part.{id}', 'tagEntities', 'tagParent')
+            ->leftJoin('part.tagEntities', 'tagEntities')
+            ->leftJoin('tagEntities.parent', 'tagParent')
+            ->where('part.id IN (:ids)')
+            ->setParameter('ids', array_keys($ids))
+            ->getQuery()
+            ->setHint(Query::HINT_READ_ONLY, true)
+            ->getResult();
     }
 }

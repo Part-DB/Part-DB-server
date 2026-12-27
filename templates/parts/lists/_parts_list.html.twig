@@ -1,3 +1,4 @@
 {% import "components/datatables.macro.html.twig" as datatables %}
 
-{{ datatables.partsDatatableWithForm(datatable, 'parts', fixed_order|default(false)) }}
+{# The saved state of the table is discarded, when the default columns are changed #}
+{{ datatables.partsDatatableWithForm(datatable, 'parts', fixed_order|default(false), settings_instance('table').defaultColumnsHash('parts')) }}

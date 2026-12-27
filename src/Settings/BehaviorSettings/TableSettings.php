@@ -70,6 +70,22 @@ class TableSettings
         PartTableColumns::CATEGORY, PartTableColumns::FOOTPRINT, PartTableColumns::MANUFACTURER,
         PartTableColumns::LOCATION, PartTableColumns::AMOUNT, PartTableColumns::CUSTOM_PART_STATE];
 
+    /** @var BomTableColumns[] */
+    #[SettingsParameter(ArrayType::class,
+        label: new TM("settings.behavior.table.bom_default_columns"),
+        description: new TM("settings.behavior.table.bom_default_columns.help"),
+        options: ['type' => EnumType::class, 'options' => ['class' => BomTableColumns::class]],
+        formType: \Symfony\Component\Form\Extension\Core\Type\EnumType::class,
+        formOptions: ['class' => BomTableColumns::class, 'multiple' => true],
+        envVar: "TABLE_BOM_DEFAULT_COLUMNS", envVarMode: EnvVarMode::OVERWRITE, envVarMapper: [self::class, 'mapBomDefaultColumnsEnv']
+    )]
+    #[Assert\NotBlank()]
+    #[Assert\Unique()]
+    #[Assert\All([new Assert\Type(BomTableColumns::class)])]
+    public array $bomDefaultColumns = [BomTableColumns::QUANTITY, BomTableColumns::PART_ID, BomTableColumns::NAME,
+        BomTableColumns::DESCRIPTION, BomTableColumns::CATEGORY, BomTableColumns::FOOTPRINT, BomTableColumns::MANUFACTURER,
+        BomTableColumns::MANUFACTURING_STATUS, BomTableColumns::MOUNTNAMES];
+
     #[SettingsParameter(label: new TM("settings.behavior.table.preview_image_min_width"),
         formOptions: ['attr' => ['min' => 1, 'max' => 100]],
         envVar: "int:TABLE_IMAGE_PREVIEW_MIN_SIZE", envVarMode: EnvVarMode::OVERWRITE
@@ -101,4 +117,39 @@ class TableSettings
         return $ret;
     }
 
+    /**
+     * @return BomTableColumns[]
+     */
+    public static function mapBomDefaultColumnsEnv(string $columns): array
+    {
+        $ret = [];
+        foreach (explode(',', $columns) as $column) {
+            $enum = BomTableColumns::tryFrom(trim($column));
+            if (!$enum) {
+                throw new \InvalidArgumentException("Invalid column '$column' in TABLE_BOM_DEFAULT_COLUMNS");
+            }
+
+            $ret[] = $enum;
+        }
+
+        return $ret;
+    }
+
+    /**
+     * Returns an identifier of the configured default columns of the given table. The tables save it together with their
+     * state (e.g. the visibility of the columns) in the browser, and discard a state which was saved for other default
+     * columns. As the saved state refers to the columns by their position, it would otherwise show the wrong columns,
+     * if the order of the columns changed, and hide the new default columns anyway.
+     * @param  string  $table Either "parts" or "bom"
+     */
+    public function getDefaultColumnsHash(string $table): string
+    {
+        $columns = match ($table) {
+            'parts' => $this->partsDefaultColumns,
+            'bom' => $this->bomDefaultColumns,
+            default => throw new \InvalidArgumentException("Unknown table '$table'"),
+        };
+
+        return hash('crc32b', implode(',', array_map(static fn (\BackedEnum $c): string => (string) $c->value, $columns)));
+    }
 }
