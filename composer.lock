@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "efe2913fedb93f182e712249b5104d7a",
+    "content-hash": "7c1e15ab739cb9262548154070b2904c",
     "packages": [
         {
             "name": "amphp/amp",
@@ -20158,19 +20158,20 @@
         },
         {
             "name": "web-auth/webauthn-lib",
-            "version": "5.4.1",
+            "version": "5.3.20",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/webauthn-lib.git",
-                "reference": "c85706ebd331589775c167c138cf559f36e66804"
+                "reference": "98ee9143412e2897cc7da4afa23e7c000333e408"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/c85706ebd331589775c167c138cf559f36e66804",
-                "reference": "c85706ebd331589775c167c138cf559f36e66804",
+                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/98ee9143412e2897cc7da4afa23e7c000333e408",
+                "reference": "98ee9143412e2897cc7da4afa23e7c000333e408",
                 "shasum": ""
             },
             "require": {
+                "ext-json": "*",
                 "ext-openssl": "*",
                 "paragonie/constant_time_encoding": "^2.6|^3.0",
                 "php": ">=8.2",
@@ -20186,7 +20187,7 @@
                 "symfony/property-info": "^6.4|^7.0|^8.0",
                 "symfony/serializer": "^6.4|^7.0|^8.0",
                 "symfony/uid": "^6.4|^7.0|^8.0",
-                "web-auth/cose-lib": "^4.9"
+                "web-auth/cose-lib": "^4.8"
             },
             "suggest": {
                 "psr/log-implementation": "Recommended to receive logs from the library",
@@ -20227,7 +20228,7 @@
                 "webauthn"
             ],
             "support": {
-                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.1"
+                "source": "https://github.com/web-auth/webauthn-lib/tree/5.3.20"
             },
             "funding": [
                 {
@@ -20239,21 +20240,21 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-25T14:25:48+00:00",
-            "published-time": "2026-12-25T20:09:59+00:00"
+            "time": "2026-12-24T12:58:40+00:00",
+            "published-time": "2026-12-24T13:00:53+00:00"
         },
         {
             "name": "web-auth/webauthn-symfony-bundle",
-            "version": "5.4.1",
+            "version": "5.3.20",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/webauthn-symfony-bundle.git",
-                "reference": "46d68e4e1d3404240e69608bcc77042b8e37a213"
+                "reference": "9e27903ab2f75db60fb48a3178322084228ff6ab"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/web-auth/webauthn-symfony-bundle/zipball/46d68e4e1d3404240e69608bcc77042b8e37a213",
-                "reference": "46d68e4e1d3404240e69608bcc77042b8e37a213",
+                "url": "https://api.github.com/repos/web-auth/webauthn-symfony-bundle/zipball/9e27903ab2f75db60fb48a3178322084228ff6ab",
+                "reference": "9e27903ab2f75db60fb48a3178322084228ff6ab",
                 "shasum": ""
             },
             "require": {
@@ -20311,7 +20312,7 @@
                 "webauthn"
             ],
             "support": {
-                "source": "https://github.com/web-auth/webauthn-symfony-bundle/tree/5.4.1"
+                "source": "https://github.com/web-auth/webauthn-symfony-bundle/tree/5.3.20"
             },
             "funding": [
                 {
@@ -20323,8 +20324,8 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-25T19:48:53+00:00",
-            "published-time": "2026-12-25T20:09:43+00:00"
+            "time": "2026-12-07T09:51:39+00:00",
+            "published-time": "2026-12-24T13:00:53+00:00"
         },
         {
             "name": "webmozart/assert",
