@@ -176,4 +176,13 @@ final class PartNormalizerTest extends WebTestCase
         $this->assertNull($edaInfo->getKicadSymbol());
         $this->assertNull($edaInfo->getKicadFootprint());
     }
+
+    public function testDenormalizeEdaFieldsZeroIsAValue(): void
+    {
+        $part = $this->service->denormalize(['name' => 'Jumper', 'eda_value' => '0', 'eda_reference_prefix' => ' '], Part::class, 'csv',
+            ['groups' => ['import'], 'partdb_import' => true]);
+
+        $this->assertSame('0', $part->getEdaInfo()->getValue());
+        $this->assertNull($part->getEdaInfo()->getReferencePrefix());
+    }
 }

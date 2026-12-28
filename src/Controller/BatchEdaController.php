@@ -41,14 +41,22 @@ class BatchEdaController extends AbstractController
 
         $data = [];
         foreach ($fields as $key => $getter) {
-            $values = array_map($getter, $parts);
-            $unique = array_unique($values, SORT_REGULAR);
-            if (count($unique) === 1) {
-                $data[$key] = $unique[array_key_first($unique)];
+            $values = array_values(array_map($getter, $parts));
+            //Compare strictly, as "not set" (null) and "no" (false), or "0402" and "402" are different values
+            if (array_all($values, static fn (mixed $value): bool => $value === $values[0])) {
+                $data[$key] = $values[0];
             }
         }
 
         return $data;
+    }
+
+    /**
+     * Only an empty text means no value: "0" is valid (e.g. the value of a jumper)
+     */
+    private static function emptyToNull(?string $value): ?string
+    {
+        return $value === '' ? null : $value;
     }
 
     #[Route('/tools/batch_eda_edit', name: 'batch_eda_edit')]
@@ -80,16 +88,16 @@ class BatchEdaController extends AbstractController
                 $edaInfo = $part->getEdaInfo();
 
                 if ($form->get('apply_reference_prefix')->getData()) {
-                    $edaInfo->setReferencePrefix($form->get('reference_prefix')->getData() ?: null);
+                    $edaInfo->setReferencePrefix(self::emptyToNull($form->get('reference_prefix')->getData()));
                 }
                 if ($form->get('apply_value')->getData()) {
-                    $edaInfo->setValue($form->get('value')->getData() ?: null);
+                    $edaInfo->setValue(self::emptyToNull($form->get('value')->getData()));
                 }
                 if ($form->get('apply_kicad_symbol')->getData()) {
-                    $edaInfo->setKicadSymbol($form->get('kicad_symbol')->getData() ?: null);
+                    $edaInfo->setKicadSymbol(self::emptyToNull($form->get('kicad_symbol')->getData()));
                 }
                 if ($form->get('apply_kicad_footprint')->getData()) {
-                    $edaInfo->setKicadFootprint($form->get('kicad_footprint')->getData() ?: null);
+                    $edaInfo->setKicadFootprint(self::emptyToNull($form->get('kicad_footprint')->getData()));
                 }
                 if ($form->get('apply_visibility')->getData()) {
                     $edaInfo->setVisibility($form->get('visibility')->getData());

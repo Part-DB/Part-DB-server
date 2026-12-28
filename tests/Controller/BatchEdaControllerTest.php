@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\Parts\Part;
 use App\Entity\UserSystem\User;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -77,12 +78,13 @@ final class BatchEdaControllerTest extends WebTestCase
         self::assertResponseRedirects('/en/parts');
     }
 
+    //The IDs must be part of the URL here: the test client submits the form without separately given query parameters
     public function testBatchEdaFormSubmission(): void
     {
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
 
-        $crawler = $client->request('GET', '/en/tools/batch_eda_edit', ['ids' => '1,2']);
+        $crawler = $client->request('GET', '/en/tools/batch_eda_edit?ids=1,2');
 
         self::assertResponseIsSuccessful();
 
@@ -100,7 +102,7 @@ final class BatchEdaControllerTest extends WebTestCase
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
 
-        $crawler = $client->request('GET', '/en/tools/batch_eda_edit', ['ids' => '1,2']);
+        $crawler = $client->request('GET', '/en/tools/batch_eda_edit?ids=1,2');
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('batch_eda[submit]')->form();
@@ -123,8 +125,17 @@ final class BatchEdaControllerTest extends WebTestCase
 
         $client->submit($form);
 
-        // All field branches in the controller are now exercised; redirect confirms success
         self::assertResponseRedirects();
+
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        foreach ([1, 2] as $id) {
+            $eda = $em->find(Part::class, $id)->getEdaInfo();
+            self::assertSame('C', $eda->getReferencePrefix());
+            self::assertSame('100nF', $eda->getValue());
+            self::assertSame('Device:C', $eda->getKicadSymbol());
+            self::assertSame('Capacitor_SMD:C_0402', $eda->getKicadFootprint());
+        }
     }
 
     public function testBatchEdaFormSubmissionWithRedirectUrl(): void
@@ -132,10 +143,7 @@ final class BatchEdaControllerTest extends WebTestCase
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
 
-        $crawler = $client->request('GET', '/en/tools/batch_eda_edit', [
-            'ids' => '1',
-            '_redirect' => '/en/parts',
-        ]);
+        $crawler = $client->request('GET', '/en/tools/batch_eda_edit?ids=1&_redirect=/en/parts');
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('batch_eda[submit]')->form();
@@ -153,7 +161,7 @@ final class BatchEdaControllerTest extends WebTestCase
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
 
-        $crawler = $client->request('GET', '/en/tools/batch_eda_edit', ['ids' => '3']);
+        $crawler = $client->request('GET', '/en/tools/batch_eda_edit?ids=3');
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('batch_eda[submit]')->form();
@@ -167,5 +175,40 @@ final class BatchEdaControllerTest extends WebTestCase
 
         // Redirect confirms the partial submission was processed
         self::assertResponseRedirects();
+    }
+
+    public function testBatchEdaZeroIsAValue(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $crawler = $client->request('GET', '/en/tools/batch_eda_edit?ids=1,2');
+        $form = $crawler->selectButton('batch_eda[submit]')->form();
+        $form['batch_eda[apply_value]'] = true;
+        $form['batch_eda[value]'] = '0';
+        $client->submit($form);
+        self::assertResponseRedirects();
+
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        self::assertSame('0', $em->find(Part::class, 1)->getEdaInfo()->getValue());
+        self::assertSame('0', $em->find(Part::class, 2)->getEdaInfo()->getValue());
+    }
+
+    public function testBatchEdaOnlyShowsIdenticalValues(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        foreach ([1 => '0402', 2 => '402'] as $id => $value) {
+            $em->find(Part::class, $id)->getEdaInfo()->setValue($value)->setReferencePrefix('R');
+        }
+        $em->flush();
+
+        $crawler = $client->request('GET', '/en/tools/batch_eda_edit?ids=1,2');
+        $form = $crawler->selectButton('batch_eda[submit]')->form();
+        self::assertSame('R', $form['batch_eda[reference_prefix]']->getValue());
+        self::assertSame('', $form['batch_eda[value]']->getValue());
     }
 }

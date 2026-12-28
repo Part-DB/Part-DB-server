@@ -225,16 +225,17 @@ class PartNormalizer implements NormalizerInterface, DenormalizerInterface, Norm
     {
         $edaInfo = $part->getEdaInfo();
 
-        if (!empty($data['eda_kicad_symbol'])) {
+        //Empty cells are ignored, but "0" is a valid value (e.g. of a jumper)
+        if (trim((string) ($data['eda_kicad_symbol'] ?? '')) !== '') {
             $edaInfo->setKicadSymbol(trim((string) $data['eda_kicad_symbol']));
         }
-        if (!empty($data['eda_kicad_footprint'])) {
+        if (trim((string) ($data['eda_kicad_footprint'] ?? '')) !== '') {
             $edaInfo->setKicadFootprint(trim((string) $data['eda_kicad_footprint']));
         }
-        if (!empty($data['eda_reference_prefix'])) {
+        if (trim((string) ($data['eda_reference_prefix'] ?? '')) !== '') {
             $edaInfo->setReferencePrefix(trim((string) $data['eda_reference_prefix']));
         }
-        if (!empty($data['eda_value'])) {
+        if (trim((string) ($data['eda_value'] ?? '')) !== '') {
             $edaInfo->setValue(trim((string) $data['eda_value']));
         }
         if (isset($data['eda_exclude_from_bom']) && $data['eda_exclude_from_bom'] !== '') {
