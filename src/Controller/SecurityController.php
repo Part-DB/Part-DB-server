@@ -166,11 +166,14 @@ class SecurityController extends AbstractController
         $builder = $this->createFormBuilder($data);
         $builder->add('username', TextType::class, [
             'label' => $this->translator->trans('pw_reset.username'),
-            'disabled' => true,
+            //The link in the mail contains the values, otherwise they have to be entered by hand
+            'disabled' => $user !== null,
+            'constraints' => [new NotBlank()],
         ]);
         $builder->add('token', TextType::class, [
             'label' => $this->translator->trans('pw_reset.token'),
-            'disabled' => true,
+            'disabled' => $token !== null,
+            'constraints' => [new NotBlank()],
         ]);
         $builder->add('new_password', RepeatedType::class, [
             'type' => PasswordType::class,
@@ -182,7 +185,7 @@ class SecurityController extends AbstractController
                 'label' => 'user.settings.pw_confirm.label',
             ],
             'invalid_message' => 'password_must_match',
-            'constraints' => [new Length(min: 6, max: 128)],
+            'constraints' => [new NotBlank(), new Length(min: 6, max: 128)],
         ]);
 
         $builder->add('submit', SubmitType::class, [
