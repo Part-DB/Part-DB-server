@@ -167,6 +167,19 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
             );
         }
 
+        //The element, which should be assigned to the parts
+        $target_class = match ($action) {
+            'change_category' => Category::class,
+            'change_footprint' => Footprint::class,
+            'change_manufacturer' => Manufacturer::class,
+            'change_unit' => MeasurementUnit::class,
+            'change_location' => StorageLocation::class,
+            default => null,
+        };
+        $target = $target_class !== null && $target_id !== null ? $this->entityManager->find($target_class, $target_id) : null;
+        //No target removes the current value (a category is always required), but a deleted element must not do that
+        $target_missing = $target_class !== null && $target === null && ($target_id !== null || $action === 'change_category');
+
         //Iterate over the parts and apply the action to it:
         foreach ($selected_parts as $part) {
             if (!$part instanceof Part) {
@@ -175,6 +188,14 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
 
             //We modify parts, so you have to have the permission to modify it
             $this->denyAccessUnlessGranted('edit', $part);
+
+            if ($target_missing) {
+                $errors[] = [
+                    'part' => $part,
+                    'message' => t('parts.table.action_handler.error.target_not_found'),
+                ];
+                continue;
+            }
 
             switch ($action) {
                 case 'favorite':
@@ -207,19 +228,19 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
                     break;
                 case 'change_category':
                     $this->denyAccessUnlessGranted('@categories.read');
-                    $part->setCategory($this->entityManager->find(Category::class, $target_id));
+                    $part->setCategory($target);
                     break;
                 case 'change_footprint':
                     $this->denyAccessUnlessGranted('@footprints.read');
-                    $part->setFootprint(null === $target_id ? null : $this->entityManager->find(Footprint::class, $target_id));
+                    $part->setFootprint($target);
                     break;
                 case 'change_manufacturer':
                     $this->denyAccessUnlessGranted('@manufacturers.read');
-                    $part->setManufacturer(null === $target_id ? null : $this->entityManager->find(Manufacturer::class, $target_id));
+                    $part->setManufacturer($target);
                     break;
                 case 'change_unit':
                     $this->denyAccessUnlessGranted('@measurement_units.read');
-                    $part->setPartUnit(null === $target_id ? null : $this->entityManager->find(MeasurementUnit::class, $target_id));
+                    $part->setPartUnit($target);
                     break;
                 case 'change_location':
                     $this->denyAccessUnlessGranted('@storelocations.read');
@@ -235,12 +256,12 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
                         }
 
                         $part_lot = $part_lots->first();
-                        $part_lot->setStorageLocation(null === $target_id ? null : $this->entityManager->find(StorageLocation::class, $target_id));
+                        $part_lot->setStorageLocation($target);
                     } else { //Create a new part lot if there are none
                         $part_lot = new PartLot();
                         $part_lot->setPart($part);
                         $part_lot->setInstockUnknown(true); //We do not know how many parts are in stock, so we set it to true
-                        $part_lot->setStorageLocation(null === $target_id ? null : $this->entityManager->find(StorageLocation::class, $target_id));
+                        $part_lot->setStorageLocation($target);
                         $this->entityManager->persist($part_lot);
                     }
                     break;

@@ -11091,6 +11091,12 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>This part contains more than one stock. Change the location by hand to select, which stock to choose.</target>
       </segment>
     </unit>
+    <unit id="cFtPKEV" name="parts.table.action_handler.error.target_not_found">
+      <segment state="translated">
+        <source>parts.table.action_handler.error.target_not_found</source>
+        <target>No target was selected, or the selected element does not exist anymore.</target>
+      </segment>
+    </unit>
     <unit id="qn25jL." name="settings.ips.reichelt">
       <segment state="translated">
         <source>settings.ips.reichelt</source>

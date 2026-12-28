@@ -22,6 +22,12 @@ declare(strict_types=1);
  */
 namespace App\Tests\Services\Parts;
 
+use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Doctrine\ORM\EntityManagerInterface;
+use App\Entity\UserSystem\User;
+use App\Entity\Parts\Footprint;
+use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Services\Parts\PartsTableActionHandler;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -97,5 +103,40 @@ final class PartsTableActionHandlerTest extends WebTestCase
         // empty parts list means the loop body never executes and no exception is thrown.
         $result = $this->service->handleAction('unknown_action_xyz', [], null, '/test');
         $this->assertNull($result);
+    }
+
+    public static function missingTargetProvider(): \Iterator
+    {
+        yield 'no category' => ['change_category', null];
+        yield 'deleted category' => ['change_category', 99999];
+        yield 'deleted footprint' => ['change_footprint', 99999];
+        yield 'deleted storage location' => ['change_location', 99999];
+    }
+
+    #[DataProvider('missingTargetProvider')]
+    public function testMissingTargetIsReported(string $action, ?int $target): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        self::getContainer()->get('security.token_storage')->setToken(new PostAuthenticationToken($user, 'main', $user->getRoles()));
+
+        $category = new Category();
+        $footprint = new Footprint();
+        $part = (new Part())->setCategory($category)->setFootprint($footprint);
+
+        $errors = [];
+        $this->assertNull($this->service->handleAction($action, [$part], $target, null, $errors));
+
+        $this->assertCount(1, $errors);
+        $this->assertSame($part, $errors[0]['part']);
+        $this->assertSame($category, $part->getCategory());
+        $this->assertSame($footprint, $part->getFootprint());
+        $this->assertCount(0, $part->getPartLots());
+
+        //Removing an optional value on purpose still works
+        $errors = [];
+        $this->service->handleAction('change_footprint', [$part], null, null, $errors);
+        $this->assertSame([], $errors);
+        $this->assertNull($part->getFootprint());
     }
 }
