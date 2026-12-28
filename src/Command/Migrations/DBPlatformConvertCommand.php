@@ -31,9 +31,11 @@ use Doctrine\Migrations\Configuration\EntityManager\ExistingEntityManager;
 use Doctrine\Migrations\Configuration\Migration\ExistingConfiguration;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\ORM\Id\AssignedGenerator;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\ManyToManyOwningSideMapping;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -87,9 +89,6 @@ class DBPlatformConvertCommand extends Command
             $this->targetEM->getConnection()->getDatabase() ?? 'unknown'
         ));
 
-        //$users = $sourceEM->getRepository(User::class)->findAll();
-        //dump($users);
-
         $io->ask('Please type "DELETE ALL DATA" to continue.', '', function ($answer) {
             if (strtoupper($answer) !== 'DELETE ALL DATA') {
                 throw new \RuntimeException('You did not type "DELETE ALL DATA"!');
@@ -117,6 +116,9 @@ class DBPlatformConvertCommand extends Command
         $io->info('Modifying entity metadata for migration...');
         //First we modify each entity metadata to have an persist cascade on all relations
         foreach ($metadata as $metadatum) {
+            //The callbacks would overwrite the last modified dates with the time of the conversion
+            $metadatum->lifecycleCallbacks = [];
+
             $entityClass = $metadatum->getName();
             $io->writeln('Modifying cascade and ID settings for entity: ' . $entityClass, OutputInterface::VERBOSITY_VERBOSE);
 
@@ -148,9 +150,7 @@ class DBPlatformConvertCommand extends Command
 
             $io->note('Migrating entity: ' . $entityClass);
 
-            $repo = $sourceEM->getRepository($entityClass);
-            $items = $repo->findAll();
-            foreach ($items as $index => $item) {
+            foreach ($this->findAll($sourceEM, $entityClass) as $item) {
                 $this->targetEM->persist($item);
             }
             $this->targetEM->flush();
@@ -158,10 +158,21 @@ class DBPlatformConvertCommand extends Command
 
         $io->progressFinish();
 
+        $io->info('Migrating the links between the elements (e.g. the tags of the parts)...');
+        $this->copyJoinTables($sourceEM, $metadata);
+
 
         //Fix sequences / auto increment values on target database
         $io->info('Fixing sequences / auto increment values on target database...');
         $this->fixAutoIncrements($this->targetEM);
+
+        $incomplete = $this->findIncompleteTables($sourceEM, $metadata);
+        if ($incomplete !== []) {
+            $io->error('Not all data was migrated! Do not delete the source database. The number of rows differs in the following tables:');
+            $io->table(['Table', 'Rows in source', 'Rows in target'], $incomplete);
+
+            return Command::FAILURE;
+        }
 
         $io->success('Database migration completed successfully.');
 
@@ -204,13 +215,113 @@ class DBPlatformConvertCommand extends Command
         }
     }
 
+    /**
+     * Retrieve all entities of the given class from the given entity manager.
+     * EntityManager::getRepository() can not be used for the source database, as repositories which are services
+     * (like the PartRepository) always use the default entity manager, which is the target database.
+     * @template T of object
+     * @param  class-string<T>  $class
+     * @return list<T>
+     */
+    private function findAll(EntityManagerInterface $em, string $class): array
+    {
+        return (new EntityRepository($em, $em->getClassMetadata($class)))->findAll();
+    }
+
+    /**
+     * Get the join tables of all many-to-many associations.
+     * @param  ClassMetadata<object>[]  $metadata
+     * @return array<string, array{ClassMetadata<object>, ManyToManyOwningSideMapping}> The owning class and its association, by the name of the table
+     */
+    private function getJoinTables(array $metadata): array
+    {
+        $result = [];
+        foreach ($metadata as $class) {
+            if ($class->isMappedSuperclass) {
+                continue;
+            }
+            foreach ($class->associationMappings as $association) {
+                if ($association instanceof ManyToManyOwningSideMapping) {
+                    $result[$association->joinTable->name] ??= [$class, $association];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Copy the rows of all join tables. Doctrine does not write them when the entities are persisted, as it considers the
+     * collections loaded from the source database as unchanged.
+     * @param  ClassMetadata<object>[]  $metadata
+     */
+    private function copyJoinTables(EntityManagerInterface $sourceEM, array $metadata): void
+    {
+        $source = $sourceEM->getConnection();
+        $target = $this->targetEM->getConnection();
+        $source_strategy = $sourceEM->getConfiguration()->getQuoteStrategy();
+        $target_strategy = $this->targetEM->getConfiguration()->getQuoteStrategy();
+
+        foreach ($this->getJoinTables($metadata) as [$class, $association]) {
+            $source_table = $source_strategy->getJoinTableName($association, $class, $source->getDatabasePlatform());
+            $target_table = $target_strategy->getJoinTableName($association, $class, $target->getDatabasePlatform());
+
+            $target->transactional(static function () use ($source, $target, $source_table, $target_table): void {
+                $target->executeStatement('DELETE FROM '.$target_table);
+                foreach ($source->iterateAssociative('SELECT * FROM '.$source_table) as $row) {
+                    $target->insert($target_table, $row);
+                }
+            });
+        }
+    }
+
+    /**
+     * Compare the number of rows in all tables of the source and the target database.
+     * @param  ClassMetadata<object>[]  $metadata
+     * @return list<array{string, int, int}> The name and the number of rows in source and target, for all tables where they differ
+     */
+    private function findIncompleteTables(EntityManagerInterface $sourceEM, array $metadata): array
+    {
+        $count = static fn (EntityManagerInterface $em, string $table): int =>
+            (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM '.$table);
+
+        $source_strategy = $sourceEM->getConfiguration()->getQuoteStrategy();
+        $source_platform = $sourceEM->getConnection()->getDatabasePlatform();
+        $target_strategy = $this->targetEM->getConfiguration()->getQuoteStrategy();
+        $target_platform = $this->targetEM->getConnection()->getDatabasePlatform();
+
+        $result = [];
+        foreach ($metadata as $class) {
+            if ($class->isMappedSuperclass || $class->isEmbeddedClass) {
+                continue;
+            }
+
+            $source = $count($sourceEM, $source_strategy->getTableName($class, $source_platform));
+            $target = $count($this->targetEM, $target_strategy->getTableName($class, $target_platform));
+            if ($source !== $target) {
+                //Subclasses share the table with their parent, so it must only be listed once
+                $result[$class->getTableName()] = [$class->getTableName(), $source, $target];
+            }
+        }
+
+        foreach ($this->getJoinTables($metadata) as $name => [$class, $association]) {
+            $source = $count($sourceEM, $source_strategy->getJoinTableName($association, $class, $source_platform));
+            $target = $count($this->targetEM, $target_strategy->getJoinTableName($association, $class, $target_platform));
+            if ($source !== $target) {
+                $result[$name] = [$name, $source, $target];
+            }
+        }
+
+        return array_values($result);
+    }
+
     private function fixUsers(EntityManagerInterface $sourceEM): void
     {
         //To avoid a problem with (Column 'settings' cannot be null) in MySQL we need to migrate the user entities first
         //and fix the settings and backupCodes fields
 
         $reflClass = new \ReflectionClass(User::class);
-        foreach ($sourceEM->getRepository(User::class)->findAll() as $user) {
+        foreach ($this->findAll($sourceEM, User::class) as $user) {
             foreach (['settings', 'backupCodes'] as $field) {
                 $property = $reflClass->getProperty($field);
                 if (!$property->isInitialized($user) || $property->getValue($user) === null) {
