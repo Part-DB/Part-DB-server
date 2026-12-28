@@ -181,8 +181,14 @@ trait EntityMergerHelperTrait
                 $t_array = explode($separator, $t ?? '');
                 $o_array = explode($separator, $o ?? '');
 
-                //Merge the arrays and remove duplicates and empty entries (which explode returns for empty strings)
-                $tmp = array_filter(array_unique(array_merge($t_array, $o_array)), static fn (string $tag): bool => trim($tag) !== '');
+                //Merge the arrays and remove duplicates and empty entries (which explode returns for empty strings).
+                //The whitespace around the separator does not matter (e.g. "R1, R2"), but is kept like it was entered
+                $tmp = [];
+                foreach (array_merge($t_array, $o_array) as $tag) {
+                    if (trim($tag) !== '' && !in_array(trim($tag), array_map(trim(...), $tmp), true)) {
+                        $tmp[] = $tag;
+                    }
+                }
 
                 //Implode the array back to a string
                 return implode($separator, $tmp);
