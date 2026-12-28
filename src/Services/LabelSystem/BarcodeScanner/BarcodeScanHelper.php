@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace App\Services\LabelSystem\BarcodeScanner;
 
+use App\Helpers\GTIN;
 use App\Entity\LabelSystem\LabelSupportedElement;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -110,16 +111,23 @@ final class BarcodeScanHelper
         }
 
         //Null means auto and we try the different formats
-        $result = $this->parseInternalBarcode($input);
+        $internal = $this->parseInternalBarcode($input);
 
-        if ($result !== null) {
-            return $result;
+        //The URLs of our QR codes are unambiguous
+        if ($internal !== null && str_contains($input, '://')) {
+            return $internal;
         }
 
         //Try to parse as User defined barcode
         $result = $this->parseUserDefinedBarcode($input);
         if ($result !== null) {
             return $result;
+        }
+
+        //The other internal formats (like P1234 or 0000123) can also be the IPN or GTIN of a part. If there is such a
+        //part, it is meant, as the ID is only a guess.
+        if ($internal !== null) {
+            return $this->parseIPNBarcode($input) ?? $this->parseExistingGTINBarcode($input) ?? $internal;
         }
 
         //If the barcode is formatted as EIGP114, we can parse it directly
@@ -159,6 +167,19 @@ final class BarcodeScanHelper
     private function parseGTINBarcode(string $input): GTINBarcodeScanResult
     {
         return new GTINBarcodeScanResult($input);
+    }
+
+    /**
+     * Same as parseGTINBarcode(), but returns null if there is no part with this GTIN
+     */
+    private function parseExistingGTINBarcode(string $input): ?GTINBarcodeScanResult
+    {
+        if (!GTINBarcodeScanResult::isValidGTIN($input)
+            || $this->entityManager->getRepository(Part::class)->count(['gtin' => GTIN::getEquivalentForms($input)]) === 0) {
+            return null;
+        }
+
+        return $this->parseGTINBarcode($input);
     }
 
     private function parseEIGP114Barcode(string $input): EIGP114BarcodeScanResult

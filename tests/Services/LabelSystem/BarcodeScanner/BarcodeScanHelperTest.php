@@ -41,6 +41,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\LabelSystem\BarcodeScanner;
 
+use App\Services\LabelSystem\BarcodeScanner\GTINBarcodeScanResult;
+use App\Entity\Parts\PartLot;
+use App\Entity\Parts\Category;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Parts\Part;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -229,5 +232,39 @@ final class BarcodeScanHelperTest extends WebTestCase
                 $this->assertSame('Could not parse barcode', $exception->getMessage());
             }
         }
+    }
+
+    private function createPart(string $name): Part
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $part = new Part();
+        $part->setName($name);
+        $part->setCategory($entityManager->getRepository(Category::class)->findOneBy([]));
+        $entityManager->persist($part);
+
+        return $part;
+    }
+
+    public function testExistingElementsArePreferredToInternalIDs(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $ipnPart1 = $this->createPart('IPN 1')->setIpn('1234567');
+        $ipnPart2 = $this->createPart('IPN 2')->setIpn('P1234');
+        $this->createPart('GTIN')->setGtin('96385074');
+        $lot = (new PartLot())->setUserBarcode('7654321');
+        $ipnPart1->addPartLot($lot);
+        $entityManager->flush();
+
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART, $ipnPart1->getID(), BarcodeSourceType::IPN),
+            $this->service->scanBarcodeContent('1234567'));
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART, $ipnPart2->getID(), BarcodeSourceType::IPN),
+            $this->service->scanBarcodeContent('P1234'));
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART_LOT, $lot->getID(), BarcodeSourceType::USER_DEFINED),
+            $this->service->scanBarcodeContent('7654321'));
+        $this->assertInstanceOf(GTINBarcodeScanResult::class, $this->service->scanBarcodeContent('96385074'));
+
+        //If the internal format is explicitly chosen, it is always used
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART, 1234, BarcodeSourceType::INTERNAL),
+            $this->service->scanBarcodeContent('P1234', BarcodeSourceType::INTERNAL));
     }
 }
