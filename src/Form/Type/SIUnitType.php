@@ -38,6 +38,15 @@ use Traversable;
 
 final class SIUnitType extends AbstractType implements DataMapperInterface
 {
+    /** @var array<string, int> The selectable prefixes and their magnitudes */
+    private const PREFIXES = [
+        'M' => 6,
+        'k' => 3,
+        '' => 0,
+        'm' => -3,
+        'µ' => -6,
+    ];
+
     public function __construct(protected SIFormatter $si_formatter)
     {
     }
@@ -89,7 +98,8 @@ final class SIUnitType extends AbstractType implements DataMapperInterface
             'min' => 0,
             'max' => '',
             'step' => static function (Options $options): int|string {
-                if (true === $options['is_integer']) {
+                //With a prefix, integers can have decimals too (e.g. 1.5k)
+                if (true === $options['is_integer'] && !$options['show_prefix']) {
                     return 1;
                 }
 
@@ -115,13 +125,7 @@ final class SIUnitType extends AbstractType implements DataMapperInterface
         if ($options['show_prefix']) {
             $builder->add('prefix', ChoiceType::class, [
                 'label' => 'false',
-                'choices' => [
-                    'M' => 6,
-                    'k' => 3,
-                    '' => 0,
-                    'm' => -3,
-                    'µ' => -6,
-                ],
+                'choices' => self::PREFIXES,
                 'choice_translation_domain' => false,
             ]);
         }
@@ -168,8 +172,12 @@ final class SIUnitType extends AbstractType implements DataMapperInterface
         $data = $this->si_formatter->convertValue((float) $viewData);
 
         if (isset($forms['prefix'])) {
-            $forms['value']->setData($data['value']);
-            $forms['prefix']->setData($data['prefix_magnitude']);
+            //Use the closest available prefix, if there is no choice for the best one
+            $magnitude = max(min(self::PREFIXES), min(max(self::PREFIXES), (int) round($data['prefix_magnitude'])));
+            $value = $magnitude === (int) round($data['prefix_magnitude']) ? $data['value'] : (float) $viewData / 10 ** $magnitude;
+
+            $forms['value']->setData($value);
+            $forms['prefix']->setData($magnitude);
         } else {
             $forms['value']->setData($viewData);
         }
