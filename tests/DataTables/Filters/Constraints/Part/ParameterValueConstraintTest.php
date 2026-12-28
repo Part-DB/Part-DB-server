@@ -26,6 +26,7 @@ use App\DataTables\Filters\Constraints\Part\ParameterValueConstraint;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Part;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class ParameterValueConstraintTest extends KernelTestCase
@@ -63,5 +64,41 @@ final class ParameterValueConstraintTest extends KernelTestCase
         $constraint->apply($qb);
 
         $this->assertSame(['range_a', 'range_c', 'range_d'], array_column($qb->getQuery()->getArrayResult(), 'name'));
+    }
+
+    #[TestWith(['GREATER_THAN_RANGE', 6.0, null, ['range_typical']])]
+    #[TestWith(['GREATER_THAN_RANGE', 11.0, null, ['range_full', 'range_typical']])]
+    #[TestWith(['GREATER_EQUAL_RANGE', 5.0, null, ['range_typical']])]
+    #[TestWith(['GREATER_EQUAL_RANGE', 10.0, null, ['range_full', 'range_typical']])]
+    #[TestWith(['LESS_THAN_RANGE', 4.0, null, ['range_typical']])]
+    #[TestWith(['LESS_THAN_RANGE', 0.5, null, ['range_full', 'range_open', 'range_typical']])]
+    #[TestWith(['LESS_EQUAL_RANGE', 5.0, null, ['range_typical']])]
+    #[TestWith(['LESS_EQUAL_RANGE', 1.0, null, ['range_full', 'range_open', 'range_typical']])]
+    #[TestWith(['RANGE_IN_RANGE', 4.0, 20.0, ['range_typical']])]
+    #[TestWith(['RANGE_IN_RANGE', 2.0, 9.0, ['range_full', 'range_typical']])]
+    public function testTypicalValueIsOnlyUsedWithoutRange(string $operator, float $value1, ?float $value2, array $expected): void
+    {
+        $part = $this->entityManager->find(Part::class, 1);
+        foreach (['range_full' => [1, 5, 10], 'range_open' => [1, 5, null], 'range_typical' => [null, 5, null]] as $name => [$min, $typical, $max]) {
+            $parameter = (new PartParameter())->setName($name)->setValueMin($min)->setValueTypical($typical)->setValueMax($max);
+            $part->addParameter($parameter);
+            $this->entityManager->persist($parameter);
+        }
+        $this->entityManager->flush();
+
+        $constraint = new ParameterValueConstraint('param');
+        $constraint->setOperator($operator);
+        $constraint->setValue1($value1);
+        $constraint->setValue2($value2);
+
+        $qb = $this->entityManager->createQueryBuilder()
+            ->select('param.name')
+            ->from(PartParameter::class, 'param')
+            ->where('param.name LIKE :prefix')
+            ->setParameter('prefix', 'range_%')
+            ->orderBy('param.name');
+        $constraint->apply($qb);
+
+        $this->assertSame($expected, array_column($qb->getQuery()->getArrayResult(), 'name'));
     }
 }

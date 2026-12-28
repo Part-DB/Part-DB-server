@@ -48,6 +48,10 @@ class ParameterValueConstraint extends NumberConstraint
         $paramName1 = $this->generateParameterIdentifier('value1');
         $paramName2 = $this->generateParameterIdentifier('value2');
 
+        //The typical value lies somewhere inside the range, so it says nothing about the ends of it. It can only be used
+        //instead of the range, if the parameter has no min and max value.
+        $typicalOnly = "{$this->alias}.value_min IS NULL AND {$this->alias}.value_max IS NULL";
+
         if ($this->operator === 'IN_RANGE') {
 
             $queryBuilder->andWhere(
@@ -76,7 +80,7 @@ class ParameterValueConstraint extends NumberConstraint
 
         if ($this->operator === 'GREATER_THAN_RANGE') {
             $queryBuilder->andWhere(
-                "{$this->alias}.value_max < :{$paramName1} OR {$this->alias}.value_typical < :{$paramName1}"
+                "{$this->alias}.value_max < :{$paramName1} OR ({$typicalOnly} AND {$this->alias}.value_typical < :{$paramName1})"
             );
 
             $queryBuilder->setParameter($paramName1, $this->value1);
@@ -86,7 +90,7 @@ class ParameterValueConstraint extends NumberConstraint
 
         if ($this->operator === 'GREATER_EQUAL_RANGE') {
             $queryBuilder->andWhere(
-                "{$this->alias}.value_max <= :{$paramName1} OR {$this->alias}.value_typical <= :{$paramName1}"
+                "{$this->alias}.value_max <= :{$paramName1} OR ({$typicalOnly} AND {$this->alias}.value_typical <= :{$paramName1})"
             );
 
             $queryBuilder->setParameter($paramName1, $this->value1);
@@ -96,7 +100,7 @@ class ParameterValueConstraint extends NumberConstraint
 
         if ($this->operator === 'LESS_THAN_RANGE') {
             $queryBuilder->andWhere(
-                "{$this->alias}.value_min > :{$paramName1} OR {$this->alias}.value_typical > :{$paramName1}"
+                "{$this->alias}.value_min > :{$paramName1} OR ({$typicalOnly} AND {$this->alias}.value_typical > :{$paramName1})"
             );
 
             $queryBuilder->setParameter($paramName1, $this->value1);
@@ -106,7 +110,7 @@ class ParameterValueConstraint extends NumberConstraint
 
         if ($this->operator === 'LESS_EQUAL_RANGE') {
             $queryBuilder->andWhere(
-                "{$this->alias}.value_min >= :{$paramName1} OR {$this->alias}.value_typical >= :{$paramName1}"
+                "{$this->alias}.value_min >= :{$paramName1} OR ({$typicalOnly} AND {$this->alias}.value_typical >= :{$paramName1})"
             );
 
             $queryBuilder->setParameter($paramName1, $this->value1);
@@ -118,7 +122,7 @@ class ParameterValueConstraint extends NumberConstraint
         if ($this->operator === 'RANGE_IN_RANGE') {
             $queryBuilder->andWhere(
                 "({$this->alias}.value_min <= :{$paramName1} AND {$this->alias}.value_max >= :{$paramName2}) OR
-                ({$this->alias}.value_typical >= :{$paramName1} AND {$this->alias}.value_typical <= :{$paramName2})"
+                ({$typicalOnly} AND {$this->alias}.value_typical >= :{$paramName1} AND {$this->alias}.value_typical <= :{$paramName2})"
             );
 
             $queryBuilder->setParameter($paramName1, $this->value1);
