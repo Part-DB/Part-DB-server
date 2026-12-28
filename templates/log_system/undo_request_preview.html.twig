@@ -18,7 +18,7 @@
         <input type="hidden" name="redirect_back" value="{{ redirect_back }}">
         <input type="hidden" name="hash" value="{{ preview.hash }}">
 
-        {% if not preview.empty %}
+        {% if not preview.empty and not preview.hasErrors %}
             <button type="submit" class="btn btn-primary" name="entry" value="{{ log_entry.iD }}">
                 {% trans %}log.undo.request.button{% endtrans %}
             </button>

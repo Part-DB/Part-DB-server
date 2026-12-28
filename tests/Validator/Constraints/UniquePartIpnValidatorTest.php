@@ -98,6 +98,7 @@ final class UniquePartIpnValidatorTest extends ConstraintValidatorTestCase
         $this->validator->validate('DUPLICATE-IPN', $constraint);
         $this->buildViolation($constraint->message)
             ->setParameter('{{ value }}', 'DUPLICATE-IPN')
+            ->setCause([$existingPart])
             ->assertRaised();
     }
 }

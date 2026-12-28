@@ -50,6 +50,7 @@ class UniquePartIpnValidator extends ConstraintValidator
             if ($currentPart->getId() !== $existingPart->getId()) {
                 $this->context->buildViolation($constraint->message)
                     ->setParameter('{{ value }}', $value)
+                    ->setCause([$existingPart])
                     ->addViolation();
             }
         }

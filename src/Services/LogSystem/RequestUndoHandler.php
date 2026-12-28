@@ -46,6 +46,7 @@ use App\Repository\LogEntryRepository;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\Parts\PartLotWithdrawAddHelper;
+use App\Services\UserSystem\CurrentUserProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\PersistentCollection;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -78,6 +79,8 @@ final readonly class RequestUndoHandler
         private ElementTypeNameGenerator $elementTypeNameGenerator,
         private EventUndoHelper $eventUndoHelper,
         private Security $security,
+        private UndoValidator $undoValidator,
+        private CurrentUserProvider $currentUserProvider,
     ) {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
     }
@@ -104,7 +107,9 @@ final readonly class RequestUndoHandler
     public function preview(AbstractLogEntry $entry): UndoPreview
     {
         try {
+            $could_edit_permissions = $this->undoValidator->canCurrentUserEditPermissions();
             [$context, $skipped] = $this->apply($entry, $this->loadEntries($entry));
+            $violations = $this->undoValidator->validate($context, $could_edit_permissions);
             //Doctrine can not handle new tags anymore, while the IDs of the undeleted ones are assigned
             array_map($this->em->persist(...), $this->findNewTags($context));
 
@@ -114,14 +119,17 @@ final readonly class RequestUndoHandler
                 removed: array_map($this->formatLabel(...), $context->getRemoved()),
                 incomplete: $context->isIncomplete(),
                 skipped: $skipped,
+                violations: $violations,
             ));
         } finally {
             $this->em->clear();
+            $this->currentUserProvider->reloadLoggedInUser();
         }
     }
 
     /**
-     * Undoes all changes of the request that created the given entry, and saves them.
+     * Undoes all changes of the request that created the given entry, and saves them. The caller has to check, that the
+     * preview does not contain errors.
      *
      * @throws UndoNotPossibleException
      */

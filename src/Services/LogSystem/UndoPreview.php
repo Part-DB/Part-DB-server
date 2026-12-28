@@ -34,6 +34,8 @@ final readonly class UndoPreview
      * @param  string[]  $removed The labels of the elements that would be deleted
      * @param  list<array{label: string, reason: string, fields: string[]}>  $skipped The elements that would not be
      *      (completely) undone. The reason is a translation key, and the fields are the affected ones (empty for all).
+     * @param  array{errors: list<array{label: string, field: string, message: string}>, warnings: list<array{label: string, field: string, message: string}>}  $violations The
+     *      rules that the elements would violate afterward. The operation is not allowed, if there are errors.
      */
     public function __construct(
         public array $changed = [],
@@ -43,7 +45,13 @@ final readonly class UndoPreview
         public bool $stockKept = false,
         public bool $elementsSkipped = false,
         public array $skipped = [],
+        public array $violations = ['errors' => [], 'warnings' => []],
     ) {
+    }
+
+    public function hasErrors(): bool
+    {
+        return $this->violations['errors'] !== [];
     }
 
     public function isEmpty(): bool

@@ -21,6 +21,22 @@
     </p>
     {% endblock %}
 
+    {% for type, title in {'errors': 'log.undo.preview.errors', 'warnings': 'log.undo.preview.warnings'} %}
+        {% if preview.violations[type] is not empty %}
+            <div class="alert {{ type == 'errors' ? 'alert-danger' : 'alert-warning' }}">
+                <i class="fas fa-fw fa-exclamation-triangle"></i> {{ title|trans }}
+                <ul class="mb-0">
+                    {% for violation in preview.violations[type] %}
+                        <li>
+                            {% if violation.label is not empty %}{{ violation.label|raw }}{% if violation.field is not empty %} ({{ log_helper.translate_field(violation.field) }}){% endif %}: {% endif %}
+                            {{ violation.message|trans }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    {% endfor %}
+
     {% if preview.hasConflicts %}
         <div class="alert alert-warning">
             <i class="fas fa-fw fa-exclamation-triangle"></i> {% trans %}log.undo.preview.conflicts{% endtrans %}
@@ -99,7 +115,7 @@
         <input type="hidden" name="_token" value="{{ csrf_token('log_undo') }}">
         <input type="hidden" name="redirect_back" value="{{ redirect_back }}">
 
-        {% if not preview.empty %}
+        {% if not preview.empty and not preview.hasErrors %}
             <button type="submit" class="btn btn-primary" name="{{ mode.value }}" value="{{ log_entry.iD }}">
                 {{ (revert ? 'log.undo.preview.confirm_revert' : 'log.undo.preview.confirm_undo')|trans }}
             </button>

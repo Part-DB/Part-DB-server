@@ -478,7 +478,7 @@ final class LogUndoRequestTest extends WebTestCase
         self::assertSame(['Newer', 'Bulk'], [$this->find(Part::class, $id)->getName(), $this->find(Part::class, $id)->getComment()]);
     }
 
-    public function testNothingIsSavedOnDatabaseErrors(): void
+    public function testUndoThatCreatesDuplicatesIsBlocked(): void
     {
         $part = $this->createPart('Old');
         $user_id = 0;
@@ -499,10 +499,45 @@ final class LogUndoRequestTest extends WebTestCase
             $this->em()->flush();
         });
 
+        $crawler = $this->preview($entry);
+        self::assertCount(1, $crawler->filter('.alert-danger li'));
+        $form = $crawler->filter('form[action$="/log/undo_request"]');
+        self::assertCount(0, $form->filter('button'));
+
+        //It must not be possible to undo it anyway
+        $this->client->request('POST', '/en/log/undo_request', ['entry' => $entry, 'redirect_back' => '/en/',
+            '_token' => $form->filter('input[name="_token"]')->attr('value'),
+            'hash' => $form->filter('input[name="hash"]')->attr('value')]);
+        $this->em()->clear();
+
+        self::assertSame(['warning' => ['log.undo.invalid_state']], $this->flashes());
+        self::assertSame('Bulk', $this->find(Part::class, $part)->getName());
+    }
+
+    public function testNothingIsSavedOnDatabaseErrors(): void
+    {
+        $part = $this->createPart('Old');
+        $ids = [];
+        $this->asRequest(function () use (&$ids): void {
+            $users = [(new User())->setName('undo-a')->setPassword('x'), (new User())->setName('undo-b')->setPassword('x')];
+            array_map($this->em()->persist(...), $users);
+            $this->em()->flush();
+            $ids = [$users[0]->getID(), $users[1]->getID()];
+        });
+        //The result would be valid, but the database does not allow to swap unique values in a single step
+        $entry = $this->asRequest(function () use ($part, $ids): void {
+            $this->find(Part::class, $part)->setName('Bulk');
+            foreach ([[0, 'undo-tmp'], [1, 'undo-a'], [0, 'undo-b']] as [$user, $name]) {
+                $this->find(User::class, $ids[$user])->setName($name);
+                $this->em()->flush();
+            }
+        });
+
         $this->confirm($this->preview($entry));
 
         self::assertSame(['error' => ['log.undo.missing_data']], $this->flashes());
         self::assertSame('Bulk', $this->find(Part::class, $part)->getName());
+        self::assertSame('undo-b', $this->find(User::class, $ids[0])->getName());
     }
 
     /**

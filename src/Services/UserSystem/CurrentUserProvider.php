@@ -50,6 +50,19 @@ final readonly class CurrentUserProvider
     }
 
     /**
+     * Loads the logged-in user from the database again, so that unsaved changes of it are discarded. This has to be done
+     * after clearing the entity manager, as the changed user would be used for permission checks and the session otherwise.
+     */
+    public function reloadLoggedInUser(): void
+    {
+        $id = $this->getLoggedInUser()?->getID();
+        $user = $id === null ? null : $this->entityManager->find(User::class, $id);
+        if ($user !== null) {
+            $this->security->getToken()?->setUser($user);
+        }
+    }
+
+    /**
      * Returns the user whose permissions and settings apply currently: The logged-in user, or the anonymous user if
      * nobody is logged in.
      * @return User|null Null, if the anonymous user does not exist in the database, or the logged-in user is not a Part-DB user

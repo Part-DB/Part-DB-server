@@ -177,11 +177,11 @@ class LogController extends AbstractController
         [$id, $mode] = $this->getUndoneEntry($request->request);
         $log_element = $this->findUndoneEntry($id);
 
-        $eventUndoHelper->setMode($mode);
-        $eventUndoHelper->setUndoneEvent($log_element);
-
         try {
-            $this->runUndo(function () use ($log_element, $mode, $undoHandler): true {
+            $this->runUndo(function () use ($id, $log_element, $mode, $undoHandler, $eventUndoHelper): true {
+                $eventUndoHelper->setMode($mode);
+                $eventUndoHelper->setUndoneEvent($log_element);
+
                 $element = $this->findElementToDelete($log_element, $mode);
                 if ($element !== null) {
                     $this->deleteHelper->remove($element);
@@ -190,6 +190,11 @@ class LogController extends AbstractController
 
                     return true;
                 }
+
+                $this->denyInvalidUndo($undoHandler->preview($log_element, $mode));
+                //The entity manager was cleared by the preview
+                $log_element = $this->findUndoneEntry($id);
+                $eventUndoHelper->setUndoneEvent($log_element);
 
                 $context = $undoHandler->execute($log_element, $mode);
                 $this->addFlash('success', match (true) {
@@ -251,9 +256,11 @@ class LogController extends AbstractController
 
         $unchanged = $this->runUndo(function () use ($id, $log_element, $request, $undoHandler): bool {
             //Only do what the user has confirmed
-            if (!hash_equals($undoHandler->preview($log_element)->getHash(), $request->request->getString('hash'))) {
+            $preview = $undoHandler->preview($log_element);
+            if (!hash_equals($preview->getHash(), $request->request->getString('hash'))) {
                 return false;
             }
+            $this->denyInvalidUndo($preview);
             //The entity manager was cleared by the preview
             $undoHandler->execute($this->findUndoneRequestEntry($id));
 
@@ -346,6 +353,16 @@ class LogController extends AbstractController
         }
 
         return $element;
+    }
+
+    /**
+     * @throws UndoNotPossibleException If the elements would have a state afterward, that is not allowed
+     */
+    private function denyInvalidUndo(UndoPreview $preview): void
+    {
+        if ($preview->hasErrors()) {
+            throw new UndoNotPossibleException('log.undo.invalid_state');
+        }
     }
 
     /**

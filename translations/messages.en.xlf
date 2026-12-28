@@ -17879,5 +17879,29 @@ Buerklin-API Authentication server:
         <target>The values of API keys and other secrets are not saved in the log.</target>
       </segment>
     </unit>
+    <unit id="5egScNA" name="log.undo.preview.errors">
+      <segment state="translated">
+        <source>log.undo.preview.errors</source>
+        <target>This can not be undone or reverted, because of the following problems:</target>
+      </segment>
+    </unit>
+    <unit id="SckKBH7" name="log.undo.preview.warnings">
+      <segment state="translated">
+        <source>log.undo.preview.warnings</source>
+        <target>The restored values violate the following rules. You can restore them anyway, but may have to correct them before you can edit the elements again:</target>
+      </segment>
+    </unit>
+    <unit id="l8J9CJn" name="log.undo.preview.lockout">
+      <segment state="translated">
+        <source>log.undo.preview.lockout</source>
+        <target>You would lose your own permission to edit the permissions of users.</target>
+      </segment>
+    </unit>
+    <unit id="CXdNLOU" name="log.undo.invalid_state">
+      <segment state="translated">
+        <source>log.undo.invalid_state</source>
+        <target>This change can not be undone or reverted, because it would create duplicates or lock you out. Open the preview for details.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

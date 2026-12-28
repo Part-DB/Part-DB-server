@@ -40,6 +40,7 @@ use App\Repository\LogEntryRepository;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\Parts\PartLotWithdrawAddHelper;
+use App\Services\UserSystem\CurrentUserProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -61,13 +62,15 @@ final readonly class LogUndoHandler
         private Security $security,
         private UndoChangeCollector $changeCollector,
         private ElementTypeNameGenerator $elementTypeNameGenerator,
+        private UndoValidator $undoValidator,
+        private CurrentUserProvider $currentUserProvider,
     ) {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
     }
 
     /**
      * Undoes or reverts the given log entry, and saves the changes. The caller has to check the permissions for the
-     * target element.
+     * target element, and that the preview does not contain errors.
      *
      * @throws UndoNotPossibleException|NoUndeleteDataException|StockConflictException
      */
@@ -101,7 +104,9 @@ final readonly class LogUndoHandler
     {
         try {
             $move = $this->findStockMove($entry, $mode);
+            $could_edit_permissions = $this->undoValidator->canCurrentUserEditPermissions();
             $context = $this->apply($entry, $mode, $move);
+            $violations = $this->undoValidator->validate($context, $could_edit_permissions);
 
             //The stock of a move is changed relative to the current stock, so nothing gets overwritten
             $conflicts = $mode === EventUndoMode::UNDO && $entry instanceof ElementEditedLogEntry
@@ -114,9 +119,11 @@ final readonly class LogUndoHandler
                 incomplete: $context->isIncomplete(),
                 stockKept: $context->isStockKept(),
                 elementsSkipped: $context->areElementsSkipped(),
+                violations: $violations,
             );
         } finally {
             $this->em->clear();
+            $this->currentUserProvider->reloadLoggedInUser();
         }
     }
 
