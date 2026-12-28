@@ -131,4 +131,21 @@ final class ProjectBomImportTest extends WebTestCase
         self::assertResponseRedirects();
         self::assertSame([3.0], array_values($this->bom()));
     }
+
+    public function testFieldPrioritiesAreUsed(): void
+    {
+        $this->upload('generic_csv', "Designator,Quantity,Value,Part Name\nR1,1,first,second\n");
+        $crawler = $this->client->request('GET', "/en/project/$this->projectId/import_bom/map_fields");
+
+        $form = $crawler->filter('select[name="form[delimiter]"]')->closest('form')->form();
+        foreach (['Designator' => 'Designator', 'Quantity' => 'Quantity', 'Value' => 'Value', 'Part_Name' => 'Value'] as $field => $target) {
+            $form["form[mapping_$field]"] = $target;
+        }
+        //Without the priority, the first column would be used
+        $form['priority_Part_Name'] = '1';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertSame(['second'], array_keys($this->bom()));
+    }
 }

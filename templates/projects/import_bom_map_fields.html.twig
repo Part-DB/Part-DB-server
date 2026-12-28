@@ -91,10 +91,12 @@
                                 {% endif %}
                             </td>
                             <td>
+                                {% set priority_name = 'priority_' ~ (field_name_mapping[field] ?? '') %}
                                 <input type="number"
                                        class="form-control form-control-sm priority-input"
+                                       {% if field_name_mapping[field] is defined %}name="{{ priority_name }}"{% endif %}
                                        min="1"
-                                       value="10"
+                                       value="{{ app.request.request.get(priority_name, 10) }}"
                                        style="width: 80px;"
                                        data-field="{{ field }}"
                                        title="{% trans %}project.bom_import.field_mapping.priority_help{% endtrans %}">

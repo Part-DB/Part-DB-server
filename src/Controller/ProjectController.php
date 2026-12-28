@@ -680,8 +680,8 @@ class ProjectController extends AbstractController
                     $field_mapping[$field] = $target;
 
                     // Get priority from request (default to 10)
-                    $priority = $request->request->get('priority_' . $sanitized_field, 10);
-                    $field_priorities[$field] = (int) $priority;
+                    $priority = (int) $request->request->get('priority_' . $sanitized_field, 10);
+                    $field_priorities[$field] = $priority > 0 ? $priority : 10;
                 }
             }
 
