@@ -130,7 +130,8 @@ class SiValueSort extends FunctionNode
 
         // Extract the prefix: get the full number+prefix match anchored at start, then take the last char
         $fullMatch = "REGEXP_SUBSTR({$field}, '^[[:space:]]*[0-9]+\\.?[0-9]*[[:space:]]*[pnuµmkKMGT]')";
-        $prefixPart = "RIGHT({$fullMatch}, 1)";
+        // The comparison must be done binary, as "m" and "M" are equal in the case-insensitive default collations
+        $prefixPart = "CAST(RIGHT({$fullMatch}, 1) AS BINARY)";
 
         return $this->buildCaseExpression($numericPart, $prefixPart);
     }
