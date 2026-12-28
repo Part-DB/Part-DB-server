@@ -52,6 +52,15 @@ final class Version20261119120000 extends AbstractMultiPlatformMigration
         foreach (self::ENTITY_SOURCES as $source) {
             $this->addSql(sprintf("ALTER TABLE `%s` ADD COLUMN alternative_names LONGTEXT DEFAULT NULL", $source['table']));
         }
+        // GROUP_CONCAT() cuts its result to 1024 bytes by default
+        $this->addSql('SET SESSION group_concat_max_len = 4294967295');
+        foreach (self::ENTITY_SOURCES as $source) {
+            // The old format has a trailing comma
+            $this->addSql(sprintf(
+                "UPDATE `%s` e SET e.alternative_names = (SELECT CONCAT(GROUP_CONCAT(a.name ORDER BY a.sort_index, a.id SEPARATOR ','), ',') FROM alternative_names a WHERE a.type = %d AND a.element_id = e.id)",
+                $source['table'], $source['type']
+            ));
+        }
         $this->addSql('DROP TABLE alternative_names');
     }
 
@@ -70,13 +79,7 @@ final class Version20261119120000 extends AbstractMultiPlatformMigration
         $this->addSql('CREATE INDEX idx_altname_element ON alternative_names (type, element_id)');
         $this->addSql('CREATE INDEX IDX_D81ABF221F1F2A24 ON alternative_names (element_id)');
 
-        foreach (self::ENTITY_SOURCES as $source) {
-            // SQLite cannot DROP columns directly; rebuild each table without alternative_names.
-            // We fetch the CREATE TABLE statement and strip the column.
-            // For simplicity we use a known-good approach: alter via temp table is complex,
-            // so we just leave the column in SQLite (it becomes orphaned but causes no harm).
-            // The column is simply no longer read or written by the application.
-        }
+        // The old columns are dropped later by Version20261228120000
     }
 
     public function sqLiteDown(Schema $schema): void
@@ -106,6 +109,11 @@ final class Version20261119120000 extends AbstractMultiPlatformMigration
     {
         foreach (self::ENTITY_SOURCES as $source) {
             $this->addSql(sprintf('ALTER TABLE %s ADD COLUMN alternative_names TEXT DEFAULT NULL', $source['table']));
+            // The old format has a trailing comma
+            $this->addSql(sprintf(
+                "UPDATE %1$s SET alternative_names = (SELECT STRING_AGG(a.name, ',' ORDER BY a.sort_index, a.id) || ',' FROM alternative_names a WHERE a.type = %2$d AND a.element_id = %1$s.id)",
+                $source['table'], $source['type']
+            ));
         }
         $this->addSql('DROP TABLE alternative_names');
     }
@@ -144,10 +152,16 @@ final class Version20261119120000 extends AbstractMultiPlatformMigration
                 }
 
                 $sortIndex = 0;
+                $longNames = [];
                 foreach (explode(',', $csv) as $name) {
                     $name = trim($name);
                     if ($name === '') {
                         continue;
+                    }
+                    // The old column was a text without a length limit, but a single name has at most 255 characters
+                    if (mb_strlen($name) > 255) {
+                        $longNames[] = $name;
+                        $name = rtrim(mb_substr($name, 0, 255));
                     }
 
                     $this->connection->executeStatement(
@@ -155,6 +169,18 @@ final class Version20261119120000 extends AbstractMultiPlatformMigration
                         [(int) $row['id'], $type, $name, $sortIndex]
                     );
                     ++$sortIndex;
+                }
+
+                // The full names are kept in the comment of the element, so they are not lost
+                if ($longNames !== []) {
+                    $quotedTable = $dbType === 'mysql' ? "`{$table}`" : $table;
+                    $comment = (string) $this->connection->fetchOne(sprintf('SELECT comment FROM %s WHERE id = ?', $quotedTable), [$row['id']]);
+                    $this->connection->executeStatement(
+                        sprintf('UPDATE %s SET comment = ? WHERE id = ?', $quotedTable),
+                        [ltrim($comment."\n\nShortened from the alternative name(s):\n\n".implode("\n\n", $longNames)), $row['id']]
+                    );
+                    $this->write(sprintf('Table %s, element #%d: the alternative name(s) "%s" were longer than 255 characters and have been shortened. The full name(s) are kept in the comment of the element.',
+                        $table, $row['id'], implode('", "', $longNames)));
                 }
             }
         }
@@ -164,7 +190,7 @@ final class Version20261119120000 extends AbstractMultiPlatformMigration
     {
         $dbType = $this->getDatabaseType();
 
-        // SQLite cannot easily drop columns; leave them (orphaned but harmless).
+        // On SQLite the columns are dropped later by Version20261228120000
         if ($dbType === 'sqlite') {
             return;
         }
