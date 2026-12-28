@@ -86,7 +86,7 @@ class ToolsTreeBuilder
 
         return $this->cache->get($key, function (ItemInterface $item) {
             //Invalidate tree, whenever group or the user changes
-            $item->tag(['tree_tools', 'groups', $this->keyGenerator->generateKey()]);
+            $item->tag(['tree_tools', 'groups', $this->keyGenerator->generateTag()]);
 
             $tree = [];
             if ($this->getToolsNode() !== []) {

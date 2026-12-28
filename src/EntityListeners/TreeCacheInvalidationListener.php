@@ -71,7 +71,7 @@ class TreeCacheInvalidationListener
 
         //For user changes, we invalidate the cache for this user
         if ($element instanceof User) {
-            $tags[] = $this->keyGenerator->generateKey($element);
+            $tags[] = $this->keyGenerator->generateTag($element);
 
             //The database deletes the custom views of a deleted user, which may be shared and shown in the trees of
             //all users. No listener of the views is called for that, so renew the trees here.

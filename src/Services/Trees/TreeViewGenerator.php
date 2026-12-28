@@ -101,7 +101,7 @@ class TreeViewGenerator
 
         return $this->cache->get($key, function (ItemInterface $item) use ($class, $parent, $mode, $selectedElement, $secure_class_name) {
             // Invalidate when groups, an element with the class or the user changes
-            $item->tag(['groups', 'tree_treeview', $this->keyGenerator->generateKey(), $secure_class_name]);
+            $item->tag(['groups', 'tree_treeview', $this->keyGenerator->generateTag(), $secure_class_name]);
             return $this->getTreeViewUncached($class, $parent, $mode, $selectedElement);
         });
     }
@@ -342,7 +342,7 @@ class TreeViewGenerator
 
         return $this->cache->get($key, function (ItemInterface $item) use ($repo, $parent, $secure_class_name) {
             // Invalidate when groups, an element with the class or the user changes
-            $item->tag(['groups', 'tree_treeview', $this->keyGenerator->generateKey(), $secure_class_name]);
+            $item->tag(['groups', 'tree_treeview', $this->keyGenerator->generateTag(), $secure_class_name]);
             return $repo->getGenericNodeTree($parent); //@phpstan-ignore-line
         });
     }

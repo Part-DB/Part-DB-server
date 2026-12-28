@@ -78,7 +78,7 @@ final readonly class LabelProfileDropdownHelper
 
         return $this->cache->get($key, function (ItemInterface $item) use ($repo, $type, $secure_class_name) {
             // Invalidate when groups, an element with the class or the user changes
-            $item->tag(['groups', 'tree_treeview', $this->keyGenerator->generateKey(), $secure_class_name]);
+            $item->tag(['groups', 'tree_treeview', $this->keyGenerator->generateTag(), $secure_class_name]);
 
             return $repo->getDropdownProfiles($type);
         });

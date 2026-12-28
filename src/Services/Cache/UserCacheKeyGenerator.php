@@ -63,4 +63,18 @@ class UserCacheKeyGenerator
         //Use the unique user id and the locale to generate the key
         return 'user_'.$user->getID().'_'.$locale;
     }
+
+    /**
+     * Generates a cache tag for the given user, which can be used to invalidate all caches of this user.
+     * In contrast to the key, it does not depend on the locale: The user can be changed by somebody using another language.
+     *
+     * @param User|null $user The user for which the tag should be generated. When set to null, the currently logged in
+     *                        user is used.
+     */
+    public function generateTag(?User $user = null): string
+    {
+        $user ??= $this->security->getUser();
+
+        return 'user_'.($user instanceof User && $user->getID() !== null ? $user->getID() : User::ID_ANONYMOUS);
+    }
 }

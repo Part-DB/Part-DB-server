@@ -107,4 +107,23 @@ final class UserCacheKeyGeneratorTest extends TestCase
         $key = $service->generateKey();
         $this->assertStringContainsString('99', $key);
     }
+
+    public function testTagDoesNotDependOnLocale(): void
+    {
+        $user = $this->makeUserWithId(5);
+        $german = new Request();
+        $german->setLocale('de');
+        $english = new Request();
+        $english->setLocale('en');
+
+        //The tag must be the same for the user itself and for another user, who edits this user using another language
+        $tag = $this->makeGenerator($user, $english)->generateTag();
+        $this->assertSame($tag, $this->makeGenerator($this->makeUserWithId(2), $german)->generateTag($user));
+        $this->assertNotSame($tag, $this->makeGenerator($user, $english)->generateTag($this->makeUserWithId(6)));
+
+        $this->assertSame(
+            $this->makeGenerator(null)->generateTag(),
+            $this->makeGenerator($user)->generateTag($this->makeUserWithId(User::ID_ANONYMOUS))
+        );
+    }
 }
