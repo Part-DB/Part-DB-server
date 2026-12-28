@@ -184,4 +184,27 @@ final class UserTest extends TestCase
         //Department must not be changed
         $this->assertSame('Test Department', $user->getDepartment());
     }
+
+    public function testCloneDoesNotCopyCredentials(): void
+    {
+        $user = (new User())->setPassword('hash')->setNeedPwChange(false)->setPwResetToken('token')
+            ->setPwResetExpires(new \DateTimeImmutable('+1 hour'))->setGoogleAuthenticatorSecret('secret')->setBackupCodes(['code']);
+        $user->getWebauthnKeys()->add($this->createStub(WebauthnKey::class));
+        (new \ReflectionProperty(User::class, 'id'))->setValue($user, 1);
+
+        $clone = clone $user;
+
+        $this->assertSame('', $clone->getPassword());
+        $this->assertTrue($clone->isNeedPwChange());
+        $this->assertNull($clone->getPwResetToken());
+        $this->assertNull($clone->getPwResetExpires());
+        $this->assertNull($clone->getGoogleAuthenticatorSecret());
+        $this->assertSame([], $clone->getBackupCodes());
+        $this->assertCount(0, $clone->getWebauthnKeys());
+        $this->assertNotSame($user->getPermissions(), $clone->getPermissions());
+
+        //The original must stay the same
+        $this->assertSame('hash', $user->getPassword());
+        $this->assertCount(1, $user->getWebauthnKeys());
+    }
 }

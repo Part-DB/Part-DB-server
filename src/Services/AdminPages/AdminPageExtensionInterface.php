@@ -50,6 +50,12 @@ interface AdminPageExtensionInterface
     public function beforeNew(Request $request): ?Response;
 
     /**
+     * Called after an element was cloned to prefill the form of a new element, before the form is built.
+     * Everything the user must not copy has to be removed from the clone here.
+     */
+    public function onClone(object $clone): void;
+
+    /**
      * Called at the very start of the delete action, before the CSRF check.
      * Throw an exception or return a Response to short-circuit.
      * Return null to proceed normally.

@@ -350,6 +350,28 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
         $this->api_tokens = new ArrayCollection();
     }
 
+    public function __clone()
+    {
+        //Embeddables are shared by a shallow copy, so changes to the clone would also change the original user
+        $this->permissions = clone $this->getPermissions();
+
+        if ($this->id) {
+            //The credentials belong to the original user only
+            $this->password = null;
+            $this->need_pw_change = true;
+            $this->pw_reset_token = null;
+            $this->pw_reset_expires = null;
+            $this->googleAuthenticatorSecret = null;
+            $this->backupCodes = [];
+            $this->backupCodesGenerationDate = null;
+            $this->trustedDeviceCookieVersion = 0;
+            $this->u2fKeys = new ArrayCollection();
+            $this->webauthn_keys = new ArrayCollection();
+            $this->api_tokens = new ArrayCollection();
+        }
+        parent::__clone();
+    }
+
     /**
      * Returns a string representation of this user (the full name).
      * E.g. 'Jane Doe (j.doe) [DISABLED].

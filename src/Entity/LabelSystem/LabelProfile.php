@@ -133,6 +133,13 @@ class LabelProfile extends AttachmentContainingDBElement
         $this->options = new LabelOptions();
     }
 
+    public function __clone()
+    {
+        //Embeddables are shared by a shallow copy, so changes to the clone would also change the original profile
+        $this->options = clone $this->options;
+        parent::__clone();
+    }
+
     public function getOptions(): LabelOptions
     {
         return $this->options;

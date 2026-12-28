@@ -139,6 +139,19 @@ final class UserAdminExtension extends AbstractAdminPageExtension
         return null;
     }
 
+    public function onClone(object $clone): void
+    {
+        if (!$clone instanceof User) {
+            throw new \InvalidArgumentException('Expected ' . User::class . ', got ' . $clone::class . '.');
+        }
+
+        //The permission fields are disabled for these users, so the copied permissions would be granted without a check
+        if (!$this->authChecker->isGranted('edit_permissions', $clone)) {
+            $clone->getPermissions()->resetPermissions();
+            $clone->setGroup(null);
+        }
+    }
+
     public function beforeDelete(object $entity, Request $request): ?Response
     {
         if (!$entity instanceof User) {

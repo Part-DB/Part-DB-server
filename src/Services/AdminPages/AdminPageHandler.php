@@ -223,6 +223,9 @@ final readonly class AdminPageHandler
         $cloneSource = $cloneId !== null ? $this->fetchEntity($entityClass, $cloneId) : null;
         /** @var AbstractNamedDBElement $newEntity */
         $newEntity = $cloneSource !== null ? clone $cloneSource : new $entityClass();
+        if ($cloneSource !== null) {
+            $extension?->onClone($newEntity);
+        }
         $config = $this->registry->getConfig($entityClass);
 
         $this->denyAccess('read', $newEntity);

@@ -42,6 +42,10 @@ abstract class AbstractAdminPageExtension implements AdminPageExtensionInterface
         return null;
     }
 
+    public function onClone(object $clone): void
+    {
+    }
+
     public function beforeDelete(object $entity, Request $request): ?Response
     {
         return null;

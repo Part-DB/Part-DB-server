@@ -89,6 +89,19 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
         return null;
     }
 
+    public function onClone(object $clone): void
+    {
+        if (!$clone instanceof Group) {
+            throw new \InvalidArgumentException('Expected ' . Group::class . ', got ' . $clone::class . '.');
+        }
+
+        //The permission fields are disabled for these users, so the copied permissions would be granted without a check
+        if (!$this->authChecker->isGranted('edit_permissions', $clone)) {
+            $clone->getPermissions()->resetPermissions();
+            $clone->setParent(null);
+        }
+    }
+
     public function beforeDelete(object $entity, Request $request): ?Response
     {
         $this->requireFullAuth();

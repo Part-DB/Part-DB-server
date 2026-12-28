@@ -120,6 +120,18 @@ class Group extends AbstractStructuralDBElement implements HasPermissionsInterfa
         $this->children = new ArrayCollection();
     }
 
+    public function __clone()
+    {
+        //Embeddables are shared by a shallow copy, so changes to the clone would also change the original group
+        $this->permissions = clone $this->getPermissions();
+
+        if ($this->id) {
+            //The users still belong to the original group
+            $this->users = new ArrayCollection();
+        }
+        parent::__clone();
+    }
+
     /**
      * Check if the users of this group are enforced to have two factor authentification (2FA) enabled.
      */
