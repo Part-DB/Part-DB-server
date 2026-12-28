@@ -153,7 +153,8 @@ class PartRepository extends NamedDBElementRepository
             ->orWhere('ILIKE(_category.name, :query) = TRUE')
             ->orWhere('ILIKE(_footprint.name, :query) = TRUE')
             ->groupBy('part.id')
-            ->setParameter('query', '%'.$query.'%');
+            //The query is no pattern, so the wildcards must be searched literally
+            ->setParameter('query', '%'.addcslashes($query, '%_\\').'%');
 
         return $this->getSortedAutocompleteResults($qb, $sort, $direction, $max_limits);
     }
@@ -487,25 +488,27 @@ class PartRepository extends NamedDBElementRepository
             return null;
         }
 
-        $qb = $this->createQueryBuilder('part');
+        //The oldest part with this description determines the format of the IPN
+        $parts = $this->createQueryBuilder('part')
+            ->select('part')
+            ->where("part.description LIKE :descriptionPattern ESCAPE '!'")
+            ->andWhere("part.ipn IS NOT NULL AND part.ipn != ''")
+            ->setParameter('descriptionPattern', self::escapeLikePattern($description).'%')
+            ->orderBy('part.id', \SortDirection::Ascending)
+            ->setMaxResults(1)
+            ->getQuery()->getResult();
 
-        $qb->select('part')
-            ->where('part.description LIKE :descriptionPattern')
-            ->setParameter('descriptionPattern', $description.'%')
-            ->orderBy('part.id', \SortDirection::Ascending);
+        $ipn = isset($parts[0]) ? (string) $parts[0]->getIpn() : '';
 
-        $partsBySameDescription = $qb->getQuery()->getResult();
-        $givenIpnsWithSameDescription = [];
+        return $ipn !== '' ? $this->getNextIpnSuggestion($ipn) : null;
+    }
 
-        foreach ($partsBySameDescription as $part) {
-            if ($part->getIpn() === null || $part->getIpn() === '') {
-                continue;
-            }
-
-            $givenIpnsWithSameDescription[] = $part->getIpn();
-        }
-
-        return $this->getNextIpnSuggestion($givenIpnsWithSameDescription);
+    /**
+     * Escapes the wildcards of a LIKE pattern, for conditions with ESCAPE '!'.
+     */
+    private static function escapeLikePattern(string $value): string
+    {
+        return strtr($value, ['!' => '!!', '%' => '!%', '_' => '!_']);
     }
 
     private function generateNextPossibleGlobalIncrement(): string
@@ -560,7 +563,7 @@ class PartRepository extends NamedDBElementRepository
         //The wildcards in the prefix must be escaped. The exact format is checked below, as this is easier to do in PHP
         $qb->select('part.id', 'part.ipn')
             ->where("part.ipn LIKE :ipnPattern ESCAPE '!'")
-            ->setParameter('ipnPattern', strtr($prefix, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%')
+            ->setParameter('ipnPattern', self::escapeLikePattern($prefix).'%')
             ->orderBy('part.id', \SortDirection::Ascending);
 
         // Collect all used increments in the category
@@ -596,39 +599,38 @@ class PartRepository extends NamedDBElementRepository
     }
 
     /**
-     * Generates the next IPN suggestion based on the maximum numeric suffix found in the given IPNs.
+     * Generates the next free IPN with the same format as the given one: The number at the end (e.g. "_2") is replaced by the
+     * next one, which is higher than the numbers of all existing parts with the same base IPN.
      *
-     * The new IPN is constructed using the base format of the first provided IPN,
-     * incremented by the next free numeric suffix. If no base IPNs are found,
-     * returns null.
+     * @param string $ipn The IPN of an existing part
      *
-     * @param array $givenIpns List of IPNs to analyze.
-     *
-     * @return string|null The next suggested IPN, or null if no base IPNs can be derived.
+     * @return string|null The next suggested IPN, or null if the IPN has no base.
      */
-    private function getNextIpnSuggestion(array $givenIpns): ?string {
-        $maxSuffix = 0;
-
-        foreach ($givenIpns as $ipn) {
-            // Check whether the IPN contains a suffix "_ <number>"
-            if (preg_match('/_(\d+)$/', $ipn, $matches)) {
-                $suffix = (int)$matches[1];
-                if ($suffix > $maxSuffix) {
-                    $maxSuffix = $suffix; // Höchste Nummer speichern
-                }
-            }
-        }
-
-        // Find the basic format (the IPN without suffix) from the first IPN
-        $baseIpn = $givenIpns[0] ?? '';
-        $baseIpn = preg_replace('/_\d+$/', '', $baseIpn); // Remove existing "_ <number>"
-
+    private function getNextIpnSuggestion(string $ipn): ?string
+    {
+        // The basic format is the IPN without suffix
+        $baseIpn = preg_replace('/_\d+$/D', '', $ipn);
         if ($baseIpn === '') {
             return null;
         }
 
-        // Generate next free possible IPN
-        return $baseIpn . '_' . ($maxSuffix + 1);
+        $prefix = $baseIpn.'_';
+        $usedIpns = $this->createQueryBuilder('part')
+            ->select('part.ipn')
+            ->where("part.ipn LIKE :ipnPattern ESCAPE '!'")
+            ->setParameter('ipnPattern', self::escapeLikePattern($prefix).'%')
+            ->getQuery()->getArrayResult();
+
+        $maxSuffix = 0;
+        foreach ([$ipn, ...array_column($usedIpns, 'ipn')] as $usedIpn) {
+            //Depending on the database, the LIKE (and the unique constraint of the IPN) is case-insensitive
+            if (mb_strtolower(mb_substr($usedIpn, 0, mb_strlen($prefix))) === mb_strtolower($prefix)
+                && preg_match('/^\d+$/D', mb_substr($usedIpn, mb_strlen($prefix))) === 1) {
+                $maxSuffix = max($maxSuffix, (int) mb_substr($usedIpn, mb_strlen($prefix)));
+            }
+        }
+
+        return $prefix.($maxSuffix + 1);
     }
 
     /**

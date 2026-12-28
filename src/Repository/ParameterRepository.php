@@ -45,6 +45,8 @@ class ParameterRepository extends DBElementRepository
             ->addSelect('parameter.symbol')
             ->addSelect('parameter.unit')
             ->where('ILIKE(parameter.name, :name) = TRUE');
+        //The name is no pattern, so the wildcards must be searched literally
+        $name = addcslashes($name, '%_\\');
         if ($exact) {
             $qb->setParameter('name', $name);
         } else {
