@@ -61,7 +61,7 @@ class ExponentialNumberTransformer extends NumberToLocalizedStringTransformer
         }
 
         //If the value is too small, the number formatter would return 0, therfore use exponential notation for small numbers
-        if (abs($value) < 1e-3) {
+        if ((float) $value !== 0.0 && abs($value) < 1e-3) {
             $formatter = $this->getScientificNumberFormatter();
         } else {
             $formatter = $this->getNumberFormatter();
