@@ -282,7 +282,12 @@ final class AdvancedSearchPartsProcessor implements ProcessorInterface
             throw new BadRequestHttpException(sprintf('Invalid orderDirection "%s". Valid values are: ASC, DESC', $direction));
         }
 
-        $qb->addOrderBy(self::ORDER_BY_FIELDS[$orderBy], $direction === 'DESC' ? \SortDirection::Descending : \SortDirection::Ascending);
+        $direction = $direction === 'DESC' ? \SortDirection::Descending : \SortDirection::Ascending;
+        $qb->addOrderBy(self::ORDER_BY_FIELDS[$orderBy], $direction);
+        //Parts with equal values would have no defined order otherwise
+        if ($orderBy !== 'id') {
+            $qb->addOrderBy('part.id', $direction);
+        }
     }
 
     /**
