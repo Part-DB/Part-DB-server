@@ -235,4 +235,35 @@ final class DTOtoEntityConverterTest extends WebTestCase
         $datasheet = $entity->getAttachments()[5];
         $this->assertSame('Duplicate (3)', $datasheet->getName());
     }
+
+    public function testDuplicateImageNamesAreNumbered(): void
+    {
+        $part = $this->service->convertPart(new PartDetailDTO(provider_key: 'test', provider_id: '1', name: 'Test', description: '',
+            images: [new FileDTO('https://a.example/1.jpg', 'Img'), new FileDTO('https://a.example/2.jpg', 'Img'), new FileDTO('https://a.example/3.jpg', 'Img')]));
+
+        $this->assertSame(['Img', 'Img (2)', 'Img (3)'], $part->getAttachments()->map(static fn ($attachment) => $attachment->getName())->toArray());
+    }
+
+    public function testFileNameOfUrlWithoutPath(): void
+    {
+        $type = new AttachmentType();
+        $this->assertSame('files.example', $this->service->convertFile(new FileDTO('https://files.example?id=5'), $type)->getName());
+        $this->assertSame('files.example', $this->service->convertFile(new FileDTO('https://files.example/'), $type)->getName());
+    }
+
+    public function testPricesWithInvalidCurrency(): void
+    {
+        $orderdetail = $this->service->convertPurchaseInfo(new PurchaseInfoDTO(distributor_name: 'Shop', order_number: '1', prices: [
+            new PriceDTO(minimum_discount_amount: 1, price: '1', currency_iso_code: 'credits'),
+            new PriceDTO(minimum_discount_amount: 1, price: '2', currency_iso_code: ''),
+            new PriceDTO(minimum_discount_amount: 10, price: '3', currency_iso_code: 'usd'),
+        ], product_url: null));
+
+        //The price in an unknown currency is ignored, no currency means the base currency
+        $prices = $orderdetail->getPricedetails()->toArray();
+        $this->assertCount(2, $prices);
+        $this->assertSame('2.00000', (string) $prices[0]->getPrice());
+        $this->assertNull($prices[0]->getCurrency());
+        $this->assertSame('USD', $prices[1]->getCurrency()?->getIsoCode());
+    }
 }

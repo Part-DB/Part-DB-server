@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem;
 
+use Symfony\Component\Intl\Currencies;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\PartAttachment;
@@ -94,7 +95,7 @@ final class DTOtoEntityConverter
         $entity->setPrice($dto->getPriceAsBigDecimal());
         $entity->setPriceRelatedQuantity($dto->price_related_quantity);
 
-        if ($dto->currency_iso_code !== null) {
+        if ($dto->currency_iso_code !== null && trim($dto->currency_iso_code) !== '') {
             $entity->setCurrency($this->getCurrency($dto->currency_iso_code));
         } else {
             $entity->setCurrency(null);
@@ -116,6 +117,10 @@ final class DTOtoEntityConverter
         $quantities = [];
         foreach ($dto->prices as $price) {
             if (in_array($price->minimum_discount_amount, $quantities, true)) {
+                continue;
+            }
+            //Without knowing the currency the price would be wrong
+            if (!$this->isKnownCurrency($price->currency_iso_code)) {
                 continue;
             }
             $quantities[] = $price->minimum_discount_amount;
@@ -155,7 +160,10 @@ final class DTOtoEntityConverter
 
     private function getAttachmentNameFromURL(string $url): string
     {
-        return basename(parse_url($url, PHP_URL_PATH));
+        $name = basename((string) parse_url($url, PHP_URL_PATH));
+
+        //URLs without a path have no file name, so use the domain instead
+        return $name !== '' ? $name : ((string) parse_url($url, PHP_URL_HOST) ?: $url);
     }
 
     /**
@@ -235,7 +243,7 @@ final class DTOtoEntityConverter
 
             $attachments_grouped[$attachment->getName()][] = $attachment;
             if (count($attachments_grouped[$attachment->getName()]) > 1) {
-                $attachment->setName($attachment->getName() . ' (' . (count($attachments_grouped[$attachment->getName()]) + 1) . ')');
+                $attachment->setName($attachment->getName() . ' (' . count($attachments_grouped[$attachment->getName()]) . ')');
             }
 
 
@@ -324,12 +332,24 @@ final class DTOtoEntityConverter
     }
 
     /**
+     * Checks if the given currency code is valid. A missing currency is allowed, as it means the base currency.
+     */
+    private function isKnownCurrency(?string $iso_code): bool
+    {
+        $iso_code = strtoupper(trim($iso_code ?? ''));
+
+        return $iso_code === '' || $iso_code === $this->base_currency || Currencies::exists($iso_code);
+    }
+
+    /**
      * Returns the currency entity for the given ISO code or create it if it does not exist
      * @param  string  $iso_code
      * @return Currency|null
      */
     private function getCurrency(string $iso_code): ?Currency
     {
+        $iso_code = strtoupper(trim($iso_code));
+
         //Check if the currency is the base currency (then we can just return null)
         if ($iso_code === $this->base_currency) {
             return null;

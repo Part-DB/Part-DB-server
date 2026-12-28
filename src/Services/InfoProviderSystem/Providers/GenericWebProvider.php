@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\Providers;
 
+use App\Services\InfoProviderSystem\PriceParser;
 use App\Entity\Attachments\Attachment;
 use App\Exceptions\ProviderIDNotSupportedException;
 use App\Helpers\RandomizeUseragentHttpClient;
@@ -149,6 +150,41 @@ class GenericWebProvider implements InfoProviderInterface
         return implode(' -> ', $categories);
     }
 
+    /**
+     * Creates the price of a single piece. Many pages do not use the machine-readable format, but something like "1.234,56 €".
+     * @return PriceDTO[] Empty, if no price could be found in the given text
+     */
+    private function createPrices(?string $price, ?string $currency): array
+    {
+        $currency = $currency !== null && trim($currency) !== '' ? strtoupper(trim($currency)) : null;
+        $price = PriceParser::parse($price, $currency, commaGroupsThousands: true);
+
+        return $price === null ? [] : [new PriceDTO(minimum_discount_amount: 1, price: $price, currency_iso_code: $currency)];
+    }
+
+    /**
+     * Returns the given weight in grams, or null if it (or its unit) is unknown.
+     */
+    private function parseMass(QuantitativeValue $weight): ?float
+    {
+        //Some pages write the unit directly into the value (like "1.5 kg")
+        if (!preg_match('/^\s*(\d+(?:[.,]\d+)?)\s*([a-z]*)\s*$/i', $weight->value->toString() ?? '', $matches)) {
+            return null;
+        }
+
+        $unit = $matches[2] !== '' ? $matches[2] : ($weight->unitCode->toString() ?? $weight->unitText->toString() ?? '');
+        $factor = match (strtolower(trim($unit))) {
+            'grm', 'g', 'gram', 'grams' => 1.0,
+            'kgm', 'kg', 'kilogram', 'kilograms' => 1000.0,
+            'mgm', 'mg' => 0.001,
+            'lbr', 'lb', 'lbs' => 453.59237,
+            'onz', 'oz' => 28.349523125,
+            default => null,
+        };
+
+        return $factor === null ? null : round((float) str_replace(',', '.', $matches[1]) * $factor, 6);
+    }
+
     private function productToPart(Product $product, string $url, Crawler $dom, ?BreadcrumbList $categoryBreadcrumb): PartDetailDTO
     {
         $notes = $product->description->toString() ?? "";
@@ -166,21 +202,11 @@ class GenericWebProvider implements InfoProviderInterface
         if ($offer !== null) {
             $prices = [];
             if ($offer->price->toString() !== null) {
-                $prices = [new PriceDTO(
-                    minimum_discount_amount: 1,
-                    price: $offer->price->toString(),
-                    currency_iso_code: $offer->priceCurrency?->toString()
-                )];
+                $prices = $this->createPrices($offer->price->toString(), $offer->priceCurrency?->toString());
             } elseif ($offer instanceof AggregateOffer) { //Check for nested offers (like IKEA does it)
                 $offer2 = $offer->offers->getFirstValue();
                 if ($offer2 !== null && $offer2->price->toString() !== null) {
-                    $prices = [
-                        new PriceDTO(
-                            minimum_discount_amount: 1,
-                            price: $offer2->price->toString(),
-                            currency_iso_code: $offer2->priceCurrency?->toString()
-                        )
-                    ];
+                    $prices = $this->createPrices($offer2->price->toString(), $offer2->priceCurrency?->toString());
                 }
             }
 
@@ -225,7 +251,7 @@ class GenericWebProvider implements InfoProviderInterface
         //Try to extract weight
         $mass = null;
         if (($weight = $product->weight?->getFirstValue()) instanceof QuantitativeValue) {
-            $mass = $weight->value->toString();
+            $mass = $this->parseMass($weight);
         }
 
         return new PartDetailDTO(
@@ -422,20 +448,14 @@ class GenericWebProvider implements InfoProviderInterface
 
         $prices = [];
         if ($price = $this->getMetaContent($dom, 'product:price:amount')) {
-            $prices[] = new PriceDTO(
-                minimum_discount_amount: 1,
-                price: $price,
-                currency_iso_code: $this->getMetaContent($dom, 'product:price:currency'),
-            );
+            $prices = $this->createPrices($price, $this->getMetaContent($dom, 'product:price:currency'));
         } else {
             //Amazon fallback
             $amazonAmount = $dom->filter('input[type="hidden"][name*="amount"]');
             if ($amazonAmount->count() > 0) {
-                $prices[] = new PriceDTO(
-                    minimum_discount_amount: 1,
-                    price: $amazonAmount->first()->attr('value'),
-                    currency_iso_code: $dom->filter('input[type="hidden"][name*="currencyCode"]')->first()->attr('value'),
-                );
+                $amazonCurrency = $dom->filter('input[type="hidden"][name*="currencyCode"]');
+                $prices = $this->createPrices($amazonAmount->first()->attr('value'),
+                    $amazonCurrency->count() > 0 ? $amazonCurrency->first()->attr('value') : null);
             }
         }
 

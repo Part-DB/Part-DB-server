@@ -243,14 +243,14 @@ final class DTOJsonSchemaConverter
                         $prices[] = new PriceDTO(
                             minimum_discount_amount: (int) ($p['minimum_quantity'] ?? 1),
                             price: (string) ($p['price'] ?? 0),
-                            currency_iso_code: $p['currency'] ?? null,
+                            currency_iso_code: self::normalizeCurrency($p['currency'] ?? null),
                             price_related_quantity: 1,
                         );
                     }
                 }
 
                 $vendorInfos[] = new PurchaseInfoDTO(
-                    distributor_name: $v['distributor_name'] ?? $distributorNameFallback,
+                    distributor_name: self::textOrNull($v['distributor_name'] ?? null) ?? $distributorNameFallback,
                     order_number: self::textOrNull($v['order_number'] ?? null) ?? 'Unknown',
                     prices: $prices,
                     product_url: self::textOrNull($v['product_url'] ?? null) ?? $productUrl,
@@ -298,5 +298,20 @@ final class DTOJsonSchemaConverter
         }
 
         return $value;
+    }
+
+    /**
+     * Models sometimes return the symbol instead of the ISO code. Only the unambiguous symbols are converted.
+     */
+    private static function normalizeCurrency(mixed $value): ?string
+    {
+        $value = self::textOrNull($value);
+
+        return match ($value) {
+            null => null,
+            '€' => 'EUR',
+            '£' => 'GBP',
+            default => strtoupper(trim($value)),
+        };
     }
 }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\InfoProviderSystem\Providers;
 
+use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
 use App\Services\InfoProviderSystem\CreateFromUrlHelper;
 use App\Services\InfoProviderSystem\Providers\GenericWebProvider;
 use App\Services\InfoProviderSystem\SubmittedPageStorage;
@@ -131,5 +132,58 @@ class GenericWebProviderTest extends TestCase
 
         self::assertSame('https://8.8.8.8/product', $part->provider_id);
         self::assertSame('https://8.8.8.8/product', $part->provider_url);
+    }
+
+    private function getDetails(string $html): PartDetailDTO
+    {
+        $provider = new GenericWebProvider(
+            new MockHttpClient(new MockResponse($html)),
+            SettingsTestHelper::createSettingsDummy(GenericWebProviderSettings::class),
+            (new \ReflectionClass(CreateFromUrlHelper::class))->newInstanceWithoutConstructor(),
+            $this->createStub(SubmittedPageStorage::class),
+        );
+
+        return $provider->getDetails('https://8.8.8.8/product', [GenericWebProvider::OPTION_SKIP_DELEGATION => true]);
+    }
+
+    private static function productPage(array $data): string
+    {
+        return '<html><head><script type="application/ld+json">'
+            .json_encode(['@context' => 'https://schema.org', '@type' => 'Product', 'name' => 'Example part'] + $data, JSON_THROW_ON_ERROR)
+            .'</script></head></html>';
+    }
+
+    #[DataProvider('localizedPrices')]
+    public function testLocalizedPrices(string $price, ?string $expected): void
+    {
+        $prices = $this->getDetails(self::productPage(['offers' => ['@type' => 'Offer', 'price' => $price, 'priceCurrency' => 'EUR']]))->vendor_infos[0]->prices;
+        self::assertSame($expected, $prices[0]->price ?? null);
+
+        $prices = $this->getDetails('<html><head><title>x</title><meta property="product:price:amount" content="'.$price.'"></head></html>')->vendor_infos[0]->prices;
+        self::assertSame($expected, $prices[0]->price ?? null);
+    }
+
+    public static function localizedPrices(): \Iterator
+    {
+        yield ['12,50', '12.50'];
+        yield ['1.234,56 €', '1234.56'];
+        yield ['1,234.56', '1234.56'];
+        yield ['on request', null];
+    }
+
+    #[DataProvider('weights')]
+    public function testWeightIsConvertedToGrams(array $weight, ?float $expected): void
+    {
+        self::assertSame($expected, $this->getDetails(self::productPage(['weight' => ['@type' => 'QuantitativeValue'] + $weight]))->mass);
+    }
+
+    public static function weights(): \Iterator
+    {
+        yield [['value' => '1.5', 'unitCode' => 'KGM'], 1500.0];
+        yield [['value' => 20, 'unitText' => 'g'], 20.0];
+        yield [['value' => '1,5 kg'], 1500.0];
+        yield [['value' => '1', 'unitCode' => 'LBR'], 453.59237];
+        yield 'unknown unit' => [['value' => '3'], null];
+        yield 'no number' => [['value' => 'light', 'unitCode' => 'KGM'], null];
     }
 }

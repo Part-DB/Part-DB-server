@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\Providers;
 
+use App\Services\InfoProviderSystem\PriceParser;
 use App\Entity\Parts\ManufacturingStatus;
 use App\Services\InfoProviderSystem\DTOs\FileDTO;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
@@ -279,26 +280,6 @@ class MouserProvider implements InfoProviderInterface
         return $result;
     }
 
-    /*
-    * Mouser API price is a string in the form "n[.,]nnn[.,] currency"
-    * then this convert it to a number
-    * Austria has a format like "€ 2,10"
-    */
-    private function priceStrToFloat($val): float
-    {
-        //Remove any character that is not a number, dot or comma (like currency symbols)
-        $val = preg_replace('/[^0-9.,]/', '', $val);
-
-        //Trim the string
-        $val = trim($val);
-
-        //Convert commas to dots
-        $val = str_replace(",", ".", $val);
-        //Remove any dot that is not the last one (to avoid problems with thousands separators)
-        $val = preg_replace('/\.(?=.*\.)/', '', $val);
-        return (float)$val;
-    }
-
     private function mapCurrencyCode(string $currency): string
     {
         //Mouser uses "RMB" for Chinese Yuan, but the correct ISO code is "CNY"
@@ -324,11 +305,16 @@ class MouserProvider implements InfoProviderInterface
         $prices = [];
 
         foreach ($price_breaks as $price_break) {
-            $number = $this->priceStrToFloat($price_break['Price']);
+            $currency = $this->mapCurrencyCode($price_break['Currency']);
+            //The price is a localized string like "$1,234.56" or "€ 2,10"
+            $price = PriceParser::parse($price_break['Price'], $currency);
+            if ($price === null) {
+                continue;
+            }
             $prices[] = new PriceDTO(
                 minimum_discount_amount: $price_break['Quantity'],
-                price: (string)$number,
-                currency_iso_code: $this->mapCurrencyCode($price_break['Currency'])
+                price: $price,
+                currency_iso_code: $currency
             );
         }
 

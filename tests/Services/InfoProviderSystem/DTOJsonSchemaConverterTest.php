@@ -209,4 +209,15 @@ final class DTOJsonSchemaConverterTest extends TestCase
         $dto = $converter->jsonToDTO(['name' => 'BC547', 'description' => '', 'manufacturing_status' => 'nrfnd'], 'test', 'id');
         self::assertSame(ManufacturingStatus::NRFND, $dto->manufacturing_status);
     }
+
+    public function testEmptyVendorTextsAndCurrencySymbols(): void
+    {
+        $dto = (new DTOJsonSchemaConverter())->jsonToDTO(['name' => 'Test', 'description' => '', 'vendor_infos' => [[
+            'distributor_name' => '',
+            'prices' => array_map(static fn (string $currency): array => ['minimum_quantity' => 1, 'price' => 1.5, 'currency' => $currency], ['', '€', 'usd']),
+        ]]], 'ai', 'id', 'https://shop.example/', 'Fallback');
+
+        $this->assertSame('Fallback', $dto->vendor_infos[0]->distributor_name);
+        $this->assertSame([null, 'EUR', 'USD'], array_map(static fn ($price) => $price->currency_iso_code, $dto->vendor_infos[0]->prices));
+    }
 }
