@@ -24,9 +24,11 @@ namespace App\Tests\Controller;
 
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\PartAttachment;
+use App\Entity\Contracts\LogWithEventUndoInterface;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
+use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
@@ -209,6 +211,45 @@ final class LogUndoRequestTest extends WebTestCase
 
         $this->undo($entry);
         self::assertSame(['A', '', 'B'], [$this->find(Part::class, $a)->getName(), $this->find(Part::class, $a)->getComment(), $this->find(Part::class, $b)->getName()]);
+    }
+
+    /**
+     * Every new log entry must refer to the change it undoes, and not only to the entry that was used to start the undo.
+     */
+    public function testNewEntriesReferToTheUndoneOnes(): void
+    {
+        [$edited, $deleted] = [$this->createPart('Edited'), $this->createPart('Deleted')];
+        $lot = 0;
+        $start = $this->asRequest(function () use ($edited, $deleted, &$lot): void {
+            $part = $this->find(Part::class, $edited)->setName('Changed')->addPartLot($new = new PartLot());
+            $part->setComment('Comment');
+            $this->em()->remove($this->find(Part::class, $deleted));
+            $this->em()->flush();
+            $lot = $new->getID();
+        });
+        $id = fn (string $type, LogTargetType $target, int $target_id): ?int => $this->em()->getRepository($type)
+            ->findOneBy(['target_type' => $target, 'target_id' => $target_id], ['id' => 'DESC'])?->getID();
+        $edit = $id(ElementEditedLogEntry::class, LogTargetType::PART, $edited);
+        $deletion = $id(ElementDeletedLogEntry::class, LogTargetType::PART, $deleted);
+        $creation = $id(ElementCreatedLogEntry::class, LogTargetType::PART_LOT, $lot);
+        self::assertCount(3, array_unique([$edit, $deletion, $creation]));
+
+        $last = $this->lastLogId();
+        $this->undo($start);
+
+        $undone = [];
+        foreach ($this->em()->createQuery('SELECT l FROM '.AbstractLogEntry::class.' l WHERE l.id > :id')->setParameter('id', $last)->getResult() as $log) {
+            if ($log instanceof LogWithEventUndoInterface && $log->isUndoEvent()) {
+                $undone[(new \ReflectionClass($log))->getShortName().' '.$log->getTargetType()->name] = $log->getUndoEventID();
+            }
+        }
+        ksort($undone);
+        self::assertSame([
+            'CollectionElementDeleted PART' => $creation,
+            'ElementCreatedLogEntry PART' => $deletion,
+            'ElementDeletedLogEntry PART_LOT' => $creation,
+            'ElementEditedLogEntry PART' => $edit,
+        ], $undone);
     }
 
     /**

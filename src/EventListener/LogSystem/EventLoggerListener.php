@@ -210,9 +210,7 @@ class EventLoggerListener
             if ($this->eventCommentHelper->isMessageSet()) {
                 $log->setComment($this->eventCommentHelper->getMessage());
             }
-            if ($this->eventUndoHelper->isUndo()) {
-                $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
-            }
+            $this->eventUndoHelper->applyTo($log);
             $this->logger->logFromOnFlush($log);
         }
 
@@ -237,9 +235,7 @@ class EventLoggerListener
             if ($this->eventCommentHelper->isMessageSet()) {
                 $log->setComment($this->eventCommentHelper->getMessage());
             }
-            if ($this->eventUndoHelper->isUndo()) {
-                $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
-            }
+            $this->eventUndoHelper->applyTo($log);
 
             $this->logger->log($log);
         }
@@ -299,9 +295,7 @@ class EventLoggerListener
         if ($this->eventCommentHelper->isMessageSet()) {
             $log->setComment($this->eventCommentHelper->getMessage());
         }
-        if ($this->eventUndoHelper->isUndo()) {
-            $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
-        }
+        $this->eventUndoHelper->applyTo($log);
         if ($this->settings->saveRemovedData) {
             //The 4th param is important here, as we delete the element...
             $this->saveChangeSet($entity, $log, $em, true);
@@ -335,9 +329,7 @@ class EventLoggerListener
                                 continue;
                             }
                             $log = new CollectionElementDeleted($changed, $mapping['inversedBy'], $entity);
-                            if ($this->eventUndoHelper->isUndo()) {
-                                $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
-                            }
+                            $this->eventUndoHelper->applyTo($log);
                             $this->logger->logFromOnFlush($log);
                         }
                     }
@@ -376,9 +368,7 @@ class EventLoggerListener
         if ($this->eventCommentHelper->isMessageSet()) {
             $log->setComment($this->eventCommentHelper->getMessage());
         }
-        if ($this->eventUndoHelper->isUndo()) {
-            $log->setUndoneEvent($this->eventUndoHelper->getUndoneEvent(), $this->eventUndoHelper->getMode());
-        }
+        $this->eventUndoHelper->applyTo($log);
         $this->logger->logFromOnFlush($log);
     }
 

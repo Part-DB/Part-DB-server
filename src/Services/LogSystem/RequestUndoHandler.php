@@ -168,24 +168,28 @@ final readonly class RequestUndoHandler
                 foreach ($new_tags as $name) {
                     $this->em->persist(Tag::forAssignment($name));
                 }
-                $this->saveAsUndo($entry, $this->em->flush(...));
-                [$context] = $this->apply($entry, $this->loadEntries($entry));
+                $entries = $this->loadEntries($entry);
+                $this->saveAsUndo($entry, $entries, $this->em->flush(...));
+                [$context] = $this->apply($entry, $entries);
             }
 
             foreach ($context->getRemoved() as $element) {
                 $this->em->remove($element);
             }
-            $this->saveAsUndo($entry, fn() => $this->timeTravel->flush($context));
+            $this->saveAsUndo($entry, $entries, fn() => $this->timeTravel->flush($context));
         });
     }
 
     /**
-     * Runs the operation, so that the log entries created by it refer to the undone entry.
+     * Runs the operation, so that the log entries created by it refer to the undone ones.
+     *
+     * @param  AbstractLogEntry  $entry Used for changes, that do not undo a certain entry
+     * @param  AbstractLogEntry[]  $entries All entries of the undone request, newest first
      */
-    private function saveAsUndo(AbstractLogEntry $entry, \Closure $operation): void
+    private function saveAsUndo(AbstractLogEntry $entry, array $entries, \Closure $operation): void
     {
         $this->eventUndoHelper->setMode(EventUndoMode::UNDO);
-        $this->eventUndoHelper->setUndoneEvent($entry);
+        $this->eventUndoHelper->setUndoneEvent($entry, $entries);
         try {
             $operation();
         } finally {

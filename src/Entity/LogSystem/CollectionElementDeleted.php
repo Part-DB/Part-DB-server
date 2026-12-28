@@ -96,8 +96,13 @@ class CollectionElementDeleted extends AbstractLogEntry implements LogWithEventU
     {
         return $entityConfigRegistry->resolveConcreteClass(
             $this->getTargetClass() ?? throw new \RuntimeException('The log entry has no target element!'),
-            LogTargetType::from($this->extra['c'])->toClass()
+            $this->getDeletedElementType()->toClass()
         );
+    }
+
+    public function getDeletedElementType(): LogTargetType
+    {
+        return LogTargetType::from($this->extra['c']);
     }
 
     /**
