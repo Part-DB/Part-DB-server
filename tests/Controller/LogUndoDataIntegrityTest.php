@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\Attachments\PartAttachment;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\StorageLocationAttachment;
 use App\Entity\LogSystem\AbstractLogEntry;
@@ -490,6 +491,64 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount($allowed ? 0 : 1, $crawler->filter('button[name="undo"][disabled]'));
         self::assertCount(1, $crawler->filter('button[name="revert"]:not([disabled])'));
+    }
+
+    /**
+     * Attachments and BOM entries have log entries of their own, which can be undone without the rest of the request.
+     */
+    #[TestWith([PartAttachment::class, 'parts'])]
+    #[TestWith([ProjectBOMEntry::class, 'projects'])]
+    public function testAttachmentsAndBOMEntriesCanBeUndoneAlone(string $class, string $permission): void
+    {
+        $part = $this->createPart();
+        $element = $class === PartAttachment::class
+            ? (new PartAttachment())->setURL('https://example.com/a.pdf')->setAttachmentType($this->em()->find(AttachmentType::class, 1))
+            : (new ProjectBOMEntry())->setQuantity(1);
+        $element->setName('Old');
+        if ($element instanceof ProjectBOMEntry) {
+            $this->em()->persist((new Project())->setName('Project')->addBomEntry($element));
+        } else {
+            $part->addAttachment($element);
+        }
+        $this->em()->flush();
+        $element->setName('New');
+        $this->em()->flush();
+        $id = $element->getID();
+        $user = $this->em()->getRepository(User::class)->findOneBy(['name' => 'user']);
+        foreach (['parts', 'projects'] as $name) {
+            $user->getPermissions()->setPermissionValue($name, 'revert_element', $name === $permission);
+            $user->getPermissions()->setPermissionValue($name, 'edit', $name === $permission);
+        }
+        $this->em()->flush();
+        $type = LogTargetType::fromElementClass($class);
+        $logs = array_map(fn (string $log): int => $this->em()->getRepository($log)
+            ->findOneBy(['target_type' => $type, 'target_id' => $id], ['id' => 'DESC'])->getID(), [ElementEditedLogEntry::class, ElementCreatedLogEntry::class]);
+        $this->em()->clear();
+        $undo = function (int $log): void {
+            $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'user']));
+            $crawler = $this->client->request('GET', '/en/log/undo', ['undo' => $log, 'redirect_back' => '/en/']);
+            self::assertResponseIsSuccessful();
+            $this->client->submit($crawler->filter('form[action$="/log/undo"] button')->form());
+            self::assertResponseRedirects();
+            $this->em()->clear();
+        };
+
+        $undo($logs[0]);
+        self::assertSame('Old', $this->em()->find($class, $id)->getName());
+
+        //Undoing the creation deletes the element, but not its owner
+        $undo($logs[1]);
+        self::assertNull($this->em()->find($class, $id));
+        self::assertNotNull($this->em()->find(Part::class, $part->getID()));
+
+        //The other permission is not enough
+        $user = $this->em()->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->getPermissions()->setPermissionValue($permission, 'revert_element', false);
+        $user->getPermissions()->setPermissionValue($permission === 'parts' ? 'projects' : 'parts', 'revert_element', true);
+        $this->em()->flush();
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/en/log/undo', ['undo' => $logs[0]]);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testRemovingAPartFromAProjectDoesNotHideItsLastEditor(): void

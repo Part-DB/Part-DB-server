@@ -27,6 +27,7 @@ use App\Entity\Attachments\PartAttachment;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
+use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
@@ -124,9 +125,12 @@ final class LogUndoAttachmentTest extends WebTestCase
      */
     private function undo(string $mode, int $created, int $edited): Crawler
     {
-        $crawler = $mode === 'request'
-            ? $this->client->request('GET', '/en/log/undo_request', ['entry' => $edited, 'redirect_back' => '/en/'])
-            : $this->client->request('GET', '/en/log/undo', ['revert' => $created, 'redirect_back' => '/en/']);
+        $crawler = match ($mode) {
+            'request' => $this->client->request('GET', '/en/log/undo_request', ['entry' => $edited, 'redirect_back' => '/en/']),
+            'revert' => $this->client->request('GET', '/en/log/undo', ['revert' => $created, 'redirect_back' => '/en/']),
+            'undo' => $this->client->request('GET', '/en/log/undo', ['undo' => $this->em()->getRepository(ElementEditedLogEntry::class)
+                ->findOneBy(['target_type' => LogTargetType::ATTACHMENT], ['id' => 'DESC'])->getID(), 'redirect_back' => '/en/']),
+        };
         self::assertResponseIsSuccessful();
         $this->client->submit($crawler->filter('form[action*="/log/undo"] button')->form());
         self::assertResponseRedirects();
@@ -137,6 +141,7 @@ final class LogUndoAttachmentTest extends WebTestCase
 
     #[TestWith(['request', 'log.undo.request.skipped.file_missing'])]
     #[TestWith(['revert', 'log.undo.file_kept'])]
+    #[TestWith(['undo', 'log.undo.file_kept'])]
     public function testCurrentFileIsKeptIfTheOldOneWasDeleted(string $mode, string $message): void
     {
         [$id, $created, $edited] = $this->replaceFile();
@@ -173,6 +178,7 @@ final class LogUndoAttachmentTest extends WebTestCase
 
     #[TestWith(['request'])]
     #[TestWith(['revert'])]
+    #[TestWith(['undo'])]
     public function testOldFileIsUsedAgainIfItStillExists(string $mode): void
     {
         [$id, $created, $edited] = $this->replaceFile(shared: true);
@@ -190,6 +196,7 @@ final class LogUndoAttachmentTest extends WebTestCase
      */
     #[TestWith(['request'])]
     #[TestWith(['revert'])]
+    #[TestWith(['undo'])]
     public function testUploadToLinkIsUndone(string $mode): void
     {
         [$id, $created, $edited] = $this->replaceFile(old_url: 'https://example.com/old.txt');

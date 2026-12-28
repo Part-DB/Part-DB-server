@@ -86,28 +86,28 @@ final class UndoPermissionCheckerTest extends KernelTestCase
     }
 
     /**
-     * The permission that is needed to undo an edit alone (null if this is never possible), and with its whole request.
+     * The permission that is needed to undo an edit.
      */
     public static function editProvider(): \Iterator
     {
-        yield ['part', 'parts', 'parts'];
-        yield ['project', 'projects', 'projects'];
-        yield ['parameter', 'categories', 'categories'];
-        yield ['attachment', null, 'parts'];
-        yield ['bom_entry', null, 'projects'];
+        yield ['part', 'parts'];
+        yield ['project', 'projects'];
+        yield ['parameter', 'categories'];
+        yield ['attachment', 'parts'];
+        yield ['bom_entry', 'projects'];
     }
 
     #[DataProvider('editProvider')]
-    public function testEdits(string $element, ?string $alone, string $with_request): void
+    public function testEdits(string $element, string $needed): void
     {
         $log = new ElementEditedLogEntry($this->elements[$element]);
         foreach (['parts', 'categories', 'projects'] as $permission) {
             $this->login([$permission]);
             foreach (EventUndoMode::cases() as $mode) {
-                self::assertSame($permission === $alone, $this->service->canUndo($log, $mode), $permission);
+                self::assertSame($permission === $needed, $this->service->canUndo($log, $mode), $permission);
             }
-            self::assertSame($permission === $with_request, $this->service->canUndoWithRequest($log, null), $permission);
-            self::assertSame($permission === $with_request, $this->service->canRevertAssociated($this->elements[$element]), $permission);
+            self::assertSame($permission === $needed, $this->service->canUndoWithRequest($log, null), $permission);
+            self::assertSame($permission === $needed, $this->service->canRevertAssociated($this->elements[$element]), $permission);
         }
     }
 
@@ -122,6 +122,25 @@ final class UndoPermissionCheckerTest extends KernelTestCase
         self::assertFalse($this->service->canUndo($log, EventUndoMode::UNDO));
         $this->login(['parts', 'projects']);
         self::assertTrue($this->service->canUndo($log, EventUndoMode::UNDO));
+    }
+
+    /**
+     * The owner of a deleted attachment is unknown, so it can only be restored via the entry of its owner.
+     */
+    public function testDeletedAttachmentCanNotBeUndoneAlone(): void
+    {
+        $attachment = $this->elements['attachment'];
+        $logs = [new ElementDeletedLogEntry($attachment), new ElementEditedLogEntry($attachment)];
+        $collection_log = new CollectionElementDeleted($this->elements['part'], 'attachments', $attachment);
+        $this->em->remove($attachment);
+        $this->em->flush();
+        $this->login(['parts', 'categories', 'projects']);
+
+        foreach ($logs as $log) {
+            self::assertFalse($this->service->canUndo($log, EventUndoMode::UNDO));
+            self::assertFalse($this->service->canUndo($log, EventUndoMode::REVERT));
+        }
+        self::assertTrue($this->service->canUndo($collection_log, EventUndoMode::UNDO));
     }
 
     /**

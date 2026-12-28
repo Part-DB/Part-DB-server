@@ -45,8 +45,7 @@ final readonly class UndoPermissionChecker
     }
 
     /**
-     * Whether the log entry can be undone (or reverted) on its own. This is never allowed for the entries of attachments
-     * and BOM entries, as their voters do not know the revert operation. They can only be undone with their whole request.
+     * Whether the log entry can be undone (or reverted) on its own.
      */
     public function canUndo(AbstractLogEntry $log, EventUndoMode $mode): bool
     {
@@ -57,11 +56,10 @@ final readonly class UndoPermissionChecker
         }
 
         $class = $log->getTargetClass();
-        if ($class === null) {
-            return false;
-        }
+        //A deleted attachment can only be restored with the entry of the element it was removed from, as its type is unknown
+        $subject = $this->getSubject($log) ?? (is_a($class, Attachment::class, true) ? null : $class);
 
-        return $this->isGranted(is_a($class, AbstractParameter::class, true) ? $this->findParameter($log) ?? $class : $class);
+        return $subject !== null && $this->isGranted($subject);
     }
 
     /**
@@ -71,15 +69,7 @@ final readonly class UndoPermissionChecker
      */
     public function canUndoWithRequest(AbstractLogEntry $log, ?string $owner_class): bool
     {
-        $class = $log->getTargetClass();
-        if (is_a($class, Attachment::class, true)) {
-            $attachment = $this->em->find($class, $log->getTargetID());
-            $subject = $attachment instanceof Attachment ? $attachment->getElement() : $owner_class;
-        } elseif (is_a($class, AbstractParameter::class, true)) {
-            $subject = $this->findParameter($log) ?? $owner_class;
-        } else {
-            $subject = is_a($class, ProjectBOMEntry::class, true) ? Project::class : $class;
-        }
+        $subject = $this->getSubject($log) ?? $owner_class;
 
         //Nothing is changed, if the attachment or parameter does not exist anymore and was not deleted by the request
         return $subject === null ? !$log instanceof ElementDeletedLogEntry : $this->isGranted($subject);
@@ -101,11 +91,21 @@ final readonly class UndoPermissionChecker
     }
 
     /**
-     * The log only contains the base class of parameters, but the permissions depend on the element they belong to.
+     * Returns the element or class whose permissions apply to the target of the log entry. This is null for attachments
+     * and parameters that do not exist anymore: the log only contains their base class, but not the type of their owner.
      */
-    private function findParameter(AbstractLogEntry $log): ?AbstractParameter
+    private function getSubject(AbstractLogEntry $log): AbstractDBElement|string|null
     {
-        return $this->em->find(AbstractParameter::class, $log->getTargetID());
+        $class = $log->getTargetClass();
+        if (is_a($class, Attachment::class, true)) {
+            return $this->em->find(Attachment::class, $log->getTargetID())?->getElement();
+        }
+        if (is_a($class, AbstractParameter::class, true)) {
+            return $this->em->find(AbstractParameter::class, $log->getTargetID());
+        }
+
+        //The voter of BOM entries does not know the revert operation
+        return is_a($class, ProjectBOMEntry::class, true) ? Project::class : $class;
     }
 
     private function isGranted(AbstractDBElement|string $subject): bool
