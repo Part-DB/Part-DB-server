@@ -47,6 +47,8 @@ use InvalidArgumentException;
 use function is_array;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Serializer\Encoder\DecoderInterface;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -65,7 +67,7 @@ final readonly class EntityImporter
 
     public function __construct(
         #[Autowire(service: 'serializer.import_export')]
-        protected SerializerInterface $serializer,
+        protected SerializerInterface&DecoderInterface&DenormalizerInterface $serializer,
         protected EntityManagerInterface $em,
         protected ValidatorInterface $validator,
         protected LoggerInterface $logger,
@@ -233,20 +235,24 @@ final readonly class EntityImporter
             $groups[] = 'include_children';
         }
 
+        $context = [
+            'groups' => $groups,
+            'csv_delimiter' => $options['csv_delimiter'],
+            'create_unknown_datastructures' => $options['create_unknown_datastructures'],
+            'path_delimiter' => $options['path_delimiter'],
+            'partdb_import' => true,
+            'partdb_import_class' => $options['class'],
+        ];
+
+        $decoded = $this->serializer->decode($data, $options['format'], $context);
+
+        //Spreadsheets often contain blank rows, which are no elements. The keys are kept, as they are used in the error messages
+        if ($options['format'] === 'csv' && is_array($decoded)) {
+            $decoded = array_filter($decoded, static fn (mixed $row): bool => !self::isBlankRow($row));
+        }
+
         //The [] behind class_name denotes that we expect an array.
-        $entities = $this->serializer->deserialize(
-            $data,
-            $options['class'] . '[]',
-            $options['format'],
-            [
-                'groups' => $groups,
-                'csv_delimiter' => $options['csv_delimiter'],
-                'create_unknown_datastructures' => $options['create_unknown_datastructures'],
-                'path_delimiter' => $options['path_delimiter'],
-                'partdb_import' => true,
-                'partdb_import_class' => $options['class'],
-            ]
-        );
+        $entities = $this->serializer->denormalize($decoded, $options['class'] . '[]', $options['format'], $context);
 
         //Ensure we have an array of entity elements.
         if (!is_array($entities)) {
@@ -328,6 +334,18 @@ final readonly class EntityImporter
         }
 
         return $entities;
+    }
+
+    /**
+     * Returns true if all cells of the given CSV row are empty (or only contain whitespace).
+     */
+    private static function isBlankRow(mixed $row): bool
+    {
+        if (is_array($row)) {
+            return array_all($row, static fn (mixed $cell): bool => self::isBlankRow($cell));
+        }
+
+        return trim((string) $row) === '';
     }
 
     /**
@@ -684,7 +702,8 @@ final readonly class EntityImporter
                     $col = Coordinate::stringFromColumnIndex($colIndex);
                     try {
                         $cellValue = $worksheet->getCell("{$col}{$row}")->getCalculatedValue();
-                        $rowData[] = $cellValue ?? '';
+                        //PHP would convert false to an empty string, which means that the value is not set
+                        $rowData[] = is_bool($cellValue) ? (int) $cellValue : ($cellValue ?? '');
 
                     } catch (\Exception $e) {
                         $this->logger->warning('Error reading cell value', [

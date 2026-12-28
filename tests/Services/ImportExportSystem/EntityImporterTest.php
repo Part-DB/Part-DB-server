@@ -720,4 +720,43 @@ EOT;
         self::getContainer()->get(EntityImporter::class)->importString("name;supplier;price\nTest;Shop;1,234.50",
             ['class' => Part::class, 'format' => 'csv', 'csv_delimiter' => ';', 'create_unknown_datastructures' => true], $errors);
     }
+
+    public function testBlankRowsAreIgnored(): void
+    {
+        $errors = [];
+        $results = $this->service->importString("name;comment\nTest 1;A\n;\n\n ; \nTest 2;\"B\n\nC\"\n;;\n", [
+            'class' => Project::class,
+            'format' => 'csv',
+            'csv_delimiter' => ';',
+        ], $errors);
+
+        $this->assertSame([], $errors);
+        $this->assertSame(['Test 1', 'Test 2'], array_values(array_map(static fn (Project $project) => $project->getName(), $results)));
+        //Blank lines inside a cell are no blank rows
+        $this->assertSame("B\n\nC", end($results)->getComment());
+
+        //A row without a name is still an error, if it contains other data
+        $this->service->importString("name;comment\nTest 1;A\n;B\n", ['class' => Project::class, 'format' => 'csv'], $errors);
+        $this->assertCount(1, $errors);
+    }
+
+    public function testImportExcelBooleans(): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['name', 'eda_exclude_from_bom', 'eda_visibility'],
+            ['Test', false, true],
+        ], null, 'A1', true);
+        $tempFile = tempnam(sys_get_temp_dir(), 'test_excel');
+        (new Xlsx($spreadsheet))->save($tempFile);
+
+        $errors = [];
+        $results = $this->service->importFile(new File($tempFile), ['class' => Part::class, 'format' => 'xlsx'], $errors);
+        unlink($tempFile);
+
+        //The part has no category, so it is only contained in the errors
+        $part = $results[0] ?? array_first($errors)['entity'];
+        $this->assertFalse($part->getEdaInfo()->getExcludeFromBom());
+        $this->assertTrue($part->getEdaInfo()->getVisibility());
+    }
 }
