@@ -65,6 +65,14 @@ class ImportPartKeeprCommand extends Command
         $no_projects_import = $input->getOption('no-projects');
         $import_users = $input->getOption('import-users');
 
+        //Check the file before anything gets deleted, so that no data is lost if it can not be imported
+        try {
+            $data = $this->loadData($input_path, !$no_projects_import, $import_users);
+        } catch (\RuntimeException|\InvalidArgumentException $exception) {
+            $io->error([$exception->getMessage(), 'Nothing was imported and the database was not changed.']);
+            return Command::FAILURE;
+        }
+
         $io->note('This command is still in development. If you encounter any problems, please report them to the issue tracker on GitHub.');
         $io->warning('This command will delete all existing data in the database (except users). Make sure that you have no important data in the database before you continue!');
 
@@ -75,21 +83,8 @@ class ImportPartKeeprCommand extends Command
             return $answer;
         });
 
-        //Make more checks here
-        //$io->confirm('This will delete all data in the database. Do you want to continue?', false);
-
-        //Purge the databse, so we will not have any conflicts
+        //Purge the database, so we will not have any conflicts
         $this->importHelper->purgeDatabaseForImport();
-
-        //Convert the XML file to an array
-        $xml = file_get_contents($input_path);
-        $data = $this->xml_converter->convertMySQLDumpXMLDataToArrayStructure($xml);
-
-        if (!$this->importHelper->checkVersion($data)) {
-            $db_version = $this->importHelper->getDatabaseSchemaVersion($data);
-            $io->error('The version of the imported database is not supported! (Version: '.$db_version.')');
-            return Command::FAILURE;
-        }
 
         //Import the mandatory data
         $this->doImport($io, $data);
@@ -110,6 +105,32 @@ class ImportPartKeeprCommand extends Command
         $this->importHelper->fixAutoIncrements();
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Reads the given file and checks that it can be imported.
+     * @throws \RuntimeException|\InvalidArgumentException If the file can not be imported
+     */
+    private function loadData(string $path, bool $import_projects, bool $import_users): array
+    {
+        $xml = @file_get_contents($path);
+        if ($xml === false) {
+            throw new \RuntimeException(sprintf('The file "%s" could not be read!', $path));
+        }
+
+        $data = $this->xml_converter->convertMySQLDumpXMLDataToArrayStructure($xml);
+
+        if (!$this->importHelper->checkVersion($data)) {
+            throw new \RuntimeException(sprintf('The version of the imported database is not supported! (Version: %s)',
+                $this->importHelper->getDatabaseSchemaVersion($data)));
+        }
+
+        $missing_tables = $this->importHelper->getMissingTables($data, $import_projects, $import_users);
+        if ($missing_tables !== []) {
+            throw new \RuntimeException('The file is incomplete, the following tables are missing: '.implode(', ', $missing_tables));
+        }
+
+        return $data;
     }
 
     private function doImport(SymfonyStyle $io, array $data): void

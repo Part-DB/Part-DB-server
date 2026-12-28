@@ -48,7 +48,8 @@ a new Part-DB instance. Most of the data can be migrated, however, there are som
    with the hostname of your MySQL database and `PARTKEEPR_USER` with the username of MySQL user which has access to the
    PartKeepr database. You will be asked for the MySQL user password.
 3. Go to the Part-DB main folder and run the command `php bin/console partdb:migrations:import-partkeepr path/to/pk.xml`.
-   This step will delete all existing data in the Part-DB database and import the contents of PartKeepr.
+   This step will delete all existing data in the Part-DB database and import the contents of PartKeepr. The file is
+   checked first, and nothing gets deleted if it can not be imported.
 4. Copy the contents of `data/files/` from your PartKeepr installation to the `uploads/` folder of your Part-DB
    installation and the contents of `data/images` from PartKeepr to `public/media/` of Part-DB.
 5. Clear the cache of Part-DB by running: `php bin/console cache:clear`

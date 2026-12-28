@@ -33,6 +33,16 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class PKImportHelper
 {
+    /** Tables which must exist (but can be empty). "partcustomstate" is missing here, as not all installations have it. */
+    private const REQUIRED_TABLES = [
+        'distributor', 'partunit', 'manufacturer', 'manufacturericlogo', 'partcategory',
+        'footprint', 'footprintcategory', 'footprintattachment', 'footprintimage',
+        'storagelocation', 'storagelocationcategory', 'storagelocationimage',
+        'part', 'partattachment', 'partmanufacturer', 'partparameter', 'partdistributor', 'unit', 'siprefix',
+    ];
+    private const REQUIRED_PROJECT_TABLES = ['project', 'projectpart', 'projectattachment'];
+    private const REQUIRED_USER_TABLES = ['fosuser'];
+
     public function __construct(protected EntityManagerInterface $em)
     {
     }
@@ -113,7 +123,7 @@ class PKImportHelper
      */
     public function getDatabaseSchemaVersion(array $data): string
     {
-        if (!isset($data['schemaversions'])) {
+        if (empty($data['schemaversions'])) {
             throw new \RuntimeException('Could not find schema version in XML dump!');
         }
 
@@ -127,5 +137,20 @@ class PKImportHelper
     public function checkVersion(array $data): bool
     {
         return $this->getDatabaseSchemaVersion($data) === '20170601175559';
+    }
+
+    /**
+     * Returns the names of the tables which are needed for the import, but do not exist in the PartKeepr XML dump.
+     * @return string[]
+     */
+    public function getMissingTables(array $data, bool $import_projects, bool $import_users): array
+    {
+        $required = [
+            ...self::REQUIRED_TABLES,
+            ...($import_projects ? self::REQUIRED_PROJECT_TABLES : []),
+            ...($import_users ? self::REQUIRED_USER_TABLES : []),
+        ];
+
+        return array_values(array_diff($required, array_keys($data)));
     }
 }

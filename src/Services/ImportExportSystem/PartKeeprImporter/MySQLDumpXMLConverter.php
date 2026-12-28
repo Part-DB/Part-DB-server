@@ -44,11 +44,16 @@ class MySQLDumpXMLConverter
      *
      * @param  string  $xml_string The XML string to convert
      * @return array The associative array structure
+     * @throws \InvalidArgumentException If the string is not a valid MySQL dump
      */
     public function convertMySQLDumpXMLDataToArrayStructure(string $xml_string): array
     {
         $dom = new \DOMDocument();
-        $dom->loadXML($xml_string);
+        //Errors are reported by the exception below. An empty string is not accepted by loadXML
+        $loaded = $xml_string !== '' && @$dom->loadXML($xml_string);
+        if (!$loaded) {
+            throw new \InvalidArgumentException('The file is not a valid XML file, or it is incomplete!');
+        }
 
         //Check that the root node is a <mysqldump> node
         $root = $dom->documentElement;
