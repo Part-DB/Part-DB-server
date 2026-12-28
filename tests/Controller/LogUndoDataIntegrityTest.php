@@ -29,6 +29,7 @@ use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
+use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\AssociationType;
 use App\Entity\Parts\Part;
@@ -350,6 +351,53 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         $this->client->request('GET', "/en/part/$ids[0]/info/".(time() - 1800));
 
         self::assertResponseIsSuccessful();
+    }
+
+    public function testRevertOfPartWithManyParameters(): void
+    {
+        $part = (new Part())->setName('Part')->setCategory($this->em()->find(Category::class, 1));
+        for ($i = 0; $i < 15; $i++) {
+            $part->addParameter((new PartParameter())->setName('Parameter '.$i)->setValueText('Old'));
+        }
+        $this->em()->persist($part);
+        $this->em()->flush();
+        $id = $part->getID();
+        $values = function () use ($id): array {
+            $this->em()->clear();
+            $result = [];
+            foreach ($this->em()->find(Part::class, $id)->getParameters() as $parameter) {
+                $result[$parameter->getID()] = [$parameter->getName(), $parameter->getValueText()];
+            }
+            ksort($result);
+
+            return $result;
+        };
+        $before = $values();
+        //The state before a timestamp is restored, which only has a precision of one second
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.timestamp = :time')
+            ->setParameter('time', new \DateTimeImmutable('-1 hour'), 'datetime_immutable')->execute();
+
+        //Change all parameters, and replace one of them by another one with the same name
+        $part = $this->em()->find(Part::class, $id);
+        $part->setComment('Changed');
+        foreach ($part->getParameters()->toArray() as $parameter) {
+            $parameter->setValueText('New');
+        }
+        //The first one is changed and removed at once, so its new value never existed in the database
+        $part->removeParameter($part->getParameters()->first());
+        $part->addParameter((new PartParameter())->setName('Parameter 0')->setValueText('Replaced'));
+        $part->addParameter((new PartParameter())->setName('Added'));
+        $this->em()->flush();
+        self::assertNotSame($before, $values());
+
+        $log = $this->em()->getRepository(ElementEditedLogEntry::class)
+            ->findOneBy(['target_type' => LogTargetType::PART, 'target_id' => $id], ['id' => 'DESC'])->getID();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $crawler = $this->client->request('GET', '/en/log/undo', ['revert' => $log, 'redirect_back' => '/en/']);
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->filter('form[action$="/log/undo"] button')->form());
+
+        self::assertSame($before, $values());
     }
 
     #[TestWith([10, false])]

@@ -431,6 +431,12 @@ class EventLoggerListener
 
         if ($element_deleted) { //If the element was deleted we can use getOriginalData to save its content
             $old_data = $uow->getOriginalEntityData($entity);
+            //If the element was changed too, the original data already contains the new values, which were never saved
+            foreach ($uow->getEntityChangeSet($entity) as $field => $change) {
+                if (is_array($change)) {
+                    $old_data[$field] = $change[0];
+                }
+            }
             //The tags are not part of the original data, as they are stored in a table of their own
             if ($entity instanceof Part) {
                 $old_data['tags'] = $entity->getTags();
