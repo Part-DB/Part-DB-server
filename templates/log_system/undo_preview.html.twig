@@ -49,6 +49,9 @@
         <div class="alert alert-warning">{% trans %}log.undo.stock_kept{% endtrans %}</div>
     {% endif %}
 
+    {% if preview.filesKept %}
+        <div class="alert alert-warning">{% trans %}log.undo.file_kept{% endtrans %}</div>
+    {% endif %}
     {% if preview.elementsSkipped %}
         <div class="alert alert-warning">{% trans %}log.undo.elements_skipped{% endtrans %}</div>
     {% endif %}

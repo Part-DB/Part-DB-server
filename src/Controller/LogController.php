@@ -210,6 +210,9 @@ class LogController extends AbstractController
                 if ($context->isStockKept()) {
                     $this->addFlash('warning', 'log.undo.stock_kept');
                 }
+                if ($context->areFilesKept()) {
+                    $this->addFlash('warning', 'log.undo.file_kept');
+                }
                 if ($context->areElementsSkipped()) {
                     $this->addFlash('warning', 'log.undo.elements_skipped');
                 }

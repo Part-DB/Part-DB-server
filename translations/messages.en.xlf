@@ -17567,6 +17567,12 @@ Buerklin-API Authentication server:
         <target>The stock of the [[part_lot]] was not reverted, because stock was moved from or to it since then.</target>
       </segment>
     </unit>
+    <unit id="082htau" name="log.undo.file_kept">
+      <segment state="translated">
+        <source>log.undo.file_kept</source>
+        <target>The old file of an attachment does not exist anymore. Therefore, the attachment keeps its current file.</target>
+      </segment>
+    </unit>
     <unit id="sEQDthH" name="log.undo.preview.title_undo">
       <segment state="translated">
         <source>log.undo.preview.title_undo</source>
@@ -17763,6 +17769,12 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>log.undo.request.skipped.stock_reserved</source>
         <target>More stock is reserved for planned builds than there was before.</target>
+      </segment>
+    </unit>
+    <unit id="72d2K2q" name="log.undo.request.skipped.file_missing">
+      <segment state="translated">
+        <source>log.undo.request.skipped.file_missing</source>
+        <target>The old file does not exist anymore. Therefore, the current file is kept.</target>
       </segment>
     </unit>
     <unit id="Ux7.3hx" name="log.undo.request.skipped.name_in_use">

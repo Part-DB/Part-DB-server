@@ -44,6 +44,7 @@ final readonly class UndoPreview
         public bool $incomplete = false,
         public bool $stockKept = false,
         public bool $elementsSkipped = false,
+        public bool $filesKept = false,
         public array $skipped = [],
         public array $violations = ['errors' => [], 'warnings' => []],
     ) {

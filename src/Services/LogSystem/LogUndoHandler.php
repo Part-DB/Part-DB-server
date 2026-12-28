@@ -110,6 +110,7 @@ final readonly class LogUndoHandler
                 incomplete: $context->isIncomplete(),
                 stockKept: $context->isStockKept(),
                 elementsSkipped: $context->areElementsSkipped(),
+                filesKept: $context->areFilesKept(),
                 violations: $violations,
             );
         } finally {

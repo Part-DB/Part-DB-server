@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
+use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\LogTargetType;
 
@@ -46,6 +47,12 @@ final class RevertContext
 
     private bool $stockKept = false;
 
+    /** @var \WeakMap<Attachment, array<string, string|null>> The fields describing the file, before the operation */
+    private \WeakMap $originalFiles;
+
+    /** @var \WeakMap<Attachment, true> The attachments that keep their current file */
+    private \WeakMap $keptFiles;
+
     private bool $elementsSkipped = false;
 
     /**
@@ -56,6 +63,8 @@ final class RevertContext
     {
         $this->reverted = new \WeakMap();
         $this->keptCollections = new \WeakMap();
+        $this->originalFiles = new \WeakMap();
+        $this->keptFiles = new \WeakMap();
     }
 
     public function mayRevert(AbstractDBElement $element): bool
@@ -134,6 +143,34 @@ final class RevertContext
     public function isStockKept(): bool
     {
         return $this->stockKept;
+    }
+
+    /**
+     * Returns the given data from the first call for the attachment, as it can be changed multiple times.
+     *
+     * @param  array<string, string|null>  $current
+     * @return array<string, string|null>
+     */
+    public function rememberOriginalFile(Attachment $attachment, array $current): array
+    {
+        return $this->originalFiles[$attachment] ??= $current;
+    }
+
+    public function setFileKept(Attachment $attachment, bool $kept): void
+    {
+        if ($kept) {
+            $this->keptFiles[$attachment] = true;
+        } else {
+            unset($this->keptFiles[$attachment]);
+        }
+    }
+
+    /**
+     * Whether an attachment keeps its current file, because the old one does not exist anymore.
+     */
+    public function areFilesKept(): bool
+    {
+        return count($this->keptFiles) > 0;
     }
 
     public function markStockKept(): void

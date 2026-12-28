@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
+use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
@@ -41,6 +42,7 @@ use App\EventListener\LogSystem\EventLoggerListener;
 use App\Exceptions\NoUndeleteDataException;
 use App\Repository\LogEntryRepository;
 use App\Repository\Parts\TagRepository;
+use App\Services\Attachments\AttachmentPathResolver;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use Brick\Math\BigDecimal;
 use DateTime;
@@ -68,12 +70,18 @@ class TimeTravel
      */
     private const MAX_FOREIGN_COLLECTION_SIZE = 10;
 
+    /**
+     * The fields of an attachment, which describe its file and must be changed together.
+     */
+    public const ATTACHMENT_FILE_FIELDS = ['internal_path', 'original_filename', 'external_path'];
+
     protected LogEntryRepository $repo;
 
     public function __construct(
         protected EntityManagerInterface $em,
         private readonly EntityConfigRegistry $entityConfigRegistry,
         private readonly HistoryViewFlushGuard $flushGuard,
+        private readonly AttachmentPathResolver $attachmentPathResolver,
     ) {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
     }
@@ -687,6 +695,13 @@ class TimeTravel
         $metadata = $this->em->getClassMetadata($element::class);
         $old_data = $logEntry->getOldData();
 
+        $original_file = null;
+        if ($context->forSaving && $element instanceof Attachment && $logEntry instanceof ElementEditedLogEntry
+            && array_key_exists('internal_path', $old_data) && !in_array('internal_path', $ignored_fields, true)) {
+            $original_file = $context->rememberOriginalFile($element, array_combine(self::ATTACHMENT_FILE_FIELDS,
+                array_map(fn(string $field): ?string => $this->getField($element, $field), self::ATTACHMENT_FILE_FIELDS)));
+        }
+
         foreach ($old_data as $field => $data) {
             if (in_array($field, $ignored_fields, true)) {
                 continue;
@@ -757,7 +772,26 @@ class TimeTravel
             }
         }
 
+        if ($original_file !== null && $element instanceof Attachment) {
+            $keep_file = $this->wouldLoseFile($original_file['internal_path'], $element->getInternalPath());
+            foreach ($keep_file ? $original_file : [] as $field => $value) {
+                $this->setField($element, $field, $value);
+            }
+            $context->setFileKept($element, $keep_file);
+        }
+
         $this->setField($element, 'lastModified', $logEntry->getTimestamp());
+    }
+
+    /**
+     * Checks if an attachment would have no file anymore, if its path is changed back. The old file was normally deleted
+     * when it was replaced (or moved), and changing the path would delete the current file too.
+     */
+    public function wouldLoseFile(?string $current_path, ?string $old_path): bool
+    {
+        $exists = fn(?string $path): bool => is_file($this->attachmentPathResolver->placeholderToRealPath($path) ?? '');
+
+        return $old_path !== null && !$exists($old_path) && $exists($current_path);
     }
 
     /**
@@ -819,7 +853,7 @@ class TimeTravel
     }
 
     /**
-     * @param int|null|object $new_value
+     * @param mixed $new_value The value to set. For enums, this can also be the backing value
      */
     protected function setField(AbstractDBElement $element, string $field, mixed $new_value): void
     {

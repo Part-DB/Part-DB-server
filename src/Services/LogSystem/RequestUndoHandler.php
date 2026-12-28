@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
+use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\AccessMethod;
@@ -465,6 +466,12 @@ final readonly class RequestUndoHandler
         if ($element instanceof PartLot && isset($old_data['amount']) && $old_data['amount'] < $element->getReservedAmount()) {
             $skip($logs[0], 'stock_reserved', ['amount']);
             $ignored_fields[] = 'amount';
+        }
+
+        if ($element instanceof Attachment && isset($old_data['internal_path'])
+            && $this->timeTravel->wouldLoseFile($element->getInternalPath(), $old_data['internal_path'])) {
+            $skip($logs[0], 'file_missing', array_values(array_intersect(TimeTravel::ATTACHMENT_FILE_FIELDS, array_keys($old_data))));
+            array_push($ignored_fields, ...TimeTravel::ATTACHMENT_FILE_FIELDS);
         }
 
         foreach ($logs as $log) {
