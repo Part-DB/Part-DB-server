@@ -33,6 +33,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 
 #[AsCommand('partdb:attachments:download', "Downloads all attachments which have only an external URL to the local filesystem.")]
 class DownloadAttachmentsCommand extends Command
@@ -102,7 +103,7 @@ class DownloadAttachmentsCommand extends Command
 
                 //Write changes to the database
                 $this->entityManager->flush();
-            } catch (AttachmentDownloadException $e) {
+            } catch (AttachmentDownloadException|IOExceptionInterface $e) {
                 $errors[] = [
                     'attachment' => $attachment,
                     'error' => $e->getMessage()

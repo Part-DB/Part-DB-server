@@ -175,7 +175,7 @@ class UserSettingsController extends AbstractController
 
     #[Route(path: '/invalidate_trustedDevices', name: 'tfa_trustedDevices_invalidate', methods: ['DELETE'])]
     #[IsCsrfTokenValid('trusted_devices_reset', '_token')]
-    public function resetTrustedDevices(EntityManagerInterface $entityManager): \RuntimeException|RedirectResponse
+    public function resetTrustedDevices(EntityManagerInterface $entityManager): RedirectResponse
     {
         if ($this->demo_mode) {
             throw new RuntimeException('You can not do 2FA things in demo mode');
@@ -187,7 +187,7 @@ class UserSettingsController extends AbstractController
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
 
         if (!$user instanceof User) {
-            return new RuntimeException('This controller only works only for Part-DB User objects!');
+            throw new RuntimeException('This controller only works only for Part-DB User objects!');
         }
 
         if ($user->isSamlUser()) {
