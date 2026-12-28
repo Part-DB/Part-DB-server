@@ -61,7 +61,11 @@ class ConvertToSAMLUserCommand extends Command
         $to_local = $input->getOption('to-local');
 
         if (!$this->saml_enabled && !$to_local) {
-            $io->confirm('SAML login is not configured. You will not be able to login with this user anymore, when SSO is not configured. Do you really want to continue?');
+            if (!$io->confirm('SAML login is not configured. You will not be able to login with this user anymore, when SSO is not configured. Do you really want to continue?')) {
+                $io->warning('Aborted, nothing was changed.');
+
+                return Command::SUCCESS;
+            }
         }
 
         /** @var User $user */
@@ -84,8 +88,12 @@ class ConvertToSAMLUserCommand extends Command
 
     public function toLocal(User $user, SymfonyStyle $io): int
     {
-        $io->confirm('You are going to convert a SAML user to a local user. This means, that the user can only login via the login form. '
-            . 'The permissions and groups settings of the user will remain unchanged. Do you really want to continue?');
+        if (!$io->confirm('You are going to convert a SAML user to a local user. This means, that the user can only login via the login form. '
+            . 'The permissions and groups settings of the user will remain unchanged. Do you really want to continue?')) {
+            $io->warning('Aborted, nothing was changed.');
+
+            return Command::SUCCESS;
+        }
 
         $user->setSamlUser(false);
         $user->setPassword(SamlUserFactory::SAML_PASSWORD_PLACEHOLDER);
@@ -99,8 +107,12 @@ class ConvertToSAMLUserCommand extends Command
 
     public function toSAML(User $user, SymfonyStyle $io): int
     {
-        $io->confirm('You are going to convert a local user to a SAML user. This means, that the user can only login via SAML afterwards. The password in the DB will be removed. '
-            . 'The permissions and groups settings of the user will remain unchanged. Do you really want to continue?');
+        if (!$io->confirm('You are going to convert a local user to a SAML user. This means, that the user can only login via SAML afterwards. The password in the DB will be removed. '
+            . 'The permissions and groups settings of the user will remain unchanged. Do you really want to continue?')) {
+            $io->warning('Aborted, nothing was changed.');
+
+            return Command::SUCCESS;
+        }
 
         $user->setSamlUser(true);
         $user->setPassword(SamlUserFactory::SAML_PASSWORD_PLACEHOLDER);
