@@ -50,10 +50,15 @@
         <div class="form-group-row">
             <div class="{{ offset_label }} {{ col_input }}">
                 <button type="submit" class="btn btn-primary" value="{{ "login"|trans({}, 'SchebTwoFactorBundle') }}">{% trans %}login.btn{% endtrans %}</button>
-                <a class="ms-2" href="{{ logoutPath }}">{% trans %}user.logout{% endtrans %}</a>
+                <button type="submit" form="logout-form" class="btn btn-link ms-2">{% trans %}user.logout{% endtrans %}</button>
             </div>
         </div>
         {% endblock %}
+    </form>
+
+    {# Forms can not be nested, so the logout buttons in the form above reference this one #}
+    <form action="{{ path('logout') }}" method="post" id="logout-form" data-turbo="false">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
     </form>
 
     {% block after_form %}{% endblock %}

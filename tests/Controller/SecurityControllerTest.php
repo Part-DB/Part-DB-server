@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\UserSystem\User;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -106,5 +108,33 @@ final class SecurityControllerTest extends WebTestCase
 
         $crawler = $client->request('GET', '/en/login');
         $this->assertSame('/en/login', $crawler->filter('#navbar-frame #login-link')->attr('href'));
+    }
+
+    public function testLogoutRequiresCsrfToken(): void
+    {
+        $client = static::createClient();
+        $user = static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        $client->loginUser($user);
+
+        //E.g. a link or an image on another site
+        $client->request('GET', '/en/logout');
+        $this->assertResponseStatusCodeSame(403);
+        //Otherwise the client would send the previous page as referer, which other sites can not do
+        $client->getHistory()->clear();
+        $client->request('POST', '/en/logout', ['_csrf_token' => 'csrf-token'], [], ['HTTP_ORIGIN' => 'https://evil.example']);
+        $this->assertResponseStatusCodeSame(403);
+
+        //The user is still logged in, and can use the button in the navbar
+        $crawler = $client->request('GET', '/en/user/settings');
+        $this->assertResponseIsSuccessful();
+        //Without this attribute, the script for the double-submit protection is not loaded on pages without other forms, and
+        //the token is rejected as soon as the user has submitted any other form
+        $this->assertCount(1, $crawler->filter('#login-menu form[action="/en/logout"] input[name="_csrf_token"][data-controller="csrf-protection"]'));
+        $client->submit($crawler->filter('#login-menu form[action="/en/logout"]')->form());
+        $this->assertResponseRedirects();
+
+        $crawler = $client->request('GET', '/en/');
+        $this->assertCount(0, $crawler->filter('#login-menu form[action="/en/logout"]'));
+        $this->assertCount(1, $crawler->filter('#navbar-frame #login-link'));
     }
 }

@@ -164,9 +164,12 @@
                                 {{ impersonation_exit_button('user.stop_impersonation'|trans, path('homepage'), {'class': 'dropdown-item'}, {'data-turbo': 'false', 'data-turbo-frame': '_top'}) }}
                             {% endif %}
 
-                            <a class="dropdown-item" href="{{ path('logout') }}" data-turbo="false" data-turbo-frame="_top">
-                                <i class="fa fa-sign-out-alt fa-fw" aria-hidden="true"></i> {% trans %}user.logout{% endtrans %}
-                            </a>
+                            <form action="{{ path('logout') }}" method="post" data-turbo="false" data-turbo-frame="_top">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fa fa-sign-out-alt fa-fw" aria-hidden="true"></i> {% trans %}user.logout{% endtrans %}
+                                </button>
+                            </form>
                         {% else %}
                             {% include "_navbar_login_link.html.twig" %}
                         {% endif %}

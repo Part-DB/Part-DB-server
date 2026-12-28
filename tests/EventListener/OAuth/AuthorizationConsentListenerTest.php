@@ -343,7 +343,7 @@ final class AuthorizationConsentListenerTest extends WebTestCase
 
         $crawler = $httpClient->request('GET', $url);
         self::assertResponseIsSuccessful();
-        $token = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        $token = $crawler->filter('form:has([name="oauth_decision"]) input[name="_csrf_token"]')->attr('value');
 
         $httpClient->request('POST', $url, [
             'oauth_decision' => 'approve',
@@ -369,7 +369,7 @@ final class AuthorizationConsentListenerTest extends WebTestCase
 
         $crawler = $httpClient->request('GET', $url);
         self::assertResponseIsSuccessful();
-        $token = $crawler->filter('input[name="_csrf_token"]')->attr('value');
+        $token = $crawler->filter('form:has([name="oauth_decision"]) input[name="_csrf_token"]')->attr('value');
 
         $httpClient->request('POST', $url, [
             'oauth_decision' => 'approve',

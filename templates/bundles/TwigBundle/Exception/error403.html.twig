@@ -1,7 +1,7 @@
 {% extends "bundles/TwigBundle/Exception/error.html.twig" %}
 
 {% block status_comment %}
-    {% if exception.class == 'Symfony\\Component\\Security\\Http\\Exception\\InvalidCsrfTokenException' %}
+    {% if exception.message == 'Invalid CSRF token.' %}
         {% trans %}csfr_invalid{% endtrans %}
     {% else %}
         Nice try! But you are not allowed to do this!<br>
