@@ -55,6 +55,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Undoing or reverting changes must neither lose nor duplicate data.
@@ -384,6 +385,113 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         //It is only displayed
         $this->em()->clear();
         self::assertSame(8.0, $this->em()->find(ProjectBOMEntry::class, $entry->getID())->getQuantity());
+    }
+
+    /**
+     * Creates a part that is used by a project, and removes it from the project one hour later.
+     * @return array{int, int} The IDs of the part and the removed BOM entry
+     */
+    private function createPartRemovedFromProject(): array
+    {
+        $part = (new Part())->setName('Part')->setCategory($this->em()->find(Category::class, 1));
+        $this->em()->persist($part);
+        $entries = [];
+        foreach (['Unchanged', 'Removed'] as $name) {
+            $entries[$name] = (new ProjectBOMEntry())->setPart($part)->setQuantity(3);
+            $this->em()->persist((new Project())->setName($name)->addBomEntry($entries[$name]));
+        }
+        $this->em()->flush();
+        $time = new \DateTimeImmutable('-1 hour');
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.timestamp = :time')
+            ->setParameter('time', $time, 'datetime_immutable')->execute();
+        foreach ([Part::class, ProjectBOMEntry::class, Project::class] as $class) {
+            $this->em()->createQuery("UPDATE $class e SET e.lastModified = :time")->setParameter('time', $time, 'datetime_immutable')->execute();
+        }
+        [$part_id, $entry_id] = [$part->getID(), $entries['Removed']->getID()];
+        $this->em()->clear();
+
+        //The entry was changed before, so that its last state is not the old one
+        $entry = $this->em()->find(ProjectBOMEntry::class, $entry_id)->setQuantity(8);
+        $new = (new ProjectBOMEntry())->setPart($this->em()->find(Part::class, $part_id))->setQuantity(1);
+        $entry->getProject()->addBomEntry($new);
+        $this->em()->flush();
+        $entry->getProject()->removeBomEntry($entry)->removeBomEntry($new);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        return [$part_id, $entry_id];
+    }
+
+    public function testHistoryViewShowsFormerProjects(): void
+    {
+        [$part, $entry] = $this->createPartRemovedFromProject();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $shown = function (string $url) use ($part): array {
+            $crawler = $this->client->request('GET', '/en/part/'.$part.'/info'.$url);
+            self::assertResponseIsSuccessful();
+            $rows = $crawler->filter('#projects table tbody tr')->each(static fn (Crawler $row): string =>
+                trim($row->filter('td')->eq(1)->text()).' '.(int) $row->filter('td')->eq(3)->text());
+            sort($rows);
+
+            return $rows;
+        };
+        self::assertSame(['Unchanged 3'], $shown(''));
+        self::assertSame(['Removed 3', 'Unchanged 3'], $shown('/'.(time() - 1800)));
+
+        //It is only displayed
+        $this->em()->clear();
+        self::assertNull($this->em()->find(ProjectBOMEntry::class, $entry));
+    }
+
+    /**
+     * The projects do not belong to the part, so reverting it must not change them.
+     */
+    public function testRevertingAPartDoesNotAddItToFormerProjects(): void
+    {
+        [$part, $entry] = $this->createPartRemovedFromProject();
+        $log = $this->em()->getRepository(ElementCreatedLogEntry::class)
+            ->findOneBy(['target_type' => LogTargetType::PART, 'target_id' => $part])->getID();
+        $this->em()->find(Part::class, $part)->setName('Changed');
+        $this->em()->flush();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $crawler = $this->client->request('GET', '/en/log/undo', ['revert' => $log, 'redirect_back' => '/en/']);
+        $this->client->submit($crawler->filter('form[action$="/log/undo"] button')->form());
+
+        $this->em()->clear();
+        self::assertSame('Part', $this->em()->find(Part::class, $part)->getName());
+        self::assertNull($this->em()->find(ProjectBOMEntry::class, $entry));
+    }
+
+    #[TestWith([true, 200])]
+    #[TestWith([false, 403])]
+    public function testRestoringABOMEntryViaThePartNeedsProjectPermission(bool $allowed, int $status): void
+    {
+        [$part, $entry] = $this->createPartRemovedFromProject();
+        $log = array_find($this->em()->getRepository(CollectionElementDeleted::class)->findBy(['target_type' => LogTargetType::PART, 'target_id' => $part]),
+            static fn (CollectionElementDeleted $log): bool => $log->getDeletedElementID() === $entry);
+        self::assertNotNull($log);
+        $user = $this->em()->getRepository(User::class)->findOneBy(['name' => 'user']);
+        foreach (['parts' => true, 'projects' => $allowed] as $permission => $value) {
+            $user->getPermissions()->setPermissionValue($permission, 'revert_element', $value);
+        }
+        $this->em()->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/en/log/undo', ['undo' => $log->getID(), 'redirect_back' => '/en/']);
+
+        self::assertResponseStatusCodeSame($status);
+    }
+
+    public function testRemovingAPartFromAProjectDoesNotHideItsLastEditor(): void
+    {
+        [$part] = $this->createPartRemovedFromProject();
+        $user = $this->em()->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $this->em()->createQuery('UPDATE '.ElementCreatedLogEntry::class.' l SET l.user = :user WHERE l.target_type = :type AND l.target_id = :id')
+            ->execute(['user' => $user, 'type' => LogTargetType::PART, 'id' => $part]);
+
+        self::assertSame($user, $this->em()->getRepository(AbstractLogEntry::class)->getLastEditingUser($this->em()->find(Part::class, $part)));
     }
 
     /**

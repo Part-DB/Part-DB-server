@@ -43,6 +43,7 @@ use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\UserSystem\CurrentUserProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Undoes single log entries, or reverts elements to the state before a log entry, and shows what this would change.
@@ -143,6 +144,10 @@ final readonly class LogUndoHandler
 
         if ($entry instanceof ElementDeletedLogEntry || $entry instanceof CollectionElementDeleted) {
             [$class, $id] = $this->getDeletedElement($entry);
+            //The removal of a BOM entry is also logged for the part, but changing the project needs its own permission
+            if ($class === ProjectBOMEntry::class && !$this->security->isGranted('revert_element', Project::class)) {
+                throw new AccessDeniedException();
+            }
             if ($this->em->find($class, $id) !== null) {
                 throw new UndoNotPossibleException('log.undo.element_element_already_undeleted');
             }

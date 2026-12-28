@@ -512,6 +512,12 @@ class LogEntryRepository extends DBElementRepository
 
         $qb->where($conditions);
 
+        //Newer entries can not describe the last modification (e.g. removing a part from a project does not modify the part)
+        if ($maxTimeDifference !== null && $element instanceof TimeStampableInterface && $element->getLastModified() !== null) {
+            $qb->andWhere('log.timestamp <= :latest')
+                ->setParameter('latest', \DateTimeImmutable::createFromInterface($element->getLastModified())->modify("+$maxTimeDifference seconds"));
+        }
+
         /** @var AbstractLogEntry[] $results */
         $results = $qb->getQuery()->execute();
         if (!isset($results[0])) {

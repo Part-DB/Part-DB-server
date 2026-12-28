@@ -480,6 +480,13 @@ class TimeTravel
      */
     private function revertCollectionDeletion(AbstractDBElement $element, CollectionElementDeleted $logEntry, \DateTimeInterface $timestamp, RevertContext $context): void
     {
+        $collection_name = $logEntry->getCollectionName();
+        //Elements that do not belong to the element (e.g. the BOM entries using a part) are only restored for display
+        if (!$this->isOwnedCollection($this->em->getClassMetadata($element::class)->getAssociationMapping($collection_name))
+            && ($context->forSaving || count($this->getField($element, $collection_name)) > self::MAX_FOREIGN_COLLECTION_SIZE)) {
+            return;
+        }
+
         $class = $logEntry->getDeletedElementClass($this->entityConfigRegistry);
         $id = $logEntry->getDeletedElementID();
 
@@ -500,7 +507,7 @@ class TimeTravel
         }
 
         $context->addUndeleted($undeleted);
-        $this->addToCollection($element, $logEntry->getCollectionName(), $undeleted);
+        $this->addToCollection($element, $collection_name, $undeleted);
         $this->doRevert($undeleted, $timestamp, $context);
     }
 
@@ -523,6 +530,12 @@ class TimeTravel
         }
         if (!$owned && count($collection) > self::MAX_FOREIGN_COLLECTION_SIZE) {
             $context->markCollectionKept($element, $mapping->fieldName);
+            //Show either the old or the current state, but not a mixture of them
+            foreach ($context->getAllUndeleted() as $undeleted) {
+                if ($collection instanceof Collection) {
+                    $collection->removeElement($undeleted);
+                }
+            }
             return;
         }
 

@@ -80,7 +80,7 @@ class EventLoggerListener
         Pricedetail::class => ['orderdetail'],
         Attachment::class => ['element'],
         AbstractParameter::class => ['element'],
-        ProjectBOMEntry::class => ['project'],
+        ProjectBOMEntry::class => ['project', 'part'],
         PartAssociation::class => ['owner', 'other'],
     ];
 
