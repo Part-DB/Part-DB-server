@@ -51,7 +51,7 @@ final readonly class UndoPermissionChecker
     {
         //The removal of a BOM entry is also logged for the part, but restoring it changes the project
         if ($mode === EventUndoMode::UNDO && $log instanceof CollectionElementDeleted
-            && $log->getDeletedElementType() === LogTargetType::BOM_ENTRY && !$this->isGranted(Project::class)) {
+            && $log->getDeletedElementType() === LogTargetType::PROJECT_BOM_ENTRY && !$this->isGranted(Project::class)) {
             return false;
         }
 

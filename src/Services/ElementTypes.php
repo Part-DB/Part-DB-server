@@ -141,6 +141,16 @@ enum ElementTypes: string implements TranslatableInterface
     }
 
     /**
+     * Returns the entity class of this element type. For types with multiple classes (like attachments), this is the common base class.
+     * @return class-string
+     */
+    public function getEntityClass(): string
+    {
+        return array_search($this, self::CLASS_MAPPING, true)
+            ?: throw new \LogicException(sprintf('No entity class is defined for the element type %s!', $this->name));
+    }
+
+    /**
      * Used to get a user-friendly representation of the object that can be translated.
      * For this the singular default label key is used.
      * @param  TranslatorInterface  $translator

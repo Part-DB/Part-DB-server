@@ -479,8 +479,8 @@ These are listed as "automatic" below, so you don't have to look for them.
   `ElementTypeNameGeneratorTest::testEveryElementTypeHasLabelTranslations` fails if they are missing.
   * Automatic: the `type_label()` / `type_label_p()` Twig functions, the `[value]` / `[[value]]` synonym placeholders
     (see `CONTRIBUTING.md`), the synonym settings and `entity_type()` in label templates.
-* **Event log**: add a case to `App\Entity\LogSystem\LogTargetType` with the next free number and map it in `toClass()`.
-  Also add a label for it in the target type filter of `App\Form\Filters\LogFilterType`.
+* **Event log**: add a case to `App\Entity\LogSystem\LogTargetType` with the next free number. It must have the
+  same name as the `ElementTypes` case, as its class and label are derived from there.
 * **Serializer type**: add `#[DiscriminatorMapType('x', class: AbstractDBElement::class)]` (from the Symfony serializer) to
   the entity. This is the type name used by the import/export and the API.
 

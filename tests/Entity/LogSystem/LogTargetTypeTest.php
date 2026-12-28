@@ -28,6 +28,7 @@ use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
 use App\Entity\UserSystem\User;
+use App\Services\ElementTypes;
 use PHPUnit\Framework\TestCase;
 
 final class LogTargetTypeTest extends TestCase
@@ -60,5 +61,32 @@ final class LogTargetTypeTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         LogTargetType::fromElementClass(new \stdClass());
+    }
+
+    public function testEveryElementTypeHasTargetType(): void
+    {
+        foreach (ElementTypes::cases() as $type) {
+            $target = LogTargetType::fromElementClass($type->getEntityClass());
+            $this->assertSame($type, $target->toElementType());
+            $this->assertSame($type->getEntityClass(), $target->toClass());
+        }
+    }
+
+    public function testEveryTargetTypeHasElementType(): void
+    {
+        $this->assertNull(LogTargetType::NONE->toElementType());
+
+        foreach (LogTargetType::cases() as $target) {
+            if ($target !== LogTargetType::NONE) {
+                $this->assertSame($target->name, $target->toElementType()?->name);
+            }
+        }
+    }
+
+    public function testGetLabelKey(): void
+    {
+        $this->assertSame('log.target_type.none', LogTargetType::NONE->getLabelKey());
+        $this->assertSame('part.label', LogTargetType::PART->getLabelKey());
+        $this->assertSame('storelocation.label', LogTargetType::STORAGE_LOCATION->getLabelKey());
     }
 }
