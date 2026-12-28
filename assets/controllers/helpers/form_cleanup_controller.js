@@ -35,7 +35,9 @@ export default class extends Controller {
         const form = event.target.closest('form');
 
         for(const element of form.elements) {
-            if(! element.value) {
+            //The value of a multi select is the value of its first selected option, which can be an empty string for a valid choice
+            const empty = element.type === 'select-multiple' ? element.selectedOptions.length === 0 : !element.value;
+            if (empty) {
                 element.disabled = true;
             }
 
