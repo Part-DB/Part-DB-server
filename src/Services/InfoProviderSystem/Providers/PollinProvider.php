@@ -126,12 +126,13 @@ class PollinProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
             ]
         ]);
 
+        //The content must be retrieved first, as the redirects are only known after the response was received
+        $content = $response->getContent();
+
         //The response must have us redirected to the product page
-        if ($response->getInfo('redirect_count') > 0) {
+        if ($response->getInfo('redirect_count') === 0) {
             throw new \RuntimeException("Could not resolve the product page for the given id!");
         }
-
-        $content = $response->getContent();
 
         return $this->parseProductPage($content);
     }
