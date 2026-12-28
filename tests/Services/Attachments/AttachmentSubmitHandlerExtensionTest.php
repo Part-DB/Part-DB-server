@@ -29,6 +29,7 @@ use App\Entity\Parts\Part;
 use App\Services\Attachments\AttachmentPathResolver;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -98,5 +99,17 @@ final class AttachmentSubmitHandlerExtensionTest extends KernelTestCase
         self::assertSame($expectedExtension, pathinfo($this->storedFile, PATHINFO_EXTENSION));
         //The original filename is kept for display/download purposes
         self::assertSame($originalName, $attachment->getFilename());
+    }
+
+    #[TestWith(['0', PHP_INT_MAX])]
+    #[TestWith(['-1', PHP_INT_MAX])]
+    #[TestWith(['8M', 8 * 1024 * 1024])]
+    #[TestWith(['1024', 1024])]
+    public function testPHPSizeLimits(string $limit, int $expected): void
+    {
+        self::bootKernel();
+        $service = self::getContainer()->get(AttachmentSubmitHandler::class);
+        //The limits can not be changed at runtime, so test the parsing directly
+        self::assertSame($expected, (new \ReflectionMethod($service, 'parsePHPSizeLimit'))->invoke($service, $limit));
     }
 }

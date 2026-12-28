@@ -598,6 +598,16 @@ class AttachmentSubmitHandler
         throw new RuntimeException(sprintf('"%s" is not a valid maximum size.', $maxSize));
     }
 
+    /**
+     * Parses a size limit of the php.ini and returns it in bytes. PHP uses 0 (and negative values) for no limit.
+     */
+    private function parsePHPSizeLimit(string $limit): int
+    {
+        $bytes = ini_parse_quantity($limit);
+
+        return $bytes > 0 ? $bytes : PHP_INT_MAX;
+    }
+
     /*
      * Returns the maximum effective upload size in bytes.
      * This is the minimum value of Part-DB max_file_size, and php.ini's post_max_size and upload_max_filesize.
@@ -609,8 +619,8 @@ class AttachmentSubmitHandler
         }
 
         $this->max_upload_size_bytes = min(
-            $this->parseFileSizeString(ini_get('post_max_size')),
-            $this->parseFileSizeString(ini_get('upload_max_filesize')),
+            $this->parsePHPSizeLimit((string) ini_get('post_max_size')),
+            $this->parsePHPSizeLimit((string) ini_get('upload_max_filesize')),
             $this->parseFileSizeString($this->settings->maxFileSize)
         );
 
