@@ -204,7 +204,9 @@ class BackupCommand extends Command
         } elseif ($platform instanceof PostgreSQLPlatform) {
             try {
                 $io->note('PostgreSQL database detected. Dump DB to SQL using pg_dump...');
-                $this->runSQLDumper(PostgreSql::create(), $zip, $params);
+                //The backup should be restorable with another database user
+                $dumper = PostgreSql::create()->addExtraOption('--no-owner')->addExtraOption('--no-privileges');
+                $this->runSQLDumper($dumper, $zip, $params);
             } catch (\Exception $e) {
                 $io->error('Could not dump database: '.$e->getMessage());
                 $io->error('This can maybe be fixed by installing the pg_dump binary (with a version at least as new as your PostgreSQL server) and adding it to the PATH variable!');
