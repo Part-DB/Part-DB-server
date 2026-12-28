@@ -110,6 +110,7 @@ class CleanAttachmentsCommand extends Command
             $fs->remove($file_list);
             //Delete empty folders:
             $this->removeEmptySubFolders($mediaPath);
+            $this->removeEmptySubFolders($securePath);
 
             $io->success('All abandoned files were removed.');
         } else {
@@ -120,17 +121,22 @@ class CleanAttachmentsCommand extends Command
     }
 
     /**
-     * This function removes all empty folders inside $path. Taken from https://stackoverflow.com/a/1833681.
+     * This function removes all empty folders inside $path. The folder $path itself is always kept.
      *
      * @param  string  $path The path in which the empty folders should be deleted
      */
-    protected function removeEmptySubFolders(string $path): bool
+    protected function removeEmptySubFolders(string $path): void
     {
-        $empty = true;
-        foreach (glob($path.DIRECTORY_SEPARATOR.'*') as $file) {
-            $empty &= is_dir($file) && $this->removeEmptySubFolders($file);
-        }
+        foreach (new \FilesystemIterator($path) as $file) {
+            if ($file->isLink() || !$file->isDir()) {
+                continue;
+            }
 
-        return $empty && rmdir($path);
+            $this->removeEmptySubFolders($file->getPathname());
+            //Hidden files count as content too
+            if (!(new \FilesystemIterator($file->getPathname()))->valid()) {
+                rmdir($file->getPathname());
+            }
+        }
     }
 }
