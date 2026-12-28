@@ -307,6 +307,10 @@ final readonly class EntityImporter
                 if (trim($name) === '') {
                     $name = 'Row ' . (string) $key;
                 }
+                //Multiple invalid elements can have the same name, and none of them must be lost
+                if (isset($errors[$name])) {
+                    $name .= ' (Row ' . $key . ')';
+                }
 
                 $errors[$name] = [
                     'violations' => $tmp,

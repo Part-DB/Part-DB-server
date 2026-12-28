@@ -217,6 +217,17 @@ EOT;
         $this->assertCount(1, $this->service->massCreation("Repeated\nRepeated", LabelProfile::class, null, $errors));
     }
 
+    public function testImportReportsErrorsOfElementsWithTheSameName(): void
+    {
+        $errors = [];
+        $data = json_encode([['name' => 'Same', 'minamount' => -1], ['name' => 'Same', 'minamount' => -2]], JSON_THROW_ON_ERROR);
+        $results = $this->service->importString($data, ['class' => Part::class, 'format' => 'json'], $errors);
+
+        $this->assertCount(0, $results);
+        $this->assertSame(['Same', 'Same (Row 1)'], array_keys($errors));
+        $this->assertNotSame($errors['Same']['entity'], $errors['Same (Row 1)']['entity']);
+    }
+
     public function testMassCreationErrors(): void
     {
         $errors = [];
