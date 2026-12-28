@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use App\Services\ElementTypes;
+use App\Settings\SynonymSettings;
 use App\Tests\API\AuthenticatedApiTestCase;
 
 class LabelEndpointTest extends AuthenticatedApiTestCase
@@ -182,5 +184,24 @@ class LabelEndpointTest extends AuthenticatedApiTestCase
         ]);
 
         self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testGenerateLabelFilenameWithSpecialTypeSynonym(): void
+    {
+        $client = self::createAuthenticatedClient();
+        $client->disableReboot();
+        self::getContainer()->get(SynonymSettings::class)->setSynonymForType(ElementTypes::PART, 'en', 'Bauteil/Gerät "A" 5%', 'Parts');
+
+        $response = $client->request('POST', '/api/labels/generate', [
+            'json' => [
+                'profileId' => 1,
+                'elementIds' => '1',
+            ],
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $disposition = $response->getHeaders()['content-disposition'][0];
+        self::assertStringStartsWith('attachment; filename="label_Bauteil_Ger', $disposition);
+        self::assertStringContainsString("filename*=utf-8''label_Bauteil_Ger%C3%A4t%20%22A%22%205%25", $disposition);
     }
 }
