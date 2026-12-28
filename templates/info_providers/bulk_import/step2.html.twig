@@ -70,7 +70,7 @@
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="mb-0">Progress</h6>
-                <span data-bulk-import-target="progressText">{{ job.completedPartsCount }} / {{ job.partCount }} completed</span>
+                <span data-bulk-import-target="progressText">{% trans with {'%completed%': job.completedPartsCount, '%total%': job.partCount} %}info_providers.bulk_import.progress.completed_text{% endtrans %}</span>
             </div>
             <div class="progress" style="height: 8px;">
                 <div data-bulk-import-target="progressBar" class="progress-bar" role="progressbar"

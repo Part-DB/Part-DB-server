@@ -769,7 +769,7 @@ class BulkInfoProviderImportController extends AbstractController
 
             return $this->json([
                 'success' => true,
-                'message' => sprintf('Applied provider data to "%s"', $part->getName()),
+                'message' => $this->translator->trans('info_providers.bulk_import.quick_apply.success', ['%name%' => $part->getName()]),
                 'part_id' => $partId,
                 'provider_key' => $providerKey,
                 'provider_id' => $providerId,
@@ -817,7 +817,7 @@ class BulkInfoProviderImportController extends AbstractController
             $part = $jobPart->getPart();
 
             if (!$this->isGranted('edit', $part)) {
-                $errors[] = sprintf('No edit permission for "%s"', $part->getName());
+                $errors[] = $this->translator->trans('info_providers.bulk_import.quick_apply_all.no_permission', ['%name%' => $part->getName()]);
                 $failed++;
                 continue;
             }
@@ -864,7 +864,10 @@ class BulkInfoProviderImportController extends AbstractController
                     'part_name' => $part->getName(),
                     'error' => $e->getMessage(),
                 ]);
-                $errors[] = sprintf('Failed for "%s": %s', $part->getName(), ProviderErrorMessage::fromException($e));
+                $errors[] = $this->translator->trans('info_providers.bulk_import.quick_apply_all.part_failed', [
+                    '%name%' => $part->getName(),
+                    '%error%' => ProviderErrorMessage::fromException($e),
+                ]);
                 $failed++;
             }
         }

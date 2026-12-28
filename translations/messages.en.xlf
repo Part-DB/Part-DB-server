@@ -17951,5 +17951,23 @@ Buerklin-API Authentication server:
         <target>This [part] is used in many [[project]], so this list shows their current state, and not the one at the selected time.</target>
       </segment>
     </unit>
+    <unit id="q9.Kfc1" name="info_providers.bulk_import.quick_apply.success">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply.success</source>
+        <target>Applied provider data to "%name%"</target>
+      </segment>
+    </unit>
+    <unit id="K4g8VZN" name="info_providers.bulk_import.quick_apply_all.no_permission">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply_all.no_permission</source>
+        <target>No edit permission for "%name%"</target>
+      </segment>
+    </unit>
+    <unit id="21bigeH" name="info_providers.bulk_import.quick_apply_all.part_failed">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply_all.part_failed</source>
+        <target>Failed for "%name%": %error%</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

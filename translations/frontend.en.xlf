@@ -529,5 +529,71 @@
         <target>The server could not be reached. Please check your network connection and try again.</target>
       </segment>
     </unit>
+    <unit id="SZYp3oB" name="bulk_import.progress">
+      <segment state="translated">
+        <source>bulk_import.progress</source>
+        <target>%completed% / %total% completed</target>
+      </segment>
+    </unit>
+    <unit id="zV35EHO" name="bulk_import.research.success">
+      <segment state="translated">
+        <source>bulk_import.research.success</source>
+        <target>Search completed. Found %count% result(s).</target>
+      </segment>
+    </unit>
+    <unit id="TDIWv.9" name="bulk_import.research_all.success">
+      <segment state="translated">
+        <source>bulk_import.research_all.success</source>
+        <target>Search completed for %count% part(s).</target>
+      </segment>
+    </unit>
+    <unit id="meKwLvy" name="bulk_import.quick_apply.applying">
+      <segment state="translated">
+        <source>bulk_import.quick_apply.applying</source>
+        <target>Applying…</target>
+      </segment>
+    </unit>
+    <unit id="ENueRyS" name="bulk_import.quick_apply_all.confirm">
+      <segment state="translated">
+        <source>bulk_import.quick_apply_all.confirm</source>
+        <target>This will apply the top search result to all pending parts without individual review. Continue?</target>
+      </segment>
+    </unit>
+    <unit id="ylU3o6D" name="bulk_import.quick_apply_all.result">
+      <segment state="translated">
+        <source>bulk_import.quick_apply_all.result</source>
+        <target>Applied to %applied% part(s), %failed% failed, %no_results% had no results.</target>
+      </segment>
+    </unit>
+    <unit id="W6OsGCa" name="bulk_import.error.server">
+      <segment state="translated">
+        <source>bulk_import.error.server</source>
+        <target>The server answered with an unexpected error (status %status%).</target>
+      </segment>
+    </unit>
+    <unit id="qErfYFU" name="bulk_import.error.timeout">
+      <segment state="translated">
+        <source>bulk_import.error.timeout</source>
+        <target>The request timed out. This can happen with a large number of parts. Please try again or use smaller batches.</target>
+      </segment>
+    </unit>
+    <unit id="QL2f4Gx" name="bulk_import.error.mark">
+      <segment state="translated">
+        <source>bulk_import.error.mark</source>
+        <target>The status of the part could not be changed.</target>
+      </segment>
+    </unit>
+    <unit id="RM8uWI9" name="bulk_import.error.research">
+      <segment state="translated">
+        <source>bulk_import.error.research</source>
+        <target>The search failed.</target>
+      </segment>
+    </unit>
+    <unit id="G2YRLzl" name="bulk_import.error.quick_apply">
+      <segment state="translated">
+        <source>bulk_import.error.quick_apply</source>
+        <target>The provider data could not be applied.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

@@ -1,4 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { trans } from "../translator"
+
+/** The message which should be shown after the page was reloaded is stored here */
+const MESSAGE_STORAGE_KEY = 'bulkImportMessage'
 
 export default class extends Controller {
     static targets = ["progressBar", "progressText"]
@@ -23,6 +27,7 @@ export default class extends Controller {
         
         // Restore scroll position after page reload (if any)
         this.restoreScrollPosition()
+        this.showStoredMessage()
     }
 
     getHeaders() {
@@ -49,18 +54,19 @@ export default class extends Controller {
             clearTimeout(timeoutId)
 
             if (!response.ok) {
-                const errorText = await response.text()
-                throw new Error(`Server error (${response.status}): ${errorText}`)
+                // Our own errors are JSON, everything else (e.g. an error page) is not useful for the user
+                const data = await response.json().catch(() => null)
+                throw new Error(data?.error || trans('bulk_import.error.server', {'%status%': response.status}))
             }
 
             return await response.json()
         } catch (error) {
             clearTimeout(timeoutId)
-            
+
             if (error.name === 'AbortError') {
-                throw new Error('Request timed out. Please try again.', { cause: error })
-            } else if (error.message.includes('Failed to fetch')) {
-                throw new Error('Network error. Please check your connection and try again.', { cause: error })
+                throw new Error(trans('bulk_import.error.timeout'), { cause: error })
+            } else if (error instanceof TypeError) { // Thrown by fetch(), if the server could not be reached
+                throw new Error(trans('error_handler.network_error.message'), { cause: error })
             } else {
                 throw error
             }
@@ -100,16 +106,12 @@ export default class extends Controller {
             if (data.success) {
                 this.updateProgressDisplay(data)
                 this.markRowAsCompleted(partId)
-                
-                if (data.job_completed) {
-                    this.showJobCompletedMessage()
-                }
             } else {
-                this.showErrorMessage(data.error || 'Failed to mark part as completed')
+                this.showErrorMessage(data.error || trans('bulk_import.error.mark'))
             }
         } catch (error) {
             console.error('Error marking part as completed:', error)
-            this.showErrorMessage(error.message || 'Failed to mark part as completed')
+            this.showErrorMessage(error.message || trans('bulk_import.error.mark'))
         }
     }
 
@@ -126,11 +128,11 @@ export default class extends Controller {
                 this.updateProgressDisplay(data)
                 this.markRowAsSkipped(partId)
             } else {
-                this.showErrorMessage(data.error || 'Failed to mark part as skipped')
+                this.showErrorMessage(data.error || trans('bulk_import.error.mark'))
             }
         } catch (error) {
             console.error('Error marking part as skipped:', error)
-            this.showErrorMessage(error.message || 'Failed to mark part as skipped')
+            this.showErrorMessage(error.message || trans('bulk_import.error.mark'))
         }
     }
 
@@ -145,11 +147,11 @@ export default class extends Controller {
                 this.updateProgressDisplay(data)
                 this.markRowAsPending(partId)
             } else {
-                this.showErrorMessage(data.error || 'Failed to mark part as pending')
+                this.showErrorMessage(data.error || trans('bulk_import.error.mark'))
             }
         } catch (error) {
             console.error('Error marking part as pending:', error)
-            this.showErrorMessage(error.message || 'Failed to mark part as pending')
+            this.showErrorMessage(error.message || trans('bulk_import.error.mark'))
         }
     }
 
@@ -160,7 +162,7 @@ export default class extends Controller {
         }
         
         if (this.hasProgressTextTarget) {
-            this.progressTextTarget.textContent = `${data.completed_count} / ${data.total_count} completed`
+            this.progressTextTarget.textContent = trans('bulk_import.progress', {'%completed%': data.completed_count, '%total%': data.total_count})
         }
     }
 
@@ -182,19 +184,6 @@ export default class extends Controller {
         window.location.reload()
     }
 
-    showJobCompletedMessage() {
-        const alert = document.createElement('div')
-        alert.className = 'alert alert-success alert-dismissible fade show'
-        alert.innerHTML = `
-            <i class="fas fa-check-circle"></i>
-            Job completed! All parts have been processed.
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `
-        
-        const container = document.querySelector('.card-body')
-        container.insertBefore(alert, container.firstChild)
-    }
-
     async researchPart(event) {
         event.preventDefault()
         event.stopPropagation()
@@ -211,42 +200,16 @@ export default class extends Controller {
         
         try {
             const url = this.researchUrlValue.replace('__PART_ID__', partId)
-            const controller = new AbortController()
-            const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
-            
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: this.getHeaders(),
-                signal: controller.signal
-            })
+            const data = await this.fetchWithErrorHandling(url, { method: 'POST' })
 
-            clearTimeout(timeoutId)
-
-            if (!response.ok) {
-                const errorText = await response.text()
-                throw new Error(`Server error (${response.status}): ${errorText}`)
-            }
-
-            const data = await response.json()
-            
             if (data.success) {
-                this.showSuccessMessage(`Research completed for part. Found ${data.results_count} results.`)
-                // Save scroll position and reload to show updated results
-                sessionStorage.setItem('bulkImportScrollPosition', window.scrollY.toString())
-                window.location.reload()
+                this.reloadWithMessage('success', trans('bulk_import.research.success', {'%count%': data.results_count}))
             } else {
-                this.showErrorMessage(data.error || 'Research failed')
+                this.showErrorMessage(data.error || trans('bulk_import.error.research'))
             }
         } catch (error) {
             console.error('Error researching part:', error)
-            
-            if (error.name === 'AbortError') {
-                this.showErrorMessage('Research timed out. Please try again.')
-            } else if (error.message.includes('Failed to fetch')) {
-                this.showErrorMessage('Network error. Please check your connection and try again.')
-            } else {
-                this.showErrorMessage(error.message || 'Research failed due to an unexpected error')
-            }
+            this.showErrorMessage(error.message || trans('bulk_import.error.research'))
         } finally {
             // Hide loading state
             if (spinner) {
@@ -270,42 +233,17 @@ export default class extends Controller {
         button.disabled = true
         
         try {
-            const controller = new AbortController()
-            const timeoutId = setTimeout(() => controller.abort(), 120000) // 2 minute timeout for bulk operations
-            
-            const response = await fetch(this.researchAllUrlValue, {
-                method: 'POST',
-                headers: this.getHeaders(),
-                signal: controller.signal
-            })
+            // 2 minute timeout for bulk operations
+            const data = await this.fetchWithErrorHandling(this.researchAllUrlValue, { method: 'POST' }, 120000)
 
-            clearTimeout(timeoutId)
-
-            if (!response.ok) {
-                const errorText = await response.text()
-                throw new Error(`Server error (${response.status}): ${errorText}`)
-            }
-
-            const data = await response.json()
-            
             if (data.success) {
-                this.showSuccessMessage(`Research completed for ${data.researched_count} parts.`)
-                // Save scroll position and reload to show updated results
-                sessionStorage.setItem('bulkImportScrollPosition', window.scrollY.toString())
-                window.location.reload()
+                this.reloadWithMessage('success', trans('bulk_import.research_all.success', {'%count%': data.researched_count}))
             } else {
-                this.showErrorMessage(data.error || 'Bulk research failed')
+                this.showErrorMessage(data.error || trans('bulk_import.error.research'))
             }
         } catch (error) {
             console.error('Error researching all parts:', error)
-            
-            if (error.name === 'AbortError') {
-                this.showErrorMessage('Bulk research timed out. This may happen with large batches. Please try again or process smaller batches.')
-            } else if (error.message.includes('Failed to fetch')) {
-                this.showErrorMessage('Network error. Please check your connection and try again.')
-            } else {
-                this.showErrorMessage(error.message || 'Bulk research failed due to an unexpected error')
-            }
+            this.showErrorMessage(error.message || trans('bulk_import.error.research'))
         } finally {
             // Hide loading state
             if (spinner) {
@@ -326,7 +264,7 @@ export default class extends Controller {
         const originalHtml = button.innerHTML
 
         button.disabled = true
-        button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Applying...'
+        button.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + trans('bulk_import.quick_apply.applying')
 
         try {
             const url = this.quickApplyUrlValue.replace('__PART_ID__', partId)
@@ -337,17 +275,15 @@ export default class extends Controller {
 
             if (data.success) {
                 this.updateProgressDisplay(data)
-                this.showSuccessMessage(data.message || 'Part updated successfully')
-                sessionStorage.setItem('bulkImportScrollPosition', window.scrollY.toString())
-                window.location.reload()
+                this.reloadWithMessage('success', data.message)
             } else {
-                this.showErrorMessage(data.error || 'Quick apply failed')
+                this.showErrorMessage(data.error || trans('bulk_import.error.quick_apply'))
                 button.innerHTML = originalHtml
                 button.disabled = false
             }
         } catch (error) {
             console.error('Error in quick apply:', error)
-            this.showErrorMessage(error.message || 'Quick apply failed')
+            this.showErrorMessage(error.message || trans('bulk_import.error.quick_apply'))
             button.innerHTML = originalHtml
             button.disabled = false
         }
@@ -357,7 +293,7 @@ export default class extends Controller {
         event.preventDefault()
         event.stopPropagation()
 
-        if (!confirm('This will apply the top search result to all pending parts without individual review. Continue?')) {
+        if (!confirm(trans('bulk_import.quick_apply_all.confirm'))) {
             return
         }
 
@@ -378,22 +314,21 @@ export default class extends Controller {
             if (data.success) {
                 this.updateProgressDisplay(data)
 
-                let message = data.message || 'Bulk apply completed'
-                if (data.errors && data.errors.length > 0) {
-                    message += '\nErrors:\n' + data.errors.join('\n')
-                }
-
-                this.showSuccessMessage(message)
-                sessionStorage.setItem('bulkImportScrollPosition', window.scrollY.toString())
-                window.location.reload()
+                const message = trans('bulk_import.quick_apply_all.result', {
+                    '%applied%': data.applied ?? 0,
+                    '%failed%': data.failed ?? 0,
+                    '%no_results%': data.no_results ?? 0,
+                })
+                const errors = data.errors ?? []
+                this.reloadWithMessage(errors.length > 0 ? 'error' : 'success', [message, ...errors].join('\n'))
             } else {
-                this.showErrorMessage(data.error || 'Bulk apply failed')
+                this.showErrorMessage(data.error || trans('bulk_import.error.quick_apply'))
                 button.innerHTML = originalHtml
                 button.disabled = false
             }
         } catch (error) {
             console.error('Error in quick apply all:', error)
-            this.showErrorMessage(error.message || 'Bulk apply failed')
+            this.showErrorMessage(error.message || trans('bulk_import.error.quick_apply'))
             button.innerHTML = originalHtml
             button.disabled = false
         } finally {
@@ -403,8 +338,24 @@ export default class extends Controller {
         }
     }
 
-    showSuccessMessage(message) {
-        this.showToast('success', message)
+    /**
+     * Reload the page and show the message afterwards, as it would disappear before anybody can read it otherwise.
+     */
+    reloadWithMessage(type, message) {
+        sessionStorage.setItem('bulkImportScrollPosition', window.scrollY.toString())
+        if (message) {
+            sessionStorage.setItem(MESSAGE_STORAGE_KEY, JSON.stringify({type, message}))
+        }
+        window.location.reload()
+    }
+
+    showStoredMessage() {
+        const stored = sessionStorage.getItem(MESSAGE_STORAGE_KEY)
+        if (stored) {
+            sessionStorage.removeItem(MESSAGE_STORAGE_KEY)
+            const {type, message} = JSON.parse(stored)
+            this.showToast(type, message)
+        }
     }
 
     showErrorMessage(message) {
@@ -419,12 +370,8 @@ export default class extends Controller {
         
         const alertHTML = `
             <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
-                 style="top: 20px; right: 20px; z-index: 9999; max-width: 400px;" 
-                 id="${alertId}">
-                <i class="fas ${iconClass} me-2"></i>
-                <span data-toast-message></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
+                 style="top: 20px; right: 20px; z-index: 9999; max-width: 400px; max-height: 80vh; overflow-y: auto; white-space: pre-line;" 
+                 id="${alertId}"><i class="fas ${iconClass} me-2"></i><span data-toast-message></span><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
         `
         
         // Add alert to body
@@ -432,6 +379,11 @@ export default class extends Controller {
         // The message can contain user content (e.g. part names), so it must be inserted as text and not as HTML
         document.getElementById(alertId).querySelector('[data-toast-message]').textContent = message
         
+        // Errors stay until they are closed, so there is enough time to read them
+        if (type === 'error') {
+            return
+        }
+
         // Auto-remove after 5 seconds
         setTimeout(() => {
             const alertElement = document.getElementById(alertId)
