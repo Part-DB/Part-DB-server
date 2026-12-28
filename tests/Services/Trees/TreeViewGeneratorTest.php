@@ -272,4 +272,22 @@ final class TreeViewGeneratorTest extends WebTestCase
         $this->assertFalse($serialized['selectable']);
         $this->assertNull($groupNode->getId());
     }
+
+    public function testApplyAlphabeticalGroupingNonAsciiLetters(): void
+    {
+        $nodes = array_map(static fn (string $name): TreeViewNode => new TreeViewNode($name),
+            ['Ähre', 'Apple', 'étain', 'Жук', '1Sensor', 'µC']);
+
+        $result = $this->service->applyAlphabeticalGrouping($nodes, 1);
+
+        $groups = [];
+        foreach ($result as $group) {
+            $groups[$group->getText()] = array_map(static fn (TreeViewNode $n): string => $n->getText(), $group->getNodes());
+        }
+        $this->assertSame(['Ähre', 'Apple'], $groups['A']);
+        $this->assertSame(['étain'], $groups['E']);
+        $this->assertSame(['Жук'], $groups['Ж']);
+        $this->assertSame(['1Sensor'], $groups['#']);
+        $this->assertCount(5, $groups);
+    }
 }

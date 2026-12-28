@@ -287,9 +287,11 @@ class TreeViewGenerator
             if ($text === '') {
                 continue;
             }
-            $firstChar = mb_strtoupper(mb_substr($text, 0, 1));
+            //Remove the diacritics, so that for example "Ä" is grouped under "A". Letters of other scripts are kept
+            $decomposed = \Normalizer::normalize(mb_substr($text, 0, 1), \Normalizer::FORM_D);
+            $firstChar = mb_substr(mb_strtoupper($decomposed !== false ? $decomposed : $text), 0, 1);
             // Non-letter characters (numbers, symbols) go under "#"
-            if (!ctype_alpha($firstChar)) {
+            if (preg_match('/^\p{L}$/u', $firstChar) !== 1) {
                 $firstChar = '#';
             }
             $groups[$firstChar][] = $node;
