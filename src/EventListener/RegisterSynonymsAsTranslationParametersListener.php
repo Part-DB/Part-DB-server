@@ -75,18 +75,21 @@ readonly class RegisterSynonymsAsTranslationParametersListener
 
     public function __invoke(RequestEvent $event): void
     {
-        //If we already added the parameters, skip adding them again
-        if (isset($this->translator->getGlobalParameters()['@@partdb_synonyms_registered@@'])) {
+        $locale = $event->getRequest()->getLocale();
+
+        //If we already added the parameters, skip adding them again. The translator is kept between requests in worker mode
+        //(e.g. with FrankenPHP), so the parameters can belong to another language.
+        if (($this->translator->getGlobalParameters()['@@partdb_synonyms_registered@@'] ?? null) === $locale) {
             return;
         }
 
         //Register all placeholders for synonyms
-        $placeholders = $this->getSynonymPlaceholders($event->getRequest()->getLocale());
+        $placeholders = $this->getSynonymPlaceholders($locale);
         foreach ($placeholders as $key => $value) {
             $this->translator->addGlobalParameter($key, $value);
         }
 
         //Register the marker parameter to avoid double registration
-        $this->translator->addGlobalParameter('@@partdb_synonyms_registered@@', 'registered');
+        $this->translator->addGlobalParameter('@@partdb_synonyms_registered@@', $locale);
     }
 }

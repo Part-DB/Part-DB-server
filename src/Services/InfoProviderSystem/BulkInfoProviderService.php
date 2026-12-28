@@ -14,8 +14,9 @@ use App\Services\InfoProviderSystem\Providers\BatchInfoProviderInterface;
 use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
-final class BulkInfoProviderService
+final class BulkInfoProviderService implements ResetInterface
 {
     /** @var array<string, Supplier|null> Cache for normalized supplier names */
     private array $supplierCache = [];
@@ -30,6 +31,14 @@ final class BulkInfoProviderService
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger
     ) {}
+
+    /**
+     * The cached suppliers must not be used in later requests, if the service is kept between them (worker mode).
+     */
+    public function reset(): void
+    {
+        $this->supplierCache = [];
+    }
 
     /**
      * Perform bulk search across multiple parts and providers.

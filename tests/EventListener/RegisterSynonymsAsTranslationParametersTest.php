@@ -22,6 +22,9 @@ declare(strict_types=1);
  */
 namespace App\Tests\EventListener;
 
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpFoundation\Request;
 use App\EventListener\RegisterSynonymsAsTranslationParametersListener;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -48,5 +51,20 @@ final class RegisterSynonymsAsTranslationParametersTest extends KernelTestCase
         // Square brackets for capitalized versions (with capital first letter in placeholder)
         $this->assertSame('Part', $placeholders['[Part]']);
         $this->assertSame('Parts', $placeholders['[[Part]]']);
+    }
+
+    /**
+     * In worker mode, the translator is kept between requests.
+     */
+    public function testPlaceholdersFollowTheLocaleOfTheRequest(): void
+    {
+        $translator = self::getContainer()->get('translator.default');
+        foreach (['de' => 'Kategorie', 'en' => 'Category', 'fr' => 'Catégorie'] as $locale => $expected) {
+            $request = new Request();
+            $request->setLocale($locale);
+            ($this->listener)(new RequestEvent(self::$kernel, $request, HttpKernelInterface::MAIN_REQUEST));
+
+            $this->assertSame($expected, $translator->getGlobalParameters()['[Category]']);
+        }
     }
 }

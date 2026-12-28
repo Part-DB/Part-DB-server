@@ -30,13 +30,14 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * @see \App\Tests\Serializer\StructuralElementDenormalizerTest
  */
 // '*' makes this available to every named serializer (default, import_export, ...), not just the default one.
 #[AutoconfigureTag('serializer.normalizer', ['serializer' => ['*']])]
-class StructuralElementDenormalizer implements DenormalizerInterface, DenormalizerAwareInterface
+class StructuralElementDenormalizer implements DenormalizerInterface, DenormalizerAwareInterface, ResetInterface
 {
 
     use DenormalizerAwareTrait;
@@ -50,6 +51,14 @@ class StructuralElementDenormalizer implements DenormalizerInterface, Denormaliz
     public function __construct(
         private readonly EntityManagerInterface $entityManager)
     {
+    }
+
+    /**
+     * The cached elements belong to one import only. In worker mode (e.g. with FrankenPHP) the service is kept between requests.
+     */
+    public function reset(): void
+    {
+        $this->object_cache = [];
     }
 
     public function supportsDenormalization($data, string $type, ?string $format = null, array $context = []): bool

@@ -86,4 +86,15 @@ final class BulkInfoProviderServiceTest extends KernelTestCase
         //The failing provider is not tried again for every single part
         self::assertSame(3, $this->failedRequests);
     }
+
+    public function testSupplierCacheIsReset(): void
+    {
+        self::bootKernel();
+        $service = self::getContainer()->get(BulkInfoProviderService::class);
+        $cache = new \ReflectionProperty($service, 'supplierCache');
+        $cache->setValue($service, ['test' => null]);
+
+        self::getContainer()->get('services_resetter')->reset();
+        self::assertSame([], $cache->getValue($service));
+    }
 }

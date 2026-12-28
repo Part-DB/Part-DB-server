@@ -694,4 +694,20 @@ EOT;
         }
         return $paths;
     }
+
+    /**
+     * In worker mode, the services are only reset between requests.
+     */
+    public function testElementsOfPreviousRequestsAreNotReused(): void
+    {
+        foreach (['first', 'second'] as $comment) {
+            $errors = [];
+            $result = self::getContainer()->get(EntityImporter::class)->importString(
+                json_encode([['name' => 'Worker mode test', 'comment' => $comment]], JSON_THROW_ON_ERROR),
+                ['class' => Category::class, 'format' => 'json'], $errors);
+            $this->assertSame($comment, $result[0]->getComment());
+
+            self::getContainer()->get('services_resetter')->reset();
+        }
+    }
 }
