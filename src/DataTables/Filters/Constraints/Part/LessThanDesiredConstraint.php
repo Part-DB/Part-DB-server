@@ -28,6 +28,12 @@ use Doctrine\ORM\QueryBuilder;
 
 class LessThanDesiredConstraint extends BooleanConstraint
 {
+    /**
+     * Differences smaller than this are only floating point noise of the sum (e.g. 0.7 + 0.1 is less than 0.8).
+     * This is half of the last decimal of PartLot::AMOUNT_PRECISION, to get the same result as Part::isNotEnoughInstock()
+     */
+    private const TOLERANCE = '0.00000000005';
+
     public function __construct(?string $property = null, ?string $identifier = null, ?bool $default_value = null)
     {
         parent::__construct($property ?? '(
@@ -48,9 +54,9 @@ class LessThanDesiredConstraint extends BooleanConstraint
 
         //If value is true, we want to filter for parts with stock < desired stock
         if ($this->value) {
-            $queryBuilder->andHaving( $this->property . ' < part.minamount');
+            $queryBuilder->andHaving($this->property . ' < part.minamount - ' . self::TOLERANCE);
         } else {
-            $queryBuilder->andHaving($this->property . ' >= part.minamount');
+            $queryBuilder->andHaving($this->property . ' >= part.minamount - ' . self::TOLERANCE);
         }
     }
 }

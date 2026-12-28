@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\DataTables\Filters\Constraints\Part;
 
 use App\DataTables\Filters\Constraints\Part\LessThanDesiredConstraint;
+use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Tests\DataTables\Filters\Constraints\AbstractConstraintTestCase;
@@ -37,6 +38,11 @@ final class LessThanDesiredConstraintTest extends AbstractConstraintTestCase
 
         $lot = static fn(float $amount): PartLot => (new PartLot())->setAmount($amount);
 
+        $unit = new MeasurementUnit();
+        $unit->setName('Test unit');
+        $unit->setIsInteger(false);
+        $this->entityManager->persist($unit);
+
         $this->createParts([
             'below' => static fn(Part $p) => $p->setMinAmount(5)->addPartLot($lot(3)),
             'exactly' => static fn(Part $p) => $p->setMinAmount(5)->addPartLot($lot(2))->addPartLot($lot(3)),
@@ -47,19 +53,22 @@ final class LessThanDesiredConstraintTest extends AbstractConstraintTestCase
             'expired' => static fn(Part $p) => $p->setMinAmount(5)->addPartLot($lot(10)->setExpirationDate(new \DateTimeImmutable('-1 day'))),
             'not_expired' => static fn(Part $p) => $p->setMinAmount(5)->addPartLot($lot(10)->setExpirationDate(new \DateTimeImmutable('+1 year'))),
             'no_lots' => static fn(Part $p) => $p->setMinAmount(1),
+            //The sum of these amounts is slightly less than 0.8 with floating point numbers
+            'float_noise' => static fn(Part $p) => $p->setPartUnit($unit)->setMinAmount(0.8)->addPartLot($lot(0.7))->addPartLot($lot(0.1)),
+            'float_below' => static fn(Part $p) => $p->setPartUnit($unit)->setMinAmount(0.8)->addPartLot($lot(0.7999)),
             'no_min_amount' => static fn(Part $p) => $p->setMinAmount(0),
         ]);
     }
 
     public function testLessThanDesired(): void
     {
-        $this->assertSame(['below', 'expired', 'no_lots', 'unknown_amount'],
+        $this->assertSame(['below', 'expired', 'float_below', 'no_lots', 'unknown_amount'],
             $this->matchingParts(new LessThanDesiredConstraint(default_value: true), groupBy: true));
     }
 
     public function testNotLessThanDesired(): void
     {
-        $this->assertSame(['above', 'exactly', 'no_min_amount', 'not_expired'],
+        $this->assertSame(['above', 'exactly', 'float_noise', 'no_min_amount', 'not_expired'],
             $this->matchingParts(new LessThanDesiredConstraint(default_value: false), groupBy: true));
     }
 
@@ -67,6 +76,6 @@ final class LessThanDesiredConstraintTest extends AbstractConstraintTestCase
     {
         $constraint = new LessThanDesiredConstraint();
         $this->assertFalse($constraint->isEnabled());
-        $this->assertCount(8, $this->matchingParts($constraint, groupBy: true));
+        $this->assertCount(10, $this->matchingParts($constraint, groupBy: true));
     }
 }
