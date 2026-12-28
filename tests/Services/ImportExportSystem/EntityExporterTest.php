@@ -23,7 +23,12 @@ declare(strict_types=1);
 namespace App\Tests\Services\ImportExportSystem;
 
 use App\Entity\Parts\Category;
+use App\Entity\Parts\Part;
+use App\Entity\Parts\PartLot;
+use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\PriceInformations\Pricedetail;
 use App\Services\ImportExportSystem\EntityExporter;
+use Brick\Math\BigDecimal;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -211,5 +216,37 @@ final class EntityExporterTest extends WebTestCase
 
         $this->assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('export_Category_simple.xlsx', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function testExportToExcelOnlyConvertsNumberFields(): void
+    {
+        $part = (new Part())->setName('0603')->setManufacturerProductNumber('1E3')->setMass(1.5)->setNeedsReview(true);
+        $part->addPartLot((new PartLot())->setAmount(25));
+        $orderdetail = (new Orderdetail())->setSupplierpartnr('12345678901234567890');
+        $orderdetail->addPricedetail((new Pricedetail())->setPrice(BigDecimal::of('0.25')));
+        $part->addOrderdetail($orderdetail);
+        //The second row must use its own types
+        $part2 = (new Part())->setName('42');
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'test_types');
+        file_put_contents($tempFile, $this->service->exportEntities([$part, $part2], ['format' => 'xlsx', 'level' => 'full']));
+        $worksheet = IOFactory::load($tempFile)->getActiveSheet();
+        unlink($tempFile);
+
+        $rows = $worksheet->toArray(null, false, false);
+        $row = array_combine($rows[0], $rows[1]);
+
+        $this->assertSame('0603', $row['name']);
+        $this->assertSame('1E3', $row['manufacturer_product_number']);
+        $this->assertSame('12345678901234567890', $row['orderdetails.0.supplierpartnr']);
+        $this->assertSame('42', array_combine($rows[0], $rows[2])['name']);
+
+        //Real numbers can still be used for calculations
+        $this->assertEqualsWithDelta(1.5, $row['mass'], 1e-9);
+        $this->assertIsNumeric($row['partLots.0.amount']);
+        $this->assertIsNotString($row['partLots.0.amount']);
+        $this->assertEqualsWithDelta(0.25, $row['orderdetails.0.pricedetails.0.price'], 1e-9);
+        $this->assertIsNotString($row['orderdetails.0.pricedetails.0.price']);
+        $this->assertSame(1, $row['needs_review']);
     }
 }

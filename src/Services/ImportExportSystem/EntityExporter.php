@@ -39,6 +39,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Serializer\Encoder\CsvEncoder;
+use Symfony\Component\Serializer\Encoder\EncoderInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -50,9 +52,12 @@ use PhpOffice\PhpSpreadsheet\Writer\Xls;
  */
 final readonly class EntityExporter
 {
+    /** The fields containing a BigDecimal, which is normalized to a string */
+    private const DECIMAL_FIELDS = ['price', 'shipping_costs', 'exchange_rate'];
+
     public function __construct(
         #[Autowire(service: 'serializer.import_export')]
-        protected SerializerInterface $serializer,
+        protected SerializerInterface&NormalizerInterface&EncoderInterface $serializer,
     ) {
     }
 
@@ -141,6 +146,26 @@ final readonly class EntityExporter
     }
 
     /**
+     * Returns the CSV columns of the given normalized entity which contain numbers.
+     * @param array<string|int, mixed> $data
+     * @return array<string, true> The names of the columns (in the same form as in the header of the CSV) as keys
+     */
+    private function findNumericColumns(array $data, string $prefix = ''): array
+    {
+        $columns = [];
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $columns += $this->findNumericColumns($value, $prefix . $key . '.');
+            } elseif (is_int($value) || is_float($value) || is_bool($value)
+                || in_array($key, self::DECIMAL_FIELDS, true)) {
+                $columns[$prefix . $key] = true;
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
      * Exports entities to Excel format (xlsx or xls).
      *
      * @param AbstractNamedDBElement[] $entities The entities to export
@@ -156,17 +181,19 @@ final readonly class EntityExporter
             $groups[] = 'include_children';
         }
 
-        $csvData = $this->serializer->serialize(
-            $entities,
-            'csv',
-            [
-                'groups' => $groups,
-                'as_collection' => true,
-                'csv_delimiter' => $options['csv_delimiter'],
-                'partdb_export' => true,
-                AbstractNormalizer::CIRCULAR_REFERENCE_HANDLER => $this->handleCircularReference(...),
-            ]
-        );
+        $context = [
+            'groups' => $groups,
+            'as_collection' => true,
+            'csv_delimiter' => $options['csv_delimiter'],
+            'partdb_export' => true,
+            AbstractNormalizer::CIRCULAR_REFERENCE_HANDLER => $this->handleCircularReference(...),
+        ];
+
+        $data = $this->serializer->normalize($entities, 'csv', $context);
+        //The CSV does not contain the types anymore, so remember which cells are numbers
+        $numericColumns = array_map($this->findNumericColumns(...), array_values($data));
+
+        $csvData = $this->serializer->encode($data, 'csv', $context);
 
         //Convert CSV to Excel
         $spreadsheet = new Spreadsheet();
@@ -178,17 +205,23 @@ final readonly class EntityExporter
         rewind($csvStream);
 
         $rowIndex = 1;
+        $header = null;
+        $entityIndex = -1;
 
         while (($columns = fgetcsv($csvStream, null, $options['csv_delimiter'], '"', '')) !== false) {
+            $header ??= $columns;
+            $numeric = $numericColumns[$entityIndex++] ?? [];
+
             if (count($columns) === 1 && trim((string) $columns[0]) === '') {
                 continue;
             }
 
             $colIndex = 1;
 
-            foreach ($columns as $column) {
+            foreach ($columns as $key => $column) {
                 $cellCoordinate = Coordinate::stringFromColumnIndex($colIndex) . $rowIndex;
-                if (is_numeric(trim($column, '"'))) { // Check if the column value is numeric after trimming quotes, as values are surrounded by quotes in CSV
+                //Texts which look like a number (e.g. the name "0603") must stay a text, otherwise Excel changes them to 603
+                if (isset($numeric[$header[$key]]) && is_numeric($column)) {
                     $worksheet->setCellValueExplicit($cellCoordinate, $column, DataType::TYPE_NUMERIC);
                 } else {
                     $worksheet->setCellValueExplicit($cellCoordinate, $column, DataType::TYPE_STRING);
