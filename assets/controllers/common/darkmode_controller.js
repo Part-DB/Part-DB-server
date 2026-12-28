@@ -26,6 +26,15 @@ export default class extends Controller {
         document.querySelectorAll('input[name="darkmode"]').forEach((radio) => {
             radio.addEventListener('change', this._radioChanged.bind(this));
         });
+
+        //Follow the system settings, if they change while the mode is auto
+        this._systemModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        this._onSystemModeChange = () => this._setDarkmodeAuto();
+        this._systemModeQuery.addEventListener('change', this._onSystemModeChange);
+    }
+
+    disconnect() {
+        this._systemModeQuery?.removeEventListener('change', this._onSystemModeChange);
     }
 
     /**
@@ -104,8 +113,7 @@ export default class extends Controller {
 
 
     /**
-     * Set the darkmode to auto and enable/disable it depending on the system settings, also add
-     * an event listener to change the darkmode if the system settings change
+     * If the mode is auto, enable/disable the darkmode depending on the system settings
      * @private
      */
     _setDarkmodeAuto() {
@@ -118,11 +126,6 @@ export default class extends Controller {
         } else {
             this._disableDarkmode();
         }
-
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
-            console.log('Prefered color scheme changed to ' + event.matches ? 'dark' : 'light');
-            this._setDarkmodeAuto();
-        });
     }
 
     /**
