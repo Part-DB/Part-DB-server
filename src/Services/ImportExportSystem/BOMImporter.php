@@ -581,58 +581,89 @@ class BOMImporter
         $suggestions = [];
 
         $field_patterns = [
-            'Part-DB ID' => ['part-db id', 'partdb_id', 'part_db_id', 'db_id', 'partdb'],
-            'Designator' => ['reference', 'ref', 'designator', 'component', 'comp'],
+            'Part-DB ID' => ['part-db id', 'partdb id', 'db id', 'partdb', 'part db'],
+            'Designator' => ['reference', 'ref', 'refs', 'designator', 'component', 'comp'],
             'Quantity' => ['qty', 'quantity', 'count', 'number', 'amount'],
-            'Value' => ['value', 'val', 'component_value'],
-            'Designation' => ['designation', 'part_number', 'partnumber', 'part'],
+            'Value' => ['value', 'val', 'component value'],
+            'Designation' => ['designation', 'part number', 'partnumber', 'part'],
             'Package' => ['footprint', 'package', 'housing', 'fp'],
-            'MPN' => ['mpn', 'part_number', 'partnumber', 'manf#', 'mfr_part_number', 'manufacturer_part'],
-            'Manufacturer' => ['manufacturer', 'manf', 'mfr', 'brand', 'vendor'],
-            'Comment' => ['comment', 'comments', 'note', 'notes', 'description'],
+            'MPN' => ['mpn', 'manf#', 'manufacturer part', 'manufacturer pn', 'manf part', 'manf pn', 'mfr part', 'mfr pn', 'mfg part', 'mfg pn'],
+            'Manufacturer' => ['manufacturer', 'manf', 'mfr', 'mfg', 'brand', 'vendor'],
+            'Comment' => ['comment', 'note', 'description'],
         ];
 
-        // Add supplier-specific patterns
-        $suppliers = $this->entityManager->getRepository(Supplier::class)->findAll();
-        foreach ($suppliers as $supplier) {
-            $supplierName = $supplier->getName();
-            $supplierLower = strtolower($supplierName);
-
-            // Create patterns for each supplier
-            $field_patterns[$supplierName . ' SPN'] = [
-                $supplierLower,
-                $supplierLower . '#',
-                $supplierLower . '_part',
-                $supplierLower . '_number',
-                $supplierLower . 'pn',
-                $supplierLower . '_spn',
-                $supplierLower . ' spn',
-                // Common abbreviations
-                $supplierLower === 'mouser' ? 'mouser' : null,
-                $supplierLower === 'digikey' ? 'dk' : null,
-                $supplierLower === 'farnell' ? 'farnell' : null,
-                $supplierLower === 'rs' ? 'rs' : null,
-                $supplierLower === 'lcsc' ? 'lcsc' : null,
-            ];
-
-            // Remove null values
-            $field_patterns[$supplierName . ' SPN'] = array_filter($field_patterns[$supplierName . ' SPN'], static fn($value) => $value !== null);
+        $supplier_names = [];
+        foreach ($this->entityManager->getRepository(Supplier::class)->findAll() as $supplier) {
+            $names = $this->normalizeFieldName($supplier->getName());
+            if (in_array('digikey', $names, true)) {
+                $names[] = 'dk';
+            }
+            $supplier_names[$supplier->getName() . ' SPN'] = $names;
         }
 
         foreach ($detected_fields as $field) {
-            $field_lower = strtolower(trim($field));
-
-            foreach ($field_patterns as $target => $patterns) {
-                foreach ($patterns as $pattern) {
-                    if (str_contains($field_lower, $pattern)) {
-                        $suggestions[$field] = $target;
-                        break 2; // Break both loops
-                    }
-                }
+            $target = $this->suggestTargetForField($this->normalizeFieldName($field), $field_patterns, $supplier_names);
+            if ($target !== null) {
+                $suggestions[$field] = $target;
             }
         }
 
         return $suggestions;
+    }
+
+    /**
+     * @param  string[]  $names The possible notations of the field name
+     * @param  array<string, string[]>  $field_patterns The patterns of each target
+     * @param  array<string, string[]>  $supplier_names The names of the supplier of each supplier part number target
+     */
+    private function suggestTargetForField(array $names, array $field_patterns, array $supplier_names): ?string
+    {
+        //An exact match is always the best one
+        foreach ($field_patterns as $target => $patterns) {
+            if (array_intersect($names, $patterns) !== []) {
+                return $target;
+            }
+        }
+
+        //The name of a supplier is more specific than everything else (e.g. "Mouser Part Number")
+        foreach ($supplier_names as $target => $suppliers) {
+            foreach ($suppliers as $supplier) {
+                //Short names could be part of other words by accident, so only allow them as whole word
+                $regex = '/(?<![\p{L}\d])' . preg_quote($supplier, '/') . (mb_strlen($supplier) > 3 ? '' : '(s?pn)?(?![\p{L}\d])') . '/u';
+                if ($supplier !== '' && preg_grep($regex, $names) !== []) {
+                    return $target;
+                }
+            }
+        }
+
+        //Otherwise use the longest matching pattern, as it is the most specific one (e.g. "manufacturer part" instead of "manufacturer")
+        $best_target = null;
+        $best_length = 0;
+        foreach ($field_patterns as $target => $patterns) {
+            foreach ($patterns as $pattern) {
+                $regex = '/(?<![\p{L}\d])' . preg_quote($pattern, '/') . (strlen($pattern) > 4 ? '' : '(?![\p{L}\d])') . '/u';
+                if (strlen($pattern) > $best_length && preg_grep($regex, $names) !== []) {
+                    $best_target = $target;
+                    $best_length = strlen($pattern);
+                }
+            }
+        }
+
+        return $best_target;
+    }
+
+    /**
+     * Returns the lowercase notations of the given name with spaces as only word separator.
+     * @return string[] The name itself, and the name with its camel case parts as separate words
+     */
+    private function normalizeFieldName(string $name): array
+    {
+        $split = preg_replace('/(?<=\p{Ll})(?=\p{Lu})/u', ' ', $name) ?? $name;
+
+        return array_values(array_unique(array_map(
+            static fn(string $n): string => mb_strtolower(trim(preg_replace('/[\s_]+/', ' ', $n))),
+            [$name, $split]
+        )));
     }
 
     /**

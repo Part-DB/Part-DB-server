@@ -260,6 +260,38 @@ final class BOMImporterTest extends WebTestCase
         $this->assertEquals('Comment', $suggestions['Comment']);
     }
 
+    public function testGetSuggestedFieldMappingPrefersTheMostSpecificTarget(): void
+    {
+        foreach (['Mouser', 'DigiKey', 'RS'] as $name) {
+            $this->entityManager->persist((new Supplier())->setName($name));
+        }
+        $this->entityManager->flush();
+
+        $expected = [
+            'Manufacturer_Part_Number' => 'MPN',
+            'ManufacturerPartNumber' => 'MPN',
+            'Manufacturer Part' => 'MPN',
+            'MFR_PN' => 'MPN',
+            'Manf#' => 'MPN',
+            'Manufacturers' => 'Manufacturer',
+            'Part Number' => 'Designation',
+            'Component Value' => 'Value',
+            'Number of parts' => 'Quantity',
+            'Qty.' => 'Quantity',
+            'References' => 'Designator',
+            'RefDes' => 'Designator',
+            'PartDB ID' => 'Part-DB ID',
+            'Mouser Part Number' => 'Mouser SPN',
+            'Digikey_PN' => 'DigiKey SPN',
+            'DK Number' => 'DigiKey SPN',
+            'RS PN' => 'RS SPN',
+            'RSPN' => 'RS SPN',
+        ];
+        self::assertSame($expected, $this->service->getSuggestedFieldMapping(array_keys($expected)));
+
+        self::assertSame([], $this->service->getSuggestedFieldMapping(['Compliance', 'Tolerance']));
+    }
+
     public function testGetSuggestedFieldMappingWithSuppliers(): void
     {
         // Create test suppliers
