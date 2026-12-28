@@ -52,8 +52,9 @@ export default class MarkdownController extends Controller {
     render() {
         let raw = this.element.dataset['markdown'];
 
-        //Apply purified parsed markdown
-        this.element.innerHTML = sanitizeUserHtml(MarkdownController._marked.parse(this.unescapeHTML(raw)));
+        //Apply purified parsed markdown. The browser already decoded the HTML entities of the attribute, so doing it again would
+        //change the content (e.g. "&param=" in a link becomes "¶m=")
+        this.element.innerHTML = sanitizeUserHtml(MarkdownController._marked.parse(raw ?? ''));
 
         for(let a of this.element.querySelectorAll('a')) {
             // test if link is absolute
@@ -77,17 +78,6 @@ export default class MarkdownController extends Controller {
         for(let head of this.element.querySelectorAll('thead')) {
             head.classList.add('table-dark');
         }
-    }
-
-    /**
-     * Unescape the given HTML
-     * @param {string} html
-     * @returns {string}
-     */
-    unescapeHTML(html) {
-        var txt = document.createElement('textarea');
-        txt.innerHTML = html;
-        return txt.value;
     }
 
     /**
