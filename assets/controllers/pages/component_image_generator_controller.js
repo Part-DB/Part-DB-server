@@ -139,11 +139,16 @@ export default class extends Controller {
         const partFarads = this.prefillFaradsValue > 0 ? this.prefillFaradsValue : null;
 
         const resistorOhms = partOhms ?? 4700;
-        if (!this.setBandsFromValue(resistorOhms, 1) && this.hasResistorValueInputTarget) {
-            // Not representable as standard color bands: show it in the value input instead.
-            this.resistorValueInputTarget.value = this.formatOhms(resistorOhms);
+        if (this.selectBandsFor(resistorOhms, 1, this.bandCount)) {
+            const bandCountInput = this.element.querySelector(`input[name="vc-band-count"][value="${this.bandCount}"]`);
+            if (bandCountInput) {
+                bandCountInput.checked = true;
+            }
+            this.updateResistor();
+        } else {
+            // Not representable as standard color bands: show it in the value input and draw the resistor without bands.
+            this.drawUnbandedResistor(resistorOhms, null);
         }
-        this.updateResistor();
 
         try {
             this.smdMarking = "code3";
@@ -274,12 +279,8 @@ export default class extends Controller {
                     this.resistorLead = options.leadLength;
                 }
                 const desiredBands = (options.tolerance != null && options.tolerance <= 2) ? 5 : 4;
-                if (this.hasBandSelectsTarget && this.bandCount !== desiredBands) {
-                    this.bandCount = desiredBands;
-                    this.renderBandSelects();
-                }
-                this.setBandsFromValue(value / 1e-6, options.tolerance ?? 10);
-                this.drawInductor(this.selectedColors(), value, options.bodyColor, null, null, {tolerance: options.tolerance, voltage: options.voltage});
+                const colors = this.selectBandsFor(value / 1e-6, options.tolerance ?? 10, desiredBands) ? this.selectedColors() : [];
+                this.drawInductor(colors, value, options.bodyColor, null, null, {tolerance: options.tolerance, voltage: options.voltage});
                 return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
             }
             if (type === "smd_inductor") {
@@ -312,12 +313,9 @@ export default class extends Controller {
             //Band count follows real convention: 6 bands when a temp coefficient is given,
             //5 bands for tight tolerance (≤2 %), otherwise 4 bands.
             const desiredBands = options.ppm ? 6 : ((options.tolerance != null && options.tolerance <= 2) ? 5 : 4);
-            if (this.hasBandSelectsTarget && this.bandCount !== desiredBands) {
-                this.bandCount = desiredBands;
-                this.renderBandSelects();
-            }
-            if (!this.setBandsFromValue(value, options.tolerance ?? 5) && this.hasResistorValueInputTarget) {
-                this.resistorValueInputTarget.value = this.formatOhms(value);
+            if (!this.selectBandsFor(value, options.tolerance ?? 5, desiredBands)) {
+                this.drawUnbandedResistor(value, options.tolerance ?? null);
+                return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
             }
             if (options.ppm && this.hasBandSelectsTarget) {
                 this.applyTempBand(options.ppm);
@@ -493,7 +491,7 @@ export default class extends Controller {
         // this.bandCount against the still-old (not yet re-rendered) selects, so it must run while
         // both are still in sync — otherwise the role count no longer matches the select count and
         // the value is silently lost (bands reset to their defaults instead of being preserved).
-        const current = this.computeResistance();
+        const current = this.unbandedResistance ?? this.computeResistance();
         this.bandCount = parseInt(event.target.value, 10);
         this.renderBandSelects();
         if (current && current.ohms >= 0) {
@@ -628,7 +626,48 @@ export default class extends Controller {
         return r === null ? null : {ohms: r.value, tolerance: r.tolerance, temp: r.temp};
     }
 
-    updateResistor() {
+    /**
+     * Sets the shared band selects to the given value, using the given number of bands. Small values can not be expressed with
+     * three digits, so four bands are used for them, if they can represent the value exactly.
+     * @return {boolean} false if the value can not be represented by color bands. The selects do not show the value then!
+     */
+    selectBandsFor(value, tolerance, desiredBands) {
+        for (const count of new Set([desiredBands, 4])) {
+            if (this.bandCount !== count) {
+                this.bandCount = count;
+                this.renderBandSelects();
+            }
+            if (this.setBandsFromValue(value, tolerance)
+                && (count === desiredBands || Math.abs(this.computeResistance().ohms - value) < value * 1e-6)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Draw a resistor whose value can not be represented by color bands: only its label shows the value. */
+    drawUnbandedResistor(ohms, tolerance) {
+        if (this.hasResistorValueInputTarget) {
+            this.resistorValueInputTarget.value = this.formatOhms(ohms);
+        }
+        if (this.hasResistorResultTarget) {
+            this.resistorResultTarget.textContent = this.formatOhms(ohms) + (tolerance !== null ? ` ±${tolerance}%` : "");
+        }
+        // Remembered, so that changing e.g. the body color does not draw the value of the (not matching) band selects
+        this.unbandedResistance = {ohms, tolerance};
+        this.drawResistor([], this.unbandedResistance);
+    }
+
+    updateResistor(event) {
+        if (event?.target?.dataset?.bandIndex !== undefined) {
+            // The user chose a color, so the bands show the value from now on
+            this.unbandedResistance = null;
+        }
+        if (this.unbandedResistance) {
+            this.drawResistor([], this.unbandedResistance);
+            return;
+        }
+
         const res = this.computeResistance();
         if (!res) {
             return;
@@ -681,6 +720,9 @@ export default class extends Controller {
         if (!multiplierColor) {
             // Value out of representable range
             return false;
+        }
+        if (target === this.bandSelectsTarget) {
+            this.unbandedResistance = null;
         }
 
         const digitStr = digits.toString().padStart(numDigits, "0");
@@ -822,16 +864,7 @@ export default class extends Controller {
     /** Sets the inductor bands from a typed inductance (bare number = µH; accepts nH/µH/mH/H). */
     applyInductorValue() {
         const raw = (this.hasIndValueInputTarget ? this.indValueInputTarget.value : "").trim();
-        const m = raw.match(/^([\d.]+)\s*(p|n|u|µ|m)?\s*h?$/i);
-        if (!m) {
-            if (this.hasIndValueInputTarget) {
-                this.indValueInputTarget.classList.add("is-invalid");
-            }
-            return;
-        }
-        const num = parseFloat(m[1]);
-        const factors = {p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3};
-        const henries = m[2] ? num * factors[m[2].toLowerCase()] : num * 1e-6; //bare number = µH
+        const henries = this.parseHenries(raw); //null fails the check below
         const uH = henries / 1e-6;
         const current = this.computeBandValue(this.indBandSelectsTarget, this.indBandCount);
         const tol = current && current.tolerance !== null ? current.tolerance : 10;
@@ -855,7 +888,7 @@ export default class extends Controller {
     }
 
     /** Draws a 3D-shaded axial resistor SVG with bands and dimension callouts. */
-    drawResistor(colors) {
+    drawResistor(colors, res = this.computeResistance()) {
         const uid = this.svgId();
         const margin = 6;
         const leadExt = RESISTOR_LEAD_LENGTHS[this.resistorLeadValue()] ?? RESISTOR_LEAD_LENGTHS.medium;
@@ -891,7 +924,6 @@ export default class extends Controller {
         const dim = RESISTOR_POWERS[this.resistorPowerValue()];
         //The bands are the "real" value encoding, but printing the decoded value too (like every
         //other drawing in this tool) makes the picture self-explanatory on its own.
-        const res = this.computeResistance();
         const resistanceLabel = res ? this.formatOhms(res.ohms) + this.specSuffix({voltage: this.resistorVoltage, tolerance: res.tolerance}) : "";
         const callouts =
             this.dimH(bodyX, bodyX + bodyW, bodyBottom + 16, `L ${this.formatMm(dim.len)}`)
@@ -2205,15 +2237,7 @@ export default class extends Controller {
             henries = this.inductorCodeToHenries(this.hasSmdIndCodeTarget ? this.smdIndCodeTarget.value : "");
         } else {
             const raw = (this.hasSmdIndValueInputTarget ? this.smdIndValueInputTarget.value : "100u").trim();
-            //Accept "100µH", "10mH", "4.7uH"; a bare number (no prefix) reads as µH, matching the THT inductor tab.
-            const m = raw.match(/^([\d.]+)\s*(p|n|u|µ|m)?\s*h?$/i);
-            if (m) {
-                const num = parseFloat(m[1]);
-                const factors = {p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3};
-                henries = m[2] ? num * factors[m[2].toLowerCase()] : num * 1e-6;
-            } else {
-                henries = null;
-            }
+            henries = this.parseHenries(raw);
         }
 
         if (henries === null || !(henries > 0)) {
@@ -2287,6 +2311,23 @@ export default class extends Controller {
      */
 
     /**
+     * Parse an inductance into henries: "4.7u", "100 µH", "1 H". A bare number without unit is read as microhenries.
+     * @return {number|null} null if the input is invalid
+     */
+    parseHenries(raw) {
+        const m = raw.trim().replace(/\u03bc/g, "µ").match(/^([\d.]+)\s*(p|n|u|µ|m)?\s*(h)?$/i);
+        const num = m ? parseFloat(m[1]) : NaN;
+        if (Number.isNaN(num)) {
+            return null;
+        }
+        const factors = {p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3};
+        if (m[2]) {
+            return num * factors[m[2].toLowerCase()];
+        }
+        return m[3] ? num : num * 1e-6;
+    }
+
+    /**
      * Parses a human entered value like "4k7", "4.7k", "100n", "1M5" into a
      * plain number. baseUnit is "R" (ohms) or "F" (farads) and is used to strip
      * a trailing unit symbol. Returns null if it can't be parsed.
@@ -2296,7 +2337,8 @@ export default class extends Controller {
             return null;
         }
         // Keep the original case: the prefix "m" (milli) and "M" (mega) must stay distinct.
-        let s = raw.trim();
+        // The greek mu looks the same as the micro sign, but is another character.
+        let s = raw.trim().replace(/\u03bc/g, "µ");
         if (s === "") {
             return null;
         }
