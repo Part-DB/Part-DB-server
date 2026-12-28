@@ -50,6 +50,9 @@ class PartMerger implements EntityMergerInterface
         if (!$target instanceof Part || !$other instanceof Part) {
             throw new \InvalidArgumentException('The target and the other entity must be instances of Part');
         }
+        if ($target === $other) {
+            throw new \InvalidArgumentException('A part can not be merged with itself!');
+        }
 
         //Merge basic fields
         $this->mergeTextWithSeparator($target, $other, 'name');

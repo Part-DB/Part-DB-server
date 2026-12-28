@@ -519,6 +519,12 @@ final class PartController extends AbstractController
         $this->denyAccessUnlessGranted('edit', $target);
         $this->denyAccessUnlessGranted('delete', $other);
 
+        //The other part gets deleted afterwards, so this would delete the part itself
+        if ($target === $other) {
+            $this->addFlash('error', 'part.merge.flash.same_part');
+            return $this->redirectToRoute('part_info', ['id' => $target->getID()]);
+        }
+
         $conflict = $this->getBuildPartMergeConflict($target, $other);
         if ($conflict !== null) {
             $this->addFlash('error', $conflict);

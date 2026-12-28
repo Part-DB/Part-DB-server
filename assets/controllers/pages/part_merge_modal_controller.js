@@ -36,7 +36,8 @@ export default class extends Controller
         //Extract the mode using the mode radio buttons (we filter the array to get the checked one)
         const mode = (this.modeTargets.filter((e)=>e.checked))[0].value;
 
-        if (other_select.value === '') {
+        //A part can not be merged with itself
+        if (other_select.value === '' || Number(other_select.value) === this.targetIdValue) {
             link.classList.add('disabled');
             return;
         }

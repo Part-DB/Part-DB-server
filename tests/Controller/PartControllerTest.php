@@ -821,4 +821,16 @@ final class PartControllerTest extends WebTestCase
         $client->loginUser($user);
     }
 
+    public function testPartCanNotBeMergedWithItself(): void
+    {
+        $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'test']);
+        $id = static::getContainer()->get('doctrine')->getRepository(Part::class)->findOneBy([])->getID();
+
+        $client->request('GET', "/en/part/$id/merge/$id");
+        self::assertResponseRedirects("/en/part/$id/info");
+
+        $client->request('POST', "/en/part/$id/merge/$id");
+        self::assertResponseRedirects("/en/part/$id/info");
+        self::assertNotNull(static::getContainer()->get('doctrine')->getRepository(Part::class)->find($id));
+    }
 }
