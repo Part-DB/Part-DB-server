@@ -395,9 +395,7 @@ class PartRepository extends NamedDBElementRepository
             ];
         }
 
-        if (strlen($description) > 150) {
-            $description = substr($description, 0, 150);
-        }
+        $description = mb_substr($description, 0, 150);
 
         if ($description !== '' && $this->ipnSuggestSettings->useDuplicateDescription) {
             // Check if the description is already used in another part,
@@ -557,45 +555,40 @@ class PartRepository extends NamedDBElementRepository
     {
         $qb = $this->createQueryBuilder('part');
 
-        $expectedLength = strlen($currentPath) + strlen($this->ipnSuggestSettings->categorySeparator) + $suggestPartDigits; // Path + '-' + $suggestPartDigits digits
+        $prefix = $currentPath . $this->ipnSuggestSettings->numberSeparator;
 
-        // Fetch all parts in the given category, sorted by their ID in ascending order
-        $qb->select('part')
-            ->where('part.ipn LIKE :ipnPattern')
-            ->andWhere('LENGTH(part.ipn) = :expectedLength')
-            ->setParameter('ipnPattern', $currentPath . '%')
-            ->setParameter('expectedLength', $expectedLength)
+        //The wildcards in the prefix must be escaped. The exact format is checked below, as this is easier to do in PHP
+        $qb->select('part.id', 'part.ipn')
+            ->where("part.ipn LIKE :ipnPattern ESCAPE '!'")
+            ->setParameter('ipnPattern', strtr($prefix, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%')
             ->orderBy('part.id', \SortDirection::Ascending);
-
-        $parts = $qb->getQuery()->getResult();
 
         // Collect all used increments in the category
         $usedIncrements = [];
-        foreach ($parts as $part) {
-            if ($part->getIpn() === null || $part->getIpn() === '') {
+        foreach ($qb->getQuery()->getArrayResult() as ['id' => $id, 'ipn' => $ipn]) {
+            //Depending on the database, the LIKE (and the unique constraint of the IPN) is case-insensitive
+            if (mb_strtolower(mb_substr($ipn, 0, mb_strlen($prefix))) !== mb_strtolower($prefix)) {
                 continue;
             }
 
-            if ($part->getId() === $currentPart->getId() && $currentPart->getID() !== null) {
-                // Extract and return the current part's increment directly
-                $incrementPart = substr($part->getIpn(), -$suggestPartDigits);
-                if (is_numeric($incrementPart)) {
-                    return str_pad((string) $incrementPart, $suggestPartDigits, '0', STR_PAD_LEFT);
-                }
+            //Longer numbers are only used, when all numbers with the wanted number of digits are already taken
+            $incrementPart = mb_substr($ipn, mb_strlen($prefix));
+            if (preg_match('/^(\d{'.$suggestPartDigits.'}|[1-9]\d{'.$suggestPartDigits.',})$/D', $incrementPart) !== 1) {
+                continue;
             }
 
-            // Extract last $autocompletePartDigits digits for possible available part increment
-            $incrementPart = substr($part->getIpn(), -$suggestPartDigits);
-            if (is_numeric($incrementPart)) {
-                $usedIncrements[] = (int) $incrementPart;
+            if ($id === $currentPart->getID()) {
+                // Return the current part's increment directly
+                return $incrementPart;
             }
 
+            $usedIncrements[(int) $incrementPart] = true;
         }
 
         // Generate the next free $autocompletePartDigits-digit increment
         $nextIncrement = 1; // Start at the beginning
 
-        while (in_array($nextIncrement, $usedIncrements, true)) {
+        while (isset($usedIncrements[$nextIncrement])) {
             $nextIncrement++;
         }
 

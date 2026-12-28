@@ -83,7 +83,7 @@ final class PartRepositoryTest extends TestCase
 
         $queryMock = $this->getMockBuilder(Query::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['getResult'])
+            ->onlyMethods(['getResult', 'getArrayResult'])
             ->getMock();
 
         $categoryParent = new Category();
@@ -100,6 +100,7 @@ final class PartRepositoryTest extends TestCase
         $partForSuggestGeneration->setCategory($categoryChild);
 
         $queryMock->method('getResult')->willReturn([$partForSuggestGeneration]);
+        $queryMock->method('getArrayResult')->willReturn([['id' => 1, 'ipn' => 'RES-0001']]);
         $qb->method('getQuery')->willReturn($queryMock);
         $suggestions = $repo->autoCompleteIpn($partForSuggestGeneration, '', 4);
 
@@ -118,7 +119,7 @@ final class PartRepositoryTest extends TestCase
 
         self::assertSame('RES-0002', $suggestions['prefixesPartIncrement'][0]['title']); // next possible free increment for given part category
         self::assertSame('part.edit.tab.advanced.ipn.prefix.direct_category.increment', $suggestions['prefixesPartIncrement'][0]['description']);
-        self::assertSame('PCOM-RES-0002', $suggestions['prefixesPartIncrement'][1]['title']); // next possible free increment for given part category
+        self::assertSame('PCOM-RES-0001', $suggestions['prefixesPartIncrement'][1]['title']); // next possible free increment for given part category
         self::assertSame('part.edit.tab.advanced.ipn.prefix.hierarchical.increment', $suggestions['prefixesPartIncrement'][1]['description']);
     }
 
@@ -167,7 +168,7 @@ final class PartRepositoryTest extends TestCase
 
         $queryMock = $this->getMockBuilder(Query::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['getResult'])
+            ->onlyMethods(['getResult', 'getArrayResult'])
             ->getMock();
 
         $categoryParent = new Category();
@@ -185,6 +186,7 @@ final class PartRepositoryTest extends TestCase
         $partForSuggestGeneration->setDescription('NETWORK-RESISTOR 4 0 OHM +5PCT 0.063W TKF SMT');
 
         $queryMock->method('getResult')->willReturn([$partForSuggestGeneration]);
+        $queryMock->method('getArrayResult')->willReturn([]);
         $qb->method('getQuery')->willReturn($queryMock);
         $suggestions = $repo->autoCompleteIpn($partForSuggestGeneration, 'NETWORK-RESISTOR 4 0 OHM +5PCT 0.063W TKF SMT', 4);
 

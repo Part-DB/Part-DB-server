@@ -23,6 +23,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Repository;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use App\Entity\Parts\Category;
+use App\Settings\MiscSettings\IpnSuggestSettings;
 use App\DataTables\Filters\PartSearchFilter;
 use App\DataTables\Filters\PartSearchSort;
 use App\Entity\Parts\Part;
@@ -93,5 +96,68 @@ final class PartRepositoryAutocompleteTest extends KernelTestCase
 
         $this->assertSame(['Part 1', 'Part 2', 'Part 3'], $this->getNames($this->repo->autocompleteSearchWithFilter($filter, 10)));
         $this->assertSame(['Part 1', 'Part 2'], $this->getNames($this->repo->autocompleteSearchWithFilter($filter, 2)));
+    }
+
+    public static function ipnIncrementProvider(): \Generator
+    {
+        //Category separator, number separator, prefix, existing IPNs, expected suggestion
+        yield 'same separators' => ['-', '-', 'ZQ', ['ZQ-0001', 'ZQ-0002'], 'ZQ-0003'];
+        yield 'longer number separator' => ['.', '--', 'ZQ', ['ZQ--0001', 'ZQ--0002'], 'ZQ--0003'];
+        yield 'shorter number separator' => ['--', '.', 'ZQ', ['ZQ.0001', 'ZQ.0002'], 'ZQ.0003'];
+        yield 'umlaut' => ['-', '-', 'ÜB', ['ÜB-0001'], 'ÜB-0002'];
+        yield 'wildcards are no placeholders' => ['-', '-', 'Z_', ['ZQ-0001'], 'Z_-0001'];
+        yield 'escape character' => ['-', '-', 'Z!%', ['Z!%-0001'], 'Z!%-0002'];
+        yield 'gaps are filled' => ['-', '-', 'ZQ', ['ZQ-0001', 'ZQ-0003'], 'ZQ-0002'];
+        yield 'other formats are ignored' => ['-', '-', 'ZQ', ['ZQ-00001', 'ZQX0001', 'ZQ-A001'], 'ZQ-0001'];
+    }
+
+    /**
+     * @param  string[]  $existing
+     */
+    #[DataProvider('ipnIncrementProvider')]
+    public function testIpnIncrement(string $categorySeparator, string $numberSeparator, string $prefix, array $existing, string $expected): void
+    {
+        $settings = self::getContainer()->get(IpnSuggestSettings::class);
+        $settings->categorySeparator = $categorySeparator;
+        $settings->numberSeparator = $numberSeparator;
+
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $category = new Category();
+        $category->setName('IPN test');
+        $category->setPartIpnPrefix($prefix);
+        $em->persist($category);
+        foreach ($existing as $ipn) {
+            $part = (new Part())->setName('IPN test')->setCategory($category);
+            $part->setIpn($ipn);
+            $em->persist($part);
+        }
+        $em->flush();
+
+        $suggestions = $this->repo->autoCompleteIpn((new Part())->setCategory($category), '', 4);
+        $this->assertSame($expected, $suggestions['prefixesPartIncrement'][0]['title']);
+
+        //An already saved part keeps its own number
+        if ($prefix === 'ZQ' && $existing[0] === 'ZQ-0001') {
+            $part = $this->repo->findOneBy(['ipn' => $existing[0]]);
+            $this->assertSame($existing[0], $this->repo->autoCompleteIpn($part, '', 4)['prefixesPartIncrement'][0]['title']);
+        }
+    }
+
+    public function testIpnSuggestionByLongDescriptionWithMultibyteCharacters(): void
+    {
+        self::getContainer()->get(IpnSuggestSettings::class)->useDuplicateDescription = true;
+
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $description = str_repeat('ü', 140);
+        //The descriptions only differ in a character, which must be still considered
+        foreach (['x' => 'ZQ-0001', 'y' => 'ZR-0005'] as $suffix => $ipn) {
+            $part = (new Part())->setName('IPN test')->setCategory($em->find(Category::class, 1))->setDescription($description.$suffix);
+            $part->setIpn($ipn);
+            $em->persist($part);
+        }
+        $em->flush();
+
+        $suggestions = $this->repo->autoCompleteIpn(new Part(), $description.'y', 4);
+        $this->assertSame(['ZR-0005_1'], array_column($suggestions['prefixesPartIncrement'], 'title'));
     }
 }
