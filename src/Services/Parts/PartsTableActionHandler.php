@@ -64,7 +64,8 @@ final readonly class PartsTableActionHandler
      */
     public function idStringToArray(string $ids): array
     {
-        $id_array = explode(',', $ids);
+        //Skip everything which is not an ID (e.g. empty strings), as PostgreSQL rejects them in integer columns
+        $id_array = array_filter(explode(',', $ids), ctype_digit(...));
 
         $repo = $this->entityManager->getRepository(Part::class);
 
@@ -80,8 +81,9 @@ final readonly class PartsTableActionHandler
     {
         if ($action === 'add_to_project') {
             return new RedirectResponse(
-                $this->urlGenerator->generate('project_add_parts', [
-                    'id' => $target_id,
+                //If no project was selected, it can be chosen on the next page
+                $this->urlGenerator->generate($target_id !== null ? 'project_add_parts' : 'project_add_parts_no_id', [
+                    ...($target_id !== null ? ['id' => $target_id] : []),
                     'parts' => implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts)),
                     '_redirect' => $redirect_url
                 ])
@@ -110,21 +112,20 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
         //When action starts with "export_" we have to redirect to the export controller
         $matches = [];
         if (preg_match('/^export_(json|yaml|xml|csv|csv_escaped|xlsx)$/', $action, $matches)) {
-            $ids = implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts));
             $level = match ($target_id) {
                 2 => 'extended',
                 3 => 'full',
                 default => 'simple',
             };
 
-
+            //The IDs of many parts are too long for a URL: with this status code, the browser sends the submitted form
+            //(which contains the IDs) again to the new URL
             return new RedirectResponse(
                 $this->urlGenerator->generate('parts_export', [
                     'format' => $matches[1],
                     'level' => $level,
-                    'ids' => $ids,
-                    '_redirect' => $redirect_url
-                ])
+                ]),
+                Response::HTTP_TEMPORARY_REDIRECT
             );
         }
 
@@ -193,6 +194,14 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
                 $errors[] = [
                     'part' => $part,
                     'message' => t('parts.table.action_handler.error.target_not_found'),
+                ];
+                continue;
+            }
+
+            if ($target?->isNotSelectable()) {
+                $errors[] = [
+                    'part' => $part,
+                    'message' => t('parts.table.action_handler.error.target_not_selectable', ['%target%' => $target->getFullPath()]),
                 ];
                 continue;
             }

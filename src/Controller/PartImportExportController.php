@@ -106,10 +106,11 @@ class PartImportExportController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/parts/export', name: 'parts_export', methods: ['GET'])]
+    #[Route(path: '/parts/export', name: 'parts_export', methods: ['GET', 'POST'])]
     public function exportParts(Request $request, EntityExporter $entityExporter): Response
     {
-        $ids = $request->query->get('ids', '');
+        //The table actions send the IDs in the request body, as a URL can not contain the IDs of many parts
+        $ids = $request->isMethod('POST') ? $request->request->getString('ids') : $request->query->getString('ids');
         $parts = $this->partsTableActionHandler->idStringToArray($ids);
 
         if (count($parts) === 0) {

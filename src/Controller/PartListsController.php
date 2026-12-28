@@ -89,7 +89,9 @@ class PartListsController extends AbstractController
     #[IsCsrfTokenValid('table_action', '_token')]
     public function tableAction(Request $request, PartsTableActionHandler $actionHandler): Response
     {
-        $this->denyAccessUnlessGranted('@parts.edit');
+        //Actions like exporting or generating labels only need read access. The permissions for all other actions are checked
+        //by the action handler, or by the page the user is redirected to.
+        $this->denyAccessUnlessGranted('@parts.read');
 
         $redirect = $request->request->get('redirect_back');
         $ids = $request->request->get('ids');
@@ -97,19 +99,23 @@ class PartListsController extends AbstractController
         $target = $request->request->get('target');
         $redirectResponse = null;
 
-        if (null === $action || null === $ids) {
+        $parts = null !== $ids ? $actionHandler->idStringToArray($ids) : [];
+
+        if (null === $action || [] === $parts) {
             $this->addFlash('error', 'part.table.actions.no_params_given');
         } else {
             $errors = [];
 
-            $parts = $actionHandler->idStringToArray($ids);
             $redirectResponse = $actionHandler->handleAction($action, $parts, $target ? (int) $target : null, $redirect, $errors);
 
             //Save changes
             $this->entityManager->flush();
 
             if (count($errors) === 0) {
-                $this->addFlash('success', 'part.table.actions.success');
+                //If the user is redirected to another page, nothing was done yet
+                if ($redirectResponse === null) {
+                    $this->addFlash('success', 'part.table.actions.success');
+                }
             } else {
                 $this->addFlash('error', t('part.table.actions.error', ['%count%' => count($errors)]));
                 //Create a flash message for each error

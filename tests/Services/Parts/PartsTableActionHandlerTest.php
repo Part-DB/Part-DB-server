@@ -65,19 +65,17 @@ final class PartsTableActionHandlerTest extends WebTestCase
         }
     }
 
-    public function testExportUrlContainsPartIds(): void
+    public function testExportKeepsTheSubmittedForm(): void
     {
-        $part1 = $this->createStub(Part::class);
-        $part1->method('getId')->willReturn(42);
+        $part = $this->createStub(Part::class);
+        $part->method('getId')->willReturn(42);
 
-        $part2 = $this->createStub(Part::class);
-        $part2->method('getId')->willReturn(99);
+        $result = $this->service->handleAction('export_csv', [$part], 1, '/test');
 
-        $result = $this->service->handleAction('export_csv', [$part1, $part2], 1, '/test');
-
+        //The IDs of many parts are too long for a URL, so the browser has to send the submitted form with the IDs again
         $this->assertInstanceOf(RedirectResponse::class, $result);
-        // Commas in query-string values are not percent-encoded by Symfony's UrlGenerator
-        $this->assertStringContainsString('ids=42,99', $result->getTargetUrl());
+        $this->assertSame(307, $result->getStatusCode());
+        $this->assertStringNotContainsString('ids=', $result->getTargetUrl());
     }
 
     public function testExportCsvEscaped(): void
@@ -85,16 +83,6 @@ final class PartsTableActionHandlerTest extends WebTestCase
         $result = $this->service->handleAction('export_csv_escaped', [], 1, '/test');
         $this->assertInstanceOf(RedirectResponse::class, $result);
         $this->assertStringContainsString('format=csv_escaped', $result->getTargetUrl());
-    }
-
-    public function testExportWithNoPartsProducesEmptyIds(): void
-    {
-        $result = $this->service->handleAction('export_json', [], 1, '/test');
-
-        $this->assertInstanceOf(RedirectResponse::class, $result);
-        $this->assertStringContainsString('parts/export', $result->getTargetUrl());
-        // ids parameter present but empty
-        $this->assertStringContainsString('ids=', $result->getTargetUrl());
     }
 
     public function testUnknownActionWithEmptyPartsReturnsNull(): void

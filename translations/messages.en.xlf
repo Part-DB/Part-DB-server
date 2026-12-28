@@ -11097,6 +11097,12 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>This part contains more than one stock. Change the location by hand to select, which stock to choose.</target>
       </segment>
     </unit>
+    <unit id="LOgqVk9" name="parts.table.action_handler.error.target_not_selectable">
+      <segment state="translated">
+        <source>parts.table.action_handler.error.target_not_selectable</source>
+        <target>The element "%target%" is marked as not selectable and can not be used here.</target>
+      </segment>
+    </unit>
     <unit id="cFtPKEV" name="parts.table.action_handler.error.target_not_found">
       <segment state="translated">
         <source>parts.table.action_handler.error.target_not_found</source>
