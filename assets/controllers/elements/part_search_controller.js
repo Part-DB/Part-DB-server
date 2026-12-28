@@ -335,7 +335,8 @@ export default class extends Controller {
                     {
                         sourceId: 'parts',
                         getItems() {
-                            let url = base_url.replace('__QUERY__', encodeURIComponent(query));
+                            //Slashes stay unencoded, as webservers like Apache reject encoded ones in the path
+                            let url = base_url.replace('__QUERY__', encodeURIComponent(query).replaceAll('%2F', '/'));
 
                             // Pass the search options, so regex and extensive matching also work in the dropdown
                             const options = that._getSearchOptions();

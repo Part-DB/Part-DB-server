@@ -111,7 +111,7 @@ class TypeaheadController extends AbstractController
             ?? throw new \InvalidArgumentException('Invalid parameter type: '.$type);
     }
 
-    #[Route(path: '/parts/search/{query}', name: 'typeahead_parts')]
+    #[Route(path: '/parts/search/{query}', name: 'typeahead_parts', requirements: ['query' => '.+'])]
     public function parts(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -190,7 +190,7 @@ class TypeaheadController extends AbstractController
         };
     }
 
-    #[Route(path: '/parameters/{type}/search/{query}', name: 'typeahead_parameters', requirements: ['type' => '.+'])]
+    #[Route(path: '/parameters/{type}/search/{query}', name: 'typeahead_parameters', requirements: ['query' => '.+'])]
     public function parameters(string $type, EntityManagerInterface $entityManager, string $query = ""): JsonResponse
     {
         $class = $this->typeToParameterClass($type);
@@ -240,7 +240,7 @@ class TypeaheadController extends AbstractController
             $partId = null;
         }
         $categoryId = $request->query->getInt('categoryId');
-        $description = base64_decode($request->query->getString('description'), true);
+        $description = base64_decode($request->query->getString('description'), true) ?: '';
 
         /** @var Part $part */
         $part = $partId !== null ? $entityManager->getRepository(Part::class)->find($partId) : new Part();

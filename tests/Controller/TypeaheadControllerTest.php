@@ -49,6 +49,10 @@ final class TypeaheadControllerTest extends WebTestCase
         yield 'parameters category search' => ['/en/typeahead/parameters/category/search/NPN'];
         yield 'builtin resources'          => ['/en/typeahead/builtInResources/search?query=DIP'];
         yield 'parts search'               => ['/en/typeahead/parts/search/res'];
+        yield 'parts search with slash'    => ['/en/typeahead/parts/search/1/4W'];
+        yield 'parts search with encoded slash' => ['/en/typeahead/parts/search/1%2F4W'];
+        yield 'parameters search with slash' => ['/en/typeahead/parameters/part/search/a/b'];
+        yield 'IPN suggestions with invalid description' => ['/en/typeahead/parts/ipn-suggestions?categoryId=1&description=%21'];
     }
 
     public static function partsReadEndpointProvider(): \Generator

@@ -88,7 +88,8 @@ export default class extends Controller {
                     }
                     url = preload_url;
                 } else {
-                    url = base_url.replace('__QUERY__', encodeURIComponent(query));
+                    //Slashes stay unencoded, as webservers like Apache reject encoded ones in the path
+                    url = base_url.replace('__QUERY__', encodeURIComponent(query).replaceAll('%2F', '/'));
                 }
 
                 fetch(url)

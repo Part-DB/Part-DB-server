@@ -119,7 +119,8 @@ export default class extends Controller
         if(this.urlValue) {
             const base_url = this.urlValue;
             settings.load = (query, callback) => {
-                const url = base_url.replace('__QUERY__', encodeURIComponent(query));
+                //Slashes stay unencoded, as webservers like Apache reject encoded ones in the path
+                const url = base_url.replace('__QUERY__', encodeURIComponent(query).replaceAll('%2F', '/'));
 
                 fetch(url)
                     .then(response => response.json())

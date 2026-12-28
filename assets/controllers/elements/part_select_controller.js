@@ -101,7 +101,8 @@ export default class extends Controller {
             const base_url = this.element.dataset.autocomplete;
             settings.valueField = "id";
             settings.load = (query, callback) => {
-                const url = base_url.replace('__QUERY__', encodeURIComponent(query));
+                //Slashes stay unencoded, as webservers like Apache reject encoded ones in the path
+                const url = base_url.replace('__QUERY__', encodeURIComponent(query).replaceAll('%2F', '/'));
 
                 //Only share results for short search terms, longer ones are too specific to be reused
                 const request = query.length <= MAX_CACHED_QUERY_LENGTH
