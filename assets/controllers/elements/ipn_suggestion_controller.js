@@ -23,6 +23,7 @@ export default class extends Controller {
 
     connect() {
         this.configureAutocomplete();
+        this.watchFocus();
         this.watchCategoryChanges();
         this.watchDescriptionChanges();
     }
@@ -81,22 +82,19 @@ export default class extends Controller {
         const commonHeader = this.commonSectionHeaderValue;
         const partIncrementHeader = this.partIncrementHeaderValue;
 
-        if (!inputField || (!commonPrefixes.length && !prefixesPartIncrement.length)) return;
+        if (!inputField) return;
 
-        // Check whether the panel should be created at the update
-        if (this.isPanelInitialized) {
-            const existingPanel = inputField.parentNode.querySelector(".aa-Panel");
-            if (existingPanel) {
-                // Only remove the panel in the update phase
+        // Remove the panel with the old suggestions
+        const wasVisible = this._panel ? this._panel.style.display !== "none" : false;
+        this._panel?.remove();
+        this._panel = null;
 
-                existingPanel.remove();
-            }
-        }
+        if (!commonPrefixes.length && !prefixesPartIncrement.length) return;
 
         // Create panel
         const panel = document.createElement("div");
         panel.classList.add("aa-Panel");
-        panel.style.display = "none";
+        panel.style.display = wasVisible ? "block" : "none";
 
         // Create panel layout
         const panelLayout = document.createElement("div");
@@ -161,15 +159,7 @@ export default class extends Controller {
         panel.appendChild(panelLayout);
         inputField.parentNode.appendChild(panel);
 
-        inputField.addEventListener("focus", () => {
-            panel.style.display = "block";
-        });
-
-        inputField.addEventListener("blur", () => {
-            setTimeout(() => {
-                panel.style.display = "none";
-            }, 100);
-        });
+        this._panel = panel;
 
         // Selection of an item
         panelLayout.addEventListener("mousedown", (event) => {
@@ -178,11 +168,43 @@ export default class extends Controller {
             if (target) {
                 inputField.value = target.dataset.suggestion;
                 panel.style.display = "none";
+                // Setting the value triggers no events, but others (e.g. the warning about unsaved changes) depend on them
+                inputField.dispatchEvent(new Event("input", { bubbles: true }));
+                inputField.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        });
+    };
+
+    /**
+     * The listeners are registered only once, as the panel is replaced with every new suggestion
+     */
+    watchFocus() {
+        this.inputTarget.addEventListener("focus", () => {
+            if (this._panel) {
+                this._panel.style.display = "block";
             }
         });
 
-        this.isPanelInitialized = true;
-    };
+        this.inputTarget.addEventListener("blur", () => {
+            setTimeout(() => {
+                if (this._panel) {
+                    this._panel.style.display = "none";
+                }
+            }, 100);
+        });
+    }
+
+    disconnect() {
+        clearTimeout(this._fetchTimeout);
+        this._abortController?.abort();
+    }
+
+    /**
+     * Returns the ID of the selected category, or 0 if there is none (yet), like for categories which are not created yet
+     */
+    getCategoryId(categoryField) {
+        return Number(categoryField?.value) || 0;
+    }
 
     watchCategoryChanges() {
         const categoryField = document.querySelector('[data-ipn-suggestion="categoryField"]');
@@ -191,7 +213,7 @@ export default class extends Controller {
 
         if (categoryField) {
             categoryField.addEventListener("change", () => {
-                const categoryId = Number(categoryField.value);
+                const categoryId = this.getCategoryId(categoryField);
                 const description = String(descriptionField?.value ?? '');
 
                 // Check whether the category has changed compared to the previous ID
@@ -210,12 +232,16 @@ export default class extends Controller {
 
         if (descriptionField) {
             descriptionField.addEventListener("input", () => {
-                const categoryId = Number(categoryField.value);
                 const description = String(descriptionField?.value ?? '');
 
                 // Check whether the description has changed compared to the previous one
                 if (description !== this.previousDescription) {
-                    this.fetchNewSuggestions(categoryId, description);
+                    // Wait until the user stops typing, to not send a request for every character
+                    clearTimeout(this._fetchTimeout);
+                    this._fetchTimeout = setTimeout(
+                        () => this.fetchNewSuggestions(this.getCategoryId(categoryField), description),
+                        300
+                    );
                     this.previousDescription = description;
                 }
             });
@@ -223,6 +249,11 @@ export default class extends Controller {
     }
 
     fetchNewSuggestions(categoryId, description) {
+        // This request contains the newest values, so the older ones are not needed anymore
+        clearTimeout(this._fetchTimeout);
+        this._abortController?.abort();
+        this._abortController = new AbortController();
+
         const baseUrl = this.suggestUrlValue;
         const partId = this.partIdValue;
         const truncatedDescription = description.length > 150 ? description.substring(0, 150) : description;
@@ -231,6 +262,7 @@ export default class extends Controller {
 
         fetch(url, {
             method: "GET",
+            signal: this._abortController.signal,
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
@@ -247,6 +279,9 @@ export default class extends Controller {
                 this.configureAutocomplete();
             })
             .catch((error) => {
+                if (error.name === "AbortError") {
+                    return;
+                }
                 console.error("Errors when loading the new IPN-suggestions:", error);
             });
     };
