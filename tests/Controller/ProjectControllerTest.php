@@ -925,4 +925,25 @@ final class ProjectControllerTest extends WebTestCase
             ],
         ];
     }
+
+    public function testBuildWithTwoBomEntriesUsingTheSamePart(): void
+    {
+        [$project, $componentLot] = $this->createBuildableProject();
+        $second = $this->createBOMEntry($project, 'Second usage', 'R2', 2.0, '');
+        $second->setPart($componentLot->getPart());
+        $project->addBomEntry($second);
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', sprintf('/en/project/%d/build?n=2', $project->getID()));
+        self::assertResponseIsSuccessful();
+        //The shared lot is only shown once, with the amount needed for both entries: 2 x (1 + 2)
+        $field = $crawler->filter(sprintf('input[name$="[lot_%d]"], input[name*="[lot_%d]["]', $componentLot->getID(), $componentLot->getID()));
+        self::assertCount(1, $field);
+        self::assertEquals(6, $field->attr('value'));
+
+        $this->client->submit($crawler->filter('button[name$="[submit]"]')->form());
+        self::assertResponseRedirects();
+        $this->entityManager->clear();
+        self::assertEquals(4, $this->entityManager->find(PartLot::class, $componentLot->getID())->getAmount());
+    }
 }

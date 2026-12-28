@@ -44,11 +44,11 @@ final class PlannedProjectBuildRequest
     {
         $project = $plannedBuild->getProject();
 
-        //By default, use the first available lot of the builds part, if there is one.
+        //By default, use the first lot of the builds part, that the builds can be added to, if there is one.
         if ($project instanceof Project && $project->getBuildPart() instanceof Part) {
             $this->add_build_to_builds_part = true;
             foreach ($project->getBuildPart()->getPartLots() as $lot) {
-                if (!$lot->isInstockUnknown()) {
+                if (!$lot->isInstockUnknown() && !($lot->getStorageLocation()?->isFull() ?? false)) {
                     $this->builds_lot = $lot;
                     break;
                 }

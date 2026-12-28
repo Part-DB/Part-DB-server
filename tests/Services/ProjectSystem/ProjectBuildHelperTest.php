@@ -546,4 +546,20 @@ final class ProjectBuildHelperTest extends WebTestCase
         $this->assertSame([], $this->service->getNonBuildableProjectBomEntries($project, 3));
         $this->assertCount(1, $this->service->getNonBuildableProjectBomEntries($project, 4));
     }
+
+    public function testBomEntriesUsingTheSamePartShareItsStock(): void
+    {
+        $lot = (new PartLot())->setAmount(9);
+        $part = (new Part())->addPartLot($lot);
+        $entry1 = (new ProjectBOMEntry())->setPart($part)->setQuantity(2);
+        $entry2 = (new ProjectBOMEntry())->setPart($part)->setQuantity(3);
+        $project = (new Project())->addBomEntry($entry1)->addBomEntry($entry2);
+
+        $this->assertSame(1, $this->service->getMaximumBuildableCount($project));
+        $this->assertSame(1, $this->service->getMaximumBuildableCountForBOMEntry($entry1));
+        $this->assertTrue($this->service->isProjectBuildable($project, 1));
+        $this->assertFalse($this->service->isBOMEntryBuildable($entry1, 2));
+        $this->assertSame([], $this->service->getNonBuildableProjectBomEntries($project, 1));
+        $this->assertSame([$entry1, $entry2], $this->service->getNonBuildableProjectBomEntries($project, 2));
+    }
 }

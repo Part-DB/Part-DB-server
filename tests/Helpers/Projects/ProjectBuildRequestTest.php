@@ -22,6 +22,9 @@ declare(strict_types=1);
  */
 namespace App\Tests\Helpers\Projects;
 
+use App\Helpers\Projects\PlannedProjectBuildRequest;
+use App\Entity\ProjectSystem\PlannedBuild;
+use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -221,5 +224,38 @@ final class ProjectBuildRequestTest extends TestCase
         $this->assertSame(2.86, $request->getWithdrawAmountSum($bom_entry));
     }
 
+    public function testBomEntriesUsingTheSamePartShareItsLots(): void
+    {
+        $second = (new ProjectBOMEntry())->setPart($this->bom_entry1a->getPart())->setQuantity(3);
+        $this->project1->addBomEntry($second);
+        $part = $this->bom_entry1a->getPart();
 
+        $request = new ProjectBuildRequest($this->project1, 3);
+        //3 x (2 + 3) = 15: 10 from the first lot, 5 from the second
+        $this->assertEqualsWithDelta(15.0, $request->getNeededAmountForPart($part), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(10.0, $request->getLotWithdrawAmount($this->lot1a), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(5.0, $request->getLotWithdrawAmount($this->lot1b), PHP_FLOAT_EPSILON);
+
+        $groups = $request->getPartGroups();
+        $this->assertCount(2, $groups);
+        $this->assertSame([$this->bom_entry1a, $second], $groups[0]['entries']);
+        $this->assertSame([$this->lot1a, $this->lot1b, $this->lot2], $request->getUsedLots());
+    }
+
+    public function testUsedLotsOfProjectWithoutParts(): void
+    {
+        $this->assertSame([], (new ProjectBuildRequest(new Project(), 1))->getUsedLots());
+    }
+
+    public function testBuildsPartLotInFullLocationIsNotPreselected(): void
+    {
+        $full = (new PartLot())->setStorageLocation((new StorageLocation())->setIsFull(true));
+        $free = new PartLot();
+        $builds_part = (new Part())->addPartLot($full)->addPartLot($free);
+        $project = new Project();
+        $project->setBuildPart($builds_part);
+
+        $this->assertSame($free, (new ProjectBuildRequest($project, 1))->getBuildsPartLot());
+        $this->assertSame($free, (new PlannedProjectBuildRequest((new PlannedBuild())->setProject($project)))->getBuildsPartLot());
+    }
 }

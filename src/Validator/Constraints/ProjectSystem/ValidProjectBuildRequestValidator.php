@@ -55,9 +55,11 @@ class ValidProjectBuildRequestValidator extends ConstraintValidator
 
         $this->validateBuildsPartLot($value);
 
-        foreach ($value->getPartBomEntries() as $bom_entry) {
+        //BOM entries using the same part share the lots of that part, so validate per part
+        foreach ($value->getPartGroups() as $group) {
+            $bom_entry = $group['entries'][0];
             $withdraw_sum = $value->getWithdrawAmountSum($bom_entry);
-            $needed_amount = $value->getNeededAmountForBOMEntry($bom_entry);
+            $needed_amount = $value->getNeededAmountForPart($group['part']);
 
             foreach ($value->getPartLotsForBOMEntry($bom_entry) as $lot) {
                 $withdraw_amount = $value->getLotWithdrawAmount($lot);

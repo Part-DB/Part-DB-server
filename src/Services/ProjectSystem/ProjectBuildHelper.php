@@ -53,7 +53,39 @@ final readonly class ProjectBuildHelper
     }
 
     /**
+     * Returns the quantity of each part that is needed to build the given project once. Multiple BOM entries can use the
+     * same part and share its stock, so their quantities are summed up.
+     * @return array<int, float> The needed quantities, with the object ID of the part as key
+     */
+    private function getQuantityPerPart(Project $project): array
+    {
+        $quantities = [];
+        foreach ($project->getBomEntries() as $bom_entry) {
+            $part = $bom_entry->getPart();
+            if ($part instanceof Part) {
+                $key = spl_object_id($part);
+                $quantities[$key] = round(($quantities[$key] ?? 0.0) + $bom_entry->getQuantity(), self::AMOUNT_PRECISION);
+            }
+        }
+
+        return $quantities;
+    }
+
+    /**
+     * Returns how often the given quantity of the part can be taken from its available stock.
+     */
+    private function getBuildableCountForQuantity(Part $part, float $quantity): int
+    {
+        if ($quantity <= 0) {
+            throw new \RuntimeException('The quantity of the BOM entry must be greater than 0!');
+        }
+
+        return (int) floor(round($part->getAvailableAmountSum() / $quantity, self::AMOUNT_PRECISION));
+    }
+
+    /**
      * Returns the maximum buildable amount of the given BOM entry based on the stock of the used parts.
+     * If other BOM entries of the project use the same part, their quantities are taken into account too.
      * This function only works for BOM entries that are associated with a part.
      */
     public function getMaximumBuildableCountForBOMEntry(ProjectBOMEntry $projectBOMEntry): int
@@ -68,9 +100,10 @@ final readonly class ProjectBuildHelper
             throw new \RuntimeException('The quantity of the BOM entry must be greater than 0!');
         }
 
-        $amount_sum = $part->getAvailableAmountSum();
+        $project = $projectBOMEntry->getProject();
+        $quantity = $project instanceof Project ? ($this->getQuantityPerPart($project)[spl_object_id($part)] ?? null) : null;
 
-        return (int) floor(round($amount_sum / $projectBOMEntry->getQuantity(), self::AMOUNT_PRECISION));
+        return $this->getBuildableCountForQuantity($part, $quantity ?? $projectBOMEntry->getQuantity());
     }
 
     /**
@@ -83,13 +116,16 @@ final readonly class ProjectBuildHelper
             return 0;
         }
         $maximum_buildable_count = PHP_INT_MAX;
+        $quantities = $this->getQuantityPerPart($project);
         foreach ($bom_entries as $bom_entry) {
+            $part = $bom_entry->getPart();
             //Skip BOM entries without a part (as we can not determine that)
-            if (!$bom_entry->isPartBomEntry()) {
+            if (!$part instanceof Part) {
                 continue;
             }
             //The maximum buildable count for the whole project is the minimum of all BOM entries
-            $maximum_buildable_count = min($maximum_buildable_count, $this->getMaximumBuildableCountForBOMEntry($bom_entry));
+            $maximum_buildable_count = min($maximum_buildable_count,
+                $this->getBuildableCountForQuantity($part, $quantities[spl_object_id($part)]));
         }
         return $maximum_buildable_count;
     }
@@ -141,6 +177,7 @@ final readonly class ProjectBuildHelper
         }
 
         $non_buildable_entries = [];
+        $quantities = $this->getQuantityPerPart($project);
 
         foreach ($project->getBomEntries() as $bomEntry) {
             $part = $bomEntry->getPart();
@@ -152,7 +189,7 @@ final readonly class ProjectBuildHelper
 
             $amount_sum = $part->getAvailableAmountSum();
 
-            if ($amount_sum < round($bomEntry->getQuantity() * $number_of_builds, self::AMOUNT_PRECISION)) {
+            if ($amount_sum < round($quantities[spl_object_id($part)] * $number_of_builds, self::AMOUNT_PRECISION)) {
                 $non_buildable_entries[] = $bomEntry;
             }
         }
@@ -170,12 +207,14 @@ final readonly class ProjectBuildHelper
         $message = $buildRequest->getComment();
         $message .= ' (Project build: '.$buildRequest->getProject()->getName().')';
 
-        foreach ($buildRequest->getPartBomEntries() as $bom_entry) {
-            foreach ($buildRequest->getPartLotsForBOMEntry($bom_entry) as $part_lot) {
-                $amount = $buildRequest->getLotWithdrawAmount($part_lot);
-                if ($amount > 0) {
-                    $this->withdraw_add_helper->withdraw($part_lot, $amount, $message);
-                }
+        foreach ($buildRequest->getUsedLots() as $part_lot) {
+            $amount = $buildRequest->getLotWithdrawAmount($part_lot);
+            //An amount that is rounded to zero (for parts counted in whole pieces) does not change the stock
+            if (!$part_lot->getPart()->useFloatAmount()) {
+                $amount = round($amount);
+            }
+            if ($amount > 0) {
+                $this->withdraw_add_helper->withdraw($part_lot, $amount, $message);
             }
         }
 
@@ -197,14 +236,8 @@ final readonly class ProjectBuildHelper
      */
     public function doBuildAndSave(ProjectBuildRequest $buildRequest): ?string
     {
-        $lots = [];
-        foreach ($buildRequest->getPartBomEntries() as $bomEntry) {
-            foreach ($buildRequest->getPartLotsForBOMEntry($bomEntry) as $lot) {
-                if ($buildRequest->getLotWithdrawAmount($lot) > 0) {
-                    $lots[] = $lot;
-                }
-            }
-        }
+        $lots = array_values(array_filter($buildRequest->getUsedLots(),
+            static fn (PartLot $lot): bool => $buildRequest->getLotWithdrawAmount($lot) > 0));
         //A newly created lot (without ID) is skipped by lockLots()
         $buildsPartLot = $buildRequest->getBuildsPartLot();
         if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot) {

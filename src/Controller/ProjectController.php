@@ -320,11 +320,9 @@ class ProjectController extends AbstractController
      */
     private function denyAccessUnlessBuildAllowed(ProjectBuildRequest $buildRequest): void
     {
-        foreach ($buildRequest->getPartBomEntries() as $bomEntry) {
-            foreach ($buildRequest->getPartLotsForBOMEntry($bomEntry) as $lot) {
-                if ($buildRequest->getLotWithdrawAmount($lot) > 0) {
-                    $this->denyAccessUnlessGranted('withdraw', $lot);
-                }
+        foreach ($buildRequest->getUsedLots() as $lot) {
+            if ($buildRequest->getLotWithdrawAmount($lot) > 0) {
+                $this->denyAccessUnlessGranted('withdraw', $lot);
             }
         }
 

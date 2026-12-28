@@ -87,11 +87,9 @@ class ProjectBuildType extends AbstractType implements DataMapperInterface
 
             //Do not preselect stock from lots, the user is not allowed to withdraw from (e.g. lots owned by other users).
             //Disabled fields keep their default value on submit, so the prefilled amount would otherwise be withdrawn.
-            foreach ($build_request->getPartBomEntries() as $bomEntry) {
-                foreach ($build_request->getPartLotsForBOMEntry($bomEntry) as $lot) {
-                    if (!$this->security->isGranted('withdraw', $lot)) {
-                        $build_request->setLotWithdrawAmount($lot, 0);
-                    }
+            foreach ($build_request->getUsedLots() as $lot) {
+                if (!$this->security->isGranted('withdraw', $lot)) {
+                    $build_request->setLotWithdrawAmount($lot, 0);
                 }
             }
 
@@ -122,16 +120,15 @@ class ProjectBuildType extends AbstractType implements DataMapperInterface
                 ]);
             }
 
-            foreach ($build_request->getPartBomEntries() as $bomEntry) {
-                //Every part lot has a field to specify the number of parts to take from this lot
-                foreach ($build_request->getPartLotsForBOMEntry($bomEntry) as $lot) {
-                    $form->add('lot_' . $lot->getID(), SIUnitType::class, [
-                        'label' => false,
-                        'measurement_unit' => $bomEntry->getPart()->getPartUnit(),
-                        'max' => min($build_request->getNeededAmountForBOMEntry($bomEntry), $lot->getWithdrawableAmount()),
-                        'disabled' => !$this->security->isGranted('withdraw', $lot),
-                    ]);
-                }
+            //Every part lot has a field to specify the number of parts to take from this lot
+            foreach ($build_request->getUsedLots() as $lot) {
+                $part = $lot->getPart();
+                $form->add('lot_' . $lot->getID(), SIUnitType::class, [
+                    'label' => false,
+                    'measurement_unit' => $part->getPartUnit(),
+                    'max' => min($build_request->getNeededAmountForPart($part), $lot->getWithdrawableAmount()),
+                    'disabled' => !$this->security->isGranted('withdraw', $lot),
+                ]);
             }
 
         });

@@ -16,7 +16,13 @@
     </tr>
     </thead>
     <tbody>
-    {% for bom_entry in build_request.bomEntries %}
+    {# BOM entries using the same part share the lots of that part, so they are shown together at the first one of them #}
+    {% set groups = {} %}
+    {% for group in build_request.partGroups %}
+        {% set groups = groups|merge({('e' ~ group.entries|first.id): group}) %}
+    {% endfor %}
+    {% for bom_entry in build_request.bomEntries|filter(e => e.part is null or groups['e' ~ e.id] is defined) %}
+        {% set entries = bom_entry.part is null ? [bom_entry] : groups['e' ~ bom_entry.id].entries %}
         {# 1st row basic infos about the BOM entry #}
         <tr class="{% if bom_entry.part is null or buildHelper.bOMEntryBuildable(bom_entry, number_of_builds) %}table-primary{% else %}table-danger{% endif %}">
             <td style="width: 20px;">
@@ -27,19 +33,22 @@
             </td>
             <td >
                 {% if bom_entry.part %}
-                    <b><a target="_blank" href="{{ entity_url(bom_entry.part) }}">{{ bom_entry.part.name }}</a></b> {% if bom_entry.name %}({{ bom_entry.name }}){% endif %}
+                    <b><a target="_blank" href="{{ entity_url(bom_entry.part) }}">{{ bom_entry.part.name }}</a></b>
+                    {% for entry in entries %}{% if entry.name %}({{ entry.name }}) {% endif %}{% endfor %}
                 {% else %}
                     <b>{{ bom_entry.name }}</b>
                 {% endif %}
             </td>
             <td>
-                {% for tag in bom_entry.mountnames|split(',') %}
-                    <span class="badge bg-secondary badge-secondary" >{{ tag | trim }}</span>
+                {% for entry in entries %}
+                    {% for tag in entry.mountnames|split(',') %}
+                        <span class="badge bg-secondary badge-secondary" >{{ tag | trim }}</span>
+                    {% endfor %}
                 {% endfor %}
             </td>
             <td class="text-end">
-                <b>{{ build_request.neededAmountForBOMEntry(bom_entry) | format_amount(bom_entry.part.partUnit ?? null) }}</b> {% trans %}project.builds.needed{% endtrans %}
-                (= {{ number_of_builds }} x {{ bom_entry.quantity | format_amount(bom_entry.part.partUnit ?? null) }})
+                <b>{{ (bom_entry.part ? build_request.neededAmountForPart(bom_entry.part) : build_request.neededAmountForBOMEntry(bom_entry)) | format_amount(bom_entry.part.partUnit ?? null) }}</b> {% trans %}project.builds.needed{% endtrans %}
+                (= {{ number_of_builds }} x {% if entries|length > 1 %}({% endif %}{% for entry in entries %}{% if not loop.first %} + {% endif %}{{ entry.quantity | format_amount(bom_entry.part.partUnit ?? null) }}{% endfor %}{% if entries|length > 1 %}){% endif %})
             </td>
         </tr>
         <tr>

@@ -68,11 +68,11 @@ final class ProjectBuildRequest
 
         $this->initializeArray();
 
-        //By default, use the first available lot of builds part if there is one.
+        //By default, use the first lot of the builds part, that the builds can be added to, if there is one.
         if($project->getBuildPart() instanceof Part) {
             $this->add_build_to_builds_part = true;
             foreach( $project->getBuildPart()->getPartLots() as $lot) {
-                if (!$lot->isInstockUnknown()) {
+                if (!$lot->isInstockUnknown() && !($lot->getStorageLocation()?->isFull() ?? false)) {
                     $this->builds_lot = $lot;
                     break;
                 }
@@ -86,9 +86,9 @@ final class ProjectBuildRequest
         $this->withdraw_amounts = [];
 
         //Now create an array for each BOM entry
-        foreach ($this->getPartBomEntries() as $bom_entry) {
-            $remaining_amount = $this->getNeededAmountForBOMEntry($bom_entry);
-            foreach($this->getPartLotsForBOMEntry($bom_entry) as $lot) {
+        foreach ($this->getPartGroups() as $group) {
+            $remaining_amount = $this->getNeededAmountForPart($group['part']);
+            foreach($this->getPartLotsForBOMEntry($group['entries'][0]) as $lot) {
                 //If the lot has instock use it for the build
                 $id = $lot->getID() ?? throw new \RuntimeException("Part lot needs to have an ID!");
 
@@ -286,6 +286,57 @@ final class ProjectBuildRequest
     public function getProject(): Project
     {
         return $this->project;
+    }
+
+    /**
+     * Returns the part BOM entries of the project grouped by their part, in the order of the BOM.
+     * BOM entries using the same part share the lots of that part, so every lot has only one withdraw amount for all of them.
+     * @return list<array{part: Part, entries: non-empty-list<ProjectBOMEntry>}>
+     */
+    public function getPartGroups(): array
+    {
+        $groups = [];
+        foreach ($this->getPartBomEntries() as $entry) {
+            $part = $entry->getPart();
+            if (!$part instanceof Part) {
+                continue;
+            }
+
+            $key = spl_object_id($part);
+            $groups[$key] ??= ['part' => $part, 'entries' => []];
+            $groups[$key]['entries'][] = $entry;
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * Returns how many pieces of the given part are needed for all BOM entries using it.
+     */
+    public function getNeededAmountForPart(Part $part): float
+    {
+        $needed = 0.0;
+        foreach ($this->getPartBomEntries() as $entry) {
+            if ($entry->getPart() === $part) {
+                $needed += $this->getNeededAmountForBOMEntry($entry);
+            }
+        }
+
+        return round($needed, self::AMOUNT_PRECISION);
+    }
+
+    /**
+     * Returns all lots with known stock, whose parts are used by the BOM. Every lot is only returned once.
+     * @return list<PartLot>
+     */
+    public function getUsedLots(): array
+    {
+        $lots = [];
+        foreach ($this->getPartGroups() as $group) {
+            $lots[] = array_values($this->getPartLotsForBOMEntry($group['entries'][0]) ?? []);
+        }
+
+        return array_merge(...$lots);
     }
 
     /**
