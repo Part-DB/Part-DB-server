@@ -28,7 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class UserLogoutLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'user_logout';
+    public const string TYPE = 'user_logout';
 
     public function __construct(string $ip_address, bool $anonymize = true)
     {

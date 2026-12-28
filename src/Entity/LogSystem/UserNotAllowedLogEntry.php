@@ -27,7 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class UserNotAllowedLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'user_not_allowed';
+    public const string TYPE = 'user_not_allowed';
 
     public function __construct(string $path)
     {

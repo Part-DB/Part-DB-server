@@ -28,7 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class ExceptionLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'exception';
+    public const string TYPE = 'exception';
 
     public function __construct()
     {

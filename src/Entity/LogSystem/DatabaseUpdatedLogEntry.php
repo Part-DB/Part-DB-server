@@ -27,7 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class DatabaseUpdatedLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'database_updated';
+    public const string TYPE = 'database_updated';
 
     public function __construct(string $oldVersion, string $newVersion)
     {

@@ -34,7 +34,7 @@ class ElementEditedLogEntry extends AbstractLogEntry implements TimeTravelInterf
 {
     use LogWithEventUndoTrait;
 
-    protected string $typeString = 'element_edited';
+    public const string TYPE = 'element_edited';
 
     public function __construct(AbstractDBElement $changed_element)
     {

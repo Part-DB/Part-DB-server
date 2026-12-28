@@ -32,7 +32,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class UserLoginLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'user_login';
+    public const string TYPE = 'user_login';
 
     public function __construct(string $ip_address, bool $anonymize = true)
     {

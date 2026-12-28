@@ -28,7 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class PartStockChangedLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'part_stock_changed';
+    public const string TYPE = 'part_stock_changed';
 
     protected const COMMENT_MAX_LENGTH = 300;
 

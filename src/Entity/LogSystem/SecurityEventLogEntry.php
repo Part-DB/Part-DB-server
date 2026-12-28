@@ -54,6 +54,8 @@ use InvalidArgumentException;
 #[ORM\Entity]
 class SecurityEventLogEntry extends AbstractLogEntry
 {
+    public const string TYPE = 'security';
+
     final public const SECURITY_TYPE_MAPPING = [
         0 => SecurityEvents::PASSWORD_CHANGED,
         1 => SecurityEvents::PASSWORD_RESET,
@@ -102,6 +104,9 @@ class SecurityEventLogEntry extends AbstractLogEntry
         return $this;
     }
 
+    /**
+     * Returns the specific security event instead of the general type (e.g. security.password_reset).
+     */
     public function getType(): string
     {
         return $this->getEventType();

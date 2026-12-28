@@ -17,7 +17,7 @@
     <p>
         {{ (revert ? 'log.undo.preview.description_revert' : 'log.undo.preview.description_undo')|trans }}
         <a href="{{ path('log_details', {'id': log_entry.iD}) }}">
-            {{ ('log.type.' ~ log_entry.type)|trans }} ({{ log_entry.timestamp|format_datetime('short') }})</a>
+            {{ log_entry|trans }} ({{ log_entry.timestamp|format_datetime('short') }})</a>
     </p>
     {% endblock %}
 

@@ -27,7 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class LegacyInstockChangedLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'instock_changed';
+    public const string TYPE = 'instock_changed';
 
     /**
      * Get the old instock.

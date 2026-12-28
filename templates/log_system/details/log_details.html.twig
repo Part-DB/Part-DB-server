@@ -5,13 +5,13 @@
 
 {% block title %}
     {% trans %}log.details.title{% endtrans %}:
-    {{ ('log.type.' ~ log_entry.type) | trans }} ({{ log_entry.timestamp | format_datetime('short') }})
+    {{ log_entry|trans }} ({{ log_entry.timestamp | format_datetime('short') }})
 {% endblock %}
 
 {% block card_title %}
     <i class="fas fa-binoculars"></i>
     {% trans %}log.details.title{% endtrans %}:
-    <i>{{ ('log.type.' ~ log_entry.type) | trans }}</i> ({{ log_entry.timestamp | format_datetime('short') }})
+    <i>{{ log_entry|trans }}</i> ({{ log_entry.timestamp | format_datetime('short') }})
     <span class="float-end">ID: {{ log_entry.iD }}</span>
 {% endblock %}
 
@@ -24,7 +24,7 @@
         <tr>
             <td>{% trans %}log.type{% endtrans %}</td>
             <td>
-                {{ ('log.type.' ~ log_entry.type) | trans }}
+                {{ log_entry|trans }}
                 {% if log_entry.type == 'part_stock_changed' %}
                     ({{ ('log.part_stock_changed.' ~ log_entry.instockChangeType.value)|trans }})
                 {% endif %}

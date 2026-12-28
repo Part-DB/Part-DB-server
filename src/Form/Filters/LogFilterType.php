@@ -23,28 +23,17 @@ declare(strict_types=1);
 namespace App\Form\Filters;
 
 use App\DataTables\Filters\LogFilter;
+use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\AccessMethod;
 use App\Entity\LogSystem\LogLevel;
 use App\Entity\LogSystem\LogTargetType;
-use App\Entity\LogSystem\PartStockChangedLogEntry;
-use App\Entity\LogSystem\CollectionElementDeleted;
-use App\Entity\LogSystem\ConfigChangedLogEntry;
-use App\Entity\LogSystem\DatabaseUpdatedLogEntry;
-use App\Entity\LogSystem\LoginFailedLogEntry;
-use App\Entity\LogSystem\ElementCreatedLogEntry;
-use App\Entity\LogSystem\ElementDeletedLogEntry;
-use App\Entity\LogSystem\ElementEditedLogEntry;
-use App\Entity\LogSystem\LegacyInstockChangedLogEntry;
-use App\Entity\LogSystem\SecurityEventLogEntry;
-use App\Entity\LogSystem\UserLoginLogEntry;
-use App\Entity\LogSystem\UserLogoutLogEntry;
-use App\Entity\LogSystem\UserNotAllowedLogEntry;
 use App\Form\Filters\Constraints\DateTimeConstraintType;
 use App\Form\Filters\Constraints\EnumConstraintType;
 use App\Form\Filters\Constraints\InstanceOfConstraintType;
 use App\Form\Filters\Constraints\NumberConstraintType;
 use App\Form\Filters\Constraints\UserEntityConstraintType;
 use App\Form\Filters\Constraints\UuidConstraintType;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ResetType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -53,23 +42,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class LogFilterType extends AbstractType
 {
-    protected const TARGET_TYPE_CHOICES = [
-        'log.type.collection_element_deleted' => CollectionElementDeleted::class,
-        'log.type.database_updated' => DatabaseUpdatedLogEntry::class,
-        'log.type.element_created' => ElementCreatedLogEntry::class,
-        'log.type.element_deleted' => ElementDeletedLogEntry::class,
-        'log.type.element_edited' => ElementEditedLogEntry::class,
-        'log.type.security' => SecurityEventLogEntry::class,
-        'log.type.user_login' => UserLoginLogEntry::class,
-        'log.type.user_logout' => UserLogoutLogEntry::class,
-        'log.type.user_not_allowed' => UserNotAllowedLogEntry::class,
-        'log.type.login_failed' => LoginFailedLogEntry::class,
-        'log.type.config_changed' => ConfigChangedLogEntry::class,
-        'log.type.part_stock_changed' => PartStockChangedLogEntry::class,
-
-        //Legacy entries
-        'log.type.instock_changed' => LegacyInstockChangedLogEntry::class,
-    ];
+    public function __construct(private readonly EntityManagerInterface $em)
+    {
+    }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -102,7 +77,7 @@ class LogFilterType extends AbstractType
 
         $builder->add('eventType', InstanceOfConstraintType::class, [
             'label' => 'log.type',
-            'choices' => self::TARGET_TYPE_CHOICES
+            'choices' => $this->getEventTypeChoices(),
         ]);
 
         $builder->add('user', UserEntityConstraintType::class, [
@@ -138,5 +113,20 @@ class LogFilterType extends AbstractType
         $builder->add('discard', ResetType::class, [
             'label' => 'filter.discard',
         ]);
+    }
+
+    /**
+     * Returns all log entry classes known to doctrine, with the translation keys of their labels as keys.
+     * @return array<string, class-string<AbstractLogEntry>>
+     */
+    private function getEventTypeChoices(): array
+    {
+        $choices = [];
+        /** @var class-string<AbstractLogEntry> $class */
+        foreach ($this->em->getClassMetadata(AbstractLogEntry::class)->discriminatorMap as $class) {
+            $choices[$class::getTypeLabelKey()] = $class;
+        }
+
+        return $choices;
     }
 }

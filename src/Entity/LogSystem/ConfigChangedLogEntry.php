@@ -30,7 +30,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class ConfigChangedLogEntry extends AbstractLogEntry
 {
-    protected string $typeString = 'config_changed';
+    public const string TYPE = 'config_changed';
 
     /**
      * @param  string  $settings_name The name of the settings group that was changed

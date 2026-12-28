@@ -138,8 +138,8 @@ final readonly class LogDataTable implements DataTableTypeInterface
         $dataTable->add('type', HTMLColumn::class, [
             'label' => 'log.type',
             'propertyPath' => 'type',
-            'data' => function (AbstractLogEntry $context, string $value) {
-                $text = $this->translator->trans('log.type.'.$value);
+            'data' => function (AbstractLogEntry $context): string {
+                $text = $context->trans($this->translator);
 
                 if ($context instanceof PartStockChangedLogEntry) {
                     $text .= sprintf(

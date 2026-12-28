@@ -52,7 +52,7 @@ class CollectionElementDeleted extends AbstractLogEntry implements LogWithEventU
 {
     use LogWithEventUndoTrait;
 
-    protected string $typeString = 'collection_element_deleted';
+    public const string TYPE = 'collection_element_deleted';
 
     public function __construct(AbstractDBElement $changed_element, string $collection_name, AbstractDBElement $deletedElement)
     {

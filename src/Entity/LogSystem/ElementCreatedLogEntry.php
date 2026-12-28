@@ -34,7 +34,7 @@ class ElementCreatedLogEntry extends AbstractLogEntry implements LogWithCommentI
 {
     use LogWithEventUndoTrait;
 
-    protected string $typeString = 'element_created';
+    public const string TYPE = 'element_created';
 
     public function __construct(AbstractDBElement $new_element)
     {

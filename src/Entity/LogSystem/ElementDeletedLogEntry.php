@@ -34,7 +34,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class ElementDeletedLogEntry extends AbstractLogEntry implements TimeTravelInterface, LogWithCommentInterface, LogWithEventUndoInterface
 {
-    protected string $typeString = 'element_deleted';
+    public const string TYPE = 'element_deleted';
 
     use LogWithEventUndoTrait;
 
