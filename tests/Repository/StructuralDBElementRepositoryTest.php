@@ -272,4 +272,35 @@ final class StructuralDBElementRepositoryTest extends WebTestCase
         $this->assertNull($this->repo->findForInfoProvider('A%'));
         $this->assertNull($this->repo->findForInfoProvider('C_D'));
     }
+
+    public function testNewEntitiesAreReusedInTheSameRequest(): void
+    {
+        $this->assertSame($this->repo->getNewEntityFromPath('Reused->Child'), $this->repo->getNewEntityFromPath('Reused->Child'));
+    }
+
+    public function testNewEntitiesAreNotKeptBetweenRequests(): void
+    {
+        $abandoned = $this->repo->getNewEntityFromPath('Abandoned')[0];
+        $saved = $this->repo->getNewEntityFromPath('Saved')[0];
+        $this->entityManager->persist($saved);
+        $this->entityManager->flush();
+
+        self::getContainer()->get('services_resetter')->reset();
+        $repo = $this->entityManager->getRepository(AttachmentType::class);
+
+        $this->assertNotSame($abandoned, $repo->getNewEntityFromPath('Abandoned')[0]);
+        $again = $repo->getNewEntityFromPath('Saved')[0];
+        $this->assertSame($saved->getID(), $again->getID());
+        $this->assertTrue($this->entityManager->contains($again));
+    }
+
+    public function testNewEntitiesAreNotKeptAfterEntityManagerWasClosed(): void
+    {
+        $abandoned = $this->repo->getNewEntityFromPath('Abandoned')[0];
+        $this->entityManager->close();
+        self::getContainer()->get('services_resetter')->reset();
+
+        $repo = self::getContainer()->get('doctrine')->getManager()->getRepository(AttachmentType::class);
+        $this->assertNotSame($abandoned, $repo->getNewEntityFromPath('Abandoned')[0]);
+    }
 }

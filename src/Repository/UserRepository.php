@@ -38,8 +38,6 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final class UserRepository extends NamedDBElementRepository implements PasswordUpgraderInterface
 {
-    protected ?User $anonymous_user = null;
-
     /**
      * Returns the anonymous user.
      * The result is cached, so the database is only called once, after the anonymous user was found.
@@ -47,13 +45,9 @@ final class UserRepository extends NamedDBElementRepository implements PasswordU
      */
     public function getAnonymousUser(): ?User
     {
-        if (!$this->anonymous_user instanceof User) {
-            $this->anonymous_user = $this->findOneBy([
-                'id' => User::ID_ANONYMOUS,
-            ]);
-        }
-
-        return $this->anonymous_user;
+        //find() already returns the loaded user without a new query. Do not store it in this repository: the repository
+        //outlives the request in worker mode, so changed permissions of the anonymous user would not be noticed.
+        return $this->find(User::ID_ANONYMOUS);
     }
 
     /**

@@ -55,4 +55,20 @@ final class AttachmentContainingDBElementRepositoryTest extends KernelTestCase
         $this->assertSame(5, $elements[2]->getId());
         $this->assertSame(3, $elements[3]->getId());
     }
+
+    public function testElementsAreNotKeptBetweenRequests(): void
+    {
+        $repo = $this->entityManager->getRepository(Category::class);
+        $repo->getElementsAndPreviewAttachmentByIDs([1, 2]);
+        $repo->findByIDInMatchingOrder([1, 2]);
+
+        $this->entityManager->getConnection()->executeStatement("UPDATE categories SET name = 'Renamed' WHERE id = 1");
+        self::getContainer()->get('services_resetter')->reset();
+
+        $repo = $this->entityManager->getRepository(Category::class);
+        foreach ([$repo->getElementsAndPreviewAttachmentByIDs([1, 2]), $repo->findByIDInMatchingOrder([1, 2])] as $elements) {
+            $this->assertSame('Renamed', $elements[0]->getName());
+            $this->assertTrue($this->entityManager->contains($elements[0]));
+        }
+    }
 }

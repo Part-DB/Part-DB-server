@@ -188,7 +188,8 @@ class DBElementRepository extends EntityRepository
         $cache_key = implode(',', $ids);
 
         //Check if the result is already cached
-        if (isset($this->find_elements_by_id_cache[$cache_key])) {
+        if (isset($this->find_elements_by_id_cache[$cache_key])
+            && $this->areElementsManaged($this->find_elements_by_id_cache[$cache_key])) {
             return $this->find_elements_by_id_cache[$cache_key];
         }
 
@@ -221,6 +222,18 @@ class DBElementRepository extends EntityRepository
     protected function sortResultArrayByIDArray(array &$result_array, array $ids): void
     {
         usort($result_array, static fn(AbstractDBElement $a, AbstractDBElement $b) => array_search($a->getID(), $ids, true) <=> array_search($b->getID(), $ids, true));
+    }
+
+    /**
+     * Checks if the given (cached) elements are still known to the entity manager. This is not the case anymore, after it
+     * was cleared, which happens between two requests in worker mode, where the repositories are reused.
+     * @param  AbstractDBElement[]  $elements
+     */
+    protected function areElementsManaged(array $elements): bool
+    {
+        $em = $this->getEntityManager();
+
+        return array_all($elements, static fn (AbstractDBElement $element): bool => $em->contains($element));
     }
 
     protected function setField(AbstractDBElement $element, string $field, int $new_value): void

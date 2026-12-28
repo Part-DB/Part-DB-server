@@ -56,7 +56,8 @@ class AttachmentContainingDBElementRepository extends NamedDBElementRepository
         $cache_key = implode(',', $ids);
 
         //Check if the result is already cached
-        if (isset($this->elementsAndPreviewAttachmentCache[$cache_key])) {
+        if (isset($this->elementsAndPreviewAttachmentCache[$cache_key])
+            && $this->areElementsManaged($this->elementsAndPreviewAttachmentCache[$cache_key])) {
             return $this->elementsAndPreviewAttachmentCache[$cache_key];
         }
 

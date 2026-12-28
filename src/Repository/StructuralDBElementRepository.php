@@ -26,6 +26,10 @@ use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\AlternativeNames\AbstractAlternativeName;
 use App\Helpers\Trees\StructuralDBElementIterator;
 use App\Helpers\Trees\TreeViewNode;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Events;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\UnitOfWork;
 use RecursiveIteratorIterator;
 
 /**
@@ -41,8 +45,27 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
      */
     private array $new_entity_cache = [];
 
+    /** @var \WeakReference<UnitOfWork>|null The unit of work, for which the new_entity_cache was built */
+    private ?\WeakReference $new_entity_cache_uow = null;
+
     /** @var int The maximum depth of a subtree, before getSubtree() throws an error */
     private const SUBTREE_DEPTH_LIMIT = 50;
+
+    public function __construct(EntityManagerInterface $em, ClassMetadata $class)
+    {
+        parent::__construct($em, $class);
+
+        $em->getEventManager()->addEventListener(Events::onClear, $this);
+    }
+
+    /**
+     * The new entities are not known to the entity manager anymore after it was cleared, so they must not be reused.
+     * This also happens between two requests in worker mode, where the repositories are reused.
+     */
+    public function onClear(): void
+    {
+        $this->new_entity_cache = [];
+    }
 
     /**
      * Finds all nodes for the given parent node, ordered by name in a natural sort way
@@ -230,6 +253,13 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
 
     private function getNewEntityFromCache(string $name, ?AbstractStructuralDBElement $parent): ?AbstractStructuralDBElement
     {
+        //A closed entity manager is not cleared, but gets a new unit of work when it is reset
+        $uow = $this->getEntityManager()->getUnitOfWork();
+        if ($this->new_entity_cache_uow?->get() !== $uow) {
+            $this->new_entity_cache = [];
+            $this->new_entity_cache_uow = \WeakReference::create($uow);
+        }
+
         $key = $parent instanceof AbstractStructuralDBElement ? $parent->getFullPath('%->%').'%->%'.$name : $name;
         return $this->new_entity_cache[$key] ?? null;
     }
