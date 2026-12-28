@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Entity\PriceInformations;
 
+use App\Validator\Constraints\FiniteNumber;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
@@ -146,6 +147,7 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
      * This value is written by the info provider system only: a stock is volatile and is only meaningful together
      * with the time it was retrieved at (see $available_amount_updated_at), so it can not be edited by hand.
      */
+    #[FiniteNumber]
     #[Assert\PositiveOrZero]
     #[Groups(['extended', 'full', 'orderdetail:read'])]
     #[ORM\Column(type: Types::FLOAT, nullable: true, options: ['default' => null])]

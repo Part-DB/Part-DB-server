@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\ProjectSystem;
 
+use App\Validator\Constraints\FiniteNumber;
 use ApiPlatform\Doctrine\Orm\Filter\ComparisonFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -94,6 +95,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
 {
     use TimestampTrait;
 
+    #[FiniteNumber(groups: ['Default', 'project_bom'])]
     #[Assert\Positive(groups: ['Default', 'project_bom'])]
     #[ORM\Column(name: 'quantity', type: Types::FLOAT)]
     #[Groups(['bom_entry:read', 'bom_entry:write', 'import', 'simple', 'extended', 'full', 'mcp_project_details:read'])]

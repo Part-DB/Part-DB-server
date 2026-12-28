@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\ApiResource\PartLotStock;
 
+use App\Validator\Constraints\FiniteNumber;
 use ApiPlatform\Metadata\ApiProperty;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -33,6 +34,7 @@ final readonly class AddStockInput
 {
     public function __construct(
         /** @var float The amount to add. It is rounded to whole numbers for parts, which are not measured in fractional amounts. */
+        #[FiniteNumber]
         #[Assert\Positive]
         #[ApiProperty(required: true)]
         public float $amount,

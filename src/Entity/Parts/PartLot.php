@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts;
 
+use App\Validator\Constraints\FiniteNumber;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\ComparisonFilter;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
@@ -212,6 +213,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     /**
      * @var float The amount of parts in this lot. For integer-quantities this value is rounded to the next integer.
      */
+    #[FiniteNumber]
     #[Assert\PositiveOrZero]
     #[Groups(['simple', 'extended', 'full', 'import', 'part_lot:read', 'part_lot:write'])]
     #[ORM\Column(type: Types::FLOAT)]

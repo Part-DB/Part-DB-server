@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\DTO;
 
+use App\Validator\Constraints\FiniteNumber;
 use Symfony\Component\Validator\Constraints as Assert;
 
 readonly class MovePartStockInput
@@ -33,6 +34,7 @@ readonly class MovePartStockInput
         #[Assert\NotNull]
         #[Assert\Positive]
         public int $targetLotId,
+        #[FiniteNumber]
         #[Assert\NotNull]
         #[Assert\Positive]
         public float $amount,

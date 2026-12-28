@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\PriceInformations;
 
+use App\Validator\Constraints\FiniteNumber;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -96,6 +97,7 @@ class Pricedetail extends AbstractDBElement implements TimeStampableInterface, U
     /**
      * @var float The amount/quantity for which the price is for (in part unit)
      */
+    #[FiniteNumber]
     #[Assert\Positive]
     #[Groups(['extended', 'full', 'import', 'pricedetail:read', 'pricedetail:write'])]
     #[ORM\Column(type: Types::FLOAT)]
@@ -104,6 +106,7 @@ class Pricedetail extends AbstractDBElement implements TimeStampableInterface, U
     /**
      * @var float The minimum amount/quantity, which is needed to get this discount (in part unit)
      */
+    #[FiniteNumber]
     #[Assert\Positive]
     #[Groups(['extended', 'full', 'import', 'pricedetail:read', 'pricedetail:write'])]
     #[ORM\Column(type: Types::FLOAT)]

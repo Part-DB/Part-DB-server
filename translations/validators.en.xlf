@@ -397,5 +397,11 @@
         <target>The quantity to withdraw must not be larger than the available stock of this lot!</target>
       </segment>
     </unit>
+    <unit id="4PPNTM1" name="validator.number_must_be_finite">
+      <segment state="translated">
+        <source>validator.number_must_be_finite</source>
+        <target>This number is too large.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\DTO;
 
+use App\Validator\Constraints\FiniteNumber;
 use Symfony\Component\Validator\Constraints as Assert;
 
 readonly class WithdrawPartStockInput
@@ -30,6 +31,7 @@ readonly class WithdrawPartStockInput
         #[Assert\NotNull]
         #[Assert\Positive]
         public int $lotId,
+        #[FiniteNumber]
         #[Assert\NotNull]
         #[Assert\Positive]
         public float $amount,

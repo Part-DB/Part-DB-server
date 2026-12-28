@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts\PartTraits;
 
+use App\Validator\Constraints\FiniteNumber;
 use App\Entity\Parts\InfoProviderReference;
 use App\Entity\Parts\PartCustomState;
 use App\Entity\Parts\Tag;
@@ -65,6 +66,7 @@ trait AdvancedPropertyTrait
     /**
      * @var float|null How much a single part unit weighs in grams
      */
+    #[FiniteNumber]
     #[Assert\PositiveOrZero]
     #[Groups(['extended', 'full', 'import', 'part:read', 'part:write'])]
     #[ORM\Column(type: Types::FLOAT, nullable: true)]

@@ -385,4 +385,17 @@ final class PartLotStockEndpointTest extends AuthenticatedApiTestCase
         $this->assertStock(10.0, $id);
         $this->assertStock(5.0, $target);
     }
+
+    public function testInfiniteAmountsAreRejected(): void
+    {
+        $client = self::createAuthenticatedClient();
+        //JSON can contain numbers which are too large for a float
+        foreach (['add', 'withdraw', 'stocktake'] as $action) {
+            $client->request('POST', '/api/part_lots/1/'.$action, ['body' => '{"amount": 1e999}', 'headers' => ['Content-Type' => 'application/json']]);
+            self::assertResponseStatusCodeSame(422, $action);
+        }
+
+        $client->request('PATCH', '/api/parts/1', ['body' => '{"mass": 1e999}', 'headers' => ['Content-Type' => 'application/merge-patch+json']]);
+        self::assertResponseStatusCodeSame(422);
+    }
 }
