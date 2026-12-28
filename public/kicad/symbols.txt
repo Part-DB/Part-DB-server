@@ -1,4 +1,4 @@
-# Generated on Mon Dec  7 11:16:02 UTC 2026
+# Generated on Mon Dec 28 09:35:39 UTC 2026
 # This file contains all symbols available in the offical KiCAD library
 4xxx:14528
 4xxx:14529
@@ -18085,6 +18085,15 @@ Regulator_Linear:LP3982IMM-3.3
 Regulator_Linear:LP3982IMM-ADJ
 Regulator_Linear:LP3982IMMX-2.82
 Regulator_Linear:LP3987H-33B5
+Regulator_Linear:LP3991-1.2
+Regulator_Linear:LP3991-1.3
+Regulator_Linear:LP3991-1.5
+Regulator_Linear:LP3991-1.7
+Regulator_Linear:LP3991-1.8
+Regulator_Linear:LP3991-2.0
+Regulator_Linear:LP3991-2.5
+Regulator_Linear:LP3991-2.8
+Regulator_Linear:LP3991-3.0
 Regulator_Linear:LP3992-18B5
 Regulator_Linear:LP5907MFX-1.2
 Regulator_Linear:LP5907MFX-1.5

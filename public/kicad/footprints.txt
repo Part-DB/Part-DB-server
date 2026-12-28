@@ -1,4 +1,4 @@
-# Generated on Mon Dec  7 11:15:21 UTC 2026
+# Generated on Mon Dec 28 09:35:03 UTC 2026
 # This file contains all footprints available in the offical KiCAD library
 Audio_Module:Reverb_BTDR-1H
 Audio_Module:Reverb_BTDR-1V
@@ -9525,8 +9525,10 @@ Inductor_SMD:L_Panasonic_PCC-M1050ML
 Inductor_SMD:L_Panasonic_PCC-M1054M
 Inductor_SMD:L_Panasonic_PCC-M1060ML
 Inductor_SMD:L_Pulse_P059x
+Inductor_SMD:L_Pulse_P1167
 Inductor_SMD:L_Pulse_PA4320
 Inductor_SMD:L_Pulse_PA4332
+Inductor_SMD:L_Pulse_PA4333
 Inductor_SMD:L_Pulse_PA4334
 Inductor_SMD:L_Pulse_PA4340
 Inductor_SMD:L_Pulse_PA4341
@@ -11026,6 +11028,7 @@ Package_BGA:Texas_DSBGA-12_2.11x1.61mm_Layout4x3_P0.5mm
 Package_BGA:Texas_DSBGA-16_2.39x2.39mm_Layout4x4_P0.5mm
 Package_BGA:Texas_DSBGA-28_1.9x3mm_Layout4x7_P0.4mm
 Package_BGA:Texas_DSBGA-49_3.33x3.488mm_Layout7x7_P0.4mm
+Package_BGA:Texas_DSBGA-4_1.46x0.99mm_Layout2x2_P0.5mm
 Package_BGA:Texas_DSBGA-5_0.822x1.116mm_Layout2x1x2_P0.4mm
 Package_BGA:Texas_DSBGA-5_0.8875x1.3875mm_Layout2x3_P0.5mm
 Package_BGA:Texas_DSBGA-5_1.5855x1.6365mm_Layout3x2_P0.5mm
@@ -14050,6 +14053,7 @@ Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P25.40mm_Horizontal
 Resistor_THT:R_Axial_DIN0309_L9.0mm_D3.2mm_P5.08mm_Vertical
 Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P12.70mm_Horizontal
 Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P15.24mm_Horizontal
+Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P17.78mm_Horizontal
 Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P20.32mm_Horizontal
 Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P25.40mm_Horizontal
 Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P5.08mm_Vertical
