@@ -180,4 +180,28 @@ final class PartsContainingRepositoryTest extends KernelTestCase
         }
         return $count;
     }
+
+    /**
+     * @param  class-string<AbstractPartsContainingDBElement>  $class
+     */
+    #[DataProvider('multiAssociationClasses')]
+    public function testPartWithMultipleAssociationsToSameElementIsCountedOnce(string $class): void
+    {
+        $element = (new $class())->setName('Multiple associations');
+        $this->em->persist($element);
+        $part = $this->createPartFor($element, 'Twice');
+        if ($element instanceof StorageLocation) {
+            $part->addPartLot((new PartLot())->setStorageLocation($element));
+        } else {
+            $part->addOrderdetail((new Orderdetail())->setSupplier($element));
+        }
+        $this->em->persist($part);
+        $this->em->flush();
+
+        /** @var AbstractPartsContainingRepository $repo */
+        $repo = $this->em->getRepository($class);
+        $this->assertSame([$part], $repo->getParts($element));
+        $this->assertSame(1, $repo->getPartsCount($element));
+        $this->assertSame(1, $repo->getPartsCountRecursive($element));
+    }
 }

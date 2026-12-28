@@ -57,7 +57,8 @@ class SupplierRepository extends AbstractPartsContainingRepository
 
         $qb = new QueryBuilder($this->getEntityManager());
 
-        $qb->select('COUNT(part.id)')
+        //A part can be found multiple times via the join, but must be counted only once
+        $qb->select('COUNT(DISTINCT part.id)')
             ->from(Part::class, 'part')
             ->leftJoin('part.orderdetails', 'orderdetail')
             ->where('orderdetail.supplier = ?1')
