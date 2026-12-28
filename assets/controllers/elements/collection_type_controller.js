@@ -23,6 +23,9 @@ import {AlertSwal, ConfirmSwal} from "../../helpers/swal";
 import accept from "attr-accept";
 import {trans} from "../../translator";
 
+//Counts the elements created on this page, to give each of them a unique ID
+let uidCounter = 0;
+
 export default class extends Controller {
     static values = {
         deleteMessage: String,
@@ -82,8 +85,10 @@ export default class extends Controller {
      * @returns {string}
      */
     generateUID() {
-        const long = (performance.now().toString(36)+Math.random().toString(36)).replace(/\./g,"");
-        return long.slice(0, 6); // 6 characters is enough for our unique IDs here
+        //The counter ensures that IDs created at the same time (e.g. when uploading multiple files) are different,
+        //the random part that they do not collide with the IDs of elements that were already submitted before
+        const random = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+        return random + (uidCounter++).toString(36);
     }
 
 
