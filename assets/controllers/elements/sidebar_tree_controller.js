@@ -25,6 +25,7 @@ export default class extends TreeController {
 
     _storage_key;
 
+    /** @type {string|null} The time of the last change on the server, when the tree was loaded */
     _lastUpdate;
 
     connect() {
@@ -94,18 +95,21 @@ export default class extends TreeController {
 
     doUpdateIfNeeded()
     {
-        const info_element = document.getElementById('sidebar-last-time-updated');
-        const date_str = info_element.dataset.lastUpdate;
-        const server_last_update = new Date(date_str);
+        const server_last_update = this._getServerLastUpdate();
 
-        if(this._lastUpdate < server_last_update) {
-            console.log("Sidebar tree is outdated, reloading (last update: " + this._lastUpdate + ", server update: " + server_last_update + ")");
-            this._lastUpdate = new Date();
-
-
-
+        if (server_last_update !== null && this._lastUpdate !== server_last_update) {
+            this._lastUpdate = server_last_update;
             this.reinitTree();
         }
+    }
+
+    /**
+     * Returns the time of the last change of the trees, as given by the server. It must only be compared with other times of
+     * the server, as the clock of the browser can be different.
+     * @returns {string|null}
+     */
+    _getServerLastUpdate() {
+        return document.getElementById('sidebar-last-time-updated')?.dataset.lastUpdate ?? null;
     }
 
     setMode(mode) {
@@ -124,7 +128,7 @@ export default class extends TreeController {
         this.setURL(url);
 
         //Update the last update time
-        this._lastUpdate = new Date();
+        this._lastUpdate = this._getServerLastUpdate();
     }
 
     changeDataSource(event)
@@ -140,6 +144,6 @@ export default class extends TreeController {
         //Save the mode in local storage
         localStorage.setItem(this._storage_key, mode);
 
-        this._lastUpdate = new Date();
+        this._lastUpdate = this._getServerLastUpdate();
     }
 }

@@ -17,8 +17,8 @@
     ] %}
 
     <li class="dropdown-header">{% trans %}actions{% endtrans %}</li>
-    <li><button class="tree-btns dropdown-item" {{ stimulus_action('elements/sidebar_tree', 'expandAll') }}">{% trans %}expandAll{% endtrans %}</a></li>
-    <li><button class="tree-btns dropdown-item" {{ stimulus_action('elements/sidebar_tree', 'collapseAll') }}">{% trans %}reduceAll{% endtrans %}</a></li>
+    <li><button type="button" class="tree-btns dropdown-item" {{ stimulus_action('elements/sidebar_tree', 'expandAll') }}>{% trans %}expandAll{% endtrans %}</button></li>
+    <li><button type="button" class="tree-btns dropdown-item" {{ stimulus_action('elements/sidebar_tree', 'collapseAll') }}>{% trans %}reduceAll{% endtrans %}</button></li>
     <li role="separator" class="dropdown-divider"></li>
     <li class="dropdown-header">{% trans %}datasource{% endtrans %}</li>
 
@@ -31,7 +31,7 @@
                     {% set label = source[2]|trans %}
                 {% endif %}
 
-                <button class="tree-btns dropdown-item"
+                <button type="button" class="tree-btns dropdown-item"
                         data-mode="{{ source[0] }}"
                         data-url="{{ source[1] }}"
                         data-text="{{ label }}"

@@ -42,6 +42,9 @@ export default class extends Controller {
 
     _frame = "frame";
 
+    /** @type {number} The number of the last request for the tree data */
+    _loadId = 0;
+
     /** @type {BSTreeViewNode|null} */
     _hoveredNode = null;
 
@@ -68,9 +71,16 @@ export default class extends Controller {
 
     reinitTree()
     {
+        //If the data source is changed while the old one is still loading, then only the data of the last one must be shown
+        const loadId = ++this._loadId;
+
         //Fetch data and initialize tree
         this._getData()
-            .then(this._fillTree.bind(this))
+            .then((data) => {
+                if (loadId === this._loadId) {
+                    this._fillTree(data);
+                }
+            })
             .catch((err) => {
                 console.error("Could not load the tree data: " + err);
             });
@@ -235,18 +245,17 @@ export default class extends Controller {
        return this._tree !== null;
     }
 
-    _getData() {
-        //Use lambda function to preserve this context
-        return new Promise((myResolve, myReject) => {
-            //If a url is defined, fetch the data from the url
-            if (this._url) {
-                return fetch(this._url)
-                    .then((response) => myResolve(response.json()))
-                    .catch((err) => myReject(err));
+    async _getData() {
+        //If a url is defined, fetch the data from the url
+        if (this._url) {
+            const response = await fetch(this._url);
+            if (!response.ok) {
+                throw new Error(`The server answered with status ${response.status}`);
             }
+            return response.json();
+        }
 
-            //Otherwise load the data provided via the data attribute
-            return myResolve(this._data);
-        });
+        //Otherwise load the data provided via the data attribute
+        return this._data;
     }
 }
