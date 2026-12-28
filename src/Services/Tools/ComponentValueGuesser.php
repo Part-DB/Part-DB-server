@@ -285,8 +285,8 @@ final readonly class ComponentValueGuesser
             || preg_match('/\b1\.5ke\d/u', $text) === 1) {
             return 'tvs';
         }
-        //General-purpose / rectifier families: 1N4148, 1N400x, 1N914, BAV/BAS (optional letter suffix).
-        if (preg_match('/\b1n(400\d|4148|914)[a-z]?\b/u', $text) === 1
+        //General-purpose / rectifier families: 1N4148, 1N400x, 1N540x, 1N914, BAV/BAS (optional letter suffix).
+        if (preg_match('/\b1n(400\d|540\d|4148|914)[a-z]?\b/u', $text) === 1
             || preg_match('/\bba[vs]\d/u', $text) === 1) {
             return 'diode';
         }
@@ -652,8 +652,9 @@ final readonly class ComponentValueGuesser
         if (preg_match('/(\d+(?:[.,]\d+)?)\s*(p|n|u|µ|m)?F\b/iu', $text, $m) === 1) {
             return (float) str_replace(',', '.', $m[1]) * $this->prefixFactor(mb_strtolower($m[2] ?? ''));
         }
-        //RKM notation, e.g. 4n7 = 4.7 nF, 2p2 = 2.2 pF.
-        if (preg_match('/\b(\d+)(p|n|u|µ)(\d+)\b/iu', $text, $m) === 1) {
+        //RKM notation, e.g. 4n7 = 4.7 nF, 2p2 = 2.2 pF. Only few digits can follow (and just one after an uppercase N),
+        //as this would match semiconductor numbers like 2N3904, 1N60 or 4N35 otherwise.
+        if (preg_match('/\b(\d+)(p|n|u|µ)(\d{1,2})\b/iu', $text, $m) === 1 && ($m[2] !== 'N' || strlen($m[3]) === 1)) {
             return (float) ($m[1].'.'.$m[3]) * $this->prefixFactor(mb_strtolower($m[2]));
         }
 
@@ -677,13 +678,19 @@ final readonly class ComponentValueGuesser
         //RKM notation, e.g. 4k7 = 4.7 kΩ, 1R5 = 1.5 Ω, 2M2 = 2.2 MΩ.
         //NB: we use (?<![a-zA-Z0-9]) / (?![a-zA-Z0-9]) instead of \b, because PCRE treats the "Ω"
         //that usually follows (e.g. "4k7Ω") as a word character under /u, so \b would fail there.
-        if (preg_match('/(?<![a-zA-Z0-9])(\d+)(R|k|K|M|G)(\d+)(?![a-zA-Z0-9])/u', $text, $m) === 1) {
+        if (preg_match('/(?<![a-zA-Z0-9])(\d+)(R|k|K|M|G)(\d+)(?=(?i:ohms?)|[^a-zA-Z0-9]|$)/u', $text, $m) === 1) {
             $factor = strtoupper($m[2]) === 'R' ? 1.0 : $this->ohmPrefixFactor($m[2]);
 
             return (float) ($m[1].'.'.$m[3]) * $factor;
         }
-        //Number followed by a magnitude letter, e.g. 10k, 4.7M, 470R, or "10 kΩ" / "1 MΩ" with a unit.
-        if (preg_match('/(\d+(?:[.,]\d+)?)\s*(k|K|M|G|R)(?![a-zA-Z0-9])/u', $text, $m) === 1) {
+        //Milliohms, e.g. "100 mΩ" or "5mOhm" (the case of the "m" decides between milli and mega)
+        if (preg_match('/(\d+(?:[.,]\d+)?)\s*m\s?(?:Ω|(?i:ohms?))/u', $text, $m) === 1) {
+            return (float) str_replace(',', '.', $m[1]) * 1e-3;
+        }
+        //Number followed by a magnitude letter, e.g. 10k, 4.7M, 470R, or "10 kΩ" / "1 MOhm" with a unit.
+        //A "G" needs the unit, as something like "5G" is hardly ever a resistance.
+        if (preg_match('/(\d+(?:[.,]\d+)?)\s*(?:(k|K|M|G)\s?(?:Ω|(?i:ohms?))|(k|K|M|R)(?![a-zA-Z0-9]))/u', $text, $m) === 1) {
+            $m[2] = $m[2] !== '' ? $m[2] : $m[3];
             if (strtoupper($m[2]) === 'R') {
                 return (float) str_replace(',', '.', $m[1]);
             }

@@ -87,6 +87,13 @@ class ComponentValueGuesserTest extends TestCase
         yield 'RKM kilo' => ['4k7', 4700.0];
         yield 'RKM mega' => ['2M2', 2_200_000.0];
         yield 'bare magnitude letter' => ['10k', 10000.0];
+        yield 'kilo with spelled out unit' => ['10 kOhm', 10000.0];
+        yield 'kilo with spelled out unit, no space' => ['10kohms resistor', 10000.0];
+        yield 'mega with spelled out unit' => ['2.2 MOhm', 2_200_000.0];
+        yield 'RKM with spelled out unit' => ['4k7Ohm', 4700.0];
+        yield 'giga with unit' => ['1 GΩ', 1e9];
+        yield 'milli' => ['100 mOhm shunt', 0.1];
+        yield 'milli with symbol' => ['5mΩ', 0.005];
         yield 'realistic imported name' => ['Resistor 10 kΩ 0.25W 1% Metal Film', 10000.0];
         yield 'realistic mega name' => ['Resistor 1 MΩ 0.25W 1% Metal Film', 1_000_000.0];
     }
@@ -107,6 +114,8 @@ class ComponentValueGuesserTest extends TestCase
         yield 'picofarad' => ['100pF', 100e-12];
         yield 'RKM nano' => ['4n7', 4.7e-9];
         yield 'RKM pico' => ['2p2', 2.2e-12];
+        yield 'RKM nano uppercase' => ['4N7', 4.7e-9];
+        yield 'RKM two decimals' => ['4n75', 4.75e-9];
         yield 'named ceramic cap' => ['Ceramic capacitor 100nF', 100e-9];
     }
 
@@ -476,5 +485,27 @@ class ComponentValueGuesserTest extends TestCase
         self::assertNotNull($guess);
         self::assertSame('diode', $guess['subtype']);
         self::assertNull($guess['marking']);
+    }
+
+    #[DataProvider('nonPassivePartProvider')]
+    public function testPartNumbersAreNoValues(string $name): void
+    {
+        self::assertSame([null, null, null], $this->guesser->extractValue($this->part($name)));
+    }
+
+    public static function nonPassivePartProvider(): \Generator
+    {
+        yield 'BJT' => ['2N3904'];
+        yield 'BJT lowercase' => ['2n2222'];
+        yield 'MOSFET' => ['2N7000 MOSFET'];
+        yield 'optocoupler' => ['4N35'];
+        yield 'fast optocoupler' => ['6N137'];
+        yield 'rectifier' => ['1N5408'];
+        yield 'bare giga' => ['USB 3.0 HUB 5G'];
+    }
+
+    public function testClassifiesRectifierPartNumber(): void
+    {
+        self::assertSame('diode', $this->guesser->guess($this->part('1N5408'))['type'] ?? null);
     }
 }
