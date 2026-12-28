@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\ImportExportSystem;
 
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use App\Entity\Attachments\AttachmentContainingDBElement;
@@ -709,5 +710,14 @@ EOT;
 
             self::getContainer()->get('services_resetter')->reset();
         }
+    }
+
+    public function testInvalidPriceIsReportedAsInvalidValue(): void
+    {
+        $errors = [];
+        $this->expectException(NotNormalizableValueException::class);
+        $this->expectExceptionMessage('1,234.50');
+        self::getContainer()->get(EntityImporter::class)->importString("name;supplier;price\nTest;Shop;1,234.50",
+            ['class' => Part::class, 'format' => 'csv', 'csv_delimiter' => ';', 'create_unknown_datastructures' => true], $errors);
     }
 }

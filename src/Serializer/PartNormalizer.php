@@ -29,6 +29,8 @@ use App\Entity\Parts\Supplier;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\PriceInformations\Pricedetail;
 use Brick\Math\BigDecimal;
+use Brick\Math\Exception\MathException;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
@@ -196,7 +198,13 @@ class PartNormalizer implements NormalizerInterface, DenormalizerInterface, Norm
                     $pricedetail = new Pricedetail();
                     $pricedetail->setMinDiscountQuantity(1);
                     $pricedetail->setPriceRelatedQuantity(1);
-                    $price = BigDecimal::of(str_replace(',', '.', (string) $data['price']));
+                    try {
+                        $price = BigDecimal::of(str_replace(',', '.', trim((string) $data['price'])));
+                    } catch (MathException $e) {
+                        throw NotNormalizableValueException::createForUnexpectedDataType(
+                            sprintf('The price "%s" of the part "%s" is not a valid number (thousands separators are not allowed).', $data['price'], $object->getName()),
+                            $data['price'], ['string', 'number'], 'price', true, 0, $e);
+                    }
                     $pricedetail->setPrice($price);
 
                     $orderdetail->addPricedetail($pricedetail);
