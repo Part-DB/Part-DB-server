@@ -199,7 +199,7 @@ trait InstockTrait
         }
 
         if ($this->useFloatAmount()) {
-            return $sum;
+            return round($sum, PartLot::AMOUNT_PRECISION);
         }
 
         return round($sum);
@@ -295,7 +295,7 @@ trait InstockTrait
         }
 
         if ($this->useFloatAmount()) {
-            return $sum;
+            return round($sum, PartLot::AMOUNT_PRECISION);
         }
 
         return round($sum);

@@ -109,4 +109,20 @@ final class PartTest extends TestCase
         $measurement_unit->setIsInteger(true);
         $this->assertEqualsWithDelta(1_000_000_013.0, $part->getAmountSum(), PHP_FLOAT_EPSILON);
     }
+
+    public function testAmountSumsIgnoreFloatingPointNoise(): void
+    {
+        $part = new Part();
+        $part->setPartUnit((new MeasurementUnit())->setIsInteger(false));
+        foreach ([0.7, 0.1] as $amount) {
+            $part->addPartLot((new PartLot())->setAmount($amount));
+            $part->addPartLot((new PartLot())->setAmount($amount)->setExpirationDate(new \DateTimeImmutable('-1 day')));
+        }
+        $part->setMinAmount(0.8);
+
+        //0.7 + 0.1 is 0.7999999999999999 as float
+        $this->assertSame(0.8, $part->getAmountSum());
+        $this->assertSame(0.8, $part->getExpiredAmountSum());
+        $this->assertFalse($part->isNotEnoughInstock());
+    }
 }
