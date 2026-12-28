@@ -41,6 +41,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\LabelSystem\BarcodeScanner;
 
+use App\Services\LabelSystem\BarcodeScanner\TMEBarcodeScanResult;
+use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\Parts\Supplier;
+use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
@@ -200,5 +204,40 @@ final class BarcodeScanResultHandlerTest extends KernelTestCase
         $em->flush();
         $this->assertSame($exact, $this->service->resolveEntity(new GTINBarcodeScanResult('0123456789012')));
         $this->assertSame($part, $this->service->resolveEntity(new GTINBarcodeScanResult('123456789012')));
+    }
+
+    public function testFirstPartIsUsedIfMultipleMatch(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $category = $em->getRepository(Category::class)->findOneBy([]);
+        $supplier = $em->getRepository(Supplier::class)->findOneBy([]);
+        foreach (['Duplicate 1', 'Duplicate 2'] as $name) {
+            $part = new Part();
+            $part->setName($name);
+            $part->setCategory($category);
+            $part->setManufacturerProductNumber('DUPLICATE-MPN');
+            $orderdetail = new Orderdetail();
+            $orderdetail->setSupplier($supplier);
+            $orderdetail->setSupplierpartnr('C99887766');
+            $part->addOrderdetail($orderdetail);
+            $em->persist($part);
+            //Ensure the order of the IDs
+            $em->flush();
+        }
+
+        $vendor = new EIGP114BarcodeScanResult(['1P' => 'duplicate-mpn']);
+        $this->assertSame('Duplicate 1', $this->service->resolvePart($vendor)?->getName());
+        $lcsc = new LCSCBarcodeScanResult(['pc' => 'C99887766'], '{pc:C99887766}');
+        $this->assertSame('Duplicate 1', $this->service->resolvePart($lcsc)?->getName());
+    }
+
+    public function testBarcodesWithoutPartNumber(): void
+    {
+        $lcsc = new LCSCBarcodeScanResult(['on' => 'ORDER', 'qty' => '5'], '{on:ORDER,qty:5}');
+        $this->assertNull($this->service->resolveEntity($lcsc));
+        $this->assertNull($this->service->getCreateInfos($lcsc));
+
+        $tme = TMEBarcodeScanResult::parse('https://www.tme.eu/details/DOES-NOT-EXIST-1');
+        $this->assertNull($this->service->resolveEntity($tme));
     }
 }

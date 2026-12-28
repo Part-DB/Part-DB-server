@@ -640,7 +640,7 @@ class PartRepository extends NamedDBElementRepository
 
     /**
      * Finds a part based on the provided info provider key and ID, with an option for case sensitivity.
-     * If no part is found with the given provider key and ID, null is returned.
+     * If no part is found with the given provider key and ID, null is returned. If there are multiple ones, the oldest is returned.
      * @param  string  $providerID
      * @param  string|null  $providerKey If null, the provider key will not be included in the search criteria, and only the provider ID will be used for matching.
      * @param  bool  $caseInsensitive  If true, the provider ID comparison will be case-insensitive. Default is true.
@@ -665,12 +665,12 @@ class PartRepository extends NamedDBElementRepository
 
         $qb->setParameter('providerID', $providerID);
 
-        return $qb->getQuery()->getOneOrNullResult();
+        return $this->getFirstPart($qb);
     }
 
     /**
      * Finds a part based on the provided MPN (Manufacturer Part Number), with an option for case sensitivity.
-     * If no part is found with the given MPN, null is returned.
+     * If no part is found with the given MPN, null is returned. If there are multiple ones, the oldest is returned.
      * @param  string  $mpn
      * @param  string|null  $manufacturerName If provided, the search will also include a match for the manufacturer's name. If null, the manufacturer name will not be included in the search criteria.
      * @param  bool  $caseInsensitive If true, the MPN comparison will be case-insensitive. Default is true (case-insensitive).
@@ -700,12 +700,12 @@ class PartRepository extends NamedDBElementRepository
 
         $qb->setParameter('mpn', $mpn);
 
-        return $qb->getQuery()->getOneOrNullResult();
+        return $this->getFirstPart($qb);
     }
 
     /**
      * Finds a part based on the provided SPN (Supplier Part Number), with an option for case sensitivity.
-     * If no part is found with the given SPN, null is returned.
+     * If no part is found with the given SPN, null is returned. If there are multiple ones, the oldest is returned.
      * @param  string  $spn
      * @param  bool  $caseInsensitive
      * @return Part|null
@@ -724,6 +724,18 @@ class PartRepository extends NamedDBElementRepository
         }
 
         $qb->setParameter('spn', $spn);
+
+        return $this->getFirstPart($qb);
+    }
+
+    /**
+     * Returns the oldest part found by the query. There can be multiple ones, e.g. if the same part of different
+     * manufacturers or suppliers was added.
+     */
+    private function getFirstPart(QueryBuilder $qb): ?Part
+    {
+        $qb->orderBy('part.id', 'ASC');
+        $qb->setMaxResults(1);
 
         return $qb->getQuery()->getOneOrNullResult();
     }

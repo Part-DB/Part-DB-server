@@ -231,11 +231,13 @@ final readonly class BarcodeScanResultHandler
     {
         // Try LCSC code (pc) as provider id if available
         $pc = $barcodeScan->lcscCode; // e.g. C138033
-        if ($pc) {
-            $part = $this->em->getRepository(Part::class)->getPartByProviderInfo($pc);
-            if ($part !== null) {
-                return $part;
-            }
+        if ($pc === null || $pc === '') {
+            return null;
+        }
+
+        $part = $this->em->getRepository(Part::class)->getPartByProviderInfo($pc);
+        if ($part !== null) {
+            return $part;
         }
 
         // fallback to search by SPN
@@ -257,6 +259,10 @@ final readonly class BarcodeScanResultHandler
             if ($part !== null) {
                 return $part;
             }
+        }
+
+        if ($barcodeScan->mpn === null || $barcodeScan->mpn === '') {
+            return null;
         }
 
         // Fallback: search by MPN
@@ -290,6 +296,9 @@ final readonly class BarcodeScanResultHandler
 
         // LCSC
         if ($scanResult instanceof LCSCBarcodeScanResult) {
+            if ($scanResult->lcscCode === null || $scanResult->lcscCode === '') {
+                return null;
+            }
             return [
                 'providerKey' => 'lcsc',
                 'providerId' => $scanResult->lcscCode,
