@@ -238,6 +238,31 @@ final class UpdateExecutorTest extends KernelTestCase
         });
     }
 
+    public function testErrorsDuringUpdateAreRolledBack(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            $commands = [];
+            $runner = $this->createStub(CommandRunHelper::class);
+            $runner->method('runCommand')->willReturnCallback(static function (array $command) use (&$commands): string {
+                $commands[] = implode(' ', $command);
+                if (in_array('doctrine:migrations:migrate', $command, true)) {
+                    throw new \Error('Class changed');
+                }
+                return '';
+            });
+            $executor = $this->createExecutor($dir, $runner);
+
+            $result = $executor->executeUpdate('v99.0.0', false);
+
+            self::assertFalse($result['success']);
+            self::assertSame('Class changed', $result['error']);
+            self::assertContains('git checkout '.$result['rollback_tag'], $commands);
+            self::assertContains('rollback_database', array_column($result['steps'], 'step'));
+            self::assertFalse($executor->isMaintenanceMode());
+            self::assertFalse($executor->isLocked());
+        });
+    }
+
     private function createExecutor(string $dir, ?CommandRunHelper $runner = null): UpdateExecutor
     {
         //The preconditions depend on the installed tools, so only check them as far as needed here

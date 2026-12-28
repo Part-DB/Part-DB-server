@@ -422,6 +422,8 @@ class UpdateExecutor
     ): array {
         $this->steps = [];
         $rollbackTag = null;
+        $backupFile = null;
+        $migrationsStarted = false;
         $startTime = microtime(true);
 
         // Initialize log file
@@ -528,6 +530,7 @@ class UpdateExecutor
 
             // Step 10: Run database migrations
             $stepStart = microtime(true);
+            $migrationsStarted = true;
             $this->runCommand([
                 'php', 'bin/console', 'doctrine:migrations:migrate',
                 '--no-interaction',
@@ -581,7 +584,7 @@ class UpdateExecutor
                 'duration' => $totalDuration,
             ];
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) { //Also catch errors, as the code of the application was maybe replaced while it runs
             $log('error', 'Update failed: ' . $e->getMessage(), false);
 
             // Attempt rollback
@@ -623,8 +626,15 @@ class UpdateExecutor
                     // Reset OPcache after rollback
                     $this->resetOpcache();
 
-                } catch (\Exception $rollbackError) {
+                } catch (\Throwable $rollbackError) {
                     $log('rollback_failed', 'Rollback failed: ' . $rollbackError->getMessage(), false);
+                }
+
+                if ($migrationsStarted) {
+                    $log('rollback_database', 'The database was maybe already migrated to the new version, which is not rolled back automatically. '
+                        . ($backupFile !== null
+                            ? 'If you encounter problems, restore the database from the backup ' . basename($backupFile)
+                            : 'If you encounter problems, restore the database from a backup'), false);
                 }
             }
 
