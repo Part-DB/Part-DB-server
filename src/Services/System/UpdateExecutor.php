@@ -48,6 +48,9 @@ class UpdateExecutor
 
     private ?string $currentLogFile = null;
 
+    /** @var bool True if this process holds the update lock. Only then it may change the state of the running operation */
+    private bool $ownsLock = false;
+
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
         private readonly string $project_dir,
@@ -98,6 +101,14 @@ class UpdateExecutor
     }
 
     /**
+     * Check if another process currently runs an update or restore.
+     */
+    private function isLockedByOther(): bool
+    {
+        return !$this->ownsLock && $this->isLocked();
+    }
+
+    /**
      * Get lock information, or null if not locked.
      * @return null|array{started_at: string, pid: int, user: string}
      */
@@ -109,7 +120,14 @@ class UpdateExecutor
             return null;
         }
 
-        return json_decode(file_get_contents($lockFile), true, 512, JSON_THROW_ON_ERROR);
+        $data = json_decode((string) @file_get_contents($lockFile), true);
+
+        //The lock file is created before its content is written, so it counts as lock even without (valid) content
+        return is_array($data) ? $data : [
+            'started_at' => date('c', @filemtime($lockFile) ?: time()),
+            'pid' => 0,
+            'user' => 'unknown',
+        ];
     }
 
     /**
@@ -157,7 +175,17 @@ class UpdateExecutor
             'user' => get_current_user(),
         ];
 
-        $this->filesystem->dumpFile($lockFile, json_encode($lockData, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+        //Mode x fails if the file already exists, so only one of multiple processes can get the lock
+        $handle = @fopen($lockFile, 'xb');
+        if ($handle === false) {
+            if (file_exists($lockFile)) {
+                return false;
+            }
+            throw new \RuntimeException('Could not create the lock file ' . $lockFile);
+        }
+        $this->ownsLock = true;
+        fwrite($handle, json_encode($lockData, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+        fclose($handle);
 
         return true;
     }
@@ -172,6 +200,7 @@ class UpdateExecutor
         if (file_exists($lockFile)) {
             $this->filesystem->remove($lockFile);
         }
+        $this->ownsLock = false;
     }
 
     /**
@@ -599,9 +628,11 @@ class UpdateExecutor
                 }
             }
 
-            // Clean up
-            $this->disableMaintenanceMode();
-            $this->releaseLock();
+            // Clean up. If we did not get the lock, then another update or restore is running, which must not be disturbed
+            if ($this->ownsLock) {
+                $this->disableMaintenanceMode();
+                $this->releaseLock();
+            }
 
             return [
                 'success' => false,
@@ -839,8 +870,11 @@ class UpdateExecutor
 
             // Try to clean up
             try {
-                $this->disableMaintenanceMode();
-                $this->releaseLock();
+                //If we did not get the lock, then another update or restore is running, which must not be disturbed
+                if ($this->ownsLock) {
+                    $this->disableMaintenanceMode();
+                    $this->releaseLock();
+                }
             } catch (\Throwable $cleanupError) {
                 $this->logger->error('Cleanup after failed restore also failed', ['error' => $cleanupError->getMessage()]);
             }
@@ -1026,6 +1060,10 @@ class UpdateExecutor
         $currentStep = 0;
 
         $updateProgress = function (string $stepName, string $message, bool $success = true) use (&$currentStep, $totalSteps, $targetVersion, $createBackup): void {
+            if ($this->isLockedByOther()) {
+                return;
+            }
+
             $currentStep++;
             $progress = $this->getProgress() ?? [
                 'status' => 'running',
@@ -1058,6 +1096,11 @@ class UpdateExecutor
                 $onProgress($entry);
             }
         });
+
+        //The progress file belongs to the update that is running
+        if ($this->isLockedByOther()) {
+            return $result;
+        }
 
         // Update final status
         $finalProgress = $this->getProgress() ?? [];

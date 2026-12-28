@@ -22,8 +22,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\System;
 
+use App\Services\System\BackupManager;
+use App\Services\System\CommandRunHelper;
+use App\Services\System\InstallationTypeDetector;
+use App\Services\System\UpdateChecker;
 use App\Services\System\UpdateExecutor;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class UpdateExecutorTest extends KernelTestCase
 {
@@ -195,5 +201,65 @@ final class UpdateExecutorTest extends KernelTestCase
 
         // Should no longer be in maintenance mode
         $this->assertFalse($this->updateExecutor->isMaintenanceMode());
+    }
+
+    public function testFailedStartsDoNotDisturbARunningUpdate(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            $running = $this->createExecutor($dir);
+            self::assertTrue($running->acquireLock());
+            $running->enableMaintenanceMode('Running update');
+            file_put_contents($running->getProgressFilePath(), '{"status":"running"}');
+            $lock = $running->getLockInfo();
+
+            self::assertFalse($this->createExecutor($dir)->acquireLock());
+            self::assertFalse($this->createExecutor($dir)->executeUpdateWithProgress('v99.0.0')['success']);
+            self::assertFalse($this->createExecutor($dir)->restoreBackup('test.zip')['success']);
+
+            self::assertSame($lock, $running->getLockInfo());
+            self::assertSame('Running update', $running->getMaintenanceInfo()['reason'] ?? null);
+            self::assertSame('{"status":"running"}', file_get_contents($running->getProgressFilePath()));
+
+            $running->releaseLock();
+            self::assertTrue($this->createExecutor($dir)->acquireLock());
+        });
+    }
+
+    public function testLockWithoutContentIsRespected(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            touch($dir.'/var/update.lock');
+            self::assertTrue($this->createExecutor($dir)->isLocked());
+            self::assertFalse($this->createExecutor($dir)->acquireLock());
+
+            //Stale locks are still removed
+            touch($dir.'/var/update.lock', time() - 4000);
+            self::assertTrue($this->createExecutor($dir)->acquireLock());
+        });
+    }
+
+    private function createExecutor(string $dir, ?CommandRunHelper $runner = null): UpdateExecutor
+    {
+        //The preconditions depend on the installed tools, so only check them as far as needed here
+        return new class($dir, new NullLogger(), new Filesystem(), $this->createStub(InstallationTypeDetector::class),
+            $this->createStub(UpdateChecker::class), $this->createStub(BackupManager::class),
+            $runner ?? $this->createStub(CommandRunHelper::class)) extends UpdateExecutor {
+            public function validateUpdatePreconditions(): array
+            {
+                return ['valid' => true, 'errors' => []];
+            }
+        };
+    }
+
+    private function inTemporaryProject(callable $test): void
+    {
+        $dir = sys_get_temp_dir().'/partdb_update_test_'.bin2hex(random_bytes(4));
+        $filesystem = new Filesystem();
+        $filesystem->mkdir([$dir.'/var', $dir.'/public']);
+        try {
+            $test($dir);
+        } finally {
+            $filesystem->remove($dir);
+        }
     }
 }
