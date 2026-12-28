@@ -22,6 +22,9 @@ declare(strict_types=1);
 
 namespace App\Tests\API;
 
+use ApiPlatform\Doctrine\Orm\Util\QueryNameGenerator;
+use ApiPlatform\Metadata\QueryParameter;
+use App\ApiPlatform\Filter\MultiSortFilter;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\PartAttachment;
 use App\Entity\Parts\Category;
@@ -71,7 +74,9 @@ final class FilterTest extends AuthenticatedApiTestCase
         yield 'range' => ['minamount[gte]=5&minamount[lt]=20', [5, 10]];
         yield 'between' => ['minamount[between]=6..20', [10, 20]];
         yield 'not equal' => ['minamount[ne]=10', [5, 20]];
-        yield 'text instead of number is ignored' => ['minamount[gt]=abc', [5, 10, 20]];
+        yield 'empty values are ignored' => ['minamount[gt]=&minamount[lt]=20&addedDate[after]=&order[name]=&order[id]=asc', [5, 10]];
+        yield 'entity with children' => ['category=1%2B%2B, 999999', [5, 10, 20]];
+        yield 'entity ID out of range' => ['category=99999999999999999999', []];
         yield 'date' => ['addedDate[after]=2020-01-01', [5, 10, 20]];
         yield 'date in the future' => ['addedDate[after]=2100-01-01', []];
         yield 'sort descending' => ['order[id]=desc', [20, 10, 5]];
@@ -103,6 +108,19 @@ final class FilterTest extends AuthenticatedApiTestCase
         yield 'boolean' => ['favorite=abc', 422];
         yield 'date without operator' => ['addedDate=2020-01-01', 422];
         yield 'properties' => ['properties=name', 422];
+        yield 'entity with invalid ID' => ['category=1x', 400];
+        yield 'entity with name' => ['category=1,abc', 400];
+        yield 'storage location with invalid ID' => ['storage_location=abc', 400];
+        yield 'text instead of number' => ['minamount[gt]=abc', 400];
+        yield 'infinite number' => ['minamount[lt]=1e999', 400];
+        yield 'number without operator' => ['mass=5', 400];
+        yield 'number with unknown operator' => ['mass[foo]=5', 400];
+        yield 'incomplete range' => ['mass[between]=1', 400];
+        yield 'invalid range' => ['mass[between]=1..x', 400];
+        yield 'invalid date' => ['addedDate[after]=foo', 400];
+        yield 'date with unknown operator' => ['addedDate[foo]=2020-01-01', 422];
+        yield 'invalid sort direction' => ['order[name]=foo', 400];
+        yield 'sort without property' => ['order=name', 400];
     }
 
     #[DataProvider('invalidFilterProvider')]
@@ -201,5 +219,17 @@ final class FilterTest extends AuthenticatedApiTestCase
     {
         self::createAuthenticatedClient()->request('GET', $url);
         self::assertResponseStatusCodeSame($status);
+    }
+
+    public function testSortingHasATieBreaker(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $filter = new MultiSortFilter();
+        foreach ([[['name' => 'desc'], 'part.name DESC, part.id DESC'], [['id' => 'asc', 'name' => 'desc'], 'part.id ASC, part.name DESC']] as [$order, $expected]) {
+            $qb = $em->createQueryBuilder()->select('part')->from(Part::class, 'part');
+            $parameter = (new QueryParameter(key: 'order', properties: ['name', 'id']))->setValue($order);
+            $filter->apply($qb, new QueryNameGenerator(), Part::class, null, ['parameter' => $parameter]);
+            self::assertStringEndsWith('ORDER BY '.$expected, $qb->getDQL());
+        }
     }
 }

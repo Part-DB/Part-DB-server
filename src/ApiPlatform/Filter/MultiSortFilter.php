@@ -26,6 +26,7 @@ use ApiPlatform\Doctrine\Orm\Filter\FilterInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\BackwardCompatibleFilterDescriptionTrait;
 use ApiPlatform\Metadata\OpenApiParameterFilterInterface;
+use ApiPlatform\Metadata\Exception\InvalidArgumentException;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
 use ApiPlatform\OpenApi\Model\Parameter as OpenApiParameter;
@@ -45,19 +46,31 @@ final class MultiSortFilter implements FilterInterface, OpenApiParameterFilterIn
     {
         $parameter = $context['parameter'];
         $value = $parameter->getValue();
-        if (!is_array($value)) {
+        if ($value === null || $value === '') {
             return;
         }
+        if (!is_array($value)) {
+            throw new InvalidArgumentException(sprintf('The property to sort by must be given like %1$s[name]=asc instead of %1$s=name.', $parameter->getKey()));
+        }
+
+        $sorted = [];
 
         foreach ($value as $property => $direction) {
-            $direction = match (is_string($direction) ? strtoupper($direction) : null) {
+            $direction = match (is_string($direction) ? strtoupper($direction) : $direction) {
                 'ASC' => \SortDirection::Ascending,
                 'DESC' => \SortDirection::Descending,
-                default => null,
+                '' => null,
+                default => throw new InvalidArgumentException(sprintf('The sort direction of "%s" must be asc or desc.', $property)),
             };
             if (in_array($property, $parameter->getProperties() ?? [], true) && $direction !== null) {
                 $queryBuilder->addOrderBy($queryBuilder->getRootAliases()[0].'.'.$property, $direction);
+                $sorted[$property] = $direction;
             }
+        }
+
+        //Elements with equal values would have no defined order, so that they could be skipped or repeated between two pages
+        if ($sorted !== [] && !isset($sorted['id'])) {
+            $queryBuilder->addOrderBy($queryBuilder->getRootAliases()[0].'.id', end($sorted));
         }
     }
 

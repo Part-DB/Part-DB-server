@@ -57,8 +57,12 @@ readonly class EntityFilterHelper
 
         //Split the given value by comm
         foreach (explode(',', $value) as $id) {
-            if (trim($id) === '') {
+            $id = trim($id);
+            if ($id === '') {
                 continue;
+            }
+            if (preg_match('/^-?\d+\s*\+{0,2}$/D', $id) !== 1) {
+                throw new InvalidArgumentException(sprintf('"%s" is not a valid element ID.', $id));
             }
 
             //Check if the given value ends with a plus, then we want to include all direct children
@@ -70,6 +74,11 @@ readonly class EntityFilterHelper
             } elseif (str_ends_with($id, '+')) {
                 $id = substr($id, 0, -1);
                 $include_children = true;
+            }
+
+            //No element can have such an ID, and databases reject it as out of range
+            if (abs((int) $id) > 2147483647) {
+                continue;
             }
 
             //A (shallow) reference is enough for the element itself, but its children can only be determined if it exists
