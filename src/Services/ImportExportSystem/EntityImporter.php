@@ -723,10 +723,6 @@ final readonly class EntityImporter
                 'total_characters' => strlen($result)
             ]);
 
-            $this->logger->debug('Full CSV data', [
-                'csv_data' => $result
-            ]);
-
             return $result;
 
         } catch (\Exception $e) {
