@@ -611,14 +611,19 @@ class ProjectController extends AbstractController
 
         // Detect fields and get suggestions
         $detected_delimiter = $BOMImporter->detectDelimiter($file_content);
-        $detected_fields = $BOMImporter->detectFields($file_content, $detected_delimiter);
+        $detected_fields = array_values(array_unique($BOMImporter->detectFields($file_content, $detected_delimiter)));
         $suggested_mapping = $BOMImporter->getSuggestedFieldMapping($detected_fields);
 
         // Create mapping of original field names to sanitized field names for template
         $field_name_mapping = [];
         foreach ($detected_fields as $field) {
             $sanitized_field = preg_replace('/[^a-zA-Z0-9_-]/', '_', $field);
-            $field_name_mapping[$field] = $sanitized_field;
+            //Different fields can have the same sanitized name (e.g. if they consist of non-latin characters only)
+            $unique_name = $sanitized_field;
+            for ($i = 2; in_array($unique_name, $field_name_mapping, true); ++$i) {
+                $unique_name = $sanitized_field.'_'.$i;
+            }
+            $field_name_mapping[$field] = $unique_name;
         }
 
         // Create form for field mapping
@@ -646,7 +651,7 @@ class ProjectController extends AbstractController
 
         foreach ($detected_fields as $field) {
             // Sanitize field name for form use - replace invalid characters with underscores
-            $sanitized_field = preg_replace('/[^a-zA-Z0-9_-]/', '_', $field);
+            $sanitized_field = $field_name_mapping[$field];
             $builder->add('mapping_' . $sanitized_field, ChoiceType::class, [
                 'label' => $field,
                 'required' => false,
@@ -669,7 +674,7 @@ class ProjectController extends AbstractController
             $delimiter = $form->get('delimiter')->getData();
 
             foreach ($detected_fields as $field) {
-                $sanitized_field = preg_replace('/[^a-zA-Z0-9_-]/', '_', $field);
+                $sanitized_field = $field_name_mapping[$field];
                 $target = $form->get('mapping_' . $sanitized_field)->getData();
                 if (!empty($target)) {
                     $field_mapping[$field] = $target;
