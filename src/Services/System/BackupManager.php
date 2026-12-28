@@ -210,7 +210,7 @@ readonly class BackupManager
             if ($zip->open($backupPath) === true) {
                 $info['contains_database'] = $zip->locateName('database.sql') !== false || $zip->locateName('var/app.db') !== false;
                 $info['contains_config'] = $zip->locateName('.env.local') !== false || $zip->locateName('config/parameters.yaml') !== false;
-                $info['contains_attachments'] = $zip->locateName('public/media/') !== false || $zip->locateName('uploads/') !== false;
+                $info['contains_attachments'] = $this->containsAttachments($zip);
                 $zip->close();
             }
         } catch (\Exception $e) {
@@ -218,6 +218,22 @@ readonly class BackupManager
         }
 
         return $info;
+    }
+
+    /**
+     * Check if the backup contains attachment files. The backups only contain entries for files, but not for folders.
+     */
+    private function containsAttachments(\ZipArchive $zip): bool
+    {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            //Ignore folders and the hidden files, which are part of Part-DB itself (e.g. .htaccess)
+            if (preg_match('#^(public/media|uploads)/(.*/)?[^./][^/]*$#', $name) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -293,8 +309,9 @@ readonly class BackupManager
             $stepStart = microtime(true);
 
             // Step 1: Extract backup to temp directory
-            $tempDir = sys_get_temp_dir() . '/partdb_restore_' . uniqid();
-            $this->filesystem->mkdir($tempDir);
+            // It contains secrets and the whole database, so other users of the system must not be able to read it
+            $tempDir = sys_get_temp_dir() . '/partdb_restore_' . bin2hex(random_bytes(8));
+            $this->filesystem->mkdir($tempDir, 0700);
 
             $zip = new \ZipArchive();
             if ($zip->open($backupPath) !== true) {
@@ -515,6 +532,13 @@ readonly class BackupManager
         $bannerMd = $tempDir . '/config/banner.md';
         if (file_exists($bannerMd)) {
             $this->filesystem->copy($bannerMd, $this->projectDir . '/config/banner.md', true);
+        }
+
+        // Restore the custom KiCad lists
+        foreach (['public/kicad/footprints_custom.txt', 'public/kicad/symbols_custom.txt'] as $file) {
+            if (file_exists($tempDir . '/' . $file)) {
+                $this->filesystem->copy($tempDir . '/' . $file, $this->projectDir . '/' . $file, true);
+            }
         }
     }
 

@@ -29,6 +29,9 @@ use Symfony\Component\Process\ExecutableFinder;
 #[AsCommand('partdb:backup', 'Backup the files and the database of Part-DB')]
 class BackupCommand extends Command
 {
+    /** @var string[] The database dumps, which can only be deleted after the ZIP file was written, as they are read then */
+    private array $temporary_files = [];
+
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
         private readonly string $project_dir,
@@ -53,6 +56,20 @@ class BackupCommand extends Command
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        try {
+            return $this->createBackup($input, $output);
+        } finally {
+            foreach ($this->temporary_files as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+            $this->temporary_files = [];
+        }
+    }
+
+    private function createBackup(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
         $output_filepath = $input->getArgument('output');
@@ -173,6 +190,10 @@ class BackupCommand extends Command
         $this->configureDumper($connectionParams, $dumper);
 
         $tmp_file = tempnam(sys_get_temp_dir(), 'partdb_sql_dump');
+        if ($tmp_file === false) {
+            throw new \RuntimeException('Could not create a temporary file for the database dump!');
+        }
+        $this->temporary_files[] = $tmp_file;
 
         $dumper->dumpToFile($tmp_file);
         $zip->addFile($tmp_file, 'database.sql');
@@ -242,9 +263,12 @@ class BackupCommand extends Command
         $zip->addFile($config_dir.'/parameters.yaml', 'config/parameters.yaml');
         $zip->addFile($config_dir.'/banner.md', 'config/banner.md');
 
-        //Add kicad custom footprints and symbols files
-        $zip->addFile($this->project_dir . '/public/kicad/footprints_custom.txt', 'public/kicad/footprints_custom.txt');
-        $zip->addFile($this->project_dir . '/public/kicad/symbols_custom.txt', 'public/kicad/symbols_custom.txt');
+        //Add kicad custom footprints and symbols files (they are generated, so they do not have to exist)
+        foreach (['public/kicad/footprints_custom.txt', 'public/kicad/symbols_custom.txt'] as $file) {
+            if (file_exists($this->project_dir.'/'.$file)) {
+                $zip->addFile($this->project_dir.'/'.$file, $file);
+            }
+        }
     }
 
     protected function backupAttachments(ZipFile $zip, SymfonyStyle $io): void

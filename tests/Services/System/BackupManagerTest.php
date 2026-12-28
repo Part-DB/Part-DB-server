@@ -118,6 +118,59 @@ final class BackupManagerTest extends KernelTestCase
         $this->assertSame('2.0.0', $matches2[2]);
     }
 
+    public function testRestoreConfigFiles(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            $files = [
+                '.env.local' => 'TEST=1',
+                'config/parameters.yaml' => 'parameters: []',
+                'config/banner.md' => 'Banner',
+                'public/kicad/footprints_custom.txt' => 'My:Footprint',
+                'public/kicad/symbols_custom.txt' => 'My:Symbol',
+            ];
+            $this->createBackup($dir, $files);
+
+            $manager = $this->createManager($dir, self::createStub(EntityManagerInterface::class));
+            $permissions = null;
+            $result = $manager->restoreBackup('test.zip', false, true, false, function (array $step) use (&$permissions): void {
+                if ($step['step'] === 'extract') {
+                    foreach (glob(sys_get_temp_dir().'/partdb_restore_*', GLOB_ONLYDIR) as $folder) {
+                        if (is_file($folder.'/.env.local') && file_get_contents($folder.'/.env.local') === 'TEST=1') {
+                            $permissions = fileperms($folder) & 0777;
+                        }
+                    }
+                }
+            });
+
+            self::assertNull($result['error']);
+            self::assertSame(0700, $permissions);
+            foreach ($files as $file => $content) {
+                self::assertStringEqualsFile($dir.'/'.$file, $content);
+            }
+        });
+    }
+
+    public function testBackupDetailsDetectAttachments(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            $manager = $this->createManager($dir, self::createStub(EntityManagerInterface::class));
+
+            $expected = [
+                'public/media/part/1/image.png' => true,
+                'uploads/part/1/datasheet.pdf' => true,
+                'uploads/file.txt' => true,
+                //These files are always there, even if there are no attachments
+                'public/media/.htaccess' => false,
+                'uploads/.keep' => false,
+                'database.sql' => false,
+            ];
+            foreach ($expected as $file => $contains_attachments) {
+                $this->createBackup($dir, [$file => 'content']);
+                self::assertSame($contains_attachments, $manager->getBackupDetails('test.zip')['contains_attachments'] ?? null, $file);
+            }
+        });
+    }
+
     public function testRestoreFailsIfBackupContainsNoDatabase(): void
     {
         $this->inTemporaryProject(function (string $dir): void {
