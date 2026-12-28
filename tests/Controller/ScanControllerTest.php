@@ -24,6 +24,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\UserSystem\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ScanControllerTest extends WebTestCase
@@ -71,6 +72,16 @@ final class ScanControllerTest extends WebTestCase
     {
         $this->client->request('GET', '/scan/part/1');
         $this->assertResponseRedirects('/en/part/1');
+        $this->assertSame(['success' => ['scan.qr_success']], $this->client->getRequest()->getSession()->getFlashBag()->all());
+    }
+
+    #[TestWith(['/scan/part/999999', 'scan.qr_not_found'])]
+    #[TestWith(['/scan/unknown/1', 'scan.format_unknown'])]
+    public function testScanQRCodeWithoutResult(string $url, string $message): void
+    {
+        $this->client->request('GET', $url);
+        $this->assertResponseRedirects();
+        $this->assertSame(['warning' => [$message]], $this->client->getRequest()->getSession()->getFlashBag()->all());
     }
 
     private function submitInfoModeScan(string $input): string

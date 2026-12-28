@@ -49,7 +49,6 @@ use App\Services\LabelSystem\BarcodeScanner\BarcodeScanResultInterface;
 use App\Services\LabelSystem\BarcodeScanner\BarcodeSourceType;
 use App\Services\LabelSystem\BarcodeScanner\LocalBarcodeScanResult;
 use Doctrine\ORM\EntityNotFoundException;
-use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -183,10 +182,10 @@ class ScanController extends AbstractController
         $type = strtolower($type);
 
         try {
-            $this->addFlash('success', 'scan.qr_success');
-
             if (!isset(BarcodeScanHelper::QR_TYPE_MAP[$type])) {
-                throw new InvalidArgumentException('Unknown type: '.$type);
+                $this->addFlash('warning', 'scan.format_unknown');
+
+                return $this->redirectToRoute('homepage');
             }
             //Construct the scan result manually, as we don't have a barcode here
             $scan_result = new LocalBarcodeScanResult(
@@ -196,9 +195,12 @@ class ScanController extends AbstractController
                 source_type: BarcodeSourceType::INTERNAL
             );
 
-            return $this->redirect($this->resultHandler->getInfoURL($scan_result) ?? throw new EntityNotFoundException("Not found"));
+            $url = $this->resultHandler->getInfoURL($scan_result) ?? throw new EntityNotFoundException("Not found");
+            $this->addFlash('success', 'scan.qr_success');
+
+            return $this->redirect($url);
         } catch (EntityNotFoundException) {
-            $this->addFlash('success', 'scan.qr_not_found');
+            $this->addFlash('warning', 'scan.qr_not_found');
 
             return $this->redirectToRoute('homepage');
         }
