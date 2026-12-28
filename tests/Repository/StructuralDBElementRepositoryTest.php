@@ -231,4 +231,45 @@ final class StructuralDBElementRepositoryTest extends WebTestCase
         //Node must not be from DB
         $this->assertNull( $nodes[2]->getID());
     }
+
+    private function createType(string $name, ?AttachmentType $parent = null): AttachmentType
+    {
+        $type = new AttachmentType();
+        $type->setName($name);
+        $type->setParent($parent);
+        $this->entityManager->persist($type);
+
+        return $type;
+    }
+
+    public function testInfoProviderLookupDoesNotCreateDuplicatesOfAmbiguousNames(): void
+    {
+        $root1 = $this->createType('Root 1');
+        $first = $this->createType('Ambiguous', $root1);
+        $this->createType('Ambiguous', $this->createType('Root 2'));
+        $this->entityManager->flush();
+
+        //It is unclear which one is meant...
+        $this->assertNull($this->repo->findForInfoProvider('ambiguous'));
+        //... but another element with the same name would be worse
+        $this->assertSame($first, $this->repo->findOrCreateForInfoProvider('ambiguous'));
+
+        //Elements on the root level are preferred
+        $root = $this->createType('Ambiguous');
+        $this->entityManager->flush();
+        $this->assertSame($root, $this->repo->findOrCreateForInfoProvider('Ambiguous'));
+    }
+
+    public function testInfoProviderLookupHasNoWildcards(): void
+    {
+        $type = $this->createType('AXB');
+        $type->setAlternativeNames(['CXD']);
+        $this->entityManager->flush();
+
+        $this->assertSame($type, $this->repo->findForInfoProvider('axb'));
+        $this->assertSame($type, $this->repo->findForInfoProvider('cxd'));
+        $this->assertNull($this->repo->findForInfoProvider('A_B'));
+        $this->assertNull($this->repo->findForInfoProvider('A%'));
+        $this->assertNull($this->repo->findForInfoProvider('C_D'));
+    }
 }

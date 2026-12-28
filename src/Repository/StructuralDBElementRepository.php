@@ -272,8 +272,9 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
 
     /**
      * Finds the element with the given name for the use with the InfoProvider System
-     * The name search is a bit more fuzzy than the normal findByName, because it is case-insensitive and ignores special characters.
+     * The name search is a bit more fuzzy than the normal findByName, because it is case-insensitive.
      * Also, it will try to find the element using the additional names field, of the elements.
+     * If multiple elements have this name and none of them can be determined by its additional names or path, null is returned.
      * @param  string  $name
      * @return AbstractStructuralDBElement|null
      * @phpstan-return TEntityClass|null
@@ -281,13 +282,7 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
     public function findForInfoProvider(string $name): ?AbstractStructuralDBElement
     {
         //First try to find the element by name
-        $qb = $this->createQueryBuilder('e');
-        //Use lowercase conversion to be case-insensitive
-        $qb->where($qb->expr()->like('LOWER(e.name)', 'LOWER(:name)'));
-
-        $qb->setParameter('name', $name);
-
-        $result = $qb->getQuery()->getResult();
+        $result = $this->findByNameCaseInsensitive($name);
 
         if (count($result) === 1) {
             return $result[0];
@@ -312,6 +307,27 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
 
         //If we find nothing, return null
         return null;
+    }
+
+    /**
+     * Finds all elements with the given name (case-insensitive), independent of their parent.
+     * The best match comes first: the exact spelling before others, then elements on the root level, then the oldest one.
+     * @return AbstractStructuralDBElement[]
+     * @phpstan-return list<TEntityClass>
+     */
+    private function findByNameCaseInsensitive(string $name): array
+    {
+        //No LIKE here, as names can contain its wildcards (e.g. "_")
+        $result = $this->createQueryBuilder('e')
+            ->where('LOWER(e.name) = LOWER(:name)')
+            ->setParameter('name', $name)
+            ->getQuery()
+            ->getResult();
+
+        $rank = static fn (AbstractStructuralDBElement $e): array => [$e->getName() !== $name, $e->getParent() !== null, $e->getID()];
+        usort($result, static fn (AbstractStructuralDBElement $a, AbstractStructuralDBElement $b): int => $rank($a) <=> $rank($b));
+
+        return $result;
     }
 
     /**
@@ -349,7 +365,7 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
         $subDql = $em->createQueryBuilder()
             ->select('IDENTITY(an.element)')
             ->from($altNameClass, 'an')
-            ->where('LOWER(an.name) LIKE LOWER(:name)')
+            ->where('LOWER(an.name) = LOWER(:name)')
             ->getDQL();
 
         $qb = $this->createQueryBuilder('e');
@@ -361,13 +377,14 @@ class StructuralDBElementRepository extends AttachmentContainingDBElementReposit
 
     /**
      * Similar to findForInfoProvider, but will create a new element with the given name if none was found.
+     * If multiple elements have this name, the best match is used, instead of creating yet another element with the same name.
      * @param  string  $name
      * @return AbstractStructuralDBElement
      * @phpstan-return TEntityClass
      */
     public function findOrCreateForInfoProvider(string $name): AbstractStructuralDBElement
     {
-        $entity = $this->findForInfoProvider($name);
+        $entity = $this->findForInfoProvider($name) ?? $this->findByNameCaseInsensitive($name)[0] ?? null;
         if (null === $entity) {
 
             //Try to find if we already have an element cached for this name
