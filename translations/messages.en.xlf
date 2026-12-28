@@ -17975,5 +17975,23 @@ Buerklin-API Authentication server:
         <target>Failed for "%name%": %error%</target>
       </segment>
     </unit>
+    <unit id="Wit0cxt" name="tfa_u2f.add_key.success">
+      <segment state="translated">
+        <source>tfa_u2f.add_key.success</source>
+        <target>The security key was registered successfully.</target>
+      </segment>
+    </unit>
+    <unit id="Z3kVA37" name="tfa_u2f.add_key.name_placeholder">
+      <segment state="translated">
+        <source>tfa_u2f.add_key.name_placeholder</source>
+        <target>Name of the key (e.g. "Blue USB key")</target>
+      </segment>
+    </unit>
+    <unit id="tem7Iqp" name="tfa_u2f.use_key">
+      <segment state="translated">
+        <source>tfa_u2f.use_key</source>
+        <target>Use security key</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

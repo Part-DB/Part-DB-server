@@ -178,7 +178,13 @@ class WebauthnTFA {
 
 
             if(action === 'authenticate'){
-                this.authenticate(form, {publicKey: options});
+                const start = () => this.authenticate(form, {publicKey: options});
+                //Allows to try it again without reloading the page, if the request was canceled or timed out
+                const retryButton = form.querySelector('[data-webauthn-tfa-retry]');
+                if (retryButton) {
+                    retryButton.onclick = start;
+                }
+                start();
             }
         });
     }
@@ -251,6 +257,12 @@ class WebauthnTFA {
 
     authenticate(form, authData)
     {
+        //Only one request can be active at the same time
+        const retryButton = form.querySelector('[data-webauthn-tfa-retry]');
+        if (retryButton) {
+            retryButton.disabled = true;
+        }
+
         navigator.credentials.get(authData)
             .then((credential) => {
                 //Convert our credential to a form which can be JSON encoded
@@ -260,6 +272,9 @@ class WebauthnTFA {
             })
             .catch((error) => {
                 console.error("WebAuthn Authentication error: ", error);
+                if (retryButton) {
+                    retryButton.disabled = false;
+                }
                 alert("Error: " + error)
             });
     }

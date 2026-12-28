@@ -53,11 +53,11 @@ final class WebauthnBackupCodesTest extends WebTestCase
         return $em->getRepository(User::class)->findOneBy(['name' => 'admin']);
     }
 
-    private function registerKey(): void
+    private function registerKey(string $name = 'Key'): void
     {
         $this->client->request('POST', '/en/webauthn/register/options');
         $response = (new VirtualAuthenticator())->create($this->client->getResponse()->getContent());
-        $this->client->request('POST', '/en/webauthn/register', ['_auth_code' => $response, 'keyName' => 'Key']);
+        $this->client->request('POST', '/en/webauthn/register', ['_auth_code' => $response, 'keyName' => $name]);
     }
 
     public function testCodesAreCreatedWithFirstKey(): void
@@ -145,5 +145,43 @@ final class WebauthnBackupCodesTest extends WebTestCase
         self::assertNotEmpty($user->getBackupCodes());
         //This must not enable the other 2FA method
         self::assertFalse($user->isGoogleAuthenticatorEnabled());
+    }
+
+    public function testKeyCanBeRegisteredIfTheGroupEnforces2FA(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $this->getUser();
+        $user->getGroup()->setEnforce2FA(true);
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/en/');
+        self::assertResponseRedirects('http://localhost/en/user/settings');
+        $this->client->request('GET', '/en/webauthn/register');
+        self::assertResponseIsSuccessful();
+
+        $this->registerKey();
+        self::assertCount(1, $this->getUser()->getWebauthnKeys());
+        $this->client->request('GET', '/en/');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testLongKeyNamesAreShortened(): void
+    {
+        $this->client->loginUser($this->getUser());
+        $this->registerKey(str_repeat('ä', 300));
+
+        self::assertSame(str_repeat('ä', 255), $this->getUser()->getWebauthnKeys()->first()->getName());
+    }
+
+    public function testInvalidResponsesShowAnError(): void
+    {
+        $this->client->loginUser($this->getUser());
+        foreach ([[], ['_auth_code' => ''], ['_auth_code' => '[]'], ['_auth_code' => '{"id": 1, "response": "x"}']] as $data) {
+            $this->client->request('POST', '/en/webauthn/register/options');
+            $this->client->request('POST', '/en/webauthn/register', $data);
+            self::assertResponseRedirects('/en/webauthn/register');
+        }
+        self::assertCount(0, $this->getUser()->getWebauthnKeys());
     }
 }

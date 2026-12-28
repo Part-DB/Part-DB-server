@@ -8,6 +8,8 @@
     {% endif %}
 
     <p class="widget"><input id="_auth_code" type="hidden" autocomplete="off" name="_auth_code" /></p>
+    {# The key is requested automatically, this button allows to try it again (e.g. after a timeout) #}
+    <button type="button" class="btn btn-primary" data-webauthn-tfa-retry>{% trans %}tfa_u2f.use_key{% endtrans %}</button>
     <button type="submit" form="logout-form" class="btn btn-link ms-2">{% trans %}user.logout{% endtrans %}</button>
 {% endblock %}
 

@@ -49,7 +49,9 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
         '2fa_login',
         '2fa_login_check',
         'user_settings',
-        'club_base_register_u2f',
+        //A security key can be used as 2FA method, so it must be possible to register one
+        'webauthn_register',
+        'webauthn_register_options',
         'logout',
     ];
 

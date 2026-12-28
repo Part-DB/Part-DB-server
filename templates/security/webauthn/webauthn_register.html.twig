@@ -14,7 +14,7 @@
     <form method="post" class="form" action="{{ path('webauthn_register') }}" data-webauthn-tfa-action="register" data-webauthn-tfa-options-url="{{ path('webauthn_register_options') }}">
         <div id="u2fkeyname" class="form-group row">
             <div class="col-9">
-                <input type="text" class="form-control " name="keyName" id="keyName" placeholder="Shown key name"/>
+                <input type="text" class="form-control " name="keyName" id="keyName" maxlength="255" placeholder="{% trans %}tfa_u2f.add_key.name_placeholder{% endtrans %}"/>
             </div>
             <div class="col-3">
                 <button type="submit" class="btn btn-success">{% trans %}tfa_u2f.add_key.add_button{% endtrans %}</button>

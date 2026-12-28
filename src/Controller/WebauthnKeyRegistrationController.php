@@ -75,11 +75,12 @@ class WebauthnKeyRegistrationController extends AbstractController
 
         //If form was submitted, check the auth response
         if ($request->getMethod() === 'POST') {
-            $webauthnResponse = $request->request->get('_auth_code');
+            $webauthnResponse = $request->request->getString('_auth_code');
 
             //Retrieve other data from the form, that you want to store with the key
-            $keyName = $request->request->get('keyName');
-            if (empty($keyName)) {
+            //The key was already created on the device, so shorten the name if it is too long for the database
+            $keyName = mb_substr(trim($request->request->getString('keyName')), 0, 255);
+            if ($keyName === '') {
                 $keyName = 'Key ' . date('Y-m-d H:i:s');
             }
 
@@ -88,7 +89,8 @@ class WebauthnKeyRegistrationController extends AbstractController
             //Check the response
             try {
                 $new_key = $registrationHelper->checkRegistrationResponse($webauthnResponse);
-            } catch (\Exception) {
+            } catch (\Throwable) {
+                //Malformed responses can also cause errors like a TypeError
                 $this->addFlash('error', t('tfa_u2f.add_key.registration_error'));
                 return $this->redirectToRoute('webauthn_register');
             }
@@ -115,7 +117,7 @@ class WebauthnKeyRegistrationController extends AbstractController
                 $this->eventDispatcher->dispatch(new SecurityEvent($user), SecurityEvents::PASSWORDLESS_ENABLED);
             }
 
-            $this->addFlash('success', 'Key registered successfully');
+            $this->addFlash('success', t('tfa_u2f.add_key.success'));
             return $this->redirectToRoute('user_settings', $backup_codes_created ? ['backup_codes_created' => 1] : []);
         }
 
