@@ -22,7 +22,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\AdminPages;
 
+use App\Entity\UserSystem\User;
 use App\Services\EntitySystem\EntityConfigRegistry;
+use App\Tests\Controller\CsrfTokenTestTrait;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -32,6 +35,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 #[Group('DB')]
 abstract class AbstractAdminController extends WebTestCase
 {
+    use CsrfTokenTestTrait;
+
     protected static string $base_path = 'not_valid';
     protected static string $entity_class = 'not valid';
 
@@ -133,10 +138,9 @@ abstract class AbstractAdminController extends WebTestCase
     public function testDeleteEntity(string $user, bool $delete): void
     {
         //Test read access
-        $client = static::createClient([], [
-            'PHP_AUTH_USER' => $user,
-            'PHP_AUTH_PW' => 'test',
-        ]);
+        //(not via HTTP basic auth, as this logs in on every request, which would clear the CSRF token)
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => $user]));
 
         $client->catchExceptions(false);
         if (false === $delete) {
@@ -144,7 +148,7 @@ abstract class AbstractAdminController extends WebTestCase
         }
 
         //Test read/list access by access /new overview page
-        $client->request('DELETE', static::$base_path.'/7');
+        $client->request('DELETE', static::$base_path.'/7', ['_token' => $this->createCsrfToken($client, 'delete7')]);
 
         //Page is redirected to '/new', when delete was successful
         $this->assertSame($delete, $client->getResponse()->isRedirect(static::$base_path.'/new'));

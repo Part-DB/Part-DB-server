@@ -32,6 +32,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 #[Group("DB")]
 final class UpdateManagerControllerTest extends WebTestCase
 {
+    use CsrfTokenTestTrait;
+
     private function loginAsAdmin($client): void
     {
         $entityManager = $client->getContainer()->get('doctrine')->getManager();
@@ -91,7 +93,7 @@ final class UpdateManagerControllerTest extends WebTestCase
             '_token' => 'invalid',
         ]);
 
-        $this->assertResponseRedirects('/en/system/update-manager');
+        $this->assertResponseStatusCodeSame(403);
     }
 
     public function testRefreshWithValidCsrfRedirectsToIndex(): void
@@ -119,8 +121,7 @@ final class UpdateManagerControllerTest extends WebTestCase
             '_token' => 'invalid',
         ]);
 
-        // Should redirect with error flash
-        $this->assertResponseRedirects();
+        $this->assertResponseStatusCodeSame(403);
     }
 
     public function testCreateBackupWithValidCsrf(): void
@@ -185,7 +186,7 @@ final class UpdateManagerControllerTest extends WebTestCase
             'filename' => 'test.zip',
         ]);
 
-        $this->assertResponseRedirects();
+        $this->assertResponseStatusCodeSame(403);
     }
 
     public function testDeleteBackupWithValidCsrf(): void
@@ -227,7 +228,7 @@ final class UpdateManagerControllerTest extends WebTestCase
             'filename' => 'test.log',
         ]);
 
-        $this->assertResponseRedirects();
+        $this->assertResponseStatusCodeSame(403);
     }
 
     public function testDeleteLogWithValidCsrf(): void
@@ -266,7 +267,7 @@ final class UpdateManagerControllerTest extends WebTestCase
 
         // DISABLE_BACKUP_DOWNLOAD=1 is the default in .env, so this should return 403
         $client->request('POST', '/en/system/update-manager/backup/download', [
-            '_token' => 'any',
+            '_token' => $this->createCsrfToken($client, 'update_manager_download'),
             'filename' => 'test.zip',
             'password' => 'test',
         ]);
@@ -290,7 +291,7 @@ final class UpdateManagerControllerTest extends WebTestCase
         $client = static::createClient();
 
         $client->request('POST', '/en/system/update-manager/backup/download', [
-            '_token' => 'any',
+            '_token' => $this->createCsrfToken($client, 'update_manager_download'),
             'filename' => 'test.zip',
             'password' => 'test',
         ]);
@@ -320,7 +321,7 @@ final class UpdateManagerControllerTest extends WebTestCase
 
         // DISABLE_BACKUP_RESTORE=1 is the default in .env, so this should return 403
         $client->request('POST', '/en/system/update-manager/restore', [
-            '_token' => 'invalid',
+            '_token' => $this->createCsrfToken($client, 'update_manager_restore'),
             'filename' => 'test.zip',
         ]);
 
@@ -332,7 +333,7 @@ final class UpdateManagerControllerTest extends WebTestCase
         $client = static::createClient();
 
         $client->request('POST', '/en/system/update-manager/restore', [
-            '_token' => 'invalid',
+            '_token' => $this->createCsrfToken($client, 'update_manager_restore'),
             'filename' => 'test.zip',
         ]);
 
@@ -346,7 +347,7 @@ final class UpdateManagerControllerTest extends WebTestCase
         $client = static::createClient();
 
         $client->request('POST', '/en/system/update-manager/start', [
-            '_token' => 'invalid',
+            '_token' => $this->createCsrfToken($client, 'update_manager_start'),
             'version' => 'v1.0.0',
         ]);
 
@@ -360,7 +361,7 @@ final class UpdateManagerControllerTest extends WebTestCase
 
         // DISABLE_WEB_UPDATES=1 is the default in .env
         $client->request('POST', '/en/system/update-manager/start', [
-            '_token' => 'invalid',
+            '_token' => $this->createCsrfToken($client, 'update_manager_start'),
             'version' => 'v1.0.0',
         ]);
 

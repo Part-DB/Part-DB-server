@@ -52,6 +52,7 @@ use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\Exception\EntityMissingAssignedId;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -124,17 +125,16 @@ class LogController extends AbstractController
     }
 
     #[Route(path: '/{id}/delete', name: 'log_delete', methods: ['DELETE'])]
-    public function deleteLogEntry(Request $request, AbstractLogEntry $logEntry, EntityManagerInterface $entityManager): RedirectResponse
+    #[IsCsrfTokenValid(new Expression("'delete' ~ args['logEntry'].getID()"), '_token')]
+    public function deleteLogEntry(AbstractLogEntry $logEntry, EntityManagerInterface $entityManager): RedirectResponse
     {
         $this->denyAccessUnlessGranted('delete', $logEntry);
 
-        if ($this->isCsrfTokenValid('delete'.$logEntry->getID(), $request->request->get('_token'))) {
-            //Remove part
-            $entityManager->remove($logEntry);
-            //Flush changes
-            $entityManager->flush();
-            $this->addFlash('success', 'log.delete.success');
-        }
+        //Remove part
+        $entityManager->remove($logEntry);
+        //Flush changes
+        $entityManager->flush();
+        $this->addFlash('success', 'log.delete.success');
 
         return $this->redirectToRoute('homepage');
     }

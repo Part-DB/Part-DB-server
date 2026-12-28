@@ -38,9 +38,11 @@ use App\Settings\BehaviorSettings\TableSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[Route(path: '/planned_build')]
 class PlannedBuildController extends AbstractController
@@ -307,6 +309,7 @@ class PlannedBuildController extends AbstractController
     }
 
     #[Route(path: '/{id}/cancel', name: 'planned_build_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression("'cancel' ~ args['plannedBuild'].getID()"), '_token')]
     public function cancel(PlannedBuild $plannedBuild, Request $request, ProjectPlanningHelper $planningHelper, EventCommentHelper $commentHelper): Response
     {
         //Releasing the reservations is not checked per lot (unlike reserving them): it never changes any stock, so the
@@ -321,25 +324,23 @@ class PlannedBuildController extends AbstractController
             return $this->redirectToRoute('planned_build_info', ['id' => $plannedBuild->getID()]);
         }
 
-        if ($this->isCsrfTokenValid('cancel' . $plannedBuild->getID(), $request->request->get('_token'))) {
-            $comment = $request->request->get('comment');
-            if (is_string($comment) && '' !== $comment) {
-                $commentHelper->setMessage($comment);
-            }
+        $comment = $request->request->get('comment');
+        if (is_string($comment) && '' !== $comment) {
+            $commentHelper->setMessage($comment);
+        }
 
-            //The plan is locked while cancelling, so that it can not be built at the same time
-            if ($planningHelper->cancelLocked($plannedBuild)) {
-                $this->addFlash('success', 'planned_build.cancel.flash.success');
-            } else {
-                $this->addFlash('error', 'planned_build.flash.not_planned');
+        //The plan is locked while cancelling, so that it can not be built at the same time
+        if ($planningHelper->cancelLocked($plannedBuild)) {
+            $this->addFlash('success', 'planned_build.cancel.flash.success');
+        } else {
+            $this->addFlash('error', 'planned_build.flash.not_planned');
 
-                //A plan that was deleted in the meantime has no info page anymore
-                $exists = $this->entityManager->createQuery('SELECT COUNT(plan.id) FROM ' . PlannedBuild::class . ' plan WHERE plan.id = :id')
-                    ->setParameter('id', $plannedBuild->getID())
-                    ->getSingleScalarResult();
-                if (0 === (int) $exists) {
-                    return $this->redirectToRoute('planned_build_index');
-                }
+            //A plan that was deleted in the meantime has no info page anymore
+            $exists = $this->entityManager->createQuery('SELECT COUNT(plan.id) FROM ' . PlannedBuild::class . ' plan WHERE plan.id = :id')
+                ->setParameter('id', $plannedBuild->getID())
+                ->getSingleScalarResult();
+            if (0 === (int) $exists) {
+                return $this->redirectToRoute('planned_build_index');
             }
         }
 
@@ -347,7 +348,8 @@ class PlannedBuildController extends AbstractController
     }
 
     #[Route(path: '/{id}', name: 'planned_build_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
-    public function delete(PlannedBuild $plannedBuild, Request $request, ProjectPlanningHelper $planningHelper): Response
+    #[IsCsrfTokenValid(new Expression("'delete_planned_build' ~ args['plannedBuild'].getID()"), '_token')]
+    public function delete(PlannedBuild $plannedBuild, ProjectPlanningHelper $planningHelper): Response
     {
         $this->denyAccessUnlessGranted('delete', $plannedBuild);
 
@@ -356,13 +358,11 @@ class PlannedBuildController extends AbstractController
             $this->denyAccessUnlessGranted('@parts_stock.release');
         }
 
-        if ($this->isCsrfTokenValid('delete_planned_build' . $plannedBuild->getID(), $request->request->get('_token'))) {
-            //A still-planned plan is cancelled (releasing its reservations) before it is removed, so removing
-            //a planned build from the history list can never leave orphaned reservations behind. The plan is locked
-            //meanwhile, so that it can not be built at the same time.
-            $planningHelper->deleteLocked($plannedBuild);
-            $this->addFlash('success', 'planned_build.delete.flash.success');
-        }
+        //A still-planned plan is cancelled (releasing its reservations) before it is removed, so removing
+        //a planned build from the history list can never leave orphaned reservations behind. The plan is locked
+        //meanwhile, so that it can not be built at the same time.
+        $planningHelper->deleteLocked($plannedBuild);
+        $this->addFlash('success', 'planned_build.delete.flash.success');
 
         return $this->redirectToRoute('planned_build_index');
     }

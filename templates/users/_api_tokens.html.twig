@@ -21,7 +21,7 @@
                   data-delete-title="{% trans %}user.settings.api_tokens.delete.title{% endtrans %}"
                   data-delete-message="{% trans %}user.settings.api_tokens.delete.message{% endtrans %}">
                 <input type="hidden" name="_method" value="DELETE">
-                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ user.id) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('api_token_delete') }}">
                 <table class="table table-striped table-bordered table-hover table-sm mt-2">
                     <thead>
                     <tr>

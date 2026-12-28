@@ -229,13 +229,10 @@ final class PartController extends AbstractController
     }
 
     #[Route(path: '/{id}/generate_image', name: 'part_generate_image', methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression("'generate_image' ~ args['part'].getID()"), '_token')]
     public function generateImage(Part $part, Request $request, GeneratedImageAttachmentHelper $helper): Response
     {
         $this->denyAccessUnlessGranted('edit', $part);
-
-        if (!$this->isCsrfTokenValid('generate_image' . $part->getID(), $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token');
-        }
 
         $ajax = $request->isXmlHttpRequest();
 
@@ -266,13 +263,10 @@ final class PartController extends AbstractController
      * image generator to assign EDA settings to a whole assortment at once.
      */
     #[Route(path: '/{id}/set_eda', name: 'part_set_eda', methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression("'set_eda' ~ args['part'].getID()"), '_token')]
     public function setEda(Part $part, Request $request): Response
     {
         $this->denyAccessUnlessGranted('edit', $part);
-
-        if (!$this->isCsrfTokenValid('set_eda' . $part->getID(), $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token');
-        }
 
         $eda = $part->getEdaInfo();
         if ($request->request->has('kicad_symbol')) {
@@ -319,13 +313,10 @@ final class PartController extends AbstractController
     }
 
     #[Route(path: '/{id}/bulk-import-complete/{jobId}', name: 'part_bulk_import_complete', methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression("'bulk_complete_' ~ args['part'].getID()"), '_token')]
     public function markBulkImportComplete(Part $part, int $jobId, Request $request): Response
     {
         $this->denyAccessUnlessGranted('edit', $part);
-
-        if (!$this->isCsrfTokenValid('bulk_complete_' . $part->getId(), $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Invalid CSRF token');
-        }
 
         $bulkJob = $this->em->getRepository(BulkInfoProviderImportJob::class)->find($jobId);
         if (!$bulkJob || $bulkJob->getCreatedBy() !== $this->getUser()) {
@@ -342,28 +333,27 @@ final class PartController extends AbstractController
     }
 
     #[Route(path: '/{id}/delete', name: 'part_delete', methods: ['DELETE'])]
+    #[IsCsrfTokenValid(new Expression("'delete' ~ args['part'].getID()"), '_token')]
     public function delete(Request $request, Part $part): RedirectResponse
     {
         $this->denyAccessUnlessGranted('delete', $part);
 
-        if ($this->isCsrfTokenValid('delete' . $part->getID(), $request->request->get('_token'))) {
-            //A part with lots that still have active reservations for planned builds must not be deleted
-            if ($part->hasReservations()) {
-                $this->addFlash('error', 'part.delete.blocked_by_reservations');
+        //A part with lots that still have active reservations for planned builds must not be deleted
+        if ($part->hasReservations()) {
+            $this->addFlash('error', 'part.delete.blocked_by_reservations');
 
-                return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
-            }
-
-            $this->commentHelper->setMessage($request->request->get('log_comment', null));
-
-            //Remove part
-            $this->em->remove($part);
-
-            //Flush changes
-            $this->em->flush();
-
-            $this->addFlash('success', 'part.deleted');
+            return $this->redirectToRoute('part_info', ['id' => $part->getID()]);
         }
+
+        $this->commentHelper->setMessage($request->request->get('log_comment', null));
+
+        //Remove part
+        $this->em->remove($part);
+
+        //Flush changes
+        $this->em->flush();
+
+        $this->addFlash('success', 'part.deleted');
 
         return $this->redirectToRoute('homepage');
     }
@@ -781,127 +771,122 @@ final class PartController extends AbstractController
     }
 
     #[Route(path: '/{id}/add_withdraw', name: 'part_add_withdraw', methods: ['POST'])]
+    #[IsCsrfTokenValid(new Expression("'part_withraw' ~ args['part'].getID()"), '_csfr')]
     public function withdrawAddHandler(Part $part, Request $request, EntityManagerInterface $em, PartLotWithdrawAddHelper $withdrawAddHelper): Response
     {
-        if ($this->isCsrfTokenValid('part_withraw' . $part->getID(), $request->request->get('_csfr'))) {
-            //Retrieve partlot from the request
-            $partLot = $em->find(PartLot::class, $request->request->get('lot_id'));
-            if (!$partLot instanceof PartLot) {
-                throw new \RuntimeException('Part lot not found!');
-            }
-            //Ensure that the partlot belongs to the part
-            if ($partLot->getPart() !== $part) {
-                throw new \RuntimeException("The origin partlot does not belong to the part!");
-            }
-
-            //Try to determine the target lot (used for move actions), if the parameter is existing
-            $targetId = $request->request->get('target_id', null);
-            $targetLot = ($targetId && $targetId !== 'new') ? $em->find(PartLot::class, $targetId) : null;
-            if ($targetLot && $targetLot->getPart() !== $part) {
-                throw new \RuntimeException("The target partlot does not belong to the part!");
-            }
-
-            //Extract the amount and comment from the request
-            $amount = (float) $request->request->get('amount');
-            $comment = $request->request->get('comment');
-            $action = $request->request->get('action');
-            $delete_lot_if_empty = $request->request->getBoolean('delete_lot_if_empty', false);
-
-            $timestamp = null;
-            $timestamp_str = $request->request->getString('timestamp', '');
-            //Try to parse the timestamp
-            if ($timestamp_str !== '') {
-                $timestamp = new DateTime($timestamp_str);
-            }
-
-            //Ensure that the timestamp is not in the future
-            if ($timestamp !== null && $timestamp > new DateTime("+20min")) {
-                throw new \LogicException("The timestamp must not be in the future!");
-            }
-
-            //Ensure that the amount is not null or negative
-            if ($amount <= 0) {
-                $this->addFlash('warning', 'part.withdraw.zero_amount');
-                goto err;
-            }
-
-            //The stock change runs in a transaction, with the affected lots locked and reloaded: otherwise stock that is
-            //reserved for a planned build at the same time could still be withdrawn or moved away.
-            //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
-            //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it).
-            //If an error is returned, nothing is saved.
-            try {
-                $error = $withdrawAddHelper->tryWithLockedLots(array_filter([$partLot, $targetLot]),
-                    function () use ($withdrawAddHelper, $em, $request, $part, $partLot, &$targetLot, $targetId, $action, $amount, $comment, $timestamp, $delete_lot_if_empty): string|TranslatableInterface|null {
-                        //Stock that is reserved for planned builds can not be withdrawn or moved away
-                        $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
-                        if (in_array($action, ['withdraw', 'remove', 'move'], true) && $amount_to_take > $partLot->getWithdrawableAmount()) {
-                            return 'part.withdraw.not_enough_available';
-                        }
-
-                        try {
-                            switch ($action) {
-                                case "withdraw":
-                                case "remove":
-                                    $this->denyAccessUnlessGranted('withdraw', $partLot);
-                                    $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                                    break;
-                                case "add":
-                                    $this->denyAccessUnlessGranted('add', $partLot);
-                                    $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
-                                    break;
-                                case "move":
-                                    $this->denyAccessUnlessGranted('move', $partLot);
-                                    if ($targetId === 'new') {
-                                        $targetLot = new PartLot();
-                                        $targetLot->setPart($part);
-                                        $this->denyAccessUnlessGranted('create', $targetLot);
-
-                                        $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
-                                            'measurement_unit' => $part->getPartUnit(),
-                                            //CSRF is already covered by the outer withdraw/move form's token
-                                            'csrf_protection' => false,
-                                        ]);
-                                        $newLotForm->handleRequest($request);
-                                        if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
-                                            return 'part.created_flash.invalid';
-                                        }
-
-                                        //The log entry of the move contains the ID of the lot, which is needed to undo it
-                                        $em->persist($targetLot);
-                                        $this->commentHelper->setMessage($comment);
-                                        $em->flush();
-                                    } else {
-                                        $this->denyAccessUnlessGranted('move', $targetLot);
-                                    }
-                                    $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
-                                    break;
-                                default:
-                                    throw new \RuntimeException("Unknown action!");
-                            }
-                        } catch (AccessDeniedException) {
-                            return t('part.withdraw.access_denied');
-                        }
-
-                        return null;
-                    });
-            } catch (StockConflictException) {
-                //E.g. one of the lots was deleted, or its stock reserved, by a concurrent request
-                $error = 'part.withdraw.stock_changed';
-            }
-
-            if ($error !== null) {
-                $this->addFlash('error', $error);
-                goto err;
-            }
-
-            $this->addFlash('success', 'part.withdraw.success');
-
-        } else {
-            $this->addFlash('error', 'CSRF Token invalid!');
+        //Retrieve partlot from the request
+        $partLot = $em->find(PartLot::class, $request->request->get('lot_id'));
+        if (!$partLot instanceof PartLot) {
+            throw new \RuntimeException('Part lot not found!');
+        }
+        //Ensure that the partlot belongs to the part
+        if ($partLot->getPart() !== $part) {
+            throw new \RuntimeException("The origin partlot does not belong to the part!");
         }
 
-        err:
+        //Try to determine the target lot (used for move actions), if the parameter is existing
+        $targetId = $request->request->get('target_id', null);
+        $targetLot = ($targetId && $targetId !== 'new') ? $em->find(PartLot::class, $targetId) : null;
+        if ($targetLot && $targetLot->getPart() !== $part) {
+            throw new \RuntimeException("The target partlot does not belong to the part!");
+        }
+
+        //Extract the amount and comment from the request
+        $amount = (float) $request->request->get('amount');
+        $comment = $request->request->get('comment');
+        $action = $request->request->get('action');
+        $delete_lot_if_empty = $request->request->getBoolean('delete_lot_if_empty', false);
+
+        $timestamp = null;
+        $timestamp_str = $request->request->getString('timestamp', '');
+        //Try to parse the timestamp
+        if ($timestamp_str !== '') {
+            $timestamp = new DateTime($timestamp_str);
+        }
+
+        //Ensure that the timestamp is not in the future
+        if ($timestamp !== null && $timestamp > new DateTime("+20min")) {
+            throw new \LogicException("The timestamp must not be in the future!");
+        }
+
+        //Ensure that the amount is not null or negative
+        if ($amount <= 0) {
+            $this->addFlash('warning', 'part.withdraw.zero_amount');
+
+            return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
+        }
+
+        //The stock change runs in a transaction, with the affected lots locked and reloaded: otherwise stock that is
+        //reserved for a planned build at the same time could still be withdrawn or moved away.
+        //Every action is locked, also adding: it writes the new absolute amount, so without the lock it could
+        //overwrite a concurrent change of the same lot (e.g. a build adding its builds to it).
+        //If an error is returned, nothing is saved.
+        try {
+            $error = $withdrawAddHelper->tryWithLockedLots(array_filter([$partLot, $targetLot]),
+                function () use ($withdrawAddHelper, $em, $request, $part, $partLot, &$targetLot, $targetId, $action, $amount, $comment, $timestamp, $delete_lot_if_empty): string|TranslatableInterface|null {
+                    //Stock that is reserved for planned builds can not be withdrawn or moved away
+                    $amount_to_take = $part->useFloatAmount() ? $amount : round($amount);
+                    if (in_array($action, ['withdraw', 'remove', 'move'], true) && $amount_to_take > $partLot->getWithdrawableAmount()) {
+                        return 'part.withdraw.not_enough_available';
+                    }
+
+                    try {
+                        switch ($action) {
+                            case "withdraw":
+                            case "remove":
+                                $this->denyAccessUnlessGranted('withdraw', $partLot);
+                                $withdrawAddHelper->withdraw($partLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                break;
+                            case "add":
+                                $this->denyAccessUnlessGranted('add', $partLot);
+                                $withdrawAddHelper->add($partLot, $amount, $comment, $timestamp);
+                                break;
+                            case "move":
+                                $this->denyAccessUnlessGranted('move', $partLot);
+                                if ($targetId === 'new') {
+                                    $targetLot = new PartLot();
+                                    $targetLot->setPart($part);
+                                    $this->denyAccessUnlessGranted('create', $targetLot);
+
+                                    $newLotForm = $this->createForm(PartLotType::class, $targetLot, [
+                                        'measurement_unit' => $part->getPartUnit(),
+                                        //CSRF is already covered by the outer withdraw/move form's token
+                                        'csrf_protection' => false,
+                                    ]);
+                                    $newLotForm->handleRequest($request);
+                                    if (!$newLotForm->isSubmitted() || !$newLotForm->isValid() || !$targetLot->getStorageLocation()) {
+                                        return 'part.created_flash.invalid';
+                                    }
+
+                                    //The log entry of the move contains the ID of the lot, which is needed to undo it
+                                    $em->persist($targetLot);
+                                    $this->commentHelper->setMessage($comment);
+                                    $em->flush();
+                                } else {
+                                    $this->denyAccessUnlessGranted('move', $targetLot);
+                                }
+                                $withdrawAddHelper->move($partLot, $targetLot, $amount, $comment, $timestamp, $delete_lot_if_empty);
+                                break;
+                            default:
+                                throw new \RuntimeException("Unknown action!");
+                        }
+                    } catch (AccessDeniedException) {
+                        return t('part.withdraw.access_denied');
+                    }
+
+                    return null;
+                });
+        } catch (StockConflictException) {
+            //E.g. one of the lots was deleted, or its stock reserved, by a concurrent request
+            $error = 'part.withdraw.stock_changed';
+        }
+
+        if ($error !== null) {
+            $this->addFlash('error', $error);
+        } else {
+            $this->addFlash('success', 'part.withdraw.success');
+        }
+
         //If a (local) redirect was passed, then redirect there, otherwise just redirect to the part page
         return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
     }

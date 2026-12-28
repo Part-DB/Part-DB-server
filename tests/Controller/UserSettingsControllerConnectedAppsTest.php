@@ -106,7 +106,7 @@ final class UserSettingsControllerConnectedAppsTest extends WebTestCase
             'client_id' => $client->getIdentifier(),
         ]);
 
-        self::assertResponseRedirects('/en/user/settings');
+        self::assertResponseStatusCodeSame(403);
 
         $connectedAppManager = $httpClient->getContainer()->get(ConnectedAppManager::class);
         self::assertCount(1, $connectedAppManager->listConnectedClients($admin->getUserIdentifier()));

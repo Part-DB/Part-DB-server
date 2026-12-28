@@ -26,10 +26,12 @@ use App\Form\OAuth\OAuthClientData;
 use App\Form\OAuth\OAuthClientType;
 use App\Services\OAuth\OAuthClientAdminManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 use function Symfony\Component\Translation\t;
 
@@ -128,14 +130,10 @@ class OAuthServerClientsAdminController extends AbstractController
     }
 
     #[Route(path: '/{identifier}/delete', name: 'oauth_clients_delete', methods: ['DELETE'])]
-    public function delete(string $identifier, Request $request): Response
+    #[IsCsrfTokenValid(new Expression("'oauth_client_delete' ~ args['identifier']"), '_token')]
+    public function delete(string $identifier): Response
     {
         $this->denyAccessUnlessGranted('@system.manage_oauth_clients');
-
-        if (!$this->isCsrfTokenValid('oauth_client_delete'.$identifier, $request->request->get('_token'))) {
-            $this->addFlash('error', 'csfr_invalid');
-            return $this->redirectToRoute('oauth_clients_list');
-        }
 
         if (!$this->manager->deleteClient($identifier)) {
             $this->addFlash('error', 'tfa_u2f.u2f_delete.not_existing');

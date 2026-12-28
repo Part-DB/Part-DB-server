@@ -44,6 +44,8 @@ use Symfony\Component\HttpFoundation\Response;
 #[Group("DB")]
 final class PartControllerTest extends WebTestCase
 {
+    use CsrfTokenTestTrait;
+
     public function testShowPart(): void
     {
         $client = static::createClient();
@@ -568,17 +570,19 @@ final class PartControllerTest extends WebTestCase
     #[DataProvider('openRedirectProvider')]
     public function testWithdrawDoesNotRedirectToExternalUrl(string $redirect): void
     {
-        //Regression test for an open redirect via the _redirect parameter. The redirect also happens if the CSRF
-        //token is invalid, so we can test it without modifying anything.
+        //Regression test for an open redirect via the _redirect parameter. The redirect also happens for an
+        //amount of zero, so we can test it without modifying anything.
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
 
-        $client->request('POST', '/en/part/1/add_withdraw', [
-            '_csfr' => 'invalid',
+        $client->request('POST', '/en/part/3/add_withdraw', [
+            '_csfr' => $this->createCsrfToken($client, 'part_withraw3'),
+            'lot_id' => $this->getLotIdOfPart($client, 3),
+            'amount' => '0',
             '_redirect' => $redirect,
         ]);
 
-        $this->assertResponseRedirects('/en/part/1/info');
+        $this->assertResponseRedirects('/en/part/3/info');
     }
 
     public function testWithdrawRedirectsToLocalUrl(): void
@@ -586,8 +590,10 @@ final class PartControllerTest extends WebTestCase
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
 
-        $client->request('POST', '/en/part/1/add_withdraw', [
-            '_csfr' => 'invalid',
+        $client->request('POST', '/en/part/3/add_withdraw', [
+            '_csfr' => $this->createCsrfToken($client, 'part_withraw3'),
+            'lot_id' => $this->getLotIdOfPart($client, 3),
+            'amount' => '0',
             '_redirect' => '/en/parts?page=2',
         ]);
 
@@ -614,6 +620,26 @@ final class PartControllerTest extends WebTestCase
             $client->getResponse()->getStatusCode() === Response::HTTP_FORBIDDEN ||
             $client->getResponse()->isRedirect()
         );
+    }
+
+    public function testWithdrawWithInvalidCsrfTokenIsRejected(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $client->request('POST', '/en/part/1/add_withdraw', ['_csfr' => 'invalid']);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        $this->assertStringContainsString('CSRF Token invalid', (string) $client->getResponse()->getContent());
+    }
+
+    private function getLotIdOfPart($client, int $partId): int
+    {
+        $part = $client->getContainer()->get('doctrine')->getManager()->find(Part::class, $partId);
+        $lot = $part?->getPartLots()->first();
+        self::assertInstanceOf(PartLot::class, $lot);
+
+        return $lot->getID();
     }
 
     private function loginAsUser($client, string $username): void

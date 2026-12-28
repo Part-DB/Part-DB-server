@@ -21,7 +21,7 @@
                   data-delete-title="{% trans %}user.settings.oauth_connected_apps.revoke.title{% endtrans %}"
                   data-delete-message="{% trans %}user.settings.oauth_connected_apps.revoke.message{% endtrans %}">
                 <input type="hidden" name="_method" value="DELETE">
-                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ user.id) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('oauth_connected_app_revoke') }}">
                 <table class="table table-striped table-bordered table-hover table-sm mt-2">
                     <thead>
                     <tr>

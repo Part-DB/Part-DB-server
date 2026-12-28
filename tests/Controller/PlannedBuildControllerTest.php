@@ -27,6 +27,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class PlannedBuildControllerTest extends WebTestCase
 {
+    use CsrfTokenTestTrait;
+
     private EntityManagerInterface $entityManager;
 
     private KernelBrowser $client;
@@ -270,7 +272,9 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->assertSame(['PBBT part'], self::partNames($this->fetchPartsTable($planned_build_id)));
 
         //A built plan can not be built or cancelled again (e.g. by submitting a stale page)
-        $this->client->request('POST', sprintf('/en/planned_build/%d/cancel', $planned_build_id));
+        $this->client->request('POST', sprintf('/en/planned_build/%d/cancel', $planned_build_id), [
+            '_token' => $this->createCsrfToken($this->client, 'cancel'.$planned_build_id),
+        ]);
         $this->assertTrue($this->client->getResponse()->isRedirect());
         $this->entityManager->clear();
         $this->assertSame(PlannedBuildStatus::BUILT, $this->entityManager->find(PlannedBuild::class, $planned_build_id)->getStatus());
@@ -527,10 +531,11 @@ final class PlannedBuildControllerTest extends WebTestCase
         $this->entitiesToRemove[] = $user;
 
         $this->client->loginUser($user);
+        $token = $this->createCsrfToken($this->client, 'delete_planned_build'.$planned_build_id);
 
         $this->expectException(AccessDeniedException::class);
         try {
-            $this->client->request('DELETE', sprintf('/en/planned_build/%d', $planned_build_id), ['_token' => 'invalid']);
+            $this->client->request('DELETE', sprintf('/en/planned_build/%d', $planned_build_id), ['_token' => $token]);
         } finally {
             $this->entityManager->clear();
             //The plan is still active and its reservations are intact

@@ -40,6 +40,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /**
  * Controller for the Update Manager web interface.
@@ -147,15 +148,10 @@ class UpdateManagerController extends AbstractController
      * Clear the cached version information, so that the next page load fetches fresh data from GitHub.
      */
     #[Route('/refresh', name: 'admin_update_manager_refresh', methods: ['POST'])]
-    public function refresh(Request $request): Response
+    #[IsCsrfTokenValid('update_manager_refresh', '_token')]
+    public function refresh(): Response
     {
         $this->denyAccessUnlessGranted('@system.show_updates');
-
-        // Validate CSRF token
-        if (!$this->isCsrfTokenValid('update_manager_refresh', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token.');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         $this->updateChecker->refreshVersionInfo();
 
@@ -226,17 +222,12 @@ class UpdateManagerController extends AbstractController
      * Start an update process.
      */
     #[Route('/start', name: 'admin_update_manager_start', methods: ['POST'])]
+    #[IsCsrfTokenValid('update_manager_start', '_token')]
     public function startUpdate(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfWebUpdatesDisabled();
-
-        // Validate CSRF token
-        if (!$this->isCsrfTokenValid('update_manager_start', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         // Check if update is already running
         if ($this->updateExecutor->isLocked() || $this->updateExecutor->isUpdateRunning()) {
@@ -341,15 +332,11 @@ class UpdateManagerController extends AbstractController
      * Create a manual backup.
      */
     #[Route('/backup', name: 'admin_update_manager_backup', methods: ['POST'])]
-    public function createBackup(Request $request): Response
+    #[IsCsrfTokenValid('update_manager_backup', '_token')]
+    public function createBackup(): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
-
-        if (!$this->isCsrfTokenValid('update_manager_backup', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token.');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         if ($this->updateExecutor->isLocked()) {
             $this->addFlash('error', 'Cannot create backup while an update is in progress.');
@@ -370,15 +357,11 @@ class UpdateManagerController extends AbstractController
      * Delete a backup file.
      */
     #[Route('/backup/delete', name: 'admin_update_manager_backup_delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('update_manager_delete', '_token')]
     public function deleteBackup(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
-
-        if (!$this->isCsrfTokenValid('update_manager_delete', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token.');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         $filename = $request->request->get('filename');
         if ($filename && $this->backupManager->deleteBackup($filename)) {
@@ -394,15 +377,11 @@ class UpdateManagerController extends AbstractController
      * Delete an update log file.
      */
     #[Route('/log/delete', name: 'admin_update_manager_log_delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('update_manager_delete', '_token')]
     public function deleteLog(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
-
-        if (!$this->isCsrfTokenValid('update_manager_delete', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token.');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         $filename = $request->request->get('filename');
         if ($filename && $this->updateExecutor->deleteLog($filename)) {
@@ -419,16 +398,12 @@ class UpdateManagerController extends AbstractController
      * Requires password confirmation as backups contain sensitive data (password hashes, secrets, etc.).
      */
     #[Route('/backup/download', name: 'admin_update_manager_backup_download', methods: ['POST'])]
+    #[IsCsrfTokenValid('update_manager_download', '_token')]
     public function downloadBackup(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupDownloadDisabled();
-
-        if (!$this->isCsrfTokenValid('update_manager_download', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token.');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         // Verify password
         $password = $request->request->get('password', '');
@@ -454,17 +429,12 @@ class UpdateManagerController extends AbstractController
      * Restore from a backup.
      */
     #[Route('/restore', name: 'admin_update_manager_restore', methods: ['POST'])]
+    #[IsCsrfTokenValid('update_manager_restore', '_token')]
     public function restore(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupRestoreDisabled();
-
-        // Validate CSRF token
-        if (!$this->isCsrfTokenValid('update_manager_restore', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token.');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         // Check if already locked
         if ($this->updateExecutor->isLocked()) {
@@ -510,17 +480,12 @@ class UpdateManagerController extends AbstractController
      * Start a Docker update via Watchtower.
      */
     #[Route('/start-docker', name: 'admin_update_manager_start_docker', methods: ['POST'])]
+    #[IsCsrfTokenValid('update_manager_start_docker', '_token')]
     public function startDockerUpdate(Request $request): Response
     {
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfWebUpdatesDisabled();
-
-        // Validate CSRF token
-        if (!$this->isCsrfTokenValid('update_manager_start_docker', $request->request->get('_token'))) {
-            $this->addFlash('error', 'Invalid CSRF token');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         // Check if Watchtower is configured and available
         if (!$this->watchtowerClient->isConfigured()) {

@@ -56,8 +56,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Component\Security\Csrf\CsrfToken;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Serializer\Exception\UnexpectedValueException;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -79,7 +77,6 @@ final readonly class AdminPageHandler
         private FormFactoryInterface $formFactory,
         private Environment $twig,
         private AuthorizationCheckerInterface $authChecker,
-        private CsrfTokenManagerInterface $csrfTokenManager,
         private UrlGeneratorInterface $urlGenerator,
         private AttachmentSubmitHandler $attachmentSubmitHandler,
         private EventCommentHelper $commentHelper,
@@ -380,12 +377,6 @@ final readonly class AdminPageHandler
 
         $this->denyAccess('delete', $entity);
         $config = $this->registry->getConfig($entityClass);
-
-        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('delete'.$entity->getID(), (string) $request->request->get('_token')))) {
-            $this->flash('error', 'csfr_invalid');
-
-            return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_new'));
-        }
 
         if (!$this->deleteHelper->checkDelete($entity)) {
             return new RedirectResponse($this->urlGenerator->generate($config->getRouteBase().'_edit', ['id' => $entity->getID()]));

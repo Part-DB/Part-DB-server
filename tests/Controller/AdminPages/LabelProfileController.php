@@ -41,9 +41,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\AdminPages;
 
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use App\Entity\LabelSystem\LabelProfile;
+use App\Entity\UserSystem\User;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class LabelProfileController extends AbstractAdminController
@@ -59,10 +61,9 @@ final class LabelProfileController extends AbstractAdminController
     public function testDeleteEntity(string $user, bool $delete): void
     {
         //Test read access
-        $client = static::createClient([], [
-            'PHP_AUTH_USER' => $user,
-            'PHP_AUTH_PW' => 'test',
-        ]);
+        //(not via HTTP basic auth, as this logs in on every request, which would clear the CSRF token)
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => $user]));
 
         $client->catchExceptions(false);
         if (false === $delete) {
@@ -70,7 +71,7 @@ final class LabelProfileController extends AbstractAdminController
         }
 
         //Test read/list access by access /new overview page
-        $client->request('DELETE', static::$base_path.'/3');
+        $client->request('DELETE', static::$base_path.'/3', ['_token' => $this->createCsrfToken($client, 'delete3')]);
 
         //Page is redirected to '/new', when delete was successful
         $this->assertSame($delete, $client->getResponse()->isRedirect(static::$base_path.'/new'));

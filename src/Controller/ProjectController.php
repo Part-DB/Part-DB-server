@@ -46,6 +46,7 @@ use League\Csv\SyntaxError;
 use Omines\DataTablesBundle\DataTableFactory;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
@@ -56,6 +57,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Helpers\FilenameSanatizer;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Serializer\SerializerInterface;
 use App\Services\ImportExportSystem\ProjectBomExporter;
 use App\Services\LogSystem\EventCommentHelper;
@@ -140,6 +142,7 @@ class ProjectController extends AbstractController
     }
 
     #[Route(path: '/{id}/bom/{bomEntry}', name: 'project_bom_entry_delete', requirements: ['id' => '\d+', 'bomEntry' => '\d+'], methods: ['DELETE'])]
+    #[IsCsrfTokenValid(new Expression("'delete' ~ args['bomEntry'].getID()"), '_token')]
     public function deleteBOMEntry(
         #[MapEntity(id: 'id')] Project $project,
         #[MapEntity(mapping: ['bomEntry' => 'id'])] ProjectBOMEntry $bomEntry,
@@ -153,20 +156,18 @@ class ProjectController extends AbstractController
 
         $this->denyAccessUnlessGranted('delete', $bomEntry);
 
-        if ($this->isCsrfTokenValid('delete' . $bomEntry->getId(), $request->request->get('_token'))) {
-            //A BOM entry that still has reservations for planned builds must not be deleted, as that would
-            //silently break the "Total = Available + Reserved" invariant.
-            if (!$bomEntry->getReservations()->isEmpty()) {
-                $this->addFlash('error', 'project.bom_entry.delete.blocked_by_reservations');
+        //A BOM entry that still has reservations for planned builds must not be deleted, as that would
+        //silently break the "Total = Available + Reserved" invariant.
+        if (!$bomEntry->getReservations()->isEmpty()) {
+            $this->addFlash('error', 'project.bom_entry.delete.blocked_by_reservations');
 
-                return $this->redirectToRoute('project_info', ['id' => $project->getId()]);
-            }
-
-            $commentHelper->setMessage($request->request->get('log_comment'));
-            $entityManager->remove($bomEntry);
-            $entityManager->flush();
-            $this->addFlash('success', 'attachment_type.deleted');
+            return $this->redirectToRoute('project_info', ['id' => $project->getId()]);
         }
+
+        $commentHelper->setMessage($request->request->get('log_comment'));
+        $entityManager->remove($bomEntry);
+        $entityManager->flush();
+        $this->addFlash('success', 'attachment_type.deleted');
 
         return $this->redirectToRoute('project_info', ['id' => $project->getId()]);
     }

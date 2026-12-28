@@ -52,6 +52,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
@@ -85,6 +86,7 @@ class PartListsController extends AbstractController
     }
 
     #[Route(path: '/table/action', name: 'table_action', methods: ['POST'])]
+    #[IsCsrfTokenValid('table_action', '_token')]
     public function tableAction(Request $request, PartsTableActionHandler $actionHandler): Response
     {
         $this->denyAccessUnlessGranted('@parts.edit');
@@ -94,12 +96,6 @@ class PartListsController extends AbstractController
         $action = $request->request->get('action');
         $target = $request->request->get('target');
         $redirectResponse = null;
-
-        if (!$this->isCsrfTokenValid('table_action', $request->request->get('_token'))) {
-            $this->addFlash('error', 'csfr_invalid');
-
-            return $this->safeRedirect($redirect, 'parts_show_all');
-        }
 
         if (null === $action || null === $ids) {
             $this->addFlash('error', 'part.table.actions.no_params_given');
