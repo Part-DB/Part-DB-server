@@ -42,4 +42,30 @@ final class InfoProviderErrorTest extends WebTestCase
         self::assertStringContainsString('HTTP 403 returned for', $content);
         self::assertStringNotContainsString('SECRET-API-KEY', $content);
     }
+
+    public function testSearchShowsResultsOfTheOtherProvidersIfOneFails(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $container = static::getContainer();
+        $client->loginUser($container->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $settings = $container->get(SettingsManagerInterface::class)->createTemporaryCopy(Element14Settings::class);
+        $settings->apiKey = 'SECRET-API-KEY';
+        $container->set(Element14Provider::class,
+            new Element14Provider(new MockHttpClient(new MockResponse('{}', ['http_code' => 503])), $settings));
+
+        $crawler = $client->request('GET', '/en/tools/info_providers/search');
+        $node = $crawler->filter('[name$="[keyword]"]')->closest('form');
+        $name = $node->attr('name');
+        $values = $node->form()->getPhpValues();
+        $values[$name]['keyword'] = 'BC547 '.uniqid();
+        $values[$name]['providers'] = ['element14', 'test'];
+        $client->request('POST', $node->form()->getUri(), $values);
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('The search with the provider &quot;', $content);
+        self::assertStringContainsString('Element 1', $content);
+    }
 }

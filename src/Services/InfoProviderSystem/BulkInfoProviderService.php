@@ -14,12 +14,14 @@ use App\Services\InfoProviderSystem\Providers\BatchInfoProviderInterface;
 use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpClient\Exception\ClientException;
 
 final class BulkInfoProviderService
 {
     /** @var array<string, Supplier|null> Cache for normalized supplier names */
     private array $supplierCache = [];
+
+    /** If a provider fails this often in a row, it is not used for the remaining parts, to not wait for its timeout every time */
+    private const MAX_CONSECUTIVE_ERRORS = 3;
 
     public function __construct(
         private readonly PartInfoRetriever $infoRetriever,
@@ -71,10 +73,12 @@ final class BulkInfoProviderService
         }
 
         // Process batch providers first (more efficient)
-        $batchResults = $this->processBatchProviders($parts, $fieldMappings, $batchProviders);
+        /** @var array<array-key, array<string, string>> $errors The error messages, indexed by part ID and provider key */
+        $errors = [];
+        $batchResults = $this->processBatchProviders($parts, $fieldMappings, $batchProviders, $errors);
 
         // Process regular providers
-        $regularResults = $this->processRegularProviders($parts, $fieldMappings, $regularProviders, $batchResults);
+        $regularResults = $this->processRegularProviders($parts, $fieldMappings, $regularProviders, $batchResults, $errors);
 
         // Combine and format results for each part
         foreach ($parts as $part) {
@@ -93,7 +97,7 @@ final class BulkInfoProviderService
             $partResults[] = new BulkSearchPartResultsDTO(
                 part: $part,
                 searchResults: $searchResults,
-                errors: []
+                errors: array_values($errors[$part->getId()] ?? [])
             );
         }
 
@@ -113,9 +117,10 @@ final class BulkInfoProviderService
      * @param Part[] $parts Array of parts to search for
      * @param BulkSearchFieldMappingDTO[] $fieldMappings Array of field mapping configurations
      * @param array<string, BatchInfoProviderInterface> $batchProviders Batch providers indexed by key
+     * @param array<array-key, array<string, string>> $errors The occurred errors are added here, indexed by part ID and provider key
      * @return array<int, BulkSearchPartResultDTO[]> Results indexed by part ID
      */
-    private function processBatchProviders(array $parts, array $fieldMappings, array $batchProviders): array
+    private function processBatchProviders(array $parts, array $fieldMappings, array $batchProviders, array &$errors): array
     {
         $batchResults = [];
 
@@ -155,6 +160,9 @@ final class BulkInfoProviderService
                     'error' => $e->getMessage(),
                     'provider' => $providerKey
                 ]);
+                foreach ($parts as $part) {
+                    $errors[$part->getId()][$providerKey] = $this->getErrorMessage($provider, $e);
+                }
             }
         }
 
@@ -168,11 +176,16 @@ final class BulkInfoProviderService
      * @param BulkSearchFieldMappingDTO[] $fieldMappings Array of field mapping configurations
      * @param array<string, InfoProviderInterface> $regularProviders Regular providers indexed by key
      * @param array<int, BulkSearchPartResultDTO[]> $excludeResults Results to exclude (from batch processing)
+     * @param array<array-key, array<string, string>> $errors The occurred errors are added here, indexed by part ID and provider key
      * @return array<int, BulkSearchPartResultDTO[]> Results indexed by part ID
      */
-    private function processRegularProviders(array $parts, array $fieldMappings, array $regularProviders, array $excludeResults): array
+    private function processRegularProviders(array $parts, array $fieldMappings, array $regularProviders, array $excludeResults, array &$errors): array
     {
         $regularResults = [];
+        /** @var array<string, int> $consecutiveErrors */
+        $consecutiveErrors = [];
+        /** @var array<string, string> $lastErrors */
+        $lastErrors = [];
 
         foreach ($parts as $part) {
             $regularResults[$part->getId()] = [];
@@ -194,8 +207,27 @@ final class BulkInfoProviderService
                     continue;
                 }
 
-                try {
-                    $dtos = $this->infoRetriever->searchByKeyword($keyword, $providers);
+                //Search each provider on its own, so that the results of the others are kept if one fails
+                foreach ($providers as $providerKey) {
+                    if (($consecutiveErrors[$providerKey] ?? 0) >= self::MAX_CONSECUTIVE_ERRORS) {
+                        $errors[$part->getId()][$providerKey] = $lastErrors[$providerKey];
+                        continue;
+                    }
+
+                    try {
+                        $dtos = $this->infoRetriever->searchByKeyword($keyword, [$providerKey]);
+                        $consecutiveErrors[$providerKey] = 0;
+                    } catch (\Exception $e) {
+                        $this->logger->error('Regular search failed for provider ' . $providerKey, [
+                            'part_id' => $part->getId(),
+                            'field' => $mapping->field,
+                            'error' => $e->getMessage()
+                        ]);
+                        $consecutiveErrors[$providerKey] = ($consecutiveErrors[$providerKey] ?? 0) + 1;
+                        $lastErrors[$providerKey] = $this->getErrorMessage($regularProviders[$providerKey], $e);
+                        $errors[$part->getId()][$providerKey] = $lastErrors[$providerKey];
+                        continue;
+                    }
 
                     foreach ($dtos as $dto) {
                         $regularResults[$part->getId()][] = new BulkSearchPartResultDTO(
@@ -206,17 +238,16 @@ final class BulkInfoProviderService
                             priority: $mapping->priority
                         );
                     }
-                } catch (ClientException $e) {
-                    $this->logger->error('Regular search failed', [
-                        'part_id' => $part->getId(),
-                        'field' => $mapping->field,
-                        'error' => $e->getMessage()
-                    ]);
                 }
             }
         }
 
         return $regularResults;
+    }
+
+    private function getErrorMessage(InfoProviderInterface $provider, \Exception $exception): string
+    {
+        return $provider->getProviderInfo()->name . ': ' . ProviderErrorMessage::fromException($exception);
     }
 
     /**

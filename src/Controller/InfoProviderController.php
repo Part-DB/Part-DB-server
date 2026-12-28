@@ -194,34 +194,40 @@ class InfoProviderController extends  AbstractController
             $no_cache_search = $form->get('no_cache_search')->getData();
             $no_cache_details = $form->get('no_cache_details')->getData();
 
-            $dtos = [];
-
-            try {
-                $dtos = $this->infoRetriever->searchByKeyword(keyword: $keyword, providers: $providers, options: [
-                    InfoProviderInterface::OPTION_NO_CACHE => $no_cache_search
-                ]);
-            } catch (ClientException $e) {
-                $this->addFlash('error', t('info_providers.search.error.client_exception'));
-                $this->addFlash('error', ProviderErrorMessage::fromException($e));
-                //Log the exception
-                $exceptionLogger->error('Error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
-            } catch (ServerException $e) {
-                $this->addFlash('error', t('info_providers.error.server_exception', [
-                    '%status%' => $e->getResponse()->getStatusCode(),
-                    '%host%' => parse_url((string) $e->getResponse()->getInfo('url'), PHP_URL_HOST) ?? '',
-                ]));
-                $exceptionLogger->error('Server error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
-            } catch (OAuthReconnectRequiredException $e) {
-                $this->addFlash('error', t('info_providers.search.error.oauth_reconnect', ['%provider%' => $e->getProviderName()]));
-            } catch (TransportException $e) {
-                $this->addFlash('error', t('info_providers.search.error.transport_exception'));
-                $exceptionLogger->error('Transport error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
-            } catch (\RuntimeException $e) {
-                $this->addFlash('error', t('info_providers.search.error.general_exception', ['%type%' => (new \ReflectionClass($e))->getShortName()]));
-                //Log the exception
-                $exceptionLogger->error('Error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
+            //Search each provider on its own, so that the results of the others are still shown if one fails
+            $results_per_provider = [];
+            foreach ($providers as $provider) {
+                try {
+                    $results_per_provider[] = $this->infoRetriever->searchByKeyword(keyword: $keyword, providers: [$provider], options: [
+                        InfoProviderInterface::OPTION_NO_CACHE => $no_cache_search
+                    ]);
+                } catch (ClientException $e) {
+                    $this->addFlash('error', t('info_providers.search.error.provider_failed', ['%provider%' => $provider->getProviderInfo()->name]));
+                    $this->addFlash('error', t('info_providers.search.error.client_exception'));
+                    $this->addFlash('error', ProviderErrorMessage::fromException($e));
+                    //Log the exception
+                    $exceptionLogger->error('Error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
+                } catch (ServerException $e) {
+                    $this->addFlash('error', t('info_providers.search.error.provider_failed', ['%provider%' => $provider->getProviderInfo()->name]));
+                    $this->addFlash('error', t('info_providers.error.server_exception', [
+                        '%status%' => $e->getResponse()->getStatusCode(),
+                        '%host%' => parse_url((string) $e->getResponse()->getInfo('url'), PHP_URL_HOST) ?? '',
+                    ]));
+                    $exceptionLogger->error('Server error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
+                } catch (OAuthReconnectRequiredException $e) {
+                    $this->addFlash('error', t('info_providers.search.error.oauth_reconnect', ['%provider%' => $e->getProviderName()]));
+                } catch (TransportException $e) {
+                    $this->addFlash('error', t('info_providers.search.error.provider_failed', ['%provider%' => $provider->getProviderInfo()->name]));
+                    $this->addFlash('error', t('info_providers.search.error.transport_exception'));
+                    $exceptionLogger->error('Transport error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
+                } catch (\RuntimeException $e) {
+                    $this->addFlash('error', t('info_providers.search.error.provider_failed', ['%provider%' => $provider->getProviderInfo()->name]));
+                    $this->addFlash('error', t('info_providers.search.error.general_exception', ['%type%' => (new \ReflectionClass($e))->getShortName()]));
+                    //Log the exception
+                    $exceptionLogger->error('Error during info provider search: ' . $e->getMessage(), ['exception' => $e]);
+                }
             }
-
+            $dtos = array_merge(...$results_per_provider);
 
             // modify the array to an array of arrays that has a field for a matching local Part
             // the advantage to use that format even when we don't look for local parts is that we
