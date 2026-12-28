@@ -27,6 +27,7 @@ use App\Entity\Attachments\StorageLocationAttachment;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
+use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parameters\PartParameter;
@@ -47,6 +48,8 @@ use App\Services\Parts\PartLotWithdrawAddHelper;
 use Brick\Math\BigDecimal;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\OnFlushEventArgs;
+use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -351,6 +354,51 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         $this->client->request('GET', "/en/part/$ids[0]/info/".(time() - 1800));
 
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The log entries for the creation of the restored elements need their IDs, and are therefore saved after them.
+     */
+    #[TestWith(['undo'])]
+    #[TestWith(['revert'])]
+    public function testNothingIsRestoredIfTheLogCanNotBeSaved(string $mode): void
+    {
+        $part = (new Part())->setName('Part')->setCategory($this->em()->find(Category::class, 1));
+        $this->em()->persist($part);
+        $this->em()->flush();
+        $id = $part->getID();
+        $this->em()->remove($part);
+        $this->em()->flush();
+        $log = $this->em()->getRepository(ElementDeletedLogEntry::class)
+            ->findOneBy(['target_type' => LogTargetType::PART, 'target_id' => $id])->getID();
+        $this->em()->clear();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $crawler = $this->client->request('GET', '/en/log/undo', [$mode => $log, 'redirect_back' => '/en/']);
+        $form = $crawler->filter('form[action$="/log/undo"] button')->form();
+
+        $listener = new class () {
+            public bool $called = false;
+
+            public function onFlush(OnFlushEventArgs $event): void
+            {
+                foreach ($event->getObjectManager()->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
+                    if ($entity instanceof ElementCreatedLogEntry) {
+                        $this->called = true;
+                        throw new \RuntimeException('Log can not be saved');
+                    }
+                }
+            }
+        };
+        //Otherwise the request would use another entity manager without the listener
+        $this->client->disableReboot();
+        $connection = $this->em()->getConnection();
+        $this->em()->getEventManager()->addEventListener(Events::onFlush, $listener);
+        $this->client->submit($form);
+        $this->em()->getEventManager()->removeEventListener(Events::onFlush, $listener);
+
+        self::assertTrue($listener->called);
+        self::assertResponseStatusCodeSame(500);
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM parts WHERE id = ?', [$id]));
     }
 
     public function testRevertOfPartWithManyParameters(): void

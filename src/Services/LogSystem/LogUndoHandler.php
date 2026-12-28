@@ -77,15 +77,9 @@ final readonly class LogUndoHandler
     public function execute(AbstractLogEntry $entry, EventUndoMode $mode): RevertContext
     {
         $move = $this->findStockMove($entry, $mode);
-        if ($move === null) {
-            $context = $this->apply($entry, $mode, null);
-            $this->timeTravel->flush($context);
+        $lots = $move === null ? [] : $this->stockMoveUndoHelper->getChangedLots($move, !$entry instanceof ElementEditedLogEntry);
 
-            return $context;
-        }
-
-        $lots = $this->stockMoveUndoHelper->getChangedLots($move, !$entry instanceof ElementEditedLogEntry);
-
+        //This also runs everything in a transaction, as the log entries of restored elements are saved after the elements
         return $this->withdrawAddHelper->withLockedLots($lots, function () use ($entry, $mode, $move): RevertContext {
             $context = $this->apply($entry, $mode, $move);
             $this->timeTravel->flush($context);
