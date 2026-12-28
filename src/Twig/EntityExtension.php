@@ -65,17 +65,10 @@ final readonly class EntityExtension
     public function entityType(object $entity): ?string
     {
         try {
-            $type = ElementTypes::fromClass($entity);
+            return ElementTypes::fromClass($entity)->value;
         } catch (EntityNotSupportedException) {
             return null;
         }
-
-        //Legacy names, kept so that existing (user-defined) label templates keep working
-        return match ($type) {
-            ElementTypes::STORAGE_LOCATION => 'storelocation',
-            ElementTypes::PROJECT => 'device',
-            default => $type->value,
-        };
     }
 
     /**

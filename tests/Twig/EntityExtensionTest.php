@@ -59,10 +59,10 @@ final class EntityExtensionTest extends WebTestCase
     {
         $this->assertSame('part', $this->service->entityType(new Part()));
         $this->assertSame('footprint', $this->service->entityType(new Footprint()));
-        $this->assertSame('storelocation', $this->service->entityType(new StorageLocation()));
+        $this->assertSame('storage_location', $this->service->entityType(new StorageLocation()));
         $this->assertSame('manufacturer', $this->service->entityType(new Manufacturer()));
         $this->assertSame('category', $this->service->entityType(new Category()));
-        $this->assertSame('device', $this->service->entityType(new Project()));
+        $this->assertSame('project', $this->service->entityType(new Project()));
         $this->assertSame('attachment', $this->service->entityType(new PartAttachment()));
         $this->assertSame('supplier', $this->service->entityType(new Supplier()));
         $this->assertSame('user', $this->service->entityType(new User()));
