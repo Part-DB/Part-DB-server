@@ -83,7 +83,9 @@ class LabelController extends AbstractController
             $this->denyAccessUnlessGranted('read', $profile);
         }
 
-        $label_options = $profile instanceof LabelProfile ? $profile->getOptions() : new LabelOptions();
+        //The form writes directly into the options object, so work on a copy. Otherwise the original profile would be
+        //changed too, as soon as something is flushed (e.g. when saving the options as a new profile).
+        $label_options = $profile instanceof LabelProfile ? clone $profile->getOptions() : new LabelOptions();
 
         //We have to disable the options, if twig mode is selected and user is not allowed to use it.
         $disable_options = (LabelProcessMode::TWIG === $label_options->getProcessMode()) && !$this->isGranted('@labels.use_twig');

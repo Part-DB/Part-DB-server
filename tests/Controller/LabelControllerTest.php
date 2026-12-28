@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\LabelSystem\LabelProfile;
 use App\Entity\UserSystem\User;
 use App\Settings\LabelSystem\PrintAgentSettings;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
@@ -104,5 +105,49 @@ final class LabelControllerTest extends WebTestCase
             .'[data-pages--print-agent-print-type-value="part"]';
         $this->assertSelectorExists($item);
         $this->assertSelectorTextContains($item, 'Print');
+    }
+
+    public function testSaveAsNewProfileDoesNotChangeOriginalProfile(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $crawler = $client->request('GET', '/en/label/1/dialog');
+        $this->assertResponseIsSuccessful();
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $original = clone $em->find(LabelProfile::class, 1)->getOptions();
+
+        $form = $crawler->filter('button[name$="[save_profile]"]')->form();
+        $name = $form->getName();
+        $form[$name.'[options][lines]'] = 'Changed lines';
+        $form[$name.'[options][width]'] = '77';
+        $form[$name.'[save_profile_name]'] = 'Copy of the profile';
+        $client->submit($form);
+        $this->assertResponseRedirects();
+
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $copy = $em->getRepository(LabelProfile::class)->findOneBy(['name' => 'Copy of the profile']);
+        $this->assertNotNull($copy);
+        $this->assertSame('Changed lines', $copy->getOptions()->getLines());
+        $this->assertEquals(77, $copy->getOptions()->getWidth());
+
+        $this->assertEquals($original, $em->find(LabelProfile::class, 1)->getOptions());
+    }
+
+    public function testUpdateProfile(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $crawler = $client->request('GET', '/en/label/1/dialog');
+        $form = $crawler->filter('button[name$="[update_profile]"]')->form();
+        $form[$form->getName().'[options][width]'] = '77';
+        $client->submit($form);
+        $this->assertResponseRedirects();
+
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $this->assertEquals(77, $em->find(LabelProfile::class, 1)->getOptions()->getWidth());
     }
 }
