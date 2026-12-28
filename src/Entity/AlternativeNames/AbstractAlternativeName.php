@@ -68,7 +68,7 @@ abstract class AbstractAlternativeName
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $name = '';
 
-    #[ORM\Column(type: Types::INTEGER)]
+    #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
     private int $sort_index = 0;
 
     /**
