@@ -255,8 +255,7 @@ class EventLoggerListener
             $em->flush();
         }
 
-        //Clear the message provided by user.
-        $this->eventCommentHelper->clearMessage();
+        //The comment provided by the user is kept, as it applies to everything that is saved by the request
         $this->eventUndoHelper->clearUndoneEvent();
     }
 

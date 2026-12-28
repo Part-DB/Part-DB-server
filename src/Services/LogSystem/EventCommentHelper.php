@@ -57,9 +57,9 @@ class EventCommentHelper implements ResetInterface
     }
 
     /**
-     * Set the message that will be saved for all ElementEdited/Created/Deleted messages during the next flush.
+     * Set the message that will be saved for all ElementEdited/Created/Deleted messages until the end of the request (or
+     * until it is changed), even if the changes are saved in multiple steps.
      * Set to null if no message should be shown.
-     * After the flush this message is cleared.
      */
     public function setMessage(?string $message): void
     {
@@ -92,8 +92,7 @@ class EventCommentHelper implements ResetInterface
     }
 
     /**
-     * Called automatically between two requests, so that nothing is carried over to the next request, if this one failed
-     * before its changes were flushed.
+     * Called automatically between two requests, so that the message is not used for the changes of the next request.
      */
     public function reset(): void
     {

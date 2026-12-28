@@ -56,9 +56,12 @@ readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInte
         }
 
         if ($this->permissionSchemaUpdater->isSchemaUpdateNeeded($user)) {
+            //The message must not be used for the changes made by the user later in the same request
+            $old_message = $this->eventCommentHelper->getMessage();
             $this->eventCommentHelper->setMessage('Automatic permission schema update');
             $this->permissionSchemaUpdater->userUpgradeSchemaRecursively($user);
             $this->entityManager->flush();
+            $this->eventCommentHelper->setMessage($old_message);
 
             //API token requests must not start a session, and nobody would see the message there
             if ($this->security->getFirewallConfig($event->getRequest())?->isStateless() !== true) {
