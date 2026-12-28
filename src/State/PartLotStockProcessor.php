@@ -33,6 +33,7 @@ use App\Services\LogSystem\EventCommentHelper;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -69,6 +70,10 @@ final readonly class PartLotStockProcessor implements ProcessorInterface
 
         //The comment can also be given by the _comment query parameter, like for all other endpoints
         $comment = $data->comment ?? $this->commentHelper->getMessage() ?? '';
+
+        if (!$data instanceof StocktakeInput && !$lot->getPart()->useFloatAmount() && round($data->amount) <= 0) {
+            throw new UnprocessableEntityHttpException('The amount must be at least one piece, as this part is counted in whole pieces.');
+        }
 
         //The lots are locked and reloaded, so that concurrent changes are not overwritten
         $this->withdrawAddHelper->withLockedLots($lots, function () use ($data, $lot, $comment): void {

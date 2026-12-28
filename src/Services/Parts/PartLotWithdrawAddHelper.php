@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Parts;
 
+use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\Parts\PartLot;
@@ -138,10 +139,7 @@ final readonly class PartLotWithdrawAddHelper
 
         $part = $partLot->getPart();
 
-        //Check whether we have to round the amount
-        if (!$part->useFloatAmount()) {
-            $amount = round($amount);
-        }
+        $amount = $this->roundAmount($part, $amount);
 
         //Ensure that we can withdraw from the part lot
         if ($partLot->isInstockUnknown()) {
@@ -190,10 +188,7 @@ final readonly class PartLotWithdrawAddHelper
 
         $part = $partLot->getPart();
 
-        //Check whether we have to round the amount
-        if (!$part->useFloatAmount()) {
-            $amount = round($amount);
-        }
+        $amount = $this->roundAmount($part, $amount);
 
         //Ensure that we can add to the part lot
         if (!$this->canAdd($partLot)) {
@@ -212,6 +207,24 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         return $partLot;
+    }
+
+    /**
+     * Rounds the amount to whole pieces, if the part is counted that way.
+     * @throws \InvalidArgumentException If nothing remains after rounding. This would do nothing, but still be logged as a stock change
+     */
+    private function roundAmount(Part $part, float $amount): float
+    {
+        if ($part->useFloatAmount()) {
+            return $amount;
+        }
+
+        $amount = round($amount);
+        if ($amount <= 0) {
+            throw new \InvalidArgumentException('Amount must be at least one piece, as this part is counted in whole pieces');
+        }
+
+        return $amount;
     }
 
     private function canNotAddException(PartLot $partLot): StockConflictException
@@ -251,10 +264,11 @@ final readonly class PartLotWithdrawAddHelper
             throw new StockConflictException('Cannot move stock from a part lot to itself!');
         }
 
-        //Check whether we have to round the amount
-        if (!$part->useFloatAmount()) {
-            $amount = round($amount);
+        if ($undone_move !== null && !$part->useFloatAmount() && round($amount) <= 0) {
+            //Can happen, if the unit of the part was changed since the original move
+            throw new StockConflictException('The moved amount is less than one piece, so it can not be moved back!');
         }
+        $amount = $this->roundAmount($part, $amount);
 
         //Ensure that we can withdraw from origin and add to target
         if ($origin->isInstockUnknown()) {

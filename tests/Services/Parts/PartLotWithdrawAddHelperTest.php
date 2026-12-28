@@ -497,4 +497,22 @@ final class PartLotWithdrawAddHelperTest extends WebTestCase
 
         $this->assertEqualsWithDelta($original, $this->loadAmountFromDatabase(1), PHP_FLOAT_EPSILON);
     }
+
+    public function testLessThanOnePieceIsRefused(): void
+    {
+        //The part is counted in whole pieces, so nothing would change
+        foreach ([
+            fn () => $this->service->withdraw($this->partLot1, 0.4),
+            fn () => $this->service->add($this->partLot1, 0.4),
+            fn () => $this->service->move($this->partLot1, $this->partLot2, 0.4),
+        ] as $operation) {
+            try {
+                $operation();
+                $this->fail('An exception was expected!');
+            } catch (\InvalidArgumentException) {
+                $this->assertEqualsWithDelta(10.0, $this->partLot1->getAmount(), PHP_FLOAT_EPSILON);
+                $this->assertEqualsWithDelta(2.0, $this->partLot2->getAmount(), PHP_FLOAT_EPSILON);
+            }
+        }
+    }
 }

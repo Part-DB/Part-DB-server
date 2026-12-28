@@ -207,6 +207,8 @@ final class PartLotStockEndpointTest extends AuthenticatedApiTestCase
         yield 'withdraw nothing' => ['withdraw', ['amount' => 0], 422];
         yield 'withdraw negative amount' => ['withdraw', ['amount' => -1], 422];
         yield 'add negative amount' => ['add', ['amount' => -1], 422];
+        yield 'withdraw less than one piece' => ['withdraw', ['amount' => 0.4], 422];
+        yield 'add less than one piece' => ['add', ['amount' => 0.4], 422];
         yield 'negative stocktake' => ['stocktake', ['amount' => -1], 422];
         yield 'missing amount' => ['stocktake', [], 400];
         yield 'text as amount' => ['add', ['amount' => 'abc'], 400];

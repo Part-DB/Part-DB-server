@@ -852,8 +852,8 @@ final class PartController extends AbstractController
             throw new \LogicException("The timestamp must not be in the future!");
         }
 
-        //Ensure that the amount is not null or negative
-        if ($amount <= 0) {
+        //Ensure that the amount is not null or negative (also after rounding it for parts counted in whole pieces)
+        if ($amount <= 0 || (!$part->useFloatAmount() && round($amount) <= 0)) {
             $this->addFlash('warning', 'part.withdraw.zero_amount');
 
             return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
