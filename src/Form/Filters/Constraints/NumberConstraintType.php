@@ -23,9 +23,9 @@ declare(strict_types=1);
 namespace App\Form\Filters\Constraints;
 
 use App\DataTables\Filters\Constraints\NumberConstraint;
+use App\Form\Type\ExponentialNumberType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
@@ -62,7 +62,8 @@ class NumberConstraintType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('value1', NumberType::class, array_merge_recursive([
+        //The normal NumberType would round the value to three decimals, when an existing filter (e.g. of a custom view) is shown
+        $builder->add('value1', ExponentialNumberType::class, array_merge_recursive([
             'label' => 'filter.number_constraint.value1',
             'attr' => [
                 'placeholder' => 'filter.number_constraint.value1',
@@ -74,7 +75,7 @@ class NumberConstraintType extends AbstractType
             'html5' => true,
         ], $options['value1_options']));
 
-        $builder->add('value2', NumberType::class, array_merge_recursive([
+        $builder->add('value2', ExponentialNumberType::class, array_merge_recursive([
             'label' => 'filter.number_constraint.value2',
             'attr' => [
                 'placeholder' => 'filter.number_constraint.value2',
