@@ -44,6 +44,8 @@ use Symfony\Component\HttpFoundation\Response;
 #[Group("DB")]
 final class BulkInfoProviderImportControllerTest extends WebTestCase
 {
+    use CsrfTokenTestTrait;
+
     public function testStep1WithoutIds(): void
     {
         $client = static::createClient();
@@ -2004,9 +2006,9 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         $this->cleanupJob($entityManager, $jobId);
     }
 
-    #[TestWith(['step1'])]
-    #[TestWith(['refresh'])]
-    public function testPartsMustBeReadable(string $route): void
+    #[TestWith(['GET', 'step1'])]
+    #[TestWith(['POST', 'refresh'])]
+    public function testPartsMustBeReadable(string $method, string $route): void
     {
         $client = static::createClient();
         $this->loginAsUser($client, 'admin');
@@ -2016,8 +2018,13 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         $user->getPermissions()->setPermissionValue('parts', 'read', false);
         $entityManager->flush();
 
-        $client->request('GET', '/en/tools/bulk_info_provider_import/' . $route . '?ids=1');
+        $client->request($method, '/en/tools/bulk_info_provider_import/' . $route, [
+            'ids' => '1',
+            '_token' => $this->createCsrfToken($client, 'table_action'),
+        ]);
         $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        //It must not be denied because of the CSRF token
+        $this->assertStringNotContainsString('CSRF', (string) $client->getResponse()->headers->get('X-Debug-Exception'));
     }
 
     public function testResearchAllNonExistentJob(): void
@@ -2100,5 +2107,34 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
 
         //The request passes the CSRF check, but the job does not exist
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testRefreshIsOnlyPossibleWithCsrfToken(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $repo = static fn () => $client->getContainer()->get('doctrine')->getManager()->getRepository(BulkInfoProviderImportJob::class);
+        $count = $repo()->count([]);
+
+        $client->request('GET', '/en/tools/bulk_info_provider_import/refresh?ids=1');
+        self::assertTrue($client->getResponse()->isClientError());
+        $client->request('POST', '/en/tools/bulk_info_provider_import/refresh', ['ids' => '1', '_token' => 'invalid']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($count, $repo()->count([]));
+
+        //The form of the parts table is redirected to the refresh page, including its data
+        $crawler = $client->request('GET', '/en/parts');
+        $client->request('POST', '/en/table/action', [
+            '_token' => $crawler->filter('form[action="/en/table/action"] input[name="_token"]')->attr('value'),
+            'action' => 'bulk_info_provider_refresh',
+            'ids' => '1,2',
+        ]);
+        self::assertResponseRedirects('/en/tools/bulk_info_provider_import/refresh', 307);
+        $client->followRedirect();
+
+        self::assertSame($count + 1, $repo()->count([]));
+        $job = $repo()->findOneBy([], ['id' => 'DESC']);
+        self::assertSame(2, $job->getPartCount());
+        self::assertResponseRedirects('/en/tools/bulk_info_provider_import/step2/'.$job->getId());
     }
 }

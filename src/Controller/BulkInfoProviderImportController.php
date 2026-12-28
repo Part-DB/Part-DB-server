@@ -347,13 +347,16 @@ class BulkInfoProviderImportController extends AbstractController
      * This is the bulk version of the refresh button on a part: no search step is needed, as every part already
      * knows where it came from, so the job is created with its results filled in and the user lands directly in the
      * review step, where the parts can be applied one by one or all at once.
+     *
+     * The submitted form of the parts table is redirected to this (see PartsTableActionHandler), including its CSRF token.
      */
-    #[Route('/refresh', name: 'bulk_info_provider_refresh')]
+    #[Route('/refresh', name: 'bulk_info_provider_refresh', methods: ['POST'])]
+    #[IsCsrfTokenValid('table_action', '_token')]
     public function refresh(Request $request): Response
     {
         $this->denyAccessUnlessGranted('@info_providers.create_parts');
 
-        $ids = $request->query->get('ids');
+        $ids = $request->request->getString('ids');
         if (!$ids) {
             $this->addFlash('error', 'No parts selected for bulk refresh');
             return $this->redirectToRoute('homepage');

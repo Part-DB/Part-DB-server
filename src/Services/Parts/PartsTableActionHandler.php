@@ -38,6 +38,7 @@ use App\Entity\Parts\PartLot;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -138,12 +139,11 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
         }
 
         if ($action === 'bulk_info_provider_refresh') {
-            $ids = implode(',', array_map(static fn (Part $part) => $part->getID(), $selected_parts));
+            //This creates a new job, so it must be a CSRF protected POST request: with this status code, the browser sends
+            //the submitted form (with the IDs and the CSRF token) again to the new URL
             return new RedirectResponse(
-                $this->urlGenerator->generate('bulk_info_provider_refresh', [
-                    'ids' => $ids,
-                    '_redirect' => $redirect_url
-                ])
+                $this->urlGenerator->generate('bulk_info_provider_refresh'),
+                Response::HTTP_TEMPORARY_REDIRECT
             );
         }
 
