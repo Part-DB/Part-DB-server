@@ -102,6 +102,11 @@ class StructuralEntityChoiceLoader extends AbstractChoiceLoader
         $repo = $this->entityManager->getRepository($class);
 
 
+        //Other elements (like users) can not be created from a name
+        if (!$repo instanceof StructuralDBElementRepository) {
+            return [];
+        }
+
         $entities = $repo->getNewEntityFromPath($value, '->');
 
         $results = [];
