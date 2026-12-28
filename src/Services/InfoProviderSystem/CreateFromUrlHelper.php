@@ -84,10 +84,16 @@ final readonly class CreateFromUrlHelper
             try {
                 $id = $provider->getIDFromURL($url);
                 if ($id !== null) {
+                    //The search can also return other parts (e.g. if the ID is mentioned in their description)
                     $results = $this->infoRetriever->searchByKeyword($id, [$provider]);
-                    if (count($results) > 0) {
-                        return $results[0];
+                    $result = array_find($results, static fn (SearchResultDTO $dto): bool => strcasecmp($dto->provider_id, $id) === 0)
+                        ?? array_find($results, fn (SearchResultDTO $dto): bool => $this->isSameID($dto->provider_id, $id));
+                    if ($result !== null) {
+                        return $result;
                     }
+
+                    //Not every provider can search for its IDs, but the details can be retrieved directly
+                    return $this->tryToGetDetails($provider, $id);
                 }
                 return null;
             } catch (ProviderIDNotSupportedException $e) {
@@ -97,6 +103,28 @@ final readonly class CreateFromUrlHelper
         }
 
         return null;
+    }
+
+    private function tryToGetDetails(InfoProviderInterface $provider, string $id): ?PartDetailDTO
+    {
+        try {
+            $details = $this->infoRetriever->getDetails($provider->getProviderInfo()->key, $id);
+        } catch (\Exception) {
+            //The provider does not know the ID, so the calling provider has to handle the URL itself
+            return null;
+        }
+
+        return $this->isSameID($details->provider_id, $id) ? $details : null;
+    }
+
+    /**
+     * Compares the IDs without case and special characters, as they can be written differently in URLs (e.g. "fi321_se" for "FI321/SE")
+     */
+    private function isSameID(string $id1, string $id2): bool
+    {
+        $normalize = static fn (string $id): string => strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', rawurldecode($id)) ?? $id);
+
+        return $normalize($id1) === $normalize($id2);
     }
 
     /**
