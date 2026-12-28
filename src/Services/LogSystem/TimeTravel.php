@@ -36,6 +36,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
 use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\User;
+use App\EntityListeners\HistoryViewFlushGuard;
 use App\EventListener\LogSystem\EventLoggerListener;
 use App\Exceptions\NoUndeleteDataException;
 use App\Repository\LogEntryRepository;
@@ -72,6 +73,7 @@ class TimeTravel
     public function __construct(
         protected EntityManagerInterface $em,
         private readonly EntityConfigRegistry $entityConfigRegistry,
+        private readonly HistoryViewFlushGuard $flushGuard,
     ) {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
     }
@@ -373,8 +375,9 @@ class TimeTravel
     /**
      * Revert the given element to the state it has on the given timestamp.
      *
-     * If the changes are only displayed, associated elements are reverted too, except for users and groups: They are only
-     * reverted, if they are passed as $element directly, as the caller only checks the permissions for that element.
+     * If the changes are only displayed, nothing can be saved anymore until the entity manager is cleared. Associated
+     * elements are reverted too, except for users and groups: They are only reverted, if they are passed as $element
+     * directly, as the caller only checks the permissions for that element.
      * If the changes should be saved ($may_revert is given), only elements that belong to the given element (e.g. the lots
      * of a part) are reverted with it, but never independent elements used by others too (e.g. its category).
      *
@@ -388,6 +391,9 @@ class TimeTravel
     public function revertEntityToTimestamp(AbstractDBElement $element, \DateTimeInterface $timestamp, ?\Closure $may_revert = null): RevertContext
     {
         $context = new RevertContext($may_revert !== null, $may_revert);
+        if (!$context->forSaving) {
+            $this->flushGuard->activate();
+        }
         $this->doRevert($element, $timestamp, $context);
 
         return $context;
