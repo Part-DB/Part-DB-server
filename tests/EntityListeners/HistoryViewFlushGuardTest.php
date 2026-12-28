@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\EntityListeners;
 
 use App\Entity\Parts\Category;
+use App\Services\LogSystem\ElementUndeleter;
 use App\Services\LogSystem\TimeTravel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
@@ -70,7 +71,7 @@ final class HistoryViewFlushGuardTest extends KernelTestCase
         $category = $this->em->find(Category::class, 1);
         $context = $this->timeTravel->revertEntityToTimestamp($category, new \DateTime(), static fn(): bool => true);
         $category->setName('Reverted');
-        $this->timeTravel->flush($context);
+        self::getContainer()->get(ElementUndeleter::class)->flush($context);
 
         $this->em->clear();
         self::assertSame('Reverted', $this->em->find(Category::class, 1)->getName());

@@ -36,6 +36,9 @@ use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\PriceInformations\Currency;
 use App\Entity\UserSystem\ApiToken;
 use App\Entity\UserSystem\User;
+use App\Services\LogSystem\ElementUndeleter;
+use App\Services\LogSystem\LogDataApplier;
+use App\Services\LogSystem\RevertContext;
 use App\Services\LogSystem\TimeTravel;
 use Brick\Math\BigDecimal;
 use Doctrine\DBAL\Types\Types;
@@ -58,7 +61,7 @@ final class TimeTravelTest extends KernelTestCase
 
     public function testUndeleteEntity(): void
     {
-        $undeletedCategory = $this->service->undeleteEntity(Category::class, 100);
+        $undeletedCategory = self::getContainer()->get(ElementUndeleter::class)->undeleteWithChildren(Category::class, 100)->getUndeleted(Category::class, 100);
 
         $this->assertInstanceOf(Category::class, $undeletedCategory);
         $this->assertSame(100, $undeletedCategory->getId());
@@ -77,7 +80,7 @@ final class TimeTravelTest extends KernelTestCase
         $logEntry = new ElementEditedLogEntry($category);
         $logEntry->setOldData(['name' => 'Old Category', 'comment' => 'Old Comment']);
 
-        $this->service->applyEntry($category, $logEntry);
+        self::getContainer()->get(LogDataApplier::class)->apply($category, $logEntry, new RevertContext(false));
 
         $this->assertSame('Old Category', $category->getName());
         $this->assertSame('Old Comment', $category->getComment());
@@ -164,7 +167,7 @@ final class TimeTravelTest extends KernelTestCase
     {
         $entry = new ElementEditedLogEntry($element);
         $entry->setOldData($oldData);
-        $this->service->applyEntry($element, $entry);
+        self::getContainer()->get(LogDataApplier::class)->apply($element, $entry, new RevertContext(false));
     }
 
     public function testRevertUserWithApiTokens(): void

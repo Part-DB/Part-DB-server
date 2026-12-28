@@ -53,6 +53,8 @@ final readonly class LogUndoHandler
     public function __construct(
         private EntityManagerInterface $em,
         private TimeTravel $timeTravel,
+        private LogDataApplier $dataApplier,
+        private ElementUndeleter $undeleter,
         private StockMoveUndoHelper $stockMoveUndoHelper,
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EntityConfigRegistry $entityConfigRegistry,
@@ -79,7 +81,7 @@ final readonly class LogUndoHandler
         //This also runs everything in a transaction, as the log entries of restored elements are saved after the elements
         return $this->withdrawAddHelper->withLockedLots($lots, function () use ($entry, $mode, $move): RevertContext {
             $context = $this->apply($entry, $mode, $move);
-            $this->timeTravel->flush($context);
+            $this->undeleter->flush($context);
 
             return $context;
         });
@@ -136,7 +138,7 @@ final readonly class LogUndoHandler
 
             return $move !== null && $element instanceof PartLot
                 ? $this->stockMoveUndoHelper->undoEdit($element, $entry, $move)
-                : $this->timeTravel->undoEdit($element, $entry);
+                : $this->dataApplier->undoEdit($element, $entry);
         }
 
         if ($entry instanceof ElementDeletedLogEntry || $entry instanceof CollectionElementDeleted) {
@@ -145,7 +147,7 @@ final readonly class LogUndoHandler
                 throw new UndoNotPossibleException('log.undo.element_element_already_undeleted');
             }
 
-            return $move !== null ? $this->stockMoveUndoHelper->undoDeletion($move) : $this->timeTravel->undeleteWithChildren($class, $id);
+            return $move !== null ? $this->stockMoveUndoHelper->undoDeletion($move) : $this->undeleter->undeleteWithChildren($class, $id);
         }
 
         throw new UndoNotPossibleException('log.undo.log_type_invalid');

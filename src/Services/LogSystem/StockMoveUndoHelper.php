@@ -43,7 +43,7 @@ final readonly class StockMoveUndoHelper
 
     private LogEntryRepository $repo;
 
-    public function __construct(private EntityManagerInterface $em, private TimeTravel $timeTravel,
+    public function __construct(private EntityManagerInterface $em, private LogDataApplier $dataApplier, private ElementUndeleter $undeleter,
         private PartLotWithdrawAddHelper $withdrawAddHelper)
     {
         $this->repo = $em->getRepository(AbstractLogEntry::class);
@@ -110,7 +110,7 @@ final readonly class StockMoveUndoHelper
         $this->withdrawAddHelper->move($this->getLot($move->getMoveToTargetID()), $this->getLot($move->getTargetID()), $move->getChangeAmount(), undone_move: $move);
 
         //The stock is handled by the move, so that later changes of it are kept
-        return $this->timeTravel->undoEdit($lot, $entry, ['amount']);
+        return $this->dataApplier->undoEdit($lot, $entry, ['amount']);
     }
 
     /**
@@ -121,7 +121,7 @@ final readonly class StockMoveUndoHelper
     {
         $this->checkNotUndone($move);
         $target = $this->getLot($move->getMoveToTargetID());
-        $context = $this->timeTravel->undeleteWithChildren(PartLot::class, $move->getTargetID());
+        $context = $this->undeleter->undeleteWithChildren(PartLot::class, $move->getTargetID());
         $origin = $context->getUndeleted(PartLot::class, $move->getTargetID());
         if (!$origin instanceof PartLot) {
             throw new \LogicException('The part lot was not undeleted!');

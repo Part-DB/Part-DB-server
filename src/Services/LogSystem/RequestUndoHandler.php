@@ -68,7 +68,8 @@ final readonly class RequestUndoHandler
 
     public function __construct(
         private EntityManagerInterface $em,
-        private TimeTravel $timeTravel,
+        private LogDataApplier $dataApplier,
+        private ElementUndeleter $undeleter,
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EntityConfigRegistry $entityConfigRegistry,
         private ElementUsageFinder $usageFinder,
@@ -111,7 +112,7 @@ final readonly class RequestUndoHandler
             //Doctrine can not handle new tags anymore, while the IDs of the undeleted ones are assigned
             array_map($this->em->persist(...), $this->findNewTags($context));
 
-            return $this->timeTravel->withPersistedElements($context, fn(): UndoPreview => new UndoPreview(
+            return $this->undeleter->withPersistedElements($context, fn(): UndoPreview => new UndoPreview(
                 changed: $this->changeCollector->getChanges($entry, $context, []),
                 undeleted: array_map($this->formatLabel(...), $context->getAllUndeleted()),
                 removed: array_map($this->formatLabel(...), $context->getRemoved()),
@@ -174,7 +175,7 @@ final readonly class RequestUndoHandler
             foreach ($context->getRemoved() as $element) {
                 $this->em->remove($element);
             }
-            $this->saveAsUndo($entry, $entries, fn() => $this->timeTravel->flush($context));
+            $this->saveAsUndo($entry, $entries, fn() => $this->undeleter->flush($context));
         });
     }
 
@@ -330,7 +331,7 @@ final readonly class RequestUndoHandler
             } elseif ($this->repo->getUndeleteDataForElement($class, $log->getTargetID()) !== $log) {
                 //It was restored, and then deleted again
                 $skip($log, 'deleted_later');
-            } elseif ($this->timeTravel->isUniqueValueInUse($class, $log)) {
+            } elseif ($this->undeleter->isUniqueValueInUse($class, $log)) {
                 //If it is a tag, the parts get the existing tag with the same name instead
                 $skip($log, 'name_in_use');
             } else {
@@ -338,7 +339,7 @@ final readonly class RequestUndoHandler
             }
         }
 
-        foreach (array_keys($this->timeTravel->undeleteAll($elements, $context)) as $key) {
+        foreach (array_keys($this->undeleter->undeleteAll($elements, $context)) as $key) {
             $skip($after[$key], 'missing_element');
         }
     }
@@ -458,7 +459,7 @@ final readonly class RequestUndoHandler
         //The oldest edit contains the values from before the request
         $old_data = array_diff_key(array_merge(...array_map(static fn(ElementEditedLogEntry $log): array => $log->getOldData(), $logs)),
             array_flip($ignored_fields));
-        $missing = $this->timeTravel->getFieldsWithMissingTarget($element, $old_data, $context);
+        $missing = $this->dataApplier->getFieldsWithMissingTarget($element, $old_data, $context);
         if ($missing !== []) {
             $skip($logs[0], 'missing_element', $missing);
             array_push($ignored_fields, ...$missing);
@@ -469,13 +470,13 @@ final readonly class RequestUndoHandler
         }
 
         if ($element instanceof Attachment && isset($old_data['internal_path'])
-            && $this->timeTravel->wouldLoseFile($element->getInternalPath(), $old_data['internal_path'])) {
-            $skip($logs[0], 'file_missing', array_values(array_intersect(TimeTravel::ATTACHMENT_FILE_FIELDS, array_keys($old_data))));
-            array_push($ignored_fields, ...TimeTravel::ATTACHMENT_FILE_FIELDS);
+            && $this->dataApplier->wouldLoseFile($element->getInternalPath(), $old_data['internal_path'])) {
+            $skip($logs[0], 'file_missing', array_values(array_intersect(LogDataApplier::ATTACHMENT_FILE_FIELDS, array_keys($old_data))));
+            array_push($ignored_fields, ...LogDataApplier::ATTACHMENT_FILE_FIELDS);
         }
 
         foreach ($logs as $log) {
-            $this->timeTravel->undoEdit($element, $log, $ignored_fields, $context);
+            $this->dataApplier->undoEdit($element, $log, $ignored_fields, $context);
         }
     }
 

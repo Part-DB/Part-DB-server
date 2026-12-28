@@ -27,7 +27,7 @@ use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\LogTargetType;
 
 /**
- * The state of a single undo or revert operation of the TimeTravel service, shared between all elements it affects.
+ * The state of a single undo or revert operation, shared between all elements it affects.
  */
 final class RevertContext
 {

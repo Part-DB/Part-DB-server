@@ -27,7 +27,8 @@ use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
-use App\Services\LogSystem\TimeTravel;
+use App\Services\LogSystem\LogDataApplier;
+use App\Services\LogSystem\RevertContext;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -177,7 +178,7 @@ final class TagAssignmentListenerTest extends KernelTestCase
         $this->assertSame('Part2,test', $log->getOldData()['tags']);
 
         //The time travel restores the tags from the log
-        self::getContainer()->get(TimeTravel::class)->applyEntry($part, $log);
+        self::getContainer()->get(LogDataApplier::class)->apply($part, $log, new RevertContext(false));
         $this->assertSame('Part2,test', $part->getTags());
     }
 
