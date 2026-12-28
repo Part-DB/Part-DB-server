@@ -58,6 +58,9 @@ export default class extends Controller {
 
         //Skip if no part_distance was given
         if (part_distance == "" || part_distance == 0) {
+            //Do not keep the results of the previous calculation
+            document.getElementById('result_parts_per_meter').textContent = '';
+            document.getElementById('result_amount').textContent = '';
             return;
         }
 
