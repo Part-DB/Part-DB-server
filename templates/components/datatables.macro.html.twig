@@ -79,7 +79,7 @@
                         <option {% if not is_granted('@parts.read') %}disabled{% endif %} value="export_xlsx" data-url="{{  path('select_export_level')}}" data-turbo="false">{% trans %}part_list.action.export_xlsx{% endtrans %}</option>
                     </optgroup>
                     <optgroup label="{% trans %}part_list.action.action.info_provider{% endtrans %}">
-                        <option {% if not is_granted('@info_providers.create_parts') %}disabled{% endif %} value="bulk_info_provider_import" data-url="{{  path('bulk_info_provider_step1')}}" data-turbo="false">{% trans %}part_list.action.bulk_info_provider_import{% endtrans %}</option>
+                        <option {% if not is_granted('@info_providers.create_parts') %}disabled{% endif %} value="bulk_info_provider_import" data-turbo="false">{% trans %}part_list.action.bulk_info_provider_import{% endtrans %}</option>
                         <option {% if not is_granted('@info_providers.create_parts') %}disabled{% endif %} value="bulk_info_provider_refresh" data-turbo="false">{% trans %}part_list.action.bulk_info_provider_refresh{% endtrans %}</option>
                     </optgroup>
                     <optgroup label="{% trans %}part_list.action.group.images{% endtrans %}">

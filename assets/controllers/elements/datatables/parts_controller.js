@@ -31,6 +31,16 @@ export default class extends DatatablesController {
     static targets = ['dt', 'selectPanel', 'selectIDs', 'selectCount', 'selectTargetPicker'];
 
     _confirmed = false;
+    /** True as soon as the target picker was initialized for the action that is selected by default */
+    _targetPickerInitialized = false;
+    /** @type {AbortController|null} Aborts the request for the targets of the previously selected action */
+    _targetRequest = null;
+
+    disconnect() {
+        this._targetRequest?.abort();
+        this._targetRequest = null;
+        super.disconnect?.();
+    }
 
     isSelectable() {
         //Parts controller is always selectable
@@ -47,6 +57,12 @@ export default class extends DatatablesController {
         if (count > 0) {
             selectPanel.classList.remove('d-none');
             selectPanel.classList.add('sticky-select-bar');
+
+            //The browser fires no change event for the action selected by default, but it can need a target too
+            if (!this._targetPickerInitialized) {
+                this._targetPickerInitialized = true;
+                this._loadTargetPicker(selectPanel.querySelector('select[name="action"]'));
+            }
         } else {
             selectPanel.classList.add('d-none');
             selectPanel.classList.remove('sticky-select-bar');
@@ -79,36 +95,80 @@ export default class extends DatatablesController {
 
         tom_select.addOptions(json, false);
 
-        //Select first element if there is one (so category select is not empty)
-        if(json.length > 0) {
-            tom_select.setValue(json[0].value);
+        //Select the first selectable element if there is one (so category select is not empty)
+        const first = json.find((option) => !option.disabled);
+        if (first) {
+            tom_select.setValue(first.value);
         }
 
-        select_element.nextElementSibling.classList.remove('d-none');
+        select_element.nextElementSibling.classList.toggle('d-none', json.length === 0);
 
         //$(select_element).selectpicker('show');
 
     }
 
     updateTargetPicker(event) {
-        const element = event.target;
+        this._targetPickerInitialized = true;
+        this._loadTargetPicker(event.target);
+    }
 
+    _loadTargetPicker(element) {
         //Extract the url from the selected option
-        const selected_option = element.options[element.options.selectedIndex];
+        const selected_option = element?.options[element.options.selectedIndex];
+        if (!selected_option) {
+            return;
+        }
         const url = selected_option.dataset.url;
 
         const select_target = this.selectTargetPickerTarget;
 
+        //Remove the targets of the previous action (this also hides the picker), so that they can not be submitted with the new one
+        this._targetRequest?.abort();
+        this._targetRequest = null;
+        this.updateOptions(select_target, []);
+
+        //The form must not be submitted before the user can see the target
+        const submit_button = this.selectPanelTarget.querySelector('button[type="submit"]');
+        submit_button.disabled = Boolean(url);
+
         if (url) {
-            fetch(url)
-                .then(response => {
-                    response.json().then(json => {
-                        this.updateOptions(select_target, json);
-                    });
+            const request = new AbortController();
+            this._targetRequest = request;
+
+            fetch(url, {signal: request.signal})
+                .then(async (response) => {
+                    if (!response.ok) {
+                        throw Object.assign(new Error(`Request to ${url} failed with status ${response.status}`), {
+                            status: response.status,
+                            statusText: response.statusText,
+                            responseText: await response.text(),
+                        });
+                    }
+                    return response.json();
+                })
+                .then((json) => {
+                    //Ignore the answer if another action was selected in the meantime
+                    if (this._targetRequest !== request) {
+                        return;
+                    }
+                    this.updateOptions(select_target, json);
+                    submit_button.disabled = false;
+                })
+                .catch((error) => {
+                    if (this._targetRequest !== request) {
+                        return;
+                    }
+                    console.error(error);
+                    //Let error_handler.js show the error. The action can not be submitted without its targets
+                    document.dispatchEvent(new CustomEvent('dt:ajaxError', {
+                        detail: {
+                            status: error.status,
+                            statusText: error.statusText,
+                            url: url,
+                            responseText: error.responseText,
+                        }
+                    }));
                 });
-        } else {
-            //Hide the select element (the tomselect button is the sibling of the select element)
-            select_target.nextElementSibling.classList.add('d-none');
         }
 
         //If the selected option has a data-turbo attribute, set it to the form
