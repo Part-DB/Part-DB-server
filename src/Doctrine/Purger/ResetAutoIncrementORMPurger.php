@@ -252,10 +252,10 @@ class ResetAutoIncrementORMPurger implements PurgerInterface, ORMPurgerInterface
                     continue;
                 }
 
-                // The database removes these references on its own, so they do not restrict the order. Respecting them
-                // would create cycles (e.g. attachments <-> attachment types), which get resolved in an arbitrary way
+                // The database resolves these references on its own, so they do not restrict the order. Respecting them
+                // would create cycles (e.g. parts <-> orderdetails), which get resolved in an arbitrary way
                 if ($assoc instanceof ToOneOwningSideMapping
-                    && array_all($assoc->joinColumns, static fn (JoinColumnMapping $column): bool => strtoupper($column->onDelete ?? '') === 'SET NULL')) {
+                    && array_all($assoc->joinColumns, static fn (JoinColumnMapping $column): bool => in_array(strtoupper($column->onDelete ?? ''), ['SET NULL', 'CASCADE'], true))) {
                     continue;
                 }
 
