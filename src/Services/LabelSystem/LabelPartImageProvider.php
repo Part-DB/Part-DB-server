@@ -29,12 +29,13 @@ use App\Services\Attachments\AttachmentManager;
 use App\Services\Attachments\PartPreviewGenerator;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Mime\MimeTypesInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Provides the main image of a part (the same image as shown in the parts table), to be embedded in a label.
  * dompdf can not load remote resources, so the image is returned as data URI, downscaled to a size suitable for labels.
  */
-final class LabelPartImageProvider
+final class LabelPartImageProvider implements ResetInterface
 {
     /** Images larger than this (in px) are downscaled, which is still enough for about 50mm at 300dpi */
     private const MAX_SIZE = 600;
@@ -53,6 +54,14 @@ final class LabelPartImageProvider
         private readonly Security $security,
         private readonly MimeTypesInterface $mimeTypes,
     ) {
+    }
+
+    /**
+     * The files can change between two requests, and the images should not stay in memory in worker mode.
+     */
+    public function reset(): void
+    {
+        $this->cache = [];
     }
 
     /**

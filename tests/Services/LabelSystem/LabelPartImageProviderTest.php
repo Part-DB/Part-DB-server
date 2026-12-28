@@ -187,4 +187,27 @@ final class LabelPartImageProviderTest extends KernelTestCase
             unlink($file);
         }
     }
+
+    public function testImagesAreNotKeptBetweenRequests(): void
+    {
+        $file = 'uploads/_label_part_image_reset_test.png';
+        @mkdir(dirname($file), 0777, true);
+        copy('public/img/footprints/Active/ICs/IC_DFS.png', $file);
+
+        try {
+            $part = self::createPartWithPicture('%SECURE%/_label_part_image_reset_test.png');
+            $before = $this->service->getImage($part);
+            $this->assertNotNull($before);
+
+            copy('public/img/footprints/Electromechanics/Connectors/RJxx/SOCKET_RJ11.png', $file);
+            self::getContainer()->get('services_resetter')->reset();
+            self::loginAs('admin');
+
+            $after = $this->service->getImage($part);
+            $this->assertNotNull($after);
+            $this->assertNotSame($before['uri'], $after['uri']);
+        } finally {
+            @unlink($file);
+        }
+    }
 }
