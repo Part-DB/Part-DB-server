@@ -18,6 +18,7 @@
  */
 
 import Swal from "../helpers/swal";
+import {trans} from "../translator";
 
 /**
  * If this class is imported the user is shown an error dialog if he calls an page via Turbo and an error is responded.
@@ -146,11 +147,34 @@ class ErrorHandlerHelper {
         this._showAlert(statusText, status, url, responseText);
     }
 
+    _handleNetworkError({request, error})
+    {
+        console.error('Request failed:', error);
+
+        //The user did not request prefetched pages yet
+        if (request?.headers?.['X-Sec-Purpose'] === 'prefetch') {
+            return;
+        }
+
+        document.getElementById('content')?.classList.remove('loading-content');
+        Swal.fire({
+            icon: 'error',
+            titleText: trans('error_handler.network_error.title'),
+            text: trans('error_handler.network_error.message'),
+        });
+    }
+
     handleError(event) {
         //Prevent default error handling
         event.preventDefault();
 
         const response = event.detail.response;
+
+        //If the server could not be reached at all, there is no response (turbo:fetch-request-error)
+        if (!response) {
+            this._handleNetworkError(event.detail);
+            return;
+        }
 
         //Ignore aborted requests.
         if (response.statusText === 'abort' || response.status == 0) {

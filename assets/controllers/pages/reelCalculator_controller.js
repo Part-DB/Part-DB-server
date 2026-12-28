@@ -39,7 +39,7 @@ export default class extends Controller {
             return;
         }
 
-        if (dia_outer**dia_outer < dia_inner**dia_inner) {
+        if (Number(dia_outer) < Number(dia_inner)) {
             AlertSwal.fire({title: this.errorOuterGreaterInnerValue});
             return;
         }

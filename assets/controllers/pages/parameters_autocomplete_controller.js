@@ -86,12 +86,12 @@ export default class extends Controller
                         + '<span>' + escape(data.name) + '</span><br>';
 
                     if (data.symbol) {
-                        tmp += '<span>' + katex.renderToString(data.symbol) + '</span>'
+                        tmp += '<span>' + katex.renderToString(data.symbol, {throwOnError: false}) + '</span>'
                     }
                     if (data.unit) {
                         let unit  = data.unit.replace(/%/g, '\\%');
                         unit = "\\mathrm{" + unit + "}";
-                        tmp += '<span class="ms-2">' + katex.renderToString('[' + unit + ']') + '</span>'
+                        tmp += '<span class="ms-2">' + katex.renderToString('[' + unit + ']', {throwOnError: false}) + '</span>'
                     }
 
 

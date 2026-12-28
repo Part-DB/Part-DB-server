@@ -517,5 +517,17 @@
         <target>Start update</target>
       </segment>
     </unit>
+    <unit id="kt3Ttll" name="error_handler.network_error.title">
+      <segment state="translated">
+        <source>error_handler.network_error.title</source>
+        <target>Server not reachable</target>
+      </segment>
+    </unit>
+    <unit id="lLXA72H" name="error_handler.network_error.message">
+      <segment state="translated">
+        <source>error_handler.network_error.message</source>
+        <target>The server could not be reached. Please check your network connection and try again.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

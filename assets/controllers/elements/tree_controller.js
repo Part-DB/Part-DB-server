@@ -45,6 +45,7 @@ export default class extends Controller {
     /** @type {BSTreeViewNode|null} */
     _hoveredNode = null;
 
+    _treeListenersRegistered = false;
     _prefetchListenersRegistered = false;
 
     connect() {
@@ -124,19 +125,31 @@ export default class extends Controller {
             },
         }, [BS5Theme, BS53Theme, FAIconTheme]);
 
+        this._registerTreeListeners();
         this._registerPrefetchListeners();
+    }
+
+    /**
+     * The listeners are registered on the tree target element, which persists when the tree is reinitialized, so this
+     * must be done only once.
+     * @private
+     */
+    _registerTreeListeners()
+    {
+        if (this._treeListenersRegistered) {
+            return;
+        }
+        this._treeListenersRegistered = true;
 
         this.treeTarget.addEventListener(EVENT_INITIALIZED, (event) => {
             /** @type {BSTreeView} */
             const treeView = event.detail.treeView;
             treeView.revealNode(treeView.getSelected());
-
-            //Add contextmenu event listener to the tree, which allows us to open the links in a new tab with a right click
-            treeView.getTreeElement().addEventListener("contextmenu", this._onContextMenu.bind(this));
         });
 
+        //Allows us to open the links in a new tab with a right click
+        this.treeTarget.addEventListener("contextmenu", this._onContextMenu.bind(this));
     }
-
 
     /**
      * Prefetch the target page of a node when hovering it, similar to what Turbo does for normal links.
