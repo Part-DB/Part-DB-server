@@ -34,7 +34,9 @@ use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\PartStockChangeType;
 use App\Entity\Parameters\AbstractParameter;
+use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
+use App\Entity\Parts\Tag;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
@@ -45,6 +47,7 @@ use App\Services\ElementTypeNameGenerator;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\PersistentCollection;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
@@ -102,6 +105,8 @@ final readonly class RequestUndoHandler
     {
         try {
             [$context, $skipped] = $this->apply($entry, $this->loadEntries($entry));
+            //Doctrine can not handle new tags anymore, while the IDs of the undeleted ones are assigned
+            array_map($this->em->persist(...), $this->findNewTags($context));
 
             return $this->timeTravel->withPersistedElements($context, fn(): UndoPreview => new UndoPreview(
                 changed: $this->changeCollector->getChanges($entry, $context, []),
@@ -141,18 +146,73 @@ final readonly class RequestUndoHandler
 
         $this->withdrawAddHelper->withLockedLots($lots, function () use ($entry, $entries): void {
             [$context] = $this->apply($entry, $entries);
+
+            //New tags can not be saved together with undeleted ones, so create them first and start again
+            $new_tags = [];
+            foreach ($this->findNewTags($context) as $tag) {
+                $new_tags[$tag->getNameKey()] ??= $tag->getName();
+            }
+            if ($new_tags !== []) {
+                $id = $entry->getID();
+                $this->em->clear();
+                $entry = $this->em->find(AbstractLogEntry::class, $id) ?? throw new UndoNotPossibleException('log.undo.missing_data');
+
+                foreach ($new_tags as $name) {
+                    $this->em->persist(Tag::forAssignment($name));
+                }
+                $this->saveAsUndo($entry, $this->em->flush(...));
+                [$context] = $this->apply($entry, $this->loadEntries($entry));
+            }
+
             foreach ($context->getRemoved() as $element) {
                 $this->em->remove($element);
             }
-
-            $this->eventUndoHelper->setMode(EventUndoMode::UNDO);
-            $this->eventUndoHelper->setUndoneEvent($entry);
-            try {
-                $this->timeTravel->flush($context);
-            } finally {
-                $this->eventUndoHelper->clearUndoneEvent();
-            }
+            $this->saveAsUndo($entry, fn() => $this->timeTravel->flush($context));
         });
+    }
+
+    /**
+     * Runs the operation, so that the log entries created by it refer to the undone entry.
+     */
+    private function saveAsUndo(AbstractLogEntry $entry, \Closure $operation): void
+    {
+        $this->eventUndoHelper->setMode(EventUndoMode::UNDO);
+        $this->eventUndoHelper->setUndoneEvent($entry);
+        try {
+            $operation();
+        } finally {
+            $this->eventUndoHelper->clearUndoneEvent();
+        }
+    }
+
+    /**
+     * Returns the tags, that have to be created because parts had them, but they do not exist anymore (e.g. as unused tags
+     * are deleted automatically). They only need a special treatment, if other tags are undeleted.
+     *
+     * @return list<Tag> Contains multiple tags with the same name, if multiple parts get it
+     */
+    private function findNewTags(RevertContext $context): array
+    {
+        $undeleted = $context->getAllUndeleted();
+        if (!array_any($undeleted, static fn(AbstractDBElement $element): bool => $element instanceof Tag)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ([...$undeleted, ...($this->em->getUnitOfWork()->getIdentityMap()[Part::class] ?? [])] as $part) {
+            $tags = $part instanceof Part ? $part->getTagEntities() : null;
+            //Do not load the tags of parts, whose tags were not changed
+            if ($tags === null || ($tags instanceof PersistentCollection && !$tags->isInitialized())) {
+                continue;
+            }
+            foreach ($tags as $tag) {
+                if ($tag->getID() === null) {
+                    $result[] = $tag;
+                }
+            }
+        }
+
+        return $result;
     }
 
     /**

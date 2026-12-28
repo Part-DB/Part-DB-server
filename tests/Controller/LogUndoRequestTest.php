@@ -787,6 +787,58 @@ final class LogUndoRequestTest extends WebTestCase
         self::assertEqualsCanonicalizing(['common-tag', 'rare-tag'], explode(',', $this->find(Part::class, $a)->getTags()));
     }
 
+    /**
+     * Tags are deleted automatically if no part uses them anymore, so a part can lose them in different requests.
+     */
+    public function testTagsDeletedLaterAreCreatedAgain(): void
+    {
+        $ids = [$this->createPart('A'), $this->createPart('B'), $this->createPart('C')];
+        $set_tags = fn (string ...$tags): int => $this->asRequest(function () use ($ids, $tags): void {
+            foreach ($tags as $i => $names) {
+                $this->find(Part::class, $ids[$i])->setTags($names);
+            }
+            $this->em()->flush();
+        });
+        $tag_id = fn (string $name): ?int => $this->em()->getRepository(Tag::class)->findOneByName($name)?->getID();
+
+        //One part is deleted by the request, two others are edited
+        $set_tags('common-tag,rare-tag', 'common-tag,other-tag', 'common-tag');
+        $rare_id = $tag_id('rare-tag');
+        $part = 0;
+        $this->asRequest(function () use (&$part): void {
+            $element = $this->newPart('Deleted')->setTags('common-tag');
+            $this->em()->flush();
+            $part = $element->getID();
+        });
+        $entry = $this->asRequest(function () use ($ids, $part): void {
+            $this->find(Part::class, $ids[0])->setTags('');
+            $this->find(Part::class, $ids[1])->setTags('other-tag');
+            $this->em()->remove($this->find(Part::class, $part));
+            $this->em()->flush();
+        });
+        self::assertNull($tag_id('rare-tag'));
+        $set_tags('', 'other-tag', '');
+        self::assertNull($tag_id('common-tag'));
+
+        $crawler = $this->preview($entry);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('common-tag', $crawler->filter('table')->text());
+        //The preview must not save anything
+        self::assertNull($tag_id('common-tag'));
+        $this->undo($entry);
+
+        $names = fn (int $id): array => $this->find(Part::class, $id)->getTagNames();
+        self::assertSame([['common-tag', 'rare-tag'], ['common-tag', 'other-tag'], [], ['common-tag']],
+            array_map($names, [...$ids, $part]));
+        self::assertSame($rare_id, $tag_id('rare-tag'));
+        self::assertGreaterThan(0, $tag_id('common-tag'));
+        self::assertSame(1, $this->em()->getRepository(Tag::class)->count(['name' => 'common-tag']));
+
+        //New tags get normal IDs again afterward
+        $set_tags('common-tag,new-tag');
+        self::assertGreaterThan(0, $tag_id('new-tag'));
+    }
+
     public function testRecreatedTagIsUsed(): void
     {
         [$a, $b, $entry] = $this->removeTags();

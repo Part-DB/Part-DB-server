@@ -369,8 +369,7 @@ class LogController extends AbstractController
             //E.g. it would delete a part lot, or move a BOM entry to another part, that stock is reserved for.
             $this->addFlash('error', 'log.undo.blocked_by_reservations');
         } catch (NoUndeleteDataException|EntityNotFoundException|ConstraintViolationException|EntityMissingAssignedId) {
-            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted.
-            //New tags can not be created together with restored ones, if a tag of a part was deleted separately
+            //E.g. the log does not contain the data of a deleted element, or the old category of a part was deleted
             $this->addFlash('error', 'log.undo.missing_data');
         }
 
