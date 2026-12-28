@@ -237,6 +237,32 @@ final class ProjectBuildHelperTest extends WebTestCase
         $this->assertTrue(BigDecimal::of('27.00')->isEqualTo($result));
     }
     
+    public function testBulkPricesAreUsedForSubprojects(): void
+    {
+        $part = $this->makePartWithPrice(3.00);
+        $part->getOrderdetails()->first()->addPricedetail((new Pricedetail())->setMinDiscountQuantity(10)->setPrice(BigDecimal::of('1.00')));
+
+        $subproject = new Project();
+        $subproject->addBomEntry((new ProjectBOMEntry())->setPart($part)->setQuantity(1));
+        $build_part = new Part();
+        $build_part->setBuiltProject($subproject);
+
+        $project = new Project();
+        $entry = (new ProjectBOMEntry())->setPart($build_part)->setQuantity(2);
+        $project->addBomEntry($entry);
+
+        //2 pieces are below the bulk discount, 5 builds need 10 pieces
+        $this->assertEqualsWithDelta(6.0, $this->service->calculateTotalBuildPrice($project, 1)?->toFloat(), 1e-9);
+        $this->assertEqualsWithDelta(10.0, $this->service->calculateTotalBuildPrice($project, 5)?->toFloat(), 1e-9);
+        $this->assertEqualsWithDelta(3.0, $this->service->getEntryUnitPrice($entry, 1)->toFloat(), 1e-9);
+        $this->assertEqualsWithDelta(1.0, $this->service->getEntryUnitPrice($entry, 5)->toFloat(), 1e-9);
+
+        //Only the used share is counted
+        $entry->setQuantity(0.5);
+        $this->assertEqualsWithDelta(1.5, $this->service->calculateTotalBuildPrice($project, 1)?->toFloat(), 1e-9);
+        $this->assertEqualsWithDelta(3.0, $this->service->getEntryUnitPrice($entry, 1)->toFloat(), 1e-9);
+    }
+
     public function testCalculateTotalBuildPriceWithProjectsUsingEachOther(): void
     {
         $projects = [new Project(), new Project()];

@@ -252,7 +252,18 @@ final readonly class ProjectBuildHelper
         $has_price = false;
 
         foreach ($project->getBomEntries() as $entry) {
-            $unit_price = $this->getBomEntryUnitPrice($entry, $number_of_builds, $currency, $parent_projects);
+            $sub_project = $entry->getPart()?->getBuiltProject();
+            if ($sub_project instanceof Project) {
+                //Do not multiply the unit price here, as it is rounded
+                $price = $this->getSubProjectPrice($sub_project, $entry->getQuantity() * $number_of_builds, $currency, $parent_projects);
+                if ($price !== null) {
+                    $has_price = true;
+                    $total = $total->plus($price);
+                }
+                continue;
+            }
+
+            $unit_price = $this->getBomEntryUnitPrice($entry, $number_of_builds, $currency);
             if ($unit_price === null) {
                 continue;
             }
@@ -261,6 +272,30 @@ final readonly class ProjectBuildHelper
         }
 
         return $has_price ? $total : null;
+    }
+
+    /**
+     * Calculates the price of the given amount of builds of a sub project. All of them are built together, so the bulk
+     * prices for the whole amount apply.
+     *
+     * @param  Project[]  $parent_projects
+     */
+    private function getSubProjectPrice(Project $sub_project, float $amount, ?Currency $currency, array $parent_projects): ?BigDecimal
+    {
+        //If the sub project (indirectly) contains itself, its price can not be determined
+        if (in_array($sub_project, $parent_projects, true)) {
+            return null;
+        }
+
+        //Only whole projects can be built, but only the used share of them is part of the price
+        $amount = round($amount, self::AMOUNT_PRECISION);
+        $builds = max(1, (int) ceil($amount));
+        $total = $this->calculateTotalBuildPriceRecursive($sub_project, $builds, $currency, $parent_projects);
+        if ($total === null || $amount === (float) $builds) {
+            return $total;
+        }
+
+        return $total->multipliedBy(BigDecimal::fromFloatShortest($amount))->dividedBy($builds, 10, RoundingMode::HalfUp);
     }
 
     /**
@@ -308,19 +343,18 @@ final readonly class ProjectBuildHelper
      * Returns the effective unit price for a single piece of the given BOM entry,
      * taking bulk pricing into account for N builds. The price is returned in the given currency (null for the base
      * currency).
-     *
-     * @param  Project[]  $parent_projects
      */
-    private function getBomEntryUnitPrice(ProjectBOMEntry $entry, int $number_of_builds, ?Currency $currency, array $parent_projects = []): ?BigDecimal
+    private function getBomEntryUnitPrice(ProjectBOMEntry $entry, int $number_of_builds, ?Currency $currency): ?BigDecimal
     {
         $built_project = $entry->getPart()?->getBuiltProject();
         if ($built_project instanceof Project) {
-            //If the sub project (indirectly) contains itself, its price can not be determined
-            if (in_array($built_project, $parent_projects, true)) {
-                return null;
+            $amount = $entry->getQuantity() * $number_of_builds;
+            if ($amount <= 0) {
+                $amount = 1;
             }
 
-            return $this->calculateTotalBuildPriceRecursive($built_project, 1, $currency, $parent_projects);
+            return $this->getSubProjectPrice($built_project, $amount, $currency, [])
+                ?->dividedBy(BigDecimal::fromFloatShortest($amount), 10, RoundingMode::HalfUp);
         }
 
         if ($entry->getPart() instanceof Part) {
