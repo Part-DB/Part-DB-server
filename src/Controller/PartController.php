@@ -519,6 +519,12 @@ final class PartController extends AbstractController
         $this->denyAccessUnlessGranted('edit', $target);
         $this->denyAccessUnlessGranted('delete', $other);
 
+        $conflict = $this->getBuildPartMergeConflict($target, $other);
+        if ($conflict !== null) {
+            $this->addFlash('error', $conflict);
+            return $this->redirectToRoute('part_info', ['id' => $target->getID()]);
+        }
+
         //Save the old name of the target part for the template
         $target_name = $target->getName();
 
@@ -529,6 +535,27 @@ final class PartController extends AbstractController
             'tname_before' => $target_name,
             'other_part' => $other,
         ]);
+    }
+
+    /**
+     * Checks if the given parts can not be merged, because at least one of them represents the builds of a project.
+     * @return string|null The translation key of the reason, or null if the parts can be merged
+     */
+    private function getBuildPartMergeConflict(Part $target, Part $other): ?string
+    {
+        //A part can only represent the builds of one project, so the other project would lose its build part
+        if ($target->isProjectBuildPart() && $other->isProjectBuildPart()) {
+            return 'part.merge.flash.both_are_build_parts';
+        }
+
+        //The merged part would be used in the BOM of the project it represents the builds of
+        foreach ([[$target, $other], [$other, $target]] as [$build_part, $used_part]) {
+            if ($build_part->isProjectBuildPart() && in_array($build_part->getBuiltProject(), $used_part->getProjects(), true)) {
+                return 'part.merge.flash.build_part_used_in_own_project';
+            }
+        }
+
+        return null;
     }
 
     #[Route(path: '/{id}/from_info_provider/{providerKey}/{providerId}/update', name: 'info_providers_update_part', requirements: ['providerId' => '.+'])]
@@ -602,7 +629,13 @@ final class PartController extends AbstractController
 
         $form = $this->createForm(PartBaseType::class, $new_part, $form_options);
 
+        //The other part gets deleted by the merge, so its IPN must not count as used, when the form is validated.
+        //It is restored directly afterward, so that it is still part of the log entry of the deletion.
+        $other_part = $mode === 'merge' ? ($merge_infos['other_part'] ?? null) : null;
+        $other_ipn = $other_part?->getIpn();
+        $other_part?->setIpn(null);
         $form->handleRequest($request);
+        $other_part?->setIpn($other_ipn);
 
         //A part lot that still has active reservations for planned builds must not be removed via the
         //part edit form's collection widget, as that would silently break the reservation invariant.
@@ -657,10 +690,16 @@ final class PartController extends AbstractController
 
             //When we are in merge mode, we have to remove the other part
             if ($mode === 'merge') {
-                $this->em->remove($merge_infos['other_part']);
+                $this->em->wrapInTransaction(function () use ($other_part): void {
+                    //Doctrine updates the merged part before it deletes the other one, so the unique values, which the
+                    //merged part can take over, must be released first
+                    $this->em->createQuery('UPDATE '.Part::class.' p SET p.ipn = NULL, p.built_project = NULL WHERE p = :part')
+                        ->execute(['part' => $other_part]);
+                    $this->em->remove($other_part);
+                });
+            } else {
+                $this->em->flush();
             }
-
-            $this->em->flush();
             if ($mode === 'new') {
                 $this->addFlash('success', 'part.created_flash');
             } elseif ($mode === 'edit') {

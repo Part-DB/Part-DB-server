@@ -47,6 +47,11 @@ class UniquePartIpnValidator extends ConstraintValidator
         $existingParts = $repository->findBy(['ipn' => $value]);
 
         foreach ($existingParts as $existingPart) {
+            //The IPN was already released (e.g. as the part is merged into the current one), but not saved yet
+            if ($existingPart->getIpn() === null) {
+                continue;
+            }
+
             if ($currentPart->getId() !== $existingPart->getId()) {
                 $this->context->buildViolation($constraint->message)
                     ->setParameter('{{ value }}', $value)

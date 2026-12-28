@@ -96,10 +96,43 @@ class PartMerger implements EntityMergerInterface
             return $t;
         }, $target, $other, 'providerReference');
 
+        $this->mergeEdaInfo($target, $other);
+        $this->mergeBuiltProject($target, $other);
+
         //Merge the collections
         $this->mergeCollectionFields($target, $other, $context);
 
         return $target;
+    }
+
+    /**
+     * Fills the EDA fields, which are not set on the target part, with the values of the other part.
+     */
+    private function mergeEdaInfo(Part $target, Part $other): void
+    {
+        $target_info = $target->getEdaInfo();
+        $other_info = $other->getEdaInfo();
+
+        foreach (['reference_prefix', 'value', 'visibility', 'exclude_from_bom', 'exclude_from_board', 'exclude_from_sim',
+            'kicad_symbol', 'kicad_footprint'] as $field) {
+            $this->useCallback(
+                //False is an explicit choice for the trinary fields, so only null and empty strings count as not set
+                static fn(string|bool|null $t, string|bool|null $o): string|bool|null => $t === null || $t === '' ? $o : $t,
+                $target_info, $other_info, $field
+            );
+        }
+    }
+
+    /**
+     * If only the other part represents the builds of a project, then the target part takes over this role, as the
+     * project would lose its build part otherwise. A part can only represent the builds of one project, so nothing is
+     * changed if the target part is already a build part.
+     */
+    private function mergeBuiltProject(Part $target, Part $other): void
+    {
+        if ($target->getBuiltProject() === null) {
+            $other->getBuiltProject()?->setBuildPart($target);
+        }
     }
 
     private function comparePartAssociations(PartAssociation $t, PartAssociation $o): bool

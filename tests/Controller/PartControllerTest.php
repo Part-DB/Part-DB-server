@@ -35,6 +35,7 @@ use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Services\InfoProviderSystem\DTOs\BulkSearchResponseDTO;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -640,6 +641,124 @@ final class PartControllerTest extends WebTestCase
         self::assertInstanceOf(PartLot::class, $lot);
 
         return $lot->getID();
+    }
+
+    /**
+     * The merged part takes over unique values of the other part, which still has them in the database until it is deleted
+     */
+    public function testMergeTakesOverIpnAndBuiltProject(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        [$target, $other] = $this->createPartsToMerge($entityManager);
+
+        $other->setIpn('MERGE-IPN-1');
+        $other->getEdaInfo()->setKicadSymbol('Device:R');
+        $project = new Project();
+        $project->setName('Merge Built Project');
+        $project->setBuildPart($other);
+        $entityManager->persist($project);
+        $entityManager->flush();
+        [$targetId, $otherId, $projectId] = [$target->getID(), $other->getID(), $project->getID()];
+        $entityManager->clear();
+
+        $crawler = $client->request('GET', "/en/part/{$targetId}/merge/{$otherId}");
+        $this->assertResponseIsSuccessful();
+        $client->submit($crawler->filter('button[name="part_base[save]"]')->form());
+        $this->assertResponseRedirects();
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $entityManager->clear();
+        $this->assertNull($entityManager->find(Part::class, $otherId));
+        $merged = $entityManager->find(Part::class, $targetId);
+        $this->assertSame('MERGE-IPN-1', $merged->getIpn());
+        $this->assertSame('Device:R', $merged->getEdaInfo()->getKicadSymbol());
+        $this->assertSame($targetId, $entityManager->find(Project::class, $projectId)?->getBuildPart()?->getID());
+    }
+
+    public function testMergeStillRejectsTheIpnOfAThirdPart(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        [$target, $other, $third] = $this->createPartsToMerge($entityManager);
+        $third->setIpn('MERGE-IPN-2');
+        $entityManager->flush();
+        [$targetId, $otherId] = [$target->getID(), $other->getID()];
+        $entityManager->clear();
+
+        $crawler = $client->request('GET', "/en/part/{$targetId}/merge/{$otherId}");
+        $form = $crawler->filter('button[name="part_base[save]"]')->form();
+        $form['part_base[ipn]'] = 'MERGE-IPN-2';
+        $client->submit($form);
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $entityManager->clear();
+        $this->assertNotNull($entityManager->find(Part::class, $otherId));
+    }
+
+    public function testMergeOfTwoBuildPartsIsRefused(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        [$target, $other] = $this->createPartsToMerge($entityManager);
+        foreach ([$target, $other] as $part) {
+            $project = new Project();
+            $project->setName('Project of '.$part->getName());
+            $project->setBuildPart($part);
+            $entityManager->persist($project);
+        }
+        $entityManager->flush();
+
+        $client->request('GET', "/en/part/{$target->getID()}/merge/{$other->getID()}");
+        $this->assertResponseRedirects("/en/part/{$target->getID()}/info");
+        $client->followRedirect();
+        $this->assertStringContainsString('both represent the builds of a', (string) $client->getResponse()->getContent());
+    }
+
+    public function testMergeOfBuildPartUsedInItsOwnProjectIsRefused(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        [$target, $other] = $this->createPartsToMerge($entityManager);
+        $project = new Project();
+        $project->setName('Merge Own Project');
+        $project->setBuildPart($other);
+        $entry = (new ProjectBOMEntry())->setQuantity(1.0);
+        $project->addBomEntry($entry);
+        $target->addProjectBomEntry($entry);
+        $entityManager->persist($project);
+        $entityManager->flush();
+        [$targetId, $otherId] = [$target->getID(), $other->getID()];
+        $entityManager->clear();
+
+        foreach ([[$targetId, $otherId], [$otherId, $targetId]] as [$a, $b]) {
+            $client->request('GET', "/en/part/{$a}/merge/{$b}");
+            $this->assertResponseRedirects("/en/part/{$a}/info");
+        }
+    }
+
+    /**
+     * @return Part[]
+     */
+    private function createPartsToMerge(EntityManagerInterface $entityManager): array
+    {
+        $category = $entityManager->find(Category::class, 1);
+        $parts = [];
+        foreach (['Merge Target', 'Merge Other', 'Merge Third'] as $name) {
+            $part = new Part();
+            $part->setName($name);
+            $part->setCategory($category);
+            $entityManager->persist($part);
+            $parts[] = $part;
+        }
+        $entityManager->flush();
+
+        return $parts;
     }
 
     private function loginAsUser($client, string $username): void

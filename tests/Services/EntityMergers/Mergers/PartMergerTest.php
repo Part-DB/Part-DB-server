@@ -702,4 +702,53 @@ final class PartMergerTest extends KernelTestCase
         $this->assertCount(1, $associations);
         $this->assertSame($third, reset($associations)->getOther());
     }
+
+    public function testMergeEdaInfoFillsOnlyUnsetFields(): void
+    {
+        $target = new Part();
+        $target->getEdaInfo()->setKicadSymbol('Device:R')->setValue('')->setVisibility(false);
+
+        $other = new Part();
+        $other->getEdaInfo()->setKicadSymbol('Device:C')->setKicadFootprint('Resistor_SMD:R_0603')->setReferencePrefix('R')
+            ->setValue('10k')->setVisibility(true)->setExcludeFromBom(true)->setExcludeFromBoard(false)->setExcludeFromSim(true);
+
+        $info = $this->merger->merge($target, $other)->getEdaInfo();
+
+        //Values of the target are kept, including an explicit false
+        $this->assertSame('Device:R', $info->getKicadSymbol());
+        $this->assertFalse($info->getVisibility());
+        //Everything else is taken over
+        $this->assertSame('Resistor_SMD:R_0603', $info->getKicadFootprint());
+        $this->assertSame('R', $info->getReferencePrefix());
+        $this->assertSame('10k', $info->getValue());
+        $this->assertTrue($info->getExcludeFromBom());
+        $this->assertFalse($info->getExcludeFromBoard());
+        $this->assertTrue($info->getExcludeFromSim());
+    }
+
+    public function testMergeTakesOverTheBuiltProject(): void
+    {
+        $target = new Part();
+        $other = new Part();
+        $project = new Project();
+        $project->setBuildPart($other);
+
+        $merged = $this->merger->merge($target, $other);
+        $this->assertSame($project, $merged->getBuiltProject());
+        $this->assertSame($merged, $project->getBuildPart());
+    }
+
+    public function testMergeKeepsTheBuiltProjectOfTheTarget(): void
+    {
+        $target = new Part();
+        $project = new Project();
+        $project->setBuildPart($target);
+        $other = new Part();
+        $other_project = new Project();
+        $other_project->setBuildPart($other);
+
+        $this->merger->merge($target, $other);
+        $this->assertSame($project, $target->getBuiltProject());
+        $this->assertSame($other, $other_project->getBuildPart());
+    }
 }

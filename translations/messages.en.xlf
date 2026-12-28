@@ -9986,6 +9986,18 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>Data not saved yet. Review the changes and click save to persist the new data.</target>
       </segment>
     </unit>
+    <unit id="DC2vt16" name="part.merge.flash.both_are_build_parts">
+      <segment state="translated">
+        <source>part.merge.flash.both_are_build_parts</source>
+        <target>These [[part]] can not be merged, because both represent the builds of a [project]. A [part] can only represent the builds of one [project].</target>
+      </segment>
+    </unit>
+    <unit id="cVx5N0f" name="part.merge.flash.build_part_used_in_own_project">
+      <segment state="translated">
+        <source>part.merge.flash.build_part_used_in_own_project</source>
+        <target>These [[part]] can not be merged, because one of them represents the builds of a [project], which uses the other one in its BOM.</target>
+      </segment>
+    </unit>
     <unit id="NmsEQ7I" name="user.edit.flash.permissions_fixed">
       <segment state="translated">
         <source>user.edit.flash.permissions_fixed</source>
