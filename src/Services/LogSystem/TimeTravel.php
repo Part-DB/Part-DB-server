@@ -467,7 +467,8 @@ class TimeTravel
                     || ClassMetadata::ONE_TO_MANY === $mapping['type'])
                 && !$mapping['isOwningSide']
             ) {
-                if ($element->getLastModified() >= $timestamp) {
+                //Changes of elements that do not belong to this one (e.g. the BOM entries using a part) do not modify it
+                if ($element->getLastModified() >= $timestamp || (!$context->forSaving && !$this->isOwnedCollection($mapping))) {
                     $this->revertCollection($element, $mapping, $timestamp, $context);
                 }
             }
@@ -516,7 +517,7 @@ class TimeTravel
 
         //Elements that belong to the element (e.g. the lots of a part) are always reverted. Others (e.g. the BOM entries
         //using a part) are only reverted for display, and only if there are few of them
-        $owned = $mapping instanceof OneToManyAssociationMapping && $mapping->orphanRemoval;
+        $owned = $this->isOwnedCollection($mapping);
         if (!$owned && $context->forSaving) {
             return;
         }
@@ -551,6 +552,14 @@ class TimeTravel
 
             $this->doRevert($target_element, $timestamp, $context);
         }
+    }
+
+    /**
+     * Checks if the elements of the collection belong to the element with the collection, and can not exist without it.
+     */
+    private function isOwnedCollection(AssociationMapping $mapping): bool
+    {
+        return $mapping instanceof OneToManyAssociationMapping && $mapping->orphanRemoval;
     }
 
     /**

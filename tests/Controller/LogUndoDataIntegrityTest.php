@@ -356,6 +356,36 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testHistoryViewShowsOldQuantitiesInProjects(): void
+    {
+        $part = (new Part())->setName('Part')->setCategory($this->em()->find(Category::class, 1));
+        $entry = (new ProjectBOMEntry())->setPart($part)->setQuantity(3);
+        $project = (new Project())->setName('Project')->addBomEntry($entry);
+        $this->em()->persist($part);
+        $this->em()->persist($project);
+        $this->em()->flush();
+        //The part itself is not changed since then
+        $time = new \DateTimeImmutable('-1 hour');
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.timestamp = :time')
+            ->setParameter('time', $time, 'datetime_immutable')->execute();
+        foreach ([Part::class, ProjectBOMEntry::class] as $class) {
+            $this->em()->createQuery("UPDATE $class e SET e.lastModified = :time")->setParameter('time', $time, 'datetime_immutable')->execute();
+        }
+        $this->em()->clear();
+        $this->em()->find(ProjectBOMEntry::class, $entry->getID())->setQuantity(8);
+        $this->em()->flush();
+        $this->em()->clear();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $quantity = fn (string $url): string => $this->client->request('GET', '/en/part/'.$part->getID().'/info'.$url)
+            ->filter('#projects table tbody tr td')->eq(3)->text();
+        self::assertStringStartsWith('8', $quantity(''));
+        self::assertStringStartsWith('3', $quantity('/'.(time() - 1800)));
+        //It is only displayed
+        $this->em()->clear();
+        self::assertSame(8.0, $this->em()->find(ProjectBOMEntry::class, $entry->getID())->getQuantity());
+    }
+
     /**
      * The log entries for the creation of the restored elements need their IDs, and are therefore saved after them.
      */
