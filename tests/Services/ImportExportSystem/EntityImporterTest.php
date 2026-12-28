@@ -190,6 +190,33 @@ EOT;
         $this->assertSame($parent, $element2->getParent());
     }
 
+    public function testMassCreationIgnoresIndentationOfEmptyLines(): void
+    {
+        $errors = [];
+        $results = $this->service->massCreation("Empty 1\n  Empty 1.1\n\n  Empty 1.2\r\n\r\n  Empty 1.3\nEmpty 2", AttachmentType::class, null, $errors);
+
+        $this->assertCount(0, $errors);
+        $this->assertSame(['Empty 1', 'Empty 1→Empty 1.1', 'Empty 1→Empty 1.2', 'Empty 1→Empty 1.3', 'Empty 2'],
+            array_map(static fn (AttachmentType $type): string => $type->getFullPath('→'), $results));
+    }
+
+    public function testMassCreationOfIdenticalSubtrees(): void
+    {
+        $errors = [];
+        $results = $this->service->massCreation("Tree A\n  X\n    Y\nTree B\n  X\n    Y", AttachmentType::class, null, $errors);
+
+        $this->assertCount(0, $errors);
+        $this->assertSame(['Tree A', 'Tree A→X', 'Tree A→X→Y', 'Tree B', 'Tree B→X', 'Tree B→X→Y'],
+            array_map(static fn (AttachmentType $type): string => $type->getFullPath('→'), $results));
+    }
+
+    public function testMassCreationReturnsRepeatedNamesOnce(): void
+    {
+        $errors = [];
+        $this->assertCount(1, $this->service->massCreation("Repeated\nRepeated", AttachmentType::class, null, $errors));
+        $this->assertCount(1, $this->service->massCreation("Repeated\nRepeated", LabelProfile::class, null, $errors));
+    }
+
     public function testMassCreationErrors(): void
     {
         $errors = [];

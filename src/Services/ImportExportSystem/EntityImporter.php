@@ -116,7 +116,11 @@ final readonly class EntityImporter
         $repo = $this->em->getRepository($class_name);
 
         $errors = [];
+        //Indexed by the object ID, as elements that already existed or were created by a previous line are returned multiple times.
+        //The elements must not be compared by their content, as this fails for the circular references between parents and children.
         $valid_entities = [];
+        //Elements without a tree structure are not reused by the repository, so remember them to not create duplicates
+        $created_by_name = [];
 
         $current_parent = $parent;
         $last_element = $parent;
@@ -124,6 +128,11 @@ final readonly class EntityImporter
         $indentations = [0];
 
         foreach ($names as $name) {
+            //Skip empty lines (elements must have a name). They have no meaningful indentation, so they must not change the current parent
+            if ('' === trim($name)) {
+                continue;
+            }
+
             //Count indentation level (whitespace characters at the beginning of the line)
             $identSize = strlen($name) - strlen(ltrim($name));
 
@@ -140,10 +149,6 @@ final readonly class EntityImporter
             }
 
             $name = trim($name);
-            if ('' === $name) {
-                //Skip empty lines (StrucuralDBElements must have a name)
-                continue;
-            }
 
             /** @var AbstractStructuralDBElement $entity */
             //Create new element with given name. Using the function from the repository, to correctly reuse existing elements
@@ -160,8 +165,12 @@ final readonly class EntityImporter
                     throw new InvalidArgumentException('getNewEntityFromPath returned an empty array!');
                 }
             } else { //Otherwise just create a new entity
+                if (isset($created_by_name[$name])) {
+                    continue;
+                }
                 $entity = new $class_name;
                 $entity->setName($name);
+                $created_by_name[$name] = $entity;
                 $entities = [$entity];
             }
 
@@ -176,7 +185,7 @@ final readonly class EntityImporter
                 $tmp->addAll($this->checkPermissionRelevantFields($entity, $permissionContext));
                 //If no error occured, write entry to DB:
                 if (0 === count($tmp)) {
-                    $valid_entities[] = $entity;
+                    $valid_entities[spl_object_id($entity)] = $entity;
                 } else { //Otherwise log error
                     $errors[] = [
                         'entity' => $entity,
@@ -191,8 +200,7 @@ final readonly class EntityImporter
             }
         }
 
-        //Only return objects once
-        return array_values(array_unique($valid_entities, SORT_REGULAR));
+        return array_values($valid_entities);
     }
 
     /**
