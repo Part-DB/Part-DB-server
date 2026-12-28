@@ -111,7 +111,7 @@ final readonly class OAuthTokenManager
         }
 
         //Persist the token
-        $token->replaceWithNewToken($new_token);
+        $token->replaceWithNewToken($new_token, keepRefreshToken: true);
         $this->entityManager->flush();
 
         return $token;

@@ -126,10 +126,16 @@ class OAuthToken extends AbstractNamedDBElement implements AccessTokenInterface
         return $this->refresh_token === null;
     }
 
-    public function replaceWithNewToken(AccessTokenInterface $accessToken): void
+    /**
+     * Replaces the values of this token with the ones of the given access token.
+     * @param  bool  $keepRefreshToken  If true, the current refresh token is kept, if the new token does not contain one.
+     * This is needed when refreshing a token, as the provider is not required to issue a new refresh token then
+     * (see RFC 6749, section 6).
+     */
+    public function replaceWithNewToken(AccessTokenInterface $accessToken, bool $keepRefreshToken = false): void
     {
         $this->token = $accessToken->getToken();
-        $this->refresh_token = $accessToken->getRefreshToken();
+        $this->refresh_token = $accessToken->getRefreshToken() ?? ($keepRefreshToken ? $this->refresh_token : null);
         //If no expiration date is given, we set it to the default expiration time
         $this->expires_at = self::unixTimestampToDatetime($accessToken->getExpires() ?? time() + self::DEFAULT_EXPIRATION_TIME);
     }
