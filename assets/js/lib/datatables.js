@@ -200,8 +200,10 @@ function reportAjaxError(url, err) {
  * @param {HTMLElement} root The element the datatable should be rendered into.
  * @param config
  * @param options
+ * @param {function(): boolean} isCancelled If this returns true when the data was loaded, no table is created and the
+ * promise is fulfilled with null.
  */
-export function initDataTables(root, config, options) {
+export function initDataTables(root, config, options, isCancelled = () => false) {
     //Update default used url, so it reflects the current location (useful on single side apps)
     //CHANGED jbtronics: Preserve the get parameters (needed so we can pass additional params to query)
     defaults.url = window.location.origin + window.location.pathname + window.location.search;
@@ -240,6 +242,12 @@ export function initDataTables(root, config, options) {
             //CHANGED jbtronics: Request the saved page length, so the initial data matches the length restored from the state
             length: config.initial_length ?? undefined,
         }).then(function(data) {
+            //CHANGED jbtronics: The table is not needed anymore (e.g. the user has already opened another page)
+            if (isCancelled()) {
+                fulfill(null);
+                return;
+            }
+
             var baseState;
 
             // Merge all options from different sources together and add the Ajax loader
@@ -322,6 +330,11 @@ export function initDataTables(root, config, options) {
 
             fulfill(dt);
         }).catch(function(err) {
+            if (isCancelled()) {
+                fulfill(null);
+                return;
+            }
+
             console.error('DataTables request failed: ' + err.message);
             reportAjaxError(initialUrl, err);
             reject(err);
