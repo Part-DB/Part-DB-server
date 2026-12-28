@@ -39,6 +39,9 @@ final class RevertContext
     /** @var AbstractDBElement[] The elements that were removed, because they did not exist yet */
     private array $removed = [];
 
+    /** @var \WeakMap<AbstractDBElement, string[]> The collections that still have their current state, by their owner */
+    private \WeakMap $keptCollections;
+
     private bool $incomplete = false;
 
     private bool $stockKept = false;
@@ -52,6 +55,7 @@ final class RevertContext
     public function __construct(public readonly bool $forSaving, private readonly ?\Closure $mayRevert = null)
     {
         $this->reverted = new \WeakMap();
+        $this->keptCollections = new \WeakMap();
     }
 
     public function mayRevert(AbstractDBElement $element): bool
@@ -106,6 +110,22 @@ final class RevertContext
     public function getRemoved(): array
     {
         return $this->removed;
+    }
+
+    /**
+     * Marks that the collection was not reverted for display, because it contains too many elements.
+     */
+    public function markCollectionKept(AbstractDBElement $element, string $collection_name): void
+    {
+        $this->keptCollections[$element] = [...($this->keptCollections[$element] ?? []), $collection_name];
+    }
+
+    /**
+     * Whether the collection of the element is displayed in its current state.
+     */
+    public function isCollectionKept(AbstractDBElement $element, string $collection_name): bool
+    {
+        return in_array($collection_name, $this->keptCollections[$element] ?? [], true);
     }
 
     /**

@@ -517,7 +517,11 @@ class TimeTravel
         //Elements that belong to the element (e.g. the lots of a part) are always reverted. Others (e.g. the BOM entries
         //using a part) are only reverted for display, and only if there are few of them
         $owned = $mapping instanceof OneToManyAssociationMapping && $mapping->orphanRemoval;
-        if (!$owned && ($context->forSaving || count($collection) > self::MAX_FOREIGN_COLLECTION_SIZE)) {
+        if (!$owned && $context->forSaving) {
+            return;
+        }
+        if (!$owned && count($collection) > self::MAX_FOREIGN_COLLECTION_SIZE) {
+            $context->markCollectionKept($element, $mapping->fieldName);
             return;
         }
 

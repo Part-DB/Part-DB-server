@@ -116,10 +116,12 @@ final class PartController extends AbstractController
         $this->denyAccessUnlessGranted('read', $part);
 
         $timeTravel_timestamp = null;
+        $current_projects_shown = false;
         if (null !== $timestamp) {
             $this->denyAccessUnlessGranted('show_history', $part);
             $timeTravel_timestamp = TimeTravel::parseTimestamp($timestamp);
-            $timeTravel->revertEntityToTimestamp($part, $timeTravel_timestamp);
+            $current_projects_shown = $timeTravel->revertEntityToTimestamp($part, $timeTravel_timestamp)
+                ->isCollectionKept($part, 'project_bom_entries');
         }
 
         if ($this->isGranted('show_history', $part)) {
@@ -166,6 +168,7 @@ final class PartController extends AbstractController
                 'pricedetail_helper' => $this->pricedetailHelper,
                 'pictures' => $this->partPreviewGenerator->getPreviewAttachments($part),
                 'timeTravel' => $timeTravel_timestamp,
+                'current_projects_shown' => $current_projects_shown,
                 'description_params' => $this->partInfoSettings->extractParamsFromDescription ? $parameterExtractor->extractParameters($part->getDescription()) : [],
                 'comment_params' => $this->partInfoSettings->extractParamsFromNotes ? $parameterExtractor->extractParameters($part->getComment()) : [],
                 'withdraw_add_helper' => $withdrawAddHelper,

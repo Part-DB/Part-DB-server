@@ -17903,5 +17903,11 @@ Buerklin-API Authentication server:
         <target>This change can not be undone or reverted, because it would create duplicates or lock you out. Open the preview for details.</target>
       </segment>
     </unit>
+    <unit id="rY6OIAL" name="part.info.timetravel_current_projects">
+      <segment state="translated">
+        <source>part.info.timetravel_current_projects</source>
+        <target>This [part] is used in many [[project]], so this list shows their current state, and not the one at the selected time.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

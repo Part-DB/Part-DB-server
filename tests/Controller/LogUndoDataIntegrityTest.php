@@ -48,6 +48,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -349,6 +350,30 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         $this->client->request('GET', "/en/part/$ids[0]/info/".(time() - 1800));
 
         self::assertResponseIsSuccessful();
+    }
+
+    #[TestWith([10, false])]
+    #[TestWith([11, true])]
+    public function testHistoryViewShowsHintIfProjectsAreNotReverted(int $count, bool $hint): void
+    {
+        $part = (new Part())->setName('Part')->setCategory($this->em()->find(Category::class, 1));
+        $this->em()->persist($part);
+        for ($i = 0; $i < $count; $i++) {
+            $project = (new Project())->setName('Project '.$i);
+            $project->addBomEntry((new ProjectBOMEntry())->setPart($part)->setQuantity(1));
+            $this->em()->persist($project);
+        }
+        $this->em()->flush();
+        $id = $part->getID();
+        $this->em()->clear();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $crawler = $this->client->request('GET', "/en/part/$id/info/".(time() - 1800));
+        self::assertResponseIsSuccessful();
+        self::assertSame($hint, str_contains($crawler->text(), 'this list shows their current state'));
+
+        $crawler = $this->client->request('GET', "/en/part/$id/info");
+        self::assertStringNotContainsString('this list shows their current state', $crawler->text());
     }
 
     public function testChildrenDeletedBeforeThePartAreNotUndeleted(): void
