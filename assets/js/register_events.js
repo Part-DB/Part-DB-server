@@ -33,9 +33,12 @@ class RegisterEventHelper {
             this.registerSpecialCharInput();
         }
 
-        //Initialize ClipboardJS
+        //Initialize ClipboardJS. It listens on the body, which can be replaced by Turbo, but is kept when only a frame is
+        //loaded. So the previous instance has to be destroyed, otherwise they would accumulate.
+        let clipboard = null;
         this.registerLoadHandler(() => {
-            new ClipboardJS('.btn');
+            clipboard?.destroy();
+            clipboard = new ClipboardJS('[data-clipboard-text], [data-clipboard-target]');
         });
 
         this.registerModalDropRemovalOnFormSubmit();
