@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\LabelSystem\LabelProfile;
 use App\Entity\UserSystem\User;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -149,5 +150,20 @@ final class SelectApiControllerTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful();
+    }
+
+    public function testLabelProfileNamesAreNotEscaped(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $client->loginUser($em->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $em->find(LabelProfile::class, 1)->setName('A & B <c>');
+        $em->flush();
+
+        //The select in the browser escapes the text
+        $client->request('GET', '/en/select_api/label_profiles');
+        $this->assertResponseIsSuccessful();
+        $this->assertContains('A & B <c>', array_column(json_decode($client->getResponse()->getContent(), true), 'text'));
     }
 }

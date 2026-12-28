@@ -210,7 +210,7 @@ class SelectAPIController extends AbstractController
                 ];*/
             } elseif ($node instanceof AbstractNamedDBElement) {
                 $entry = [
-                    'text' => htmlspecialchars($node->getName()),
+                    'text' => $node->getName(), //The select in the browser escapes the text itself
                     'value' => $node->getID(),
                 ];
             } else {
