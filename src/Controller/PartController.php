@@ -367,6 +367,7 @@ final class PartController extends AbstractController
         TranslatorInterface $translator,
         AttachmentSubmitHandler $attachmentSubmitHandler,
         ProjectBuildPartHelper $projectBuildPartHelper,
+        IpnSuggestSettings $ipnSuggestSettings,
         #[MapEntity(mapping: ['id' => 'id'])] ?Part $part = null,
         #[MapEntity(mapping: ['project_id' => 'id'])] ?Project $project = null
     ): Response {
@@ -374,6 +375,10 @@ final class PartController extends AbstractController
         if ($part instanceof Part) {
             //Clone part
             $new_part = clone $part;
+            //The IPN must be unique, so it can not be reused, except if a suffix gets appended to it automatically
+            if (!$ipnSuggestSettings->autoAppendSuffix) {
+                $new_part->setIpn(null);
+            }
         } elseif ($project instanceof Project) {
             //Initialize a new part for a build part from the given project
             //Ensure that the project has not already a build part

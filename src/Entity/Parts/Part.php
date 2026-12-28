@@ -394,7 +394,10 @@ class Part extends AttachmentContainingDBElement
             $lots = $this->partLots;
             $this->partLots = new ArrayCollection();
             foreach ($lots as $lot) {
-                $this->addPartLot(clone $lot);
+                $new_lot = clone $lot;
+                //The barcode is printed on the original lot and must be unique
+                $new_lot->setUserBarcode(null);
+                $this->addPartLot($new_lot);
             }
 
             //Deep clone order details

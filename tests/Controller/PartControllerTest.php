@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Settings\MiscSettings\IpnSuggestSettings;
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
@@ -832,5 +833,45 @@ final class PartControllerTest extends WebTestCase
         $client->request('POST', "/en/part/$id/merge/$id");
         self::assertResponseRedirects("/en/part/$id/info");
         self::assertNotNull(static::getContainer()->get('doctrine')->getRepository(Part::class)->find($id));
+    }
+
+    public function testClonedPartWithIpnAndBarcodeCanBeSaved(): void
+    {
+        $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'test']);
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $part = (new Part())->setName('Clone source')->setIpn('CLONE-1')
+            ->setCategory($em->getRepository(Category::class)->findOneBy([]));
+        $part->addPartLot((new PartLot())->setUserBarcode('CLONE-BARCODE'));
+        $em->persist($part);
+        $em->flush();
+        $id = $part->getID();
+
+        $crawler = $client->request('GET', "/en/part/$id/clone");
+        self::assertResponseIsSuccessful();
+        $client->submit($crawler->filter('button[name="part_base[save]"]')->form());
+        self::assertResponseRedirects();
+
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $parts = $em->getRepository(Part::class)->findBy(['name' => 'Clone source'], ['id' => 'ASC']);
+        self::assertCount(2, $parts);
+        self::assertSame(['CLONE-1', null], [$parts[0]->getIpn(), $parts[1]->getIpn()]);
+        self::assertSame('CLONE-BARCODE', $parts[0]->getPartLots()->first()->getUserBarcode());
+        self::assertNull($parts[1]->getPartLots()->first()->getUserBarcode());
+    }
+
+    public function testClonedPartKeepsIpnIfSuffixIsAppended(): void
+    {
+        $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'test']);
+        $client->disableReboot();
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $part = (new Part())->setName('Clone source')->setIpn('CLONE-1')
+            ->setCategory($em->getRepository(Category::class)->findOneBy([]));
+        $em->persist($part);
+        $em->flush();
+        static::getContainer()->get(IpnSuggestSettings::class)->autoAppendSuffix = true;
+
+        $crawler = $client->request('GET', '/en/part/'.$part->getID().'/clone');
+        self::assertSame('CLONE-1', $crawler->filter('[name="part_base[ipn]"]')->attr('value'));
     }
 }
