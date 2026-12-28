@@ -29,11 +29,8 @@ use NumberFormatter;
 
 class MoneyFormatter
 {
-    protected string $locale;
-
     public function __construct(private readonly LocalizationSettings $localizationSettings)
     {
-        $this->locale = Locale::getDefault();
     }
 
     /**
@@ -51,7 +48,7 @@ class MoneyFormatter
             $iso_code = $currency->getIsoCode();
         }
 
-        $number_formatter = new NumberFormatter($this->locale, NumberFormatter::CURRENCY);
+        $number_formatter = new NumberFormatter(Locale::getDefault(), NumberFormatter::CURRENCY);
         if ($show_all_digits) {
             $number_formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
         } else {

@@ -100,4 +100,18 @@ final class MoneyFormatterTest extends WebTestCase
         $resultWithNull = self::$service->format(1.0, null);
         $this->assertSame($resultWithNull, $resultWithEmpty);
     }
+
+    public function testLocaleOfCurrentRequestIsUsed(): void
+    {
+        $previous = \Locale::getDefault();
+        try {
+            \Locale::setDefault('en');
+            $this->assertStringContainsString('1.50', self::$service->format(1.5));
+            //In worker mode the service is reused for requests with another locale
+            \Locale::setDefault('de');
+            $this->assertStringContainsString('1,50', self::$service->format(1.5));
+        } finally {
+            \Locale::setDefault($previous);
+        }
+    }
 }

@@ -28,7 +28,6 @@ use App\Entity\PriceInformations\Pricedetail;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Doctrine\ORM\PersistentCollection;
-use Locale;
 
 use function count;
 
@@ -37,13 +36,6 @@ use function count;
  */
 class PricedetailHelper
 {
-    protected string $locale;
-
-    public function __construct()
-    {
-        $this->locale = Locale::getDefault();
-    }
-
     /**
      * Determines the highest amount, for which you get additional discount.
      * This function determines the highest min_discount_quantity for the given part.
