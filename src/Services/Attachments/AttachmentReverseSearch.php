@@ -74,8 +74,12 @@ class AttachmentReverseSearch
             return false;
         }
 
-        //Remove file from liip image cache
-        $this->cacheManager->remove($this->attachmentURLGenerator->absolutePathToAssetPath($file->getPathname()));
+        //Remove file from liip image cache. Private files have no asset path (and no thumbnails), and passing null
+        //would remove the thumbnails of all files
+        $asset_path = $this->attachmentURLGenerator->absolutePathToAssetPath($file->getPathname());
+        if ($asset_path !== null) {
+            $this->cacheManager->remove($asset_path);
+        }
 
         $fs = new Filesystem();
         $fs->remove($file->getPathname());
