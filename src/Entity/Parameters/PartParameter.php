@@ -45,6 +45,7 @@ use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\Part;
 use App\Repository\ParameterRepository;
 use App\Serializer\APIPlatform\OverrideClassDenormalizer;
+use App\EntityListeners\TreeCacheInvalidationListener;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
@@ -53,6 +54,7 @@ use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
  * @see \App\Tests\Entity\Parameters\PartParameterTest
  */
 #[ORM\Entity(repositoryClass: ParameterRepository::class)]
+#[ORM\EntityListeners([TreeCacheInvalidationListener::class])]
 #[DiscriminatorMapType('Part', class: AbstractParameter::class)]
 class PartParameter extends AbstractParameter
 {

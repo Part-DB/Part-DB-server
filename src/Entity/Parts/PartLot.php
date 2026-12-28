@@ -59,6 +59,7 @@ use App\Validator\Constraints\UniqueEntityIgnoringOrphans;
 use App\Validator\Constraints\ValidPartLot;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\EntityListeners\TreeCacheInvalidationListener;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -73,6 +74,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  * @see \App\Tests\Entity\Parts\PartLotTest
  */
 #[ORM\Entity]
+#[ORM\EntityListeners([TreeCacheInvalidationListener::class])]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: 'part_lots')]
 #[ORM\Index(name: 'part_lots_idx_instock_un_expiration_id_part', columns: ['instock_unknown', 'expiration_date', 'id_part'])]

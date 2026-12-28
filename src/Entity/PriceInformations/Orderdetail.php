@@ -50,6 +50,7 @@ use App\Entity\Parts\Supplier;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\EntityListeners\TreeCacheInvalidationListener;
 use Doctrine\ORM\Mapping as ORM;
 use SortDirection;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -63,6 +64,7 @@ use Symfony\Component\Validator\Constraints\Length;
  */
 #[UniqueEntity(['supplierpartnr', 'supplier', 'part'])]
 #[ORM\Entity]
+#[ORM\EntityListeners([TreeCacheInvalidationListener::class])]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Table('`orderdetails`')]
 #[ORM\Index(name: 'orderdetails_supplier_part_nr', columns: ['supplierpartnr'])]

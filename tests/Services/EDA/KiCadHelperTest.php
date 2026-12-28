@@ -26,6 +26,7 @@ use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\PartAttachment;
 use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
+use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -902,5 +903,94 @@ final class KiCadHelperTest extends KernelTestCase
         $this->settings->exportStockFields = false;
         $after = $this->helper->getCategoryParts($category);
         self::assertArrayNotHasKey('Stock', $after[0]['fields']);
+    }
+
+    /**
+     * Changes of the elements that belong to a part must be visible in the cached listing directly.
+     */
+    public function testCategoryPartsCacheIsInvalidatedByRelatedElements(): void
+    {
+        $category = $this->em->find(Category::class, 1);
+        $location = (new StorageLocation())->setName('Old location');
+        $supplier = (new Supplier())->setName('OldSupplier');
+        $manufacturer = (new Manufacturer())->setName('Old manufacturer');
+        $type = (new AttachmentType())->setName('Old type');
+        $lot = (new PartLot())->setAmount(5)->setStorageLocation($location);
+        $orderdetail = (new Orderdetail())->setSupplier($supplier)->setSupplierpartnr('OLD-SPN');
+        $parameter = (new PartParameter())->setName('CacheParameter')->setValueText('old')->setEdaVisibility(true);
+        $attachment = (new PartAttachment())->setName('File')->setAttachmentType($type)->setExternalPath('https://example.invalid/old');
+        $part = (new Part())->setName('Cached part')->setCategory($category)->setManufacturer($manufacturer)->setTags('OldTag');
+        $part->addPartLot($lot)->addOrderdetail($orderdetail)->addParameter($parameter)->addAttachment($attachment);
+        foreach ([$location, $supplier, $manufacturer, $type, $part] as $entity) {
+            $this->em->persist($entity);
+        }
+        $this->em->flush();
+
+        $field = function (string $name) use ($category, $part): ?string {
+            foreach ($this->helper->getCategoryParts($category) as $entry) {
+                if ($entry['id'] === (string) $part->getID()) {
+                    return $entry['fields'][$name]['value'] ?? null;
+                }
+            }
+            self::fail('The part is missing in the listing');
+        };
+
+        $changes = [
+            ['Stock', '5', '7', static fn () => $lot->setAmount(7)],
+            ['Storage Location', 'Old location', 'New location', static fn () => $location->setName('New location')],
+            ['OldSupplier SPN', 'OLD-SPN', 'NEW-SPN', static fn () => $orderdetail->setSupplierpartnr('NEW-SPN')],
+            ['NewSupplier SPN', null, 'NEW-SPN', static fn () => $supplier->setName('NewSupplier')],
+            ['Manufacturer', 'Old manufacturer', 'New manufacturer', static fn () => $manufacturer->setName('New manufacturer')],
+            ['CacheParameter', 'old', 'new', static fn () => $parameter->setValueText('new')],
+            ['keywords', 'OldTag', 'NewTag', static fn () => $part->getTagEntities()->first()->setName('NewTag')],
+            ['keywords', 'NewTag', 'OtherTag', static fn () => $part->setTags('OtherTag')],
+            //Only the assignment changes here, as the tag exists already
+            ['keywords', 'OtherTag', 'NewTag', static fn () => $part->setTags('NewTag')],
+        ];
+        foreach ($changes as [$name, $old, $new, $change]) {
+            self::assertSame($old, $field($name), $name);
+            $change();
+            $this->em->flush();
+            self::assertSame($new, $field($name), $name);
+        }
+
+        //The type decides, whether the attachment is a datasheet
+        self::assertStringNotContainsString('example.invalid', (string) $field('datasheet'));
+        $type->setName('Datasheet');
+        $this->em->flush();
+        self::assertSame('https://example.invalid/old', $field('datasheet'));
+        $attachment->setExternalPath('https://example.invalid/new');
+        $this->em->flush();
+        self::assertSame('https://example.invalid/new', $field('datasheet'));
+    }
+
+    public function testCategoryPartsCacheEndsWhenALotExpires(): void
+    {
+        $category = $this->em->find(Category::class, 1);
+        $lot = (new PartLot())->setAmount(5)->setExpirationDate(new \DateTimeImmutable('+2 seconds'));
+        $part = (new Part())->setName('Expiring part')->setCategory($category)->addPartLot($lot);
+        $this->em->persist($part);
+        $this->em->flush();
+
+        $stock = fn (): string => array_column($this->helper->getCategoryParts($category), 'fields', 'id')[$part->getID()]['Stock']['value'];
+        self::assertSame('5', $stock());
+        sleep(3);
+        self::assertSame('0', $stock());
+    }
+
+    public function testCategoriesCacheIsInvalidatedByFootprintChange(): void
+    {
+        $category = (new Category())->setName('Only visible by footprint');
+        $footprint = (new Footprint())->setName('Footprint without EDA info');
+        $part = (new Part())->setName('Part')->setCategory($category)->setFootprint($footprint);
+        foreach ([$category, $footprint, $part] as $entity) {
+            $this->em->persist($entity);
+        }
+        $this->em->flush();
+
+        self::assertNotContains('Only visible by footprint', array_column($this->helper->getCategories(), 'name'));
+        $footprint->getEdaInfo()->setKicadFootprint('Package_SO:SOIC-8');
+        $this->em->flush();
+        self::assertContains('Only visible by footprint', array_column($this->helper->getCategories(), 'name'));
     }
 }

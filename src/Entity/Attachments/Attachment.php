@@ -42,6 +42,7 @@ use App\ApiPlatform\HandleAttachmentsUploadsProcessor;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\EntityListeners\AttachmentDeleteListener;
+use App\EntityListeners\TreeCacheInvalidationListener;
 use App\Mcp\DTO\ElementByIdInput;
 use App\Repository\AttachmentRepository;
 use App\State\PreloadElementsCollectionProvider;
@@ -69,7 +70,7 @@ use function in_array;
 #[ORM\InheritanceType('SINGLE_TABLE')]
 #[ORM\DiscriminatorColumn(name: 'class_name', type: 'string')]
 #[ORM\DiscriminatorMap(self::ORM_DISCRIMINATOR_MAP)]
-#[ORM\EntityListeners([AttachmentDeleteListener::class])]
+#[ORM\EntityListeners([AttachmentDeleteListener::class, TreeCacheInvalidationListener::class])]
 #[ORM\Table(name: '`attachments`')]
 #[ORM\Index(name: 'attachments_idx_id_element_id_class_name', columns: ['id', 'element_id', 'class_name'])]
 #[ORM\Index(name: 'attachments_idx_class_name_id', columns: ['class_name', 'id'])]

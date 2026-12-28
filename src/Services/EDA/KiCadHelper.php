@@ -24,9 +24,20 @@ declare(strict_types=1);
 namespace App\Services\EDA;
 
 use App\Entity\Attachments\Attachment;
+use App\Entity\Attachments\AttachmentType;
+use App\Entity\Attachments\PartAttachment;
+use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
+use App\Entity\Parts\Manufacturer;
+use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartCustomState;
+use App\Entity\Parts\PartLot;
+use App\Entity\Parts\StorageLocation;
+use App\Entity\Parts\Supplier;
+use App\Entity\Parts\Tag;
+use App\Entity\PriceInformations\Orderdetail;
 use App\Services\Cache\ElementCacheTagGenerator;
 use App\Services\EntityURLGenerator;
 use App\Services\Trees\NodesListBuilder;
@@ -40,6 +51,23 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class KiCadHelper
 {
+    /** @var array<class-string> All entity types that are read by getKiCADPart(), or that can change the visibility of a part */
+    private const PART_DEPENDENCIES = [
+        Category::class,
+        Part::class,
+        Footprint::class,
+        PartLot::class,
+        StorageLocation::class,
+        Orderdetail::class,
+        Supplier::class,
+        Manufacturer::class,
+        PartParameter::class,
+        PartAttachment::class,
+        AttachmentType::class,
+        MeasurementUnit::class,
+        PartCustomState::class,
+        Tag::class,
+    ];
 
     /** @var int The maximum level of the shown categories. 0 Means only the top level categories are shown. -1 means only a single one containing */
     private int $category_depth;
@@ -78,6 +106,9 @@ final readonly class KiCadHelper
             //Invalidate the cache on part changes (as the visibility depends on parts, and the parts can change)
             $secure_class_name = $this->tagGenerator->getElementTypeCacheTag(Part::class);
             $item->tag($secure_class_name);
+
+            //The visibility of parts can also change based on their footprint
+            $item->tag($this->tagGenerator->getElementTypeCacheTag(Footprint::class));
 
             //If the category depth is smaller than 0, create only one dummy category
             if ($this->category_depth < 0) {
@@ -139,24 +170,19 @@ final readonly class KiCadHelper
 
     /**
      * Returns an array of objects containing all parts for the given category in the format required by KiCAD.
-     * The result is cached for performance and invalidated on category or part changes.
+     * The result is cached for performance and invalidated on changes of all elements it depends on.
      * @param  Category|null  $category
      * @return array
      */
     public function getCategoryParts(?Category $category): array
     {
         // Settings fingerprint keeps cached responses from surviving settings changes
-        // (tag-based invalidation only fires on part/category/footprint edits)
+        // (tag-based invalidation only fires on changes of entities)
         $cacheKey = 'kicad_category_parts_'.($category?->getID() ?? 0) . '_' . $this->category_depth
             . '_' . $this->edaSettingsFingerprint();
         return $this->kicadCache->get($cacheKey,
             function (ItemInterface $item) use ($category) {
-                $item->tag([
-                    $this->tagGenerator->getElementTypeCacheTag(Category::class),
-                    $this->tagGenerator->getElementTypeCacheTag(Part::class),
-                    //Visibility can change based on the footprint
-                    $this->tagGenerator->getElementTypeCacheTag(Footprint::class)
-                ]);
+                $item->tag(array_map($this->tagGenerator->getElementTypeCacheTag(...), self::PART_DEPENDENCIES));
 
                 if ($this->category_depth >= 0) {
                     //Ensure that the category is set
@@ -183,6 +209,7 @@ final readonly class KiCadHelper
                 //Shared across all parts of this request, so the reference prefix of a category
                 //(and its ancestors) only has to be resolved once, no matter how many parts use it.
                 $categoryPrefixCache = [];
+                $nextExpiration = null;
                 foreach ($parts as $part) {
                     //If the part is invisible, then skip it
                     if (!$this->shouldPartBeVisible($part)) {
@@ -199,6 +226,17 @@ final readonly class KiCadHelper
                      * massive
                     */
                     $result[] = $this->getKiCADPart($part, $categoryPrefixCache);
+
+                    foreach ($part->getPartLots() as $lot) {
+                        if ($lot->isExpired() === false && ($nextExpiration === null || $lot->getExpirationDate() < $nextExpiration)) {
+                            $nextExpiration = $lot->getExpirationDate();
+                        }
+                    }
+                }
+
+                //The stock changes without any change of an entity, when a lot expires
+                if ($nextExpiration !== null) {
+                    $item->expiresAt($nextExpiration);
                 }
 
                 return $result;
