@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\Providers;
 
+use Symfony\Contracts\HttpClient\ResponseInterface;
 use App\Services\InfoProviderSystem\DTOs\FileDTO;
 use App\Services\InfoProviderSystem\DTOs\ParameterDTO;
 use App\Services\InfoProviderSystem\DTOs\PartDetailDTO;
@@ -125,6 +126,23 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
     }
 
     /**
+     * Starts a request to the third search endpoint, which finds more for vague search terms, but has a worse data quality
+     */
+    private function requestThirdSearch(string $term): ResponseInterface
+    {
+        return $this->lcscClient->request('POST', self::ENDPOINT_URL."/search/third", [
+            'headers' => [
+                'Cookie' => new Cookie('currencyCode', $this->settings->currency)
+            ],
+            'json' => [
+                'keyword' => $term,
+                'currentPage' => 1,
+                'pageSize' => 10,
+            ],
+        ]);
+    }
+
+    /**
      * @param  string  $term
      * @param  bool  $lightweight If true, skip expensive operations like datasheet resolution
      * @return PartDetailDTO[]
@@ -159,18 +177,7 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
         if (!empty($arr['result']['exactMatchResult'])) {
             $products = $arr['result']['exactMatchResult'];
         } else { //Otherwise fallback onto the third search endpoint, which has a worse data quality but is more likely to return results for vague search terms
-            $response = $this->lcscClient->request('POST', self::ENDPOINT_URL."/search/third", [
-                'headers' => [
-                    'Cookie' => new Cookie('currencyCode', $this->settings->currency)
-                ],
-                'json' => [
-                    'keyword' => $term,
-                    'currentPage' => 1,
-                    'pageSize' => 10,
-                ],
-            ]);
-
-            $arr = $response->toArray();
+            $arr = $this->requestThirdSearch($term)->toArray();
 
             // Get products list
             $products = $arr['result']['productList'] ?? [];
@@ -385,6 +392,7 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
 
         $responses = [];
         $results = [];
+        $notFound = [];
 
         // Start all requests immediately (like JavaScript promises without await)
         foreach ($keywords as $keyword) {
@@ -417,8 +425,26 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
                 $keyword = (string) $keyword;
                 $arr = $response->toArray(); // This waits for the response
                 $results[$keyword] = $this->processSearchResponse($arr, $keyword);
+                if ($results[$keyword] === []) {
+                    $notFound[] = $keyword;
+                }
             } catch (\Exception $e) {
                 $results[$keyword] = []; // Empty results on error
+            }
+        }
+
+        // Like for the single search, use the other search endpoint for everything that was not found
+        $responses = [];
+        foreach ($notFound as $keyword) {
+            $responses[$keyword] = $this->requestThirdSearch(trim($keyword));
+        }
+        foreach ($responses as $keyword => $response) {
+            try {
+                foreach ($response->toArray()['result']['productList'] ?? [] as $product) {
+                    $results[$keyword][] = $this->getPartDetail($product, true);
+                }
+            } catch (\Exception $e) {
+                // Keep the empty results on error
             }
         }
 
@@ -435,10 +461,11 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
             $result[] = $this->getPartDetail($product, true); // lightweight mode
         } else {
             // This is a search response
-            $products = $arr['result']['productSearchResultVO']['productList'] ?? [];
-            $tipProductCode = $arr['result']['tipProductDetailUrlVO']['productCode'] ?? null;
+            $products = $arr['result']['exactMatchResult'] ?? [];
+            if ($products === []) {
+                $products = $arr['result']['productSearchResultVO']['productList'] ?? [];
+            }
 
-            // If no products but has tip, we'd need another API call - skip for batch mode
             foreach ($products as $product) {
                 $result[] = $this->getPartDetail($product, true); // lightweight mode
             }

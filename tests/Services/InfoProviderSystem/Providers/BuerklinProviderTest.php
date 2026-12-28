@@ -237,9 +237,11 @@ final class BuerklinProviderTest extends TestCase
 
         $provider->method('searchByKeyword')->willReturn([$mockDetail]);
 
-        $result = $provider->searchByKeywordsBatch(['ABC']);
+        $result = $provider->searchByKeywordsBatch(['ABC', 'Lm317t']);
 
         $this->assertArrayHasKey('ABC', $result);
+        //The results must be indexed by the original keyword
+        $this->assertArrayHasKey('Lm317t', $result);
         $this->assertIsArray($result['ABC']);
         $this->assertCount(1, $result['ABC']);
         $this->assertInstanceOf(SearchResultDTO::class, $result['ABC'][0]);

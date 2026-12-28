@@ -478,4 +478,21 @@ final class LCSCProviderTest extends TestCase
         $this->assertArrayHasKey('error', $results);
         $this->assertEmpty($results['error']);
     }
+
+    public function testBatchSearchFindsTheSameAsTheSingleSearch(): void
+    {
+        $product = static fn (string $code): array => ['productCode' => $code, 'productModel' => 'Model '.$code, 'productIntroEn' => 'Description', 'productImages' => []];
+
+        $this->httpClient->setResponseFactory([
+            new MockResponse(json_encode(['result' => ['exactMatchResult' => [$product('C1')]]])),
+            new MockResponse(json_encode(['result' => ['exactMatchResult' => []]])),
+            //Nothing was found for the second keyword, so the other search endpoint is used
+            new MockResponse(json_encode(['result' => ['productList' => [$product('C2')]]])),
+        ]);
+
+        $results = $this->provider->searchByKeywordsBatch(['exact', '4711']);
+
+        $this->assertSame(['C1'], array_column($results['exact'], 'provider_id'));
+        $this->assertSame(['C2'], array_column($results['4711'], 'provider_id'));
+    }
 }

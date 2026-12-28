@@ -602,14 +602,14 @@ class BuerklinProvider implements BatchInfoProviderInterface, URLHandlerInfoProv
         $results = [];
 
         foreach ($keywords as $keyword) {
-            $keyword = strtoupper(trim((string) $keyword));
-            if ($keyword === '') {
+            if (trim((string) $keyword) === '') {
                 continue;
             }
 
+            // The results have to be indexed by the original keyword, searchByKeyword() normalizes it itself
             // Reuse existing single search -> returns PartDetailDTO[]
             /** @var PartDetailDTO[] $partDetails */
-            $partDetails = $this->searchByKeyword($keyword);
+            $partDetails = $this->searchByKeyword((string) $keyword);
 
             // Convert to SearchResultDTO[]
             $results[$keyword] = array_map(
