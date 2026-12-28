@@ -508,9 +508,9 @@ class OEMSecretsProvider implements InfoProviderInterface
         // Truncate the description and handle notes
         $thenotes = '';
         $description = $product['description'] ?? '';
-        if (strlen($description) > 100) {
+        if (mb_strlen($description) > 100) {
             $thenotes = $description; // Save the complete description
-            $description = substr($description, 0, 100) . '...'; // Truncate the description
+            $description = mb_substr($description, 0, 100) . '...'; // Truncate the description
         }
 
         // Extract prices
@@ -1146,8 +1146,7 @@ class OEMSecretsProvider implements InfoProviderInterface
         // Handle ranges and plus/minus signs
         if (str_contains($value, '...') || str_contains($value, '~') || str_contains($value, '±')) {
             // Handle ranges
-            $value = str_replace(['...', '~'], '...', $value); // Normalize range separators
-            $rangeParts = preg_split('/\s*[\.\~]\s*/', $value);
+            $rangeParts = preg_split('/\s*(?:\.\.\.|~)\s*/', $value);
 
             if (count($rangeParts) === 2) {
                 // Splitting the values and units
@@ -1160,6 +1159,14 @@ class OEMSecretsProvider implements InfoProviderInterface
 
                 // Determine the unit
                 $result['unit'] = $parsedMax['unit'] ?? $parsedMin['unit'];
+            }
+
+            // Keep everything that is no range of two numbers (like "±5%") as text, so it does not get lost
+            if ($result['value_min'] === null || $result['value_max'] === null) {
+                $result['value_min'] = null;
+                $result['value_max'] = null;
+                $result['unit'] = null;
+                $result['value_text'] = $value;
             }
 
         } elseif (str_contains($value, '@')) {

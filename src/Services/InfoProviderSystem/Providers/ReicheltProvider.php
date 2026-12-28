@@ -77,7 +77,7 @@ class ReicheltProvider implements InfoProviderInterface
 
     public function searchByKeyword(string $keyword, array $options = []): array
     {
-        $response = $this->client->request('GET', sprintf($this->getBaseURL() . '/shop/search/%s', $keyword));
+        $response = $this->client->request('GET', sprintf($this->getBaseURL() . '/shop/search/%s', rawurlencode($keyword)));
         $html = $response->getContent();
 
         //Parse the HTML and return the results
