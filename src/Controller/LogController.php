@@ -29,7 +29,6 @@ use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
-use App\Entity\Parameters\AbstractParameter;
 use App\Exceptions\ActiveReservationsException;
 use App\Exceptions\NoUndeleteDataException;
 use App\Exceptions\StockConflictException;
@@ -42,6 +41,7 @@ use App\Services\LogSystem\LogLevelHelper;
 use App\Services\LogSystem\LogTargetHelper;
 use App\Services\LogSystem\LogUndoHandler;
 use App\Services\LogSystem\RequestUndoHandler;
+use App\Services\LogSystem\UndoPermissionChecker;
 use App\Services\LogSystem\UndoPreview;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\AdminPages\AdminDeleteHelper;
@@ -69,6 +69,7 @@ class LogController extends AbstractController
         protected EntityManagerInterface $entityManager,
         private readonly AdminDeleteHelper $deleteHelper,
         private readonly ElementTypeNameGenerator $elementTypeNameGenerator,
+        private readonly UndoPermissionChecker $undoPermissionChecker,
     ) {
     }
 
@@ -147,7 +148,7 @@ class LogController extends AbstractController
     {
         [$id, $mode] = $this->getUndoneEntry($request->query);
         $redirect_back = $request->query->get('redirect_back');
-        $log_element = $this->findUndoneEntry($id);
+        $log_element = $this->findUndoneEntry($id, $mode);
 
         $preview = $this->runUndo(function () use ($log_element, $mode, $undoHandler): UndoPreview {
             $element = $this->findElementToDelete($log_element, $mode);
@@ -163,7 +164,7 @@ class LogController extends AbstractController
 
         return $this->render('log_system/undo_preview.html.twig', [
             //The entity manager was cleared by the preview
-            'log_entry' => $this->findUndoneEntry($id),
+            'log_entry' => $this->findUndoneEntry($id, $mode),
             'mode' => $mode,
             'preview' => $preview,
             'redirect_back' => static::sanitizeRedirectTarget($redirect_back) ?? $this->generateUrl('log_view'),
@@ -175,7 +176,7 @@ class LogController extends AbstractController
     public function undoRevertLog(Request $request, EventUndoHelper $eventUndoHelper, LogUndoHandler $undoHandler): RedirectResponse
     {
         [$id, $mode] = $this->getUndoneEntry($request->request);
-        $log_element = $this->findUndoneEntry($id);
+        $log_element = $this->findUndoneEntry($id, $mode);
 
         try {
             $this->runUndo(function () use ($id, $log_element, $mode, $undoHandler, $eventUndoHelper): true {
@@ -193,7 +194,7 @@ class LogController extends AbstractController
 
                 $this->denyInvalidUndo($undoHandler->preview($log_element, $mode));
                 //The entity manager was cleared by the preview
-                $log_element = $this->findUndoneEntry($id);
+                $log_element = $this->findUndoneEntry($id, $mode);
                 $eventUndoHelper->setUndoneEvent($log_element);
 
                 $context = $undoHandler->execute($log_element, $mode);
@@ -316,17 +317,16 @@ class LogController extends AbstractController
     /**
      * Returns the log entry with the given ID, if the user is allowed to undo it.
      */
-    private function findUndoneEntry(int $id): AbstractLogEntry
+    private function findUndoneEntry(int $id, EventUndoMode $mode): AbstractLogEntry
     {
         $log_element = $this->entityManager->find(AbstractLogEntry::class, $id);
         if (!$log_element instanceof AbstractLogEntry) {
             throw $this->createNotFoundException('No log entry with the given ID is existing!');
         }
 
-        $class = $log_element->getTargetClass();
-        //The log only contains the base class of parameters, but the permissions depend on the element they belong to
-        $parameter = is_a($class, AbstractParameter::class, true) ? $this->entityManager->find($class, $log_element->getTargetID()) : null;
-        $this->denyAccessUnlessGranted('revert_element', $parameter ?? $class);
+        if (!$this->undoPermissionChecker->canUndo($log_element, $mode)) {
+            throw $this->createAccessDeniedException();
+        }
 
         return $log_element;
     }

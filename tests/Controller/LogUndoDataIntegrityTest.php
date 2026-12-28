@@ -476,12 +476,20 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         foreach (['parts' => true, 'projects' => $allowed] as $permission => $value) {
             $user->getPermissions()->setPermissionValue($permission, 'revert_element', $value);
         }
+        $user->getPermissions()->setPermissionValue('system', 'show_logs', true);
+        $user->getPermissions()->setPermissionValue('parts', 'show_history', true);
         $this->em()->flush();
         $this->client->loginUser($user);
 
         $this->client->request('GET', '/en/log/undo', ['undo' => $log->getID(), 'redirect_back' => '/en/']);
 
         self::assertResponseStatusCodeSame($status);
+
+        //The buttons must match what is allowed. Reverting only changes the part itself
+        $crawler = $this->client->request('GET', '/en/log/'.$log->getID().'/details');
+        self::assertResponseIsSuccessful();
+        self::assertCount($allowed ? 0 : 1, $crawler->filter('button[name="undo"][disabled]'));
+        self::assertCount(1, $crawler->filter('button[name="revert"]:not([disabled])'));
     }
 
     public function testRemovingAPartFromAProjectDoesNotHideItsLastEditor(): void

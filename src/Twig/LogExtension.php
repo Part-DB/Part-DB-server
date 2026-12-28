@@ -25,15 +25,17 @@ namespace App\Twig;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Services\EntitySystem\EntityConfigRegistry;
+use App\Services\LogSystem\EventUndoMode;
 use App\Services\LogSystem\LogDataFormatter;
 use App\Services\LogSystem\LogDiffFormatter;
+use App\Services\LogSystem\UndoPermissionChecker;
 use Twig\Attribute\AsTwigFunction;
 
 final readonly class LogExtension
 {
 
     public function __construct(private LogDataFormatter $logDataFormatter, private LogDiffFormatter $logDiffFormatter,
-        private EntityConfigRegistry $entityConfigRegistry)
+        private EntityConfigRegistry $entityConfigRegistry, private UndoPermissionChecker $undoPermissionChecker)
     {
     }
 
@@ -44,6 +46,15 @@ final readonly class LogExtension
     public function deletedElementClass(CollectionElementDeleted $logEntry): string
     {
         return $logEntry->getDeletedElementClass($this->entityConfigRegistry);
+    }
+
+    /**
+     * Checks if the current user is allowed to undo the log entry, or to revert its target to the state before it.
+     */
+    #[AsTwigFunction(name: 'can_undo_log_entry')]
+    public function canUndo(AbstractLogEntry $logEntry, bool $revert = false): bool
+    {
+        return $this->undoPermissionChecker->canUndo($logEntry, $revert ? EventUndoMode::REVERT : EventUndoMode::UNDO);
     }
 
     #[AsTwigFunction(name: 'format_log_data', isSafe: ['html'])]

@@ -41,17 +41,18 @@ declare(strict_types=1);
 
 namespace App\DataTables\Column;
 
-use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\LogSystem\CollectionElementDeleted;
 use App\Entity\LogSystem\ElementCreatedLogEntry;
 use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
+use App\Services\LogSystem\EventUndoMode;
+use App\Services\LogSystem\UndoPermissionChecker;
 use Omines\DataTablesBundle\Column\AbstractColumn;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RevertLogColumn extends AbstractColumn
 {
-    public function __construct(protected TranslatorInterface $translator, protected Security $security)
+    public function __construct(protected TranslatorInterface $translator, private readonly UndoPermissionChecker $permissionChecker)
     {
     }
 
@@ -82,13 +83,11 @@ class RevertLogColumn extends AbstractColumn
             return '';
         }
 
-        $disabled = !$this->security->isGranted('revert_element', $context->getTargetClass());
-
         $tmp = '<div class="btn-group btn-group-sm">';
         $tmp .= sprintf(
             '<button type="submit" class="btn btn-outline-secondary" name="undo" value="%d" %s><i class="fas fa-fw %s" title="%s"></i></button>',
             $context->getID(),
-            $disabled ? 'disabled' : '',
+            $this->permissionChecker->canUndo($context, EventUndoMode::UNDO) ? '' : 'disabled',
             $icon,
             $title
         );
@@ -96,7 +95,7 @@ class RevertLogColumn extends AbstractColumn
         $tmp .= sprintf(
             '<button type="submit" class="btn btn-outline-secondary" name="revert" value="%d" %s><i class="fas fa-fw fa-backward" title="%s"></i></button>',
             $context->getID(),
-            $disabled ? 'disabled' : '',
+            $this->permissionChecker->canUndo($context, EventUndoMode::REVERT) ? '' : 'disabled',
             $this->translator->trans('log.undo.revert')
         );
 

@@ -1,6 +1,5 @@
 {% macro undo_buttons(entry, target_element) %}
     {# @var entry \App\Entity\LogSystem\ElementEditedLogEntry|\App\Entity\LogSystem\ElementDeletedLogEntry entry #}
-    {% set disabled = not is_granted('revert_element', entry.targetClass) %}
 
     {% if entry is instanceof('App\\Entity\\LogSystem\\CollectionElementDeleted')
         or (entry is instanceof('App\\Entity\\LogSystem\\ElementDeletedLogEntry') and entry.hasOldDataInformation) %}
@@ -23,10 +22,10 @@
         <input type="hidden" name="redirect_back" value="{{ uri_without_host(app.request) }}">
 
         <div class="btn-group btn-group-sm" role="group">
-            <button type="submit" class="btn btn-outline-secondary" name="undo" value="{{ entry.id }}" {% if disabled %}disabled{% endif %}>
+            <button type="submit" class="btn btn-outline-secondary" name="undo" value="{{ entry.id }}" {% if not can_undo_log_entry(entry) %}disabled{% endif %}>
                 <i class="fas fa-fw {{ icon }}" title="{{ title }}"></i> {{ title_short }}
             </button>
-            <button type="submit" class="btn btn-outline-secondary" name="revert" value="{{ entry.id }}" {% if disabled %}disabled{% endif %}>
+            <button type="submit" class="btn btn-outline-secondary" name="revert" value="{{ entry.id }}" {% if not can_undo_log_entry(entry, true) %}disabled{% endif %}>
                 <i class="fas fa-fw fa-backward" title="{% trans %}log.undo.revert{% endtrans %}"></i> {{ 'log.undo.revert.short' | trans }}
             </button>
 

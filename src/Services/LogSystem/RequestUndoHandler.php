@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
-use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\AccessMethod;
@@ -33,12 +32,9 @@ use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\LogTargetType;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\LogSystem\PartStockChangeType;
-use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\Tag;
-use App\Entity\ProjectSystem\Project;
-use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Entity\UserSystem\User;
 use App\Exceptions\StockConflictException;
 use App\Exceptions\UndoNotPossibleException;
@@ -79,6 +75,7 @@ final readonly class RequestUndoHandler
         private ElementTypeNameGenerator $elementTypeNameGenerator,
         private EventUndoHelper $eventUndoHelper,
         private Security $security,
+        private UndoPermissionChecker $undoPermissionChecker,
         private UndoValidator $undoValidator,
         private CurrentUserProvider $currentUserProvider,
     ) {
@@ -288,7 +285,7 @@ final readonly class RequestUndoHandler
         $this->preload($entries);
 
         foreach ($entries as $log) {
-            if (($this->isChange($log) || $log instanceof PartStockChangedLogEntry) && !$this->mayUndo($log, $owners[$this->key($log)][1] ?? null)) {
+            if (($this->isChange($log) || $log instanceof PartStockChangedLogEntry) && !$this->undoPermissionChecker->canUndoWithRequest($log, $owners[$this->key($log)][1] ?? null)) {
                 throw new UndoNotPossibleException('log.undo.request.no_permission');
             }
         }
@@ -573,29 +570,6 @@ final readonly class RequestUndoHandler
             }
             $context->addRemoved($element);
         }
-    }
-
-    /**
-     * @param  class-string<AbstractDBElement>|null  $owner_class The class of the element, the target was removed from
-     */
-    private function mayUndo(AbstractLogEntry $log, ?string $owner_class): bool
-    {
-        $class = $log->getTargetClass();
-        //The voters of attachments and BOM entries do not know the revert operation, so their owner is decisive
-        if (is_a($class, Attachment::class, true)) {
-            $attachment = $this->em->find($class, $log->getTargetID());
-            $owner = $attachment instanceof Attachment ? $attachment->getElement() : $owner_class;
-            //Nothing is changed, if the attachment does not exist anymore and was not deleted by the request
-            return $owner === null ? !$log instanceof ElementDeletedLogEntry : $this->security->isGranted('revert_element', $owner);
-        }
-
-        //The log only contains the base class of parameters, but the permissions depend on the element they belong to
-        if (is_a($class, AbstractParameter::class, true)) {
-            $subject = $this->em->find($class, $log->getTargetID()) ?? $owner_class;
-            return $subject === null ? !$log instanceof ElementDeletedLogEntry : $this->security->isGranted('revert_element', $subject);
-        }
-
-        return $this->security->isGranted('revert_element', is_a($class, ProjectBOMEntry::class, true) ? Project::class : $class);
     }
 
     /**

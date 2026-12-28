@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace App\Services\LogSystem;
 
-use App\Entity\Attachments\Attachment;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LogSystem\AbstractLogEntry;
 use App\Entity\LogSystem\CollectionElementDeleted;
@@ -31,8 +30,6 @@ use App\Entity\LogSystem\ElementDeletedLogEntry;
 use App\Entity\LogSystem\ElementEditedLogEntry;
 use App\Entity\LogSystem\PartStockChangedLogEntry;
 use App\Entity\Parts\PartLot;
-use App\Entity\ProjectSystem\Project;
-use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Exceptions\NoUndeleteDataException;
 use App\Exceptions\StockConflictException;
 use App\Exceptions\UndoNotPossibleException;
@@ -43,7 +40,6 @@ use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\UserSystem\CurrentUserProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Undoes single log entries, or reverts elements to the state before a log entry, and shows what this would change.
@@ -60,7 +56,7 @@ final readonly class LogUndoHandler
         private StockMoveUndoHelper $stockMoveUndoHelper,
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EntityConfigRegistry $entityConfigRegistry,
-        private Security $security,
+        private UndoPermissionChecker $undoPermissionChecker,
         private UndoChangeCollector $changeCollector,
         private ElementTypeNameGenerator $elementTypeNameGenerator,
         private UndoValidator $undoValidator,
@@ -70,8 +66,8 @@ final readonly class LogUndoHandler
     }
 
     /**
-     * Undoes or reverts the given log entry, and saves the changes. The caller has to check the permissions for the
-     * target element, and that the preview does not contain errors.
+     * Undoes or reverts the given log entry, and saves the changes. The caller has to check the permissions (see
+     * UndoPermissionChecker), and that the preview does not contain errors.
      *
      * @throws UndoNotPossibleException|NoUndeleteDataException|StockConflictException
      */
@@ -144,10 +140,6 @@ final readonly class LogUndoHandler
 
         if ($entry instanceof ElementDeletedLogEntry || $entry instanceof CollectionElementDeleted) {
             [$class, $id] = $this->getDeletedElement($entry);
-            //The removal of a BOM entry is also logged for the part, but changing the project needs its own permission
-            if ($class === ProjectBOMEntry::class && !$this->security->isGranted('revert_element', Project::class)) {
-                throw new AccessDeniedException();
-            }
             if ($this->em->find($class, $id) !== null) {
                 throw new UndoNotPossibleException('log.undo.element_element_already_undeleted');
             }
@@ -173,9 +165,9 @@ final readonly class LogUndoHandler
         $old_amount = $element instanceof PartLot ? $element->getAmount() : 0.0;
 
         if ($element instanceof AbstractDBElement) {
-            $context = $this->timeTravel->revertEntityToTimestamp($element, $timestamp, $this->mayRevertAssociated(...));
+            $context = $this->timeTravel->revertEntityToTimestamp($element, $timestamp, $this->undoPermissionChecker->canRevertAssociated(...));
         } else { //If the element is not available in DB try to undelete it
-            $context = $this->timeTravel->undeleteAndRevertToTimestamp($class, $id, $timestamp, $this->mayRevertAssociated(...));
+            $context = $this->timeTravel->undeleteAndRevertToTimestamp($class, $id, $timestamp, $this->undoPermissionChecker->canRevertAssociated(...));
             $element = $context->getUndeleted($class, $id);
         }
 
@@ -222,22 +214,5 @@ final readonly class LogUndoHandler
         return $entry instanceof CollectionElementDeleted
             ? [$entry->getDeletedElementClass($this->entityConfigRegistry), $entry->getDeletedElementID()]
             : [$entry->getTargetClass(), $entry->getTargetID()];
-    }
-
-    /**
-     * Checks if the current user may revert an element, which belongs to the element being reverted.
-     */
-    private function mayRevertAssociated(AbstractDBElement $element): bool
-    {
-        //The voters of attachments and BOM entries do not know the revert operation, so their owner is decisive
-        if ($element instanceof Attachment) {
-            $owner = $element->getElement();
-            return $owner !== null && $this->security->isGranted('revert_element', $owner);
-        }
-        if ($element instanceof ProjectBOMEntry) {
-            return $this->security->isGranted('revert_element', $element->getProject() ?? Project::class);
-        }
-
-        return $this->security->isGranted('revert_element', $element);
     }
 }
