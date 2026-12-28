@@ -33,6 +33,7 @@ use App\Services\System\GitVersionInfoProvider;
 use App\Services\System\UpdateAvailableFacade;
 use App\Settings\AppSettings;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,7 +54,8 @@ class ToolsController extends AbstractController
     #[Route(path: '/server_infos', name: 'tools_server_infos')]
     public function systemInfos(GitVersionInfoProvider $versionInfo, DBInfoHelper $DBInfoHelper, NatsortDebugHelper $natsortDebugHelper,
         AttachmentSubmitHandler $attachmentSubmitHandler, UpdateAvailableFacade $updateAvailableManager,
-        AppSettings $settings): Response
+        AppSettings $settings,
+        #[Autowire(env: 'default::OAUTH2_ENCRYPTION_KEY')] ?string $oauthEncryptionKey = null): Response
     {
         $this->denyAccessUnlessGranted('@system.server_infos');
 
@@ -63,7 +65,7 @@ class ToolsController extends AbstractController
         //without it OAUTH_SERVER_ENABLED=1 alone does not mean the server is usable.
         $oauth_keypair_exists = is_file($this->getParameter('kernel.project_dir').'/uploads/oauth_private.key')
             && is_file($this->getParameter('kernel.project_dir').'/uploads/oauth_public.key');
-        $oauth_encryption_key_set = !empty($_ENV['OAUTH2_ENCRYPTION_KEY']);
+        $oauth_encryption_key_set = !empty($oauthEncryptionKey);
         $oauth_fully_configured = $oauth_server_enabled && $oauth_keypair_exists && $oauth_encryption_key_set;
 
         $default_uri = $this->getParameter('partdb.default_uri');

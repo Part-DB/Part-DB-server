@@ -46,6 +46,8 @@ class OAuthGenerateKeysCommand extends Command
         private readonly string $privateKeyPath,
         #[Autowire('%kernel.project_dir%/uploads/oauth_public.key')]
         private readonly string $publicKeyPath,
+        #[Autowire(env: 'default::OAUTH2_ENCRYPTION_KEY')]
+        private readonly ?string $encryptionKey = null,
     ) {
         parent::__construct();
     }
@@ -92,7 +94,7 @@ class OAuthGenerateKeysCommand extends Command
 
         $io->success(sprintf('Generated a new OAuth2 server RSA keypair at "%s" / "%s".', $this->privateKeyPath, $this->publicKeyPath));
 
-        if (empty($_ENV['OAUTH2_ENCRYPTION_KEY'])) {
+        if (empty($this->encryptionKey)) {
             $io->warning('OAUTH2_ENCRYPTION_KEY is not set. Generate one with: bin/console partdb:oauth:generate-secret');
         }
 
