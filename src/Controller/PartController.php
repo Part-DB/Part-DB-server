@@ -629,13 +629,17 @@ final class PartController extends AbstractController
 
         $form = $this->createForm(PartBaseType::class, $new_part, $form_options);
 
-        //The other part gets deleted by the merge, so its IPN must not count as used, when the form is validated.
-        //It is restored directly afterward, so that it is still part of the log entry of the deletion.
+        //The other part gets deleted by the merge, so its IPN and the barcodes of its lots must not count as used, when
+        //the form is validated. They are restored directly afterward, so that the log entries of the deletion contain them.
         $other_part = $mode === 'merge' ? ($merge_infos['other_part'] ?? null) : null;
         $other_ipn = $other_part?->getIpn();
         $other_part?->setIpn(null);
+        $other_lots = $other_part?->getPartLots()->toArray() ?? [];
+        $other_barcodes = array_map(static fn(PartLot $lot): ?string => $lot->getUserBarcode(), $other_lots);
+        array_walk($other_lots, static fn(PartLot $lot) => $lot->setUserBarcode(null));
         $form->handleRequest($request);
         $other_part?->setIpn($other_ipn);
+        array_walk($other_lots, static fn(PartLot $lot, int $key) => $lot->setUserBarcode($other_barcodes[$key]));
 
         //A part lot that still has active reservations for planned builds must not be removed via the
         //part edit form's collection widget, as that would silently break the reservation invariant.

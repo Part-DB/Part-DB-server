@@ -55,11 +55,11 @@ use App\Entity\Contracts\TimeStampableInterface;
 use App\Entity\UserSystem\User;
 use App\Entity\ProjectSystem\PartLotReservation;
 use App\Validator\Constraints\Selectable;
+use App\Validator\Constraints\UniqueEntityIgnoringOrphans;
 use App\Validator\Constraints\ValidPartLot;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
@@ -79,7 +79,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Index(name: 'part_lots_idx_needs_refill', columns: ['needs_refill'])]
 #[ORM\Index(name: 'part_lots_idx_barcode', columns: ['vendor_barcode'], options: ['lengths' => [100]])]
 #[ValidPartLot]
-#[UniqueEntity(['user_barcode'], message: 'validator.part_lot.vendor_barcode_must_be_unique')]
+#[UniqueEntityIgnoringOrphans(fields: ['user_barcode'], ownerField: 'part', message: 'validator.part_lot.vendor_barcode_must_be_unique')]
 #[ApiResource(
     operations: [
         new Get(security: 'is_granted("read", object)'),

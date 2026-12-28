@@ -90,7 +90,9 @@ class UniqueEntityIgnoringOrphansValidator extends ConstraintValidator
 
         $conflicts = array_filter(
             $matches,
-            fn (object $match): bool => $match !== $value && !$this->isOrphanedFromOwnerCollection($match, $constraint->ownerField, $inverseProperty),
+            fn (object $match): bool => $match !== $value
+                && !$this->isOrphanedFromOwnerCollection($match, $constraint->ownerField, $inverseProperty)
+                && !$this->hasReleasedValue($match, $criteria, $constraint->ownerField),
         );
 
         if (!$conflicts) {
@@ -129,6 +131,21 @@ class UniqueEntityIgnoringOrphansValidator extends ConstraintValidator
         }
 
         return !$collection->contains($match);
+    }
+
+    /**
+     * Whether $match was only found, because the database still contains a value that it does not have anymore: one of
+     * the unique fields was already set to null, but the change was not flushed yet.
+     */
+    private function hasReleasedValue(object $match, array $criteria, string $ownerField): bool
+    {
+        foreach ($criteria as $field => $value) {
+            if ($field !== $ownerField && $value !== null && $this->readProperty($match, $field) === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function readProperty(object $object, string $property): mixed

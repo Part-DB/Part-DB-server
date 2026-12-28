@@ -24,6 +24,8 @@ namespace App\Tests\Controller;
 
 use App\Entity\InfoProviderSystem\BulkImportJobStatus;
 use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
+use App\Entity\LogSystem\ElementDeletedLogEntry;
+use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
@@ -675,6 +677,51 @@ final class PartControllerTest extends WebTestCase
         $this->assertSame('MERGE-IPN-1', $merged->getIpn());
         $this->assertSame('Device:R', $merged->getEdaInfo()->getKicadSymbol());
         $this->assertSame($targetId, $entityManager->find(Project::class, $projectId)?->getBuildPart()?->getID());
+    }
+
+    public function testMergeTakesOverLotsWithBarcodes(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        [$target, $other] = $this->createPartsToMerge($entityManager);
+        $other->addPartLot((new PartLot())->setAmount(3)->setUserBarcode('MERGE-BARCODE-1'));
+        $entityManager->flush();
+        [$targetId, $otherId, $lotId] = [$target->getID(), $other->getID(), $other->getPartLots()->first()->getID()];
+        $entityManager->clear();
+
+        $crawler = $client->request('GET', "/en/part/{$targetId}/merge/{$otherId}");
+        $client->submit($crawler->filter('button[name="part_base[save]"]')->form());
+        $this->assertResponseRedirects();
+
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        $entityManager->clear();
+        $this->assertNull($entityManager->find(Part::class, $otherId));
+        $lots = $entityManager->getRepository(PartLot::class)->findBy(['user_barcode' => 'MERGE-BARCODE-1']);
+        $this->assertCount(1, $lots);
+        $this->assertSame($targetId, $lots[0]->getPart()?->getID());
+
+        //The barcode must still be known, when the deleted lot is restored later
+        $log = $entityManager->getRepository(ElementDeletedLogEntry::class)
+            ->findOneBy(['target_type' => LogTargetType::PART_LOT, 'target_id' => $lotId]);
+        $this->assertSame('MERGE-BARCODE-1', $log?->getOldData()['user_barcode'] ?? null);
+    }
+
+    public function testMergeStillRejectsTheBarcodeOfAThirdPart(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        $entityManager = $client->getContainer()->get('doctrine')->getManager();
+        [$target, $other, $third] = $this->createPartsToMerge($entityManager);
+        $other->addPartLot((new PartLot())->setAmount(1)->setUserBarcode('MERGE-BARCODE-2'));
+        $third->addPartLot((new PartLot())->setAmount(1)->setUserBarcode('MERGE-BARCODE-2'));
+        $entityManager->flush();
+        [$targetId, $otherId] = [$target->getID(), $other->getID()];
+        $entityManager->clear();
+
+        $crawler = $client->request('GET', "/en/part/{$targetId}/merge/{$otherId}");
+        $client->submit($crawler->filter('button[name="part_base[save]"]')->form());
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     public function testMergeStillRejectsTheIpnOfAThirdPart(): void

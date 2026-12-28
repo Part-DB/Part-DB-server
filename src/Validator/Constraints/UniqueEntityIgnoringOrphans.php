@@ -39,6 +39,8 @@ use Symfony\Component\Validator\Constraint;
  * The validator resolves that association's `inversedBy` from Doctrine's metadata to find the collection on
  * the owner (e.g. Part::$parameters) and ignores any match that has already been removed from it, without
  * requiring any interface or helper method on the validated entity or its owner.
+ *
+ * Matches, whose unique value was already set to null without flushing this yet, are ignored for the same reason.
  */
 #[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
 class UniqueEntityIgnoringOrphans extends Constraint
@@ -53,7 +55,7 @@ class UniqueEntityIgnoringOrphans extends Constraint
 
     /**
      * @param string[] $fields     The combination of fields that must contain unique values
-     * @param string   $ownerField Which of $fields is the Doctrine association pointing at the owning/parent entity
+     * @param string   $ownerField The Doctrine association pointing at the owning/parent entity (does not have to be part of $fields)
      * @param bool     $ignoreNull Whether a criteria value of null makes the check pass automatically
      * @param string|null $errorPath Bind the constraint violation to this field instead of the first one in $fields
      */
