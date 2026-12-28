@@ -386,6 +386,10 @@ class Part extends AttachmentContainingDBElement
         $this->tagEntities = new ArrayCollection($this->tagEntities->toArray());
 
         if ($this->id) {
+            //A project can only have one build part, and the BOM entries still belong to the original part
+            $this->built_project = null;
+            $this->project_bom_entries = new ArrayCollection();
+
             //Deep clone part lots
             $lots = $this->partLots;
             $this->partLots = new ArrayCollection();

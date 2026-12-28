@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Entity\Parts;
 
+use App\Entity\ProjectSystem\ProjectBOMEntry;
+use App\Entity\ProjectSystem\Project;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
@@ -124,5 +126,21 @@ final class PartTest extends TestCase
         $this->assertSame(0.8, $part->getAmountSum());
         $this->assertSame(0.8, $part->getExpiredAmountSum());
         $this->assertFalse($part->isNotEnoughInstock());
+    }
+
+    public function testCloneIsNoBuildPart(): void
+    {
+        $project = new Project();
+        $part = (new Part())->setBuiltProject($project);
+        $part->addProjectBomEntry(new ProjectBOMEntry());
+        (new \ReflectionProperty(Part::class, 'id'))->setValue($part, 1);
+
+        $clone = clone $part;
+
+        //A project can only have one build part
+        $this->assertNull($clone->getBuiltProject());
+        $this->assertCount(0, $clone->getProjectBomEntries());
+        $this->assertSame($project, $part->getBuiltProject());
+        $this->assertCount(1, $part->getProjectBomEntries());
     }
 }
