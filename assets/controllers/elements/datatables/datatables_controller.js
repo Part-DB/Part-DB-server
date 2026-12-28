@@ -234,6 +234,10 @@ export default class extends Controller {
             dt.rows().deselect();
 
             dt.on('select.dt deselect.dt', this._onSelectionChange.bind(this));
+
+            //A redraw (e.g. by changing the page, sorting or searching) replaces the rows without triggering a deselect
+            //event. So the selection has to be updated here too, otherwise actions would use rows that are not shown anymore
+            dt.on('draw.dt', (e) => this._onSelectionChange(e, dt, null));
         });
 
         promise.then((dt) => {
