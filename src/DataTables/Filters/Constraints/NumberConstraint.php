@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace App\DataTables\Filters\Constraints;
 
 use Doctrine\ORM\QueryBuilder;
-use RuntimeException;
 
 class NumberConstraint extends AbstractConstraint implements SerializableConstraintInterface
 {
@@ -98,9 +97,6 @@ class NumberConstraint extends AbstractConstraint implements SerializableConstra
         $operator = self::readNormalizedOperator($data, static::ALLOWED_OPERATOR_VALUES);
         $value1 = self::readNormalizedNumber($data, 'value1');
         $value2 = self::readNormalizedNumber($data, 'value2');
-        if ($operator === 'BETWEEN' && $value2 === null) {
-            throw new \InvalidArgumentException('The operator BETWEEN needs two values!');
-        }
 
         $this->operator = $operator;
         $this->value1 = $value1;
@@ -122,11 +118,12 @@ class NumberConstraint extends AbstractConstraint implements SerializableConstra
         if ($this->operator !== 'BETWEEN') {
             $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier, $this->operator, $this->value1);
         }  else {
-            if ($this->value2 === null) {
-                throw new RuntimeException("Cannot use operator BETWEEN without value2!");
-            }
-
             $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '1', '>=', $this->value1);
+
+            //Without a second value, the range has no upper end
+            if ($this->value2 === null) {
+                return;
+            }
 
             //Workaround for the amountSum which we need to add twice on postgres. Replace one of the __ with __2 to make it work
             //Otherwise we get an error, that __partLot was already defined

@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace App\DataTables\Filters\Constraints;
 
 use Doctrine\ORM\QueryBuilder;
-use RuntimeException;
 
 /**
  * Similar to NumberConstraint but for DateTime values
@@ -124,9 +123,6 @@ class DateTimeConstraint extends AbstractConstraint implements SerializableConst
         $operator = self::readNormalizedOperator($data, self::ALLOWED_OPERATOR_VALUES);
         $value1 = $this->readNormalizedDateTime($data, 'value1');
         $value2 = $this->readNormalizedDateTime($data, 'value2');
-        if ($operator === 'BETWEEN' && $value2 === null) {
-            throw new \InvalidArgumentException('The operator BETWEEN needs two values!');
-        }
 
         $this->operator = $operator;
         $this->value1 = $value1;
@@ -175,12 +171,11 @@ class DateTimeConstraint extends AbstractConstraint implements SerializableConst
         if ($this->operator !== 'BETWEEN') {
             $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier, $this->operator, $this->value1);
         }  else {
-            if ($this->value2 === null) {
-                throw new RuntimeException("Cannot use operator BETWEEN without value2!");
-            }
-
             $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '1', '>=', $this->value1);
-            $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '2', '<=', $this->value2);
+            //Without a second value, the range has no upper end
+            if ($this->value2 !== null) {
+                $this->addSimpleAndConstraint($queryBuilder, $this->property, $this->identifier . '2', '<=', $this->value2);
+            }
         }
     }
 }

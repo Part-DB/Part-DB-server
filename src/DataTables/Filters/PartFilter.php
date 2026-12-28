@@ -38,6 +38,7 @@ use App\DataTables\Filters\Constraints\Part\TagsConstraint;
 use App\DataTables\Filters\Constraints\TextConstraint;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\PartAttachment;
+use App\Entity\Parameters\PartParameter;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
@@ -164,7 +165,7 @@ class PartFilter implements NormalizableFilterInterface
                     AND __partLot.instock_unknown = false
                     AND (__partLot.expiration_date IS NULL OR __partLot.expiration_date > CURRENT_DATE())
                 )', identifier: "amountSumWhere"));
-        $this->lotCount = new IntConstraint('COUNT(_partLots)');
+        $this->lotCount = self::createCountConstraint('lotCount', PartLot::class, 'part');
         $this->lessThanDesired = new LessThanDesiredConstraint();
 
         $this->storelocation = (new EntityConstraint($nodesListBuilder, StorageLocation::class, '_partLots.storage_location', entityManager: $entityManager))
@@ -181,18 +182,18 @@ class PartFilter implements NormalizableFilterInterface
         $this->manufacturer_product_url = new TextConstraint('part.manufacturer_product_url');
         $this->manufacturing_status = new ChoiceConstraint('part.manufacturing_status');
 
-        $this->attachmentsCount = new IntConstraint('COUNT(_attachments)');
+        $this->attachmentsCount = self::createCountConstraint('attachmentsCount', PartAttachment::class, 'element');
         $this->attachmentType = (new EntityConstraint($nodesListBuilder, AttachmentType::class, '_attachments.attachment_type', entityManager: $entityManager))
             ->setCollectionRelation(PartAttachment::class, 'element', 'attachment_type');
         $this->attachmentName = new TextConstraint('_attachments.name');
 
         $this->supplier = (new EntityConstraint($nodesListBuilder, Supplier::class, '_orderdetails.supplier', entityManager: $entityManager))
             ->setCollectionRelation(Orderdetail::class, 'part', 'supplier');
-        $this->orderdetailsCount = new IntConstraint('COUNT(_orderdetails)');
+        $this->orderdetailsCount = self::createCountConstraint('orderdetailsCount', Orderdetail::class, 'part');
         $this->obsolete = new BooleanConstraint('_orderdetails.obsolete');
 
         $this->parameters = new ArrayCollection();
-        $this->parametersCount = new IntConstraint('COUNT(_parameters)');
+        $this->parametersCount = self::createCountConstraint('parametersCount', PartParameter::class, 'element');
 
         $this->project = (new EntityConstraint($nodesListBuilder, Project::class, '_projectBomEntries.project', entityManager: $entityManager))
             ->setCollectionRelation(ProjectBOMEntry::class, 'part', 'project');
@@ -205,6 +206,19 @@ class PartFilter implements NormalizableFilterInterface
         $this->bulkImportJobStatus = new BulkImportJobStatusConstraint();
         $this->bulkImportPartStatus = new BulkImportPartStatusConstraint();
 
+    }
+
+    /**
+     * Creates a constraint for the number of elements in a collection of the part. The elements are counted in a
+     * subquery, as the joins of other filters and columns would multiply or restrict the counted rows.
+     * @param  class-string  $class The class of the elements
+     * @param  string  $field The field of the elements, which contains the part
+     */
+    private static function createCountConstraint(string $name, string $class, string $field): IntConstraint
+    {
+        $alias = '__'.$name;
+
+        return new IntConstraint("(SELECT COUNT($alias.id) FROM $class $alias WHERE $alias.$field = part.id)", $name.'Where');
     }
 
     public function getNormalizedVersion(): int

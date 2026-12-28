@@ -92,12 +92,11 @@ final class DateTimeConstraintTest extends AbstractConstraintTestCase
         $this->assertSame($all, $this->matchingParts($constraint, leftJoins: self::JOINS));
     }
 
-    public function testBetweenWithoutSecondValueThrows(): void
+    public function testBetweenWithoutSecondValueHasNoUpperEnd(): void
     {
-        $constraint = new DateTimeConstraint('lot.expiration_date', value1: new \DateTimeImmutable('2025-01-01'), operator: 'BETWEEN');
+        $constraint = new DateTimeConstraint('lot.expiration_date', value1: new \DateTimeImmutable('2025-02-01'), operator: 'BETWEEN');
 
-        $this->expectException(\RuntimeException::class);
-        $this->matchingParts($constraint, leftJoins: self::JOINS);
+        $this->assertSame(['feb', 'mar'], $this->matchingParts($constraint, leftJoins: self::JOINS));
     }
 
     public function testInvalidOperatorThrows(): void

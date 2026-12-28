@@ -46,6 +46,8 @@ final class NumberConstraintTest extends KernelTestCase
         yield ['>', 0.5, null, ['amount_b', 'amount_c']];
         yield ['=', 0.8, null, ['amount_b']];
         yield ['BETWEEN', 0.5, 1.5, ['amount_b']];
+        //Without a second value, the range has no upper end
+        yield ['BETWEEN', 0.5, null, ['amount_b', 'amount_c']];
         yield ['>=', 1, null, ['amount_c']];
     }
 
