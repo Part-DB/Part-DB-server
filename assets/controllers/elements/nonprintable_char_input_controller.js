@@ -40,6 +40,9 @@ export default class extends Controller {
         this.element.parentNode.insertBefore(this._hiddenInput, this.element.nextSibling);
 
         this.element.addEventListener("keypress", this._onKeyPress.bind(this));
+
+        // The input can already have a value (e.g. after the form was submitted), which has to be submitted again if it is not changed
+        this._update();
     }
 
     /**
@@ -90,7 +93,8 @@ export default class extends Controller {
         // eslint-disable-next-line no-control-regex -- intentionally matching control characters to encode them
         return str.replace(/[\x00-\x1F\x7F]/g, (char) => {
             const code = char.charCodeAt(0);
-            return String.fromCharCode(0x2400 + code);
+            // The symbol for DEL does not follow the pattern of the others
+            return String.fromCharCode(code === 0x7F ? 0x2421 : 0x2400 + code);
         });
     }
 
@@ -100,8 +104,8 @@ export default class extends Controller {
      */
     decodeNonPrintableChars(str) {
         return str.replace(/[\u2400-\u241F\u2421]/g, (char) => {
-            const code = char.charCodeAt(0) - 0x2400;
-            return String.fromCharCode(code);
+            const code = char.charCodeAt(0);
+            return String.fromCharCode(code === 0x2421 ? 0x7F : code - 0x2400);
         });
     }
 }
