@@ -147,16 +147,11 @@ const FORMAT_UNITS = {
     dae: "m",
     //AMFLoader converts every unit it supports to millimeters
     amf: "mm",
+    //occt-import-js converts the geometry to millimeters, no matter which unit the file uses
+    step: "mm",
+    stp: "mm",
 };
 
-/** The length units a STEP file can declare as an SI unit, by the prefix it uses. */
-const STEP_SI_PREFIXES = {
-    ".MICRO.": "µm",
-    ".MILLI.": "mm",
-    ".CENTI.": "cm",
-    ".DECI.": "dm",
-    ".KILO.": "km",
-};
 
 /** The unit assumed for the formats that do not store one. */
 const FALLBACK_UNIT = "mm";
@@ -1300,7 +1295,6 @@ export default class extends Controller {
 
         if (this.extension === "step" || this.extension === "stp") {
             const text = decodeText(buffer);
-            this._unit ??= this._detectStepUnit(text);
             this._fileMetadata = this._parseStepHeader(text);
         } else if (this.extension === "stl") {
             this._fileMetadata = {header: this._readStlHeader(buffer)};
@@ -1360,33 +1354,6 @@ export default class extends Controller {
 
         const start = decodeText(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 256)));
         return start.match(/^\s*solid\s+(.+)/i)?.[1].trim() || null;
-    }
-
-    /**
-     * Works out which unit the numbers we show are in. STEP files declare their length unit, everything
-     * else either has a unit fixed by its format (FORMAT_UNITS) or none at all, in which case millimeters
-     * are assumed - which is what CAD and 3D printing files without a unit practically always use.
-     *
-     * Reads the length unit out of a STEP file, which declares it as part of its geometric context, e.g.
-     * "( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )" for millimeters, or as a conversion based
-     * unit named INCH. Returns null if neither can be found.
-     */
-    _detectStepUnit(text) {
-        //A length unit given in metres, optionally with an SI prefix (no prefix means plain metres)
-        const si = text.match(/LENGTH_UNIT\s*\(\s*\)[\s\S]{0,200}?SI_UNIT\s*\(\s*([^,\s]+)\s*,\s*\.METRE\.\s*\)/i)
-            ?? text.match(/SI_UNIT\s*\(\s*([^,\s]+)\s*,\s*\.METRE\.\s*\)[\s\S]{0,200}?LENGTH_UNIT\s*\(\s*\)/i);
-        if (si) {
-            const prefix = si[1].toUpperCase();
-            return prefix === "$" ? "m" : (STEP_SI_PREFIXES[prefix] ?? null);
-        }
-
-        //Imperial files instead convert from an SI unit, naming the result INCH or FOOT
-        const converted = text.match(/CONVERSION_BASED_UNIT\s*\(\s*'\s*(INCH|FOOT)[^']*'/i);
-        if (converted) {
-            return converted[1].toUpperCase() === "INCH" ? "in" : "ft";
-        }
-
-        return null;
     }
 
     _formatNumber(value) {

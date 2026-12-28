@@ -38,7 +38,8 @@ self.onmessage = async (event) => {
         occtPromise ??= occtimportjs({locateFile: () => wasmUrl});
         const occt = await occtPromise;
 
-        const result = occt.ReadFile(format, new Uint8Array(buffer), null);
+        //The model viewer relies on the geometry being in millimeters
+        const result = occt.ReadFile(format, new Uint8Array(buffer), {linearUnit: "millimeter"});
         if (!result || !result.success) {
             throw new Error("occt-import-js was not able to read the file");
         }
