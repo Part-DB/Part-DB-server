@@ -42,17 +42,33 @@ declare(strict_types=1);
 namespace App\Services\LabelSystem\PlaceholderProviders;
 
 use App\Entity\Base\AbstractStructuralDBElement;
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\InlinesOnly\InlinesOnlyExtension;
+use League\CommonMark\MarkdownConverter;
 
-final class StructuralDBElementProvider implements PlaceholderProviderInterface
+/**
+ * @see \App\Tests\Services\LabelSystem\PlaceholderProviders\StructuralDBElementProviderTest
+ */
+final readonly class StructuralDBElementProvider implements PlaceholderProviderInterface
 {
+    private MarkdownConverter $inlineConverter;
+
+    public function __construct()
+    {
+        //Comments are markdown, same handling as for the comments of parts
+        $environment = new Environment();
+        $environment->addExtension(new InlinesOnlyExtension());
+        $this->inlineConverter = new MarkdownConverter($environment);
+    }
+
     public function replace(string $placeholder, object $label_target, array $options = []): ?string
     {
         if ($label_target instanceof AbstractStructuralDBElement) {
             if ('[[COMMENT]]' === $placeholder) {
-                return $label_target->getComment();
+                return trim($this->inlineConverter->convert($label_target->getComment())->getContent());
             }
             if ('[[COMMENT_T]]' === $placeholder) {
-                return strip_tags((string) $label_target->getComment());
+                return trim(strip_tags($this->inlineConverter->convert($label_target->getComment())->getContent()));
             }
             if ('[[FULL_PATH]]' === $placeholder) {
                 return htmlspecialchars($label_target->getFullPath());

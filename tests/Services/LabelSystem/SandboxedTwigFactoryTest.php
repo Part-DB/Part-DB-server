@@ -238,4 +238,29 @@ final class SandboxedTwigFactoryTest extends WebTestCase
         $this->expectException(SecurityError::class);
         $this->service->createSandbox($options)->render('lines', ['user' => $user]);
     }
+
+    public function testAllowedMethodsExist(): void
+    {
+        $missing = [];
+        foreach ((new \ReflectionClass(SandboxedTwigFactory::class))->getConstant('ALLOWED_METHODS') as $class => $methods) {
+            foreach ($methods as $method) {
+                //__toString() is only implemented by some elements
+                if ($method !== '__toString' && !method_exists($class, $method)) {
+                    $missing[] = $class.'::'.$method;
+                }
+            }
+        }
+
+        $this->assertSame([], $missing);
+    }
+
+    public function testPartLotProperties(): void
+    {
+        $lot = (new PartLot())->setUserBarcode('BARCODE')->setNeedsRefill(true);
+        $options = new LabelOptions();
+        $options->setLines('{{ element.userBarcode }} {{ element.needsRefill ? "refill" }}');
+        $options->setProcessMode(LabelProcessMode::TWIG);
+
+        $this->assertSame('BARCODE refill', $this->service->createSandbox($options)->render('lines', ['element' => $lot]));
+    }
 }

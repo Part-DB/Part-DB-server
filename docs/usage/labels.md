@@ -258,7 +258,7 @@ Please not that the field names might change in the future.
 | `part`              | The part of this part lot                                                                     |
 | `needsRefill`       | Bool: True if the part lot needs a refill                                                     |
 | `expired`           | Bool: True if the part lot is expired                                                         |
-| `vendorBarcode`     | The vendor barcode field of the lot                                                           |
+| `userBarcode`       | The user barcode field of the lot                                                             |
 
 #### Structural entities like categories, manufacturers, footprints, and storage locations
 

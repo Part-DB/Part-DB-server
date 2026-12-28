@@ -67,4 +67,9 @@ final class BarcodeHelperTest extends WebTestCase
 
         $this->service->barcodeAsSVG('test', BarcodeType::NONE);
     }
+
+    public function testLowercaseLettersInCode128(): void
+    {
+        $this->assertStringContainsStringIgnoringCase('SVG', $this->service->barcodeAsSVG('Res-001', BarcodeType::CODE128));
+    }
 }

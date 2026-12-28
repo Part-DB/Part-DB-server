@@ -49,7 +49,8 @@ class BarcodeHelper
             BarcodeType::DATAMATRIX => 'DATAMATRIX',
             BarcodeType::CODE39 => 'C39',
             BarcodeType::CODE93 => 'C93',
-            BarcodeType::CODE128 => 'C128A',
+            //Choose the character set automatically, as set A does not contain lowercase letters
+            BarcodeType::CODE128 => 'C128',
         };
 
         return $barcode->getBarcodeObj($type_str, $content)->getSvgCode();

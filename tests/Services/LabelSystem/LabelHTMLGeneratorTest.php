@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Tests\Services\LabelSystem;
 
+use App\Entity\LabelSystem\LabelProcessMode;
 use App\Entity\LabelSystem\BarcodeType;
 use App\Entity\LabelSystem\LabelOptions;
 use App\Entity\Parts\Part;
@@ -790,5 +791,21 @@ final class LabelHTMLGeneratorTest extends KernelTestCase
     private function getExamplePart(): Part
     {
         return self::getContainer()->get(LabelExampleElementsGenerator::class)->getExamplePart();
+    }
+
+    public function testTwigLabelWithoutLoggedInUser(): void
+    {
+        self::getContainer()->get('security.token_storage')->setToken(null);
+
+        $part = new Part();
+        $part->setName('Name of the part');
+        $options = (new LabelOptions())->setWidth(50)->setHeight(30);
+        $options->setProcessMode(LabelProcessMode::TWIG);
+        $options->setLines('{{ element.name }}{% if user %} (User){% endif %}');
+
+        $html = $this->service->getLabelHTML($options, [$part]);
+        $this->assertStringContainsString('Name of the part', $html);
+        $this->assertStringNotContainsString('{{', $html);
+        $this->assertStringNotContainsString('(User)', $html);
     }
 }

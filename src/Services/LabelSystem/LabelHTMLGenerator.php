@@ -140,6 +140,7 @@ final readonly class LabelHTMLGenerator
 
         if (LabelProcessMode::TWIG === $options->getProcessMode()) {
             $sandboxed_twig = $this->sandboxedTwigProvider->createSandbox($options);
+            //Null, if nobody is logged in
             $current_user = $this->security->getUser();
         }
 
@@ -147,7 +148,7 @@ final readonly class LabelHTMLGenerator
 
         $page = 1;
         foreach ($elements as $element) {
-            if (isset($sandboxed_twig, $current_user) && LabelProcessMode::TWIG === $options->getProcessMode()) {
+            if (isset($sandboxed_twig) && LabelProcessMode::TWIG === $options->getProcessMode()) {
                 try {
                     $lines = $sandboxed_twig->render(
                         'lines',
@@ -155,7 +156,7 @@ final readonly class LabelHTMLGenerator
                             'element' => $element,
                             'page' => $page,
                             'last_page' => count($elements),
-                            'user' => $current_user,
+                            'user' => $current_user ?? null,
                             'install_title' => $this->customizationSettings->instanceName,
                             'partdb_title' => $this->customizationSettings->instanceName,
                             'paper_width' => $options->getWidth(),
