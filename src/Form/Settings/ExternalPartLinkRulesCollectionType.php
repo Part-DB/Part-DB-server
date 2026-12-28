@@ -169,6 +169,7 @@ class ExternalPartLinkRulesCollectionType extends AbstractType
             'by_reference' => false,
             'required' => false,
             'prototype' => true,
+            'prototype_data' => ['enabled' => true], //New rules are enabled by default
             'empty_data' => [],
             'entry_options' => ['label' => false],
         ]);
