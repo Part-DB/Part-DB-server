@@ -30,7 +30,7 @@ readonly class TextFilterInput
     /**
      * @param string $operator One of "=", "!=", "STARTS", "ENDS", "CONTAINS", "LIKE", "REGEX". LIKE accepts raw
      *                         "%"/"_" SQL wildcards; the other non-equality operators escape them and add their
-     *                         own wildcards automatically. REGEX is only supported when the database is MySQL/MariaDB.
+     *                         own wildcards automatically. The exact REGEX syntax depends on the used database.
      * @param string $value    The text to compare against.
      */
     public function __construct(

@@ -54,6 +54,7 @@ use App\Mcp\DTO\PricedetailInput;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Settings\AISettings\McpSettings;
 use Brick\Math\BigDecimal;
+use Brick\Math\Exception\MathException;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Schema\Result\CallToolResult;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -174,8 +175,8 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
         if ($data->wasProvided('associatedPartsAsOwner')) {
             $this->reconcileAssociatedParts($part, $data->associatedPartsAsOwner);
         }
-        if ($data->wasProvided('edaInfo') && $data->edaInfo !== null) {
-            $this->applyEdaInfo($part, $data->edaInfo);
+        if ($data->wasProvided('edaInfo')) {
+            $this->applyEdaInfo($part, $data->edaInfo ?? EdaInfoInput::fromArray([]));
         }
         if ($data->wasProvided('providerKey') || $data->wasProvided('providerId') || $data->wasProvided('providerUrl')) {
             $this->applyProviderReference(
@@ -357,85 +358,91 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
             }
             $lot->setAmount($input->amount);
         }
-        if ($input->description !== null) {
-            $lot->setDescription($input->description);
+        if ($input->wasProvided('description')) {
+            $lot->setDescription($input->description ?? '');
         }
-        if ($input->comment !== null) {
-            $lot->setComment($input->comment);
+        if ($input->wasProvided('comment')) {
+            $lot->setComment($input->comment ?? '');
         }
-        if ($input->expirationDate !== null) {
+        if ($input->wasProvided('expirationDate')) {
             try {
-                $lot->setExpirationDate($input->expirationDate !== '' ? new \DateTimeImmutable($input->expirationDate) : null);
+                $lot->setExpirationDate(($input->expirationDate ?? '') !== '' ? new \DateTimeImmutable($input->expirationDate) : null);
             } catch (\Exception) { //DateMalformedStringException only exists since PHP 8.3
                 throw new BadRequestHttpException('The expirationDate of the part lot is invalid, it must be given in ISO 8601 format (e.g. 2026-01-31).');
             }
         }
-        if ($input->storageLocationId !== null) {
-            $lot->setStorageLocation($this->resolveStorageLocation($input->storageLocationId));
+        if ($input->wasProvided('storageLocationId')) {
+            $lot->setStorageLocation($input->storageLocationId !== null ? $this->resolveStorageLocation($input->storageLocationId) : null);
         }
-        if ($input->instockUnknown !== null) {
-            $lot->setInstockUnknown($input->instockUnknown);
+        if ($input->wasProvided('instockUnknown')) {
+            $lot->setInstockUnknown($input->instockUnknown ?? false);
         }
-        if ($input->needsRefill !== null) {
-            $lot->setNeedsRefill($input->needsRefill);
+        if ($input->wasProvided('needsRefill')) {
+            $lot->setNeedsRefill($input->needsRefill ?? false);
         }
-        if ($input->ownerId !== null) {
-            $lot->setOwner($this->resolveUser($input->ownerId));
+        if ($input->wasProvided('ownerId')) {
+            $lot->setOwner($input->ownerId !== null ? $this->resolveUser($input->ownerId) : null);
         }
-        if ($input->userBarcode !== null) {
-            $lot->setUserBarcode($input->userBarcode !== '' ? $input->userBarcode : null);
+        if ($input->wasProvided('userBarcode')) {
+            $lot->setUserBarcode(($input->userBarcode ?? '') !== '' ? $input->userBarcode : null);
         }
     }
 
     protected function applyParameterFields(PartParameter $parameter, ParameterInput $input): void
     {
-        $parameter->setName($input->name);
-        if ($input->group !== null) {
-            $parameter->setGroup($input->group);
+        if ($input->wasProvided('name')) {
+            $parameter->setName($input->name ?? '');
         }
-        if ($input->symbol !== null) {
-            $parameter->setSymbol($input->symbol);
+        if ($input->wasProvided('group')) {
+            $parameter->setGroup($input->group ?? '');
         }
-        if ($input->valueMin !== null) {
+        if ($input->wasProvided('symbol')) {
+            $parameter->setSymbol($input->symbol ?? '');
+        }
+        if ($input->wasProvided('valueMin')) {
             $parameter->setValueMin($input->valueMin);
         }
-        if ($input->valueTypical !== null) {
+        if ($input->wasProvided('valueTypical')) {
             $parameter->setValueTypical($input->valueTypical);
         }
-        if ($input->valueMax !== null) {
+        if ($input->wasProvided('valueMax')) {
             $parameter->setValueMax($input->valueMax);
         }
-        if ($input->unit !== null) {
-            $parameter->setUnit($input->unit);
+        if ($input->wasProvided('unit')) {
+            $parameter->setUnit($input->unit ?? '');
         }
-        if ($input->valueText !== null) {
-            $parameter->setValueText($input->valueText);
+        if ($input->wasProvided('valueText')) {
+            $parameter->setValueText($input->valueText ?? '');
         }
     }
 
     protected function applyOrderdetailFields(Orderdetail $orderdetail, OrderdetailInput $input): void
     {
-        $orderdetail->setSupplier($this->resolveSupplier($input->supplierId));
-        if ($input->supplierPartNr !== null) {
-            $orderdetail->setSupplierpartnr($input->supplierPartNr);
+        if ($input->id === null || $input->wasProvided('supplierId')) {
+            $orderdetail->setSupplier($this->resolveSupplier($input->supplierId
+                ?? throw new BadRequestHttpException('An orderdetail needs a supplierId.')));
         }
-        if ($input->obsolete !== null) {
-            $orderdetail->setObsolete($input->obsolete);
+        if ($input->wasProvided('supplierPartNr')) {
+            $orderdetail->setSupplierpartnr($input->supplierPartNr ?? '');
         }
-        if ($input->supplierProductUrl !== null) {
-            $orderdetail->setSupplierProductUrl($input->supplierProductUrl);
+        if ($input->wasProvided('obsolete')) {
+            $orderdetail->setObsolete($input->obsolete ?? false);
         }
-        if ($input->pricesIncludesVat !== null) {
+        if ($input->wasProvided('supplierProductUrl')) {
+            $orderdetail->setSupplierProductUrl($input->supplierProductUrl ?? '');
+        }
+        if ($input->wasProvided('pricesIncludesVat')) {
             $orderdetail->setPricesIncludesVAT($input->pricesIncludesVat);
         }
-
-        $this->reconcilePricedetails($orderdetail, $input->pricedetails);
+        if ($input->wasProvided('pricedetails')) {
+            $this->reconcilePricedetails($orderdetail, $input->pricedetails);
+        }
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rawItems
+     * @param PricedetailInput[] $inputs
      */
-    protected function reconcilePricedetails(Orderdetail $orderdetail, array $rawItems): void
+    protected function reconcilePricedetails(Orderdetail $orderdetail, array $inputs): void
     {
         $existingById = [];
         foreach ($orderdetail->getPricedetails() as $pricedetail) {
@@ -445,8 +452,7 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
         }
 
         $seenIds = [];
-        foreach ($rawItems as $raw) {
-            $input = PricedetailInput::fromArray($raw);
+        foreach ($inputs as $input) {
             if ($input->id !== null) {
                 $pricedetail = $existingById[$input->id]
                     ?? throw new NotFoundHttpException(sprintf('Pricedetail with id %d does not belong to this orderdetail.', $input->id));
@@ -456,15 +462,17 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
                 $orderdetail->addPricedetail($pricedetail);
             }
 
-            $pricedetail->setPrice(BigDecimal::of($input->price));
-            if ($input->currencyId !== null) {
-                $pricedetail->setCurrency($this->resolveCurrency($input->currencyId));
+            if ($input->id === null || $input->wasProvided('price')) {
+                $pricedetail->setPrice($this->parsePrice($input->price));
             }
-            if ($input->priceRelatedQuantity !== null) {
-                $pricedetail->setPriceRelatedQuantity($input->priceRelatedQuantity);
+            if ($input->wasProvided('currencyId')) {
+                $pricedetail->setCurrency($input->currencyId !== null ? $this->resolveCurrency($input->currencyId) : null);
             }
-            if ($input->minDiscountQuantity !== null) {
-                $pricedetail->setMinDiscountQuantity($input->minDiscountQuantity);
+            if ($input->wasProvided('priceRelatedQuantity')) {
+                $pricedetail->setPriceRelatedQuantity($input->priceRelatedQuantity ?? 1.0);
+            }
+            if ($input->wasProvided('minDiscountQuantity')) {
+                $pricedetail->setMinDiscountQuantity($input->minDiscountQuantity ?? 1.0);
             }
         }
 
@@ -477,13 +485,31 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
 
     protected function applyAssociationFields(PartAssociation $association, AssociatedPartInput $input): void
     {
-        $association->setOther($this->resolveOtherPart($input->otherPartId));
-        $association->setType($this->resolveAssociationType($input->type));
-        if ($input->otherType !== null) {
-            $association->setOtherType($input->otherType !== '' ? $input->otherType : null);
+        if ($input->id === null || $input->wasProvided('otherPartId')) {
+            $association->setOther($this->resolveOtherPart($input->otherPartId
+                ?? throw new BadRequestHttpException('An associated part needs an otherPartId.')));
         }
-        if ($input->comment !== null) {
-            $association->setComment($input->comment !== '' ? $input->comment : null);
+        if ($input->id === null || $input->wasProvided('type')) {
+            $association->setType($this->resolveAssociationType($input->type ?? 'OTHER'));
+        }
+        if ($input->wasProvided('otherType')) {
+            $association->setOtherType(($input->otherType ?? '') !== '' ? $input->otherType : null);
+        }
+        if ($input->wasProvided('comment')) {
+            $association->setComment(($input->comment ?? '') !== '' ? $input->comment : null);
+        }
+    }
+
+    private function parsePrice(string|float|null $price): BigDecimal
+    {
+        if ($price === null) {
+            throw new BadRequestHttpException('A pricedetail needs a price.');
+        }
+
+        try {
+            return BigDecimal::of((string) $price);
+        } catch (MathException) {
+            throw new BadRequestHttpException(sprintf('"%s" is not a valid price, it must be a decimal number without currency (e.g. "1.50").', $price));
         }
     }
 
@@ -499,14 +525,14 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
     }
 
     /**
-     * Reconciles $rawItems onto $part's part lots by id: an item with an `id` updates the matching existing lot
+     * Reconciles $inputs onto $part's part lots by id: an item with an `id` updates the matching existing lot
      * (404 if it doesn't belong to this part), an item without one creates a new lot, and any existing lot not
      * referenced by any item is removed. For a brand-new part (called from CreatePartProcessor) the lot
      * collection starts empty, so this naturally reduces to "create everything, any given id 404s".
      *
-     * @param array<int, array<string, mixed>> $rawItems
+     * @param PartLotInput[] $inputs
      */
-    protected function reconcilePartLots(Part $part, array $rawItems): void
+    protected function reconcilePartLots(Part $part, array $inputs): void
     {
         $existingById = [];
         foreach ($part->getPartLots() as $lot) {
@@ -514,8 +540,6 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
                 $existingById[$lot->getID()] = $lot;
             }
         }
-
-        $inputs = array_map(static fn (array $raw): PartLotInput => PartLotInput::fromArray($raw), $rawItems);
 
         //Checked before anything is changed: a lot with stock reserved for planned builds can not be removed
         $keptIds = array_map(static fn (PartLotInput $input): ?int => $input->id, $inputs);
@@ -547,10 +571,10 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rawItems
+     * @param ParameterInput[] $inputs
      * @see self::reconcilePartLots() for the general by-id reconciliation rule
      */
-    protected function reconcileParameters(Part $part, array $rawItems): void
+    protected function reconcileParameters(Part $part, array $inputs): void
     {
         $existingById = [];
         foreach ($part->getParameters() as $parameter) {
@@ -560,8 +584,7 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
         }
 
         $seenIds = [];
-        foreach ($rawItems as $raw) {
-            $input = ParameterInput::fromArray($raw);
+        foreach ($inputs as $input) {
             if ($input->id !== null) {
                 $parameter = $existingById[$input->id]
                     ?? throw new NotFoundHttpException(sprintf('Parameter with id %d does not belong to this part.', $input->id));
@@ -582,10 +605,10 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rawItems
+     * @param OrderdetailInput[] $inputs
      * @see self::reconcilePartLots() for the general by-id reconciliation rule
      */
-    protected function reconcileOrderdetails(Part $part, array $rawItems): void
+    protected function reconcileOrderdetails(Part $part, array $inputs): void
     {
         $existingById = [];
         foreach ($part->getOrderdetails() as $orderdetail) {
@@ -595,8 +618,7 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
         }
 
         $seenIds = [];
-        foreach ($rawItems as $raw) {
-            $input = OrderdetailInput::fromArray($raw);
+        foreach ($inputs as $input) {
             if ($input->id !== null) {
                 $orderdetail = $existingById[$input->id]
                     ?? throw new NotFoundHttpException(sprintf('Orderdetail with id %d does not belong to this part.', $input->id));
@@ -617,10 +639,10 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rawItems
+     * @param AssociatedPartInput[] $inputs
      * @see self::reconcilePartLots() for the general by-id reconciliation rule
      */
-    protected function reconcileAssociatedParts(Part $part, array $rawItems): void
+    protected function reconcileAssociatedParts(Part $part, array $inputs): void
     {
         $existingById = [];
         foreach ($part->getAssociatedPartsAsOwner() as $association) {
@@ -630,8 +652,7 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
         }
 
         $seenIds = [];
-        foreach ($rawItems as $raw) {
-            $input = AssociatedPartInput::fromArray($raw);
+        foreach ($inputs as $input) {
             if ($input->id !== null) {
                 $association = $existingById[$input->id]
                     ?? throw new NotFoundHttpException(sprintf('Associated part with id %d does not belong to this part.', $input->id));

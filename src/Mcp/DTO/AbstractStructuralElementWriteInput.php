@@ -42,7 +42,7 @@ abstract readonly class AbstractStructuralElementWriteInput
         public ?bool $notSelectable,
         /** Pass null to move this element to the root level (no parent). */
         public ?int $parentId,
-        /** Alternative names used for searching (e.g. by the info provider system). Pass null to leave unchanged, empty array to clear. */
+        /** Alternative names used for searching (e.g. by the info provider system). Pass null (or an empty array) to clear. */
         public ?array $alternativeNames,
         /** Optional message for the audit log; not a field of the element itself. */
         public ?string $logComment,

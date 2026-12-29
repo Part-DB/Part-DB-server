@@ -135,7 +135,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         'update_storage_location' => new McpTool(
             title: 'Update an existing storage location',
             description: 'Update an existing storage location by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: ['groups' => ['location:read', 'api:basic:read']],
             security: 'is_granted("@storelocations.edit")',
             input: UpdateStructuralElementInput::class,

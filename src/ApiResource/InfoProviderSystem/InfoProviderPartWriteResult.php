@@ -95,7 +95,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 .'list of fields that actually changed. Use dry_run: true to preview the changes without saving. '
                 .'Pass provider_key and provider_id to update from a different provider part than the one the part '
                 .'is linked to.',
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => true],
             security: 'is_granted("@info_providers.create_parts")',
             input: InfoProviderUpdatePartInput::class,
             validate: true,

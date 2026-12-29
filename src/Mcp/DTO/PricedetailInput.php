@@ -26,14 +26,25 @@ namespace App\Mcp\DTO;
  * A single price break, nested inside an OrderdetailInput. A present `id` targets an existing pricedetail
  * (belonging to the same orderdetail); an absent `id` creates a new one.
  */
-readonly class PricedetailInput
+final readonly class PricedetailInput
 {
+    use NestedItemInputTrait;
+
+    /**
+     * @param int|null $id The ID of an existing item to update. Fields which are not given stay unchanged. Omit it to create a new item.
+     * @param string|float|null $price The price for priceRelatedQuantity pieces, as decimal number without currency (e.g. "1.50"). Required for new prices.
+     * @param int|null $currencyId Pass null to use the base currency.
+     * @param float|null $priceRelatedQuantity The number of pieces the price is for. Pass null to reset to 1.
+     * @param float|null $minDiscountQuantity The minimum order quantity for this price. Pass null to reset to 1.
+     * @param array<string, bool> $providedFields Which keys were actually present in the raw MCP arguments
+     */
     public function __construct(
         public ?int $id,
-        public string $price,
+        public string|float|null $price,
         public ?int $currencyId,
         public ?float $priceRelatedQuantity,
         public ?float $minDiscountQuantity,
+        private array $providedFields = [],
     ) {
     }
 
@@ -41,10 +52,11 @@ readonly class PricedetailInput
     {
         return new self(
             id: PartInputHelpers::int($data, 'id'),
-            price: (string) ($data['price'] ?? '0'),
+            price: PartInputHelpers::str($data, 'price'),
             currencyId: PartInputHelpers::int($data, 'currencyId'),
             priceRelatedQuantity: PartInputHelpers::float($data, 'priceRelatedQuantity'),
             minDiscountQuantity: PartInputHelpers::float($data, 'minDiscountQuantity'),
+            providedFields: array_fill_keys(array_keys($data), true),
         );
     }
 }

@@ -28,14 +28,25 @@ namespace App\Mcp\DTO;
  * absent `id` creates a new one. `type` is the name of an App\Entity\Parts\AssociationType enum case
  * (e.g. "COMPATIBLE", "SUPERSEDES", "OTHER").
  */
-readonly class AssociatedPartInput
+final readonly class AssociatedPartInput
 {
+    use NestedItemInputTrait;
+
+    /**
+     * @param int|null $id The ID of an existing item to update. Fields which are not given stay unchanged. Omit it to create a new item.
+     * @param int|null $otherPartId The ID of the other part. Required for new associations.
+     * @param string|null $type One of OTHER, COMPATIBLE, SUPERSEDES. Defaults to OTHER.
+     * @param string|null $otherType A description of the type, if type is OTHER. Pass null to clear.
+     * @param string|null $comment Pass null to clear.
+     * @param array<string, bool> $providedFields Which keys were actually present in the raw MCP arguments
+     */
     public function __construct(
         public ?int $id,
-        public int $otherPartId,
-        public string $type,
+        public ?int $otherPartId,
+        public ?string $type,
         public ?string $otherType,
         public ?string $comment,
+        private array $providedFields = [],
     ) {
     }
 
@@ -43,10 +54,11 @@ readonly class AssociatedPartInput
     {
         return new self(
             id: PartInputHelpers::int($data, 'id'),
-            otherPartId: (int) ($data['otherPartId'] ?? 0),
-            type: (string) ($data['type'] ?? 'OTHER'),
+            otherPartId: PartInputHelpers::int($data, 'otherPartId'),
+            type: PartInputHelpers::str($data, 'type'),
             otherType: PartInputHelpers::str($data, 'otherType'),
             comment: PartInputHelpers::str($data, 'comment'),
+            providedFields: array_fill_keys(array_keys($data), true),
         );
     }
 }

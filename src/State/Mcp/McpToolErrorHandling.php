@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace App\State\Mcp;
 
+use App\Exceptions\InvalidRegexException;
+use Doctrine\DBAL\Exception\DriverException;
 use ApiPlatform\Validator\Exception\ValidationException;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
@@ -59,6 +61,16 @@ trait McpToolErrorHandling
             return $fn();
         } catch (AccessDeniedException|NotFoundHttpException|BadRequestHttpException|ConflictHttpException|ValidationException|\LogicException $e) {
             return new CallToolResult([new TextContent($e->getMessage())], isError: true);
+        } catch (InvalidRegexException|DriverException $e) {
+            //SQLite throws our own exception, the other databases report invalid expressions as normal query errors
+            if ($e instanceof DriverException) {
+                if (!InvalidRegexException::isRegexError($e)) {
+                    throw $e;
+                }
+                $e = InvalidRegexException::fromDriverException($e);
+            }
+
+            return new CallToolResult([new TextContent('The regular expression is invalid: '.$e->getReason())], isError: true);
         }
     }
 }

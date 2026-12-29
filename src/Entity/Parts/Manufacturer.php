@@ -134,7 +134,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         'update_manufacturer' => new McpTool(
             title: 'Update an existing manufacturer',
             description: 'Update an existing manufacturer by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched.',
-            annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
+            annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: ['groups' => ['manufacturer:read', 'company:read', 'api:basic:read']],
             security: 'is_granted("@manufacturers.edit")',
             input: UpdateStructuralElementInput::class,

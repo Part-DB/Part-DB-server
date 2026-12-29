@@ -245,6 +245,8 @@ just need to provide:
 
 ## Available tools
 
+All tools reject calls with unknown arguments, so that misspelled fields are not ignored silently.
+
 The following MCP tools are currently available. Unless noted otherwise, a tool only reads data; the part-creation,
 part-editing, part-deletion, attachment and stock-adjustment tools marked *(write)* below are the exception and
 require both an **Edit**-scoped API token/OAuth2 grant (see [Permissions](#permissions) above) and the corresponding
@@ -282,7 +284,10 @@ underlying user account.
   info provider it was sourced from, ...) is optional. Attachments can not be set here - use
   **add_part_attachment** after creating the part.
 * **update_part** *(write)* – Update an existing part by its database ID. Only the fields you actually provide are
-  changed; anything you omit - including nested collections like stock lots or parameters - is left untouched.
+  changed; anything you omit - including nested collections like stock lots or parameters - is left untouched. If you
+  provide a nested collection, existing items are matched by their `id`: the fields you omit stay unchanged (including
+  the price breaks of an orderdetail), and existing items which are not contained in the list are removed. Pass `null` to
+  clear a value.
   Stock amounts can only be set here when adding a brand-new lot; to change an *existing* lot's amount, use one of
   the stock-adjustment tools below instead. `providerKey`/`providerId` link or unlink the part to an external info
   provider (e.g. Digikey) - set both to link it, both to null to unlink; they must be changed together.
@@ -314,7 +319,7 @@ database `id` and returns its full details.
 Categories, footprints, manufacturers, storage locations and suppliers additionally expose a `create_*`/`update_*`/
 `delete_*` triple *(write)* - e.g. **create_category** / **update_category** / **delete_category**, and likewise for
 `footprint`/`manufacturer`/`storage_location`/`supplier`. These cover the fields every such element shares: `name`,
-`comment`, `notSelectable`, `parentId` (its position in the tree), and `alternativeNames` (a comma-separated list
+`comment`, `notSelectable`, `parentId` (its position in the tree), and `alternativeNames` (a list of names
 used for searching, e.g. by the info provider system) - entity-specific fields (like a category's part-name regex,
 or a manufacturer's address) aren't editable via MCP yet. `delete_*` fails if the element still directly contains
 parts, and moves any child elements up to the deleted element's own parent rather than deleting them too.
