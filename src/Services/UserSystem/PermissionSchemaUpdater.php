@@ -45,6 +45,24 @@ class PermissionSchemaUpdater
     }
 
     /**
+     * Check if the given user, its group or any parent of the group needs an update of its permission schema.
+     */
+    public function isSchemaUpdateNeededRecursively(User $user): bool
+    {
+        if ($this->isSchemaUpdateNeeded($user)) {
+            return true;
+        }
+
+        for ($group = $user->getGroup(); $group instanceof Group; $group = $group->getParent()) {
+            if ($this->isSchemaUpdateNeeded($group)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Upgrades the permission schema of the given user/group to the chosen version.
      * Please note that this function does not flush the changes to DB!
      * @return bool True, if an upgrade was done, false if it was not needed.

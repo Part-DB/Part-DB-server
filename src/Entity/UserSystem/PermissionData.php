@@ -165,7 +165,8 @@ final class PermissionData implements \JsonSerializable
      */
     public function resetPermissions(): self
     {
-        $this->data = [];
+        //Permissions set afterward use the current schema
+        $this->data = ['$ver' => self::CURRENT_SCHEMA_VERSION];
         return $this;
     }
 

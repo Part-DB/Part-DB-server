@@ -55,7 +55,7 @@ readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInte
             return;
         }
 
-        if ($this->permissionSchemaUpdater->isSchemaUpdateNeeded($user)) {
+        if ($this->permissionSchemaUpdater->isSchemaUpdateNeededRecursively($user)) {
             //The message must not be used for the changes made by the user later in the same request
             $old_message = $this->eventCommentHelper->getMessage();
             $this->eventCommentHelper->setMessage('Automatic permission schema update');
@@ -74,6 +74,8 @@ readonly class UpgradePermissionsSchemaSubscriber implements EventSubscriberInte
 
     public static function getSubscribedEvents(): array
     {
-        return [KernelEvents::REQUEST => 'onRequest'];
+        //This must run after the firewall (priority 8), as the user is needed, but before API Platform applies the request
+        //data to the entities (priority 2). Otherwise, the data would be saved without being validated.
+        return [KernelEvents::REQUEST => ['onRequest', 7]];
     }
 }
