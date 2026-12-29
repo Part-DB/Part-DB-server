@@ -22,9 +22,14 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use App\Entity\LabelSystem\LabelOptions;
+use App\Entity\LabelSystem\LabelProcessMode;
+use App\Entity\LabelSystem\LabelProfile;
+use App\Entity\LabelSystem\LabelSupportedElement;
 use App\Services\ElementTypes;
 use App\Settings\SynonymSettings;
 use App\Tests\API\AuthenticatedApiTestCase;
+use Doctrine\ORM\EntityManagerInterface;
 
 class LabelEndpointTest extends AuthenticatedApiTestCase
 {
@@ -203,5 +208,25 @@ class LabelEndpointTest extends AuthenticatedApiTestCase
         $disposition = $response->getHeaders()['content-disposition'][0];
         self::assertStringStartsWith('attachment; filename="label_Bauteil_Ger', $disposition);
         self::assertStringContainsString("filename*=utf-8''label_Bauteil_Ger%C3%A4t%20%22A%22%205%25", $disposition);
+    }
+
+    public function testGenerateLabelWithTwigErrorDoesNotRevealPaths(): void
+    {
+        $client = self::createAuthenticatedClient();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $profile = (new LabelProfile())->setName('Broken Twig');
+        $profile->setOptions((new LabelOptions())->setSupportedElement(LabelSupportedElement::PART)
+            ->setProcessMode(LabelProcessMode::TWIG)->setLines('{{ element.mass|format_si("g") }}'));
+        $em->persist($profile);
+        $em->flush();
+
+        $response = $client->request('POST', '/api/labels/generate', [
+            'json' => ['profileId' => $profile->getID(), 'elementIds' => '1'],
+        ]);
+
+        self::assertResponseStatusCodeSame(400);
+        $detail = $response->toArray(false)['detail'];
+        self::assertStringContainsString('Failed to generate label', $detail);
+        self::assertStringNotContainsString(self::getContainer()->getParameter('kernel.project_dir'), $detail);
     }
 }

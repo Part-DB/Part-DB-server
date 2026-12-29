@@ -46,6 +46,8 @@
 
                         <span class="input-group-text">mm</span>
                     </div>
+                    {{ form_errors(form.options.width) }}
+                    {{ form_errors(form.options.height) }}
                 </div>
             </div>
             {{ form_row(form.options.barcode_type) }}
@@ -85,12 +87,12 @@
                 <div class="{{ offset_label }} {{ col_input }}">
                     <div class="dropdown">
                         <button class="btn btn-info dropdown-toggle" type="button" id="loadProfilesButton"
-                                {% if not is_granted("@labels.create_labels") %}disabled{% endif %}
+                                {% if not is_granted("@labels.read_profiles") %}disabled{% endif %}
                                 data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             {% trans %}label_generator.load_profile{% endtrans %}
                         </button>
                         <div class="dropdown-menu" aria-labelledby="loadProfilesButton">
-                            {% if is_granted("@labels.create_labels") %}
+                            {% if is_granted("@labels.read_profiles") %}
                                 {% for type in enum_cases("App\\Entity\\LabelSystem\\LabelSupportedElement") %}
                                     {% set profiles = label_profile_dropdown_helper.dropdownProfiles(type) %}
                                     {% if profiles is not empty %}

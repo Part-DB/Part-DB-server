@@ -69,6 +69,8 @@ class LabelOptionsType extends AbstractType
         $builder->add('width', NumberType::class, [
             'label' => 'label_options.page_size.label',
             'html5' => true,
+            //An empty field is not allowed, so let the validation of the entity reject it
+            'empty_data' => '0',
             'attr' => [
                 'placeholder' => 'label_options.width.placeholder',
                 'min' => 0,
@@ -78,6 +80,8 @@ class LabelOptionsType extends AbstractType
         $builder->add('height', NumberType::class, [
             'label' => false,
             'html5' => true,
+            //An empty field is not allowed, so let the validation of the entity reject it
+            'empty_data' => '0',
             'attr' => [
                 'placeholder' => 'label_options.height.placeholder',
                 'min' => 0,

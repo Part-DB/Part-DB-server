@@ -33,6 +33,8 @@
 
                 <span class="input-group-text">mm</span>
             </div>
+            {{ form_errors(form.options.width) }}
+            {{ form_errors(form.options.height) }}
         </div>
     </div>
     {{ form_row(form.options.barcode_type) }}

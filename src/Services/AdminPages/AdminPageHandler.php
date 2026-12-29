@@ -191,6 +191,9 @@ final readonly class AdminPageHandler
 
         $repo = $this->em->getRepository($entityClass);
 
+        //The extension can add errors to the form, so it must be called before the form view is created
+        $extensionVars = $extension !== null ? $extension->additionalTemplateVars($entity, $form) : [];
+
         return $this->renderResponse($config->getTemplatePath(), array_merge(
             [
                 'entity' => $entity,
@@ -203,7 +206,7 @@ final readonly class AdminPageHandler
                 'showParameters' => $config->showParametersTab(),
                 'showAttachments' => $config->hasAttachments(),
             ],
-            $extension !== null ? $extension->additionalTemplateVars($entity, $form) : []
+            $extensionVars
         ));
     }
 
@@ -345,6 +348,9 @@ final readonly class AdminPageHandler
 
         $repo = $this->em->getRepository($entityClass);
 
+        //The extension can add errors to the form, so it must be called before the form view is created
+        $extensionVars = $extension !== null ? $extension->additionalTemplateVars($newEntity, $form) : [];
+
         return $this->renderResponse($config->getTemplatePath(), array_merge(
             [
                 'entity' => $newEntity,
@@ -358,7 +364,7 @@ final readonly class AdminPageHandler
                 'entityCount' => $repo->count([]),
                 'rootEntityCount' => $repo instanceof \App\Repository\StructuralDBElementRepository ? $repo->countRootNodes() : null,
             ],
-            $extension !== null ? $extension->additionalTemplateVars($newEntity, $form) : []
+            $extensionVars
         ));
     }
 

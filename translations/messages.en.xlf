@@ -9342,6 +9342,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Auto (decide based on system settings)</target>
       </segment>
     </unit>
+    <unit id="vZKqZUG" name="label_generator.targets_not_found">
+      <segment state="translated">
+        <source>label_generator.targets_not_found</source>
+        <target>No elements exist with the following IDs, so no labels were created for them: %ids%</target>
+      </segment>
+    </unit>
     <unit id="T6GwJ_K" name="label_generator.no_lines_given">
       <segment state="translated">
         <source>label_generator.no_lines_given</source>

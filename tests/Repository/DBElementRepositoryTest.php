@@ -112,4 +112,16 @@ final class DBElementRepositoryTest extends KernelTestCase
         $this->assertSame(2, $elements[1]->getId());
         $this->assertSame(3, $elements[2]->getId());
     }
+
+    public function testGetElementsFromIDArrayIgnoresImpossibleIDs(): void
+    {
+        $repo = $this->entityManager->getRepository(Category::class);
+
+        $elements = $repo->getElementsFromIDArray([PHP_INT_MAX, 1, 0, -1, 2_147_483_648]);
+        $this->assertCount(1, $elements);
+        $this->assertSame(1, $elements[0]->getID());
+
+        $this->assertSame([], $repo->getElementsFromIDArray([PHP_INT_MAX]));
+        $this->assertSame([], $repo->getElementsFromIDArray([]));
+    }
 }

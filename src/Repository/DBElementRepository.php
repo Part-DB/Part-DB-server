@@ -58,6 +58,9 @@ use ReflectionClass;
  */
 class DBElementRepository extends EntityRepository
 {
+    /** The largest value of an ID (32-bit integer) */
+    private const MAX_ID = 2_147_483_647;
+
     private array $find_elements_by_id_cache = [];
 
     /**
@@ -110,6 +113,12 @@ class DBElementRepository extends EntityRepository
      */
     public function getElementsFromIDArray(array $ids): array
     {
+        //IDs outside the range of the database column can not exist, and PostgreSQL would throw an error for them
+        $ids = array_values(array_filter($ids, static fn (int|string $id): bool => (int) $id > 0 && (int) $id <= self::MAX_ID));
+        if ($ids === []) {
+            return [];
+        }
+
         $qb = $this->createQueryBuilder('element');
         $q = $qb->select('element')
             ->where('element.id IN (?1)')

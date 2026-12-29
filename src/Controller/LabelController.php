@@ -65,6 +65,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route(path: '/label')]
 class LabelController extends AbstractController
 {
+    /** The maximum number of IDs which are listed, if elements were not found */
+    private const MAX_SHOWN_MISSING_IDS = 20;
+
     public function __construct(protected LabelGenerator $labelGenerator, protected EntityManagerInterface $em, protected ElementTypeNameGenerator $elementTypeNameGenerator, protected RangeParser $rangeParser, protected TranslatorInterface $translator,
         private readonly ValidatorInterface $validator,
         private readonly PrintAgentSettings $printAgentSettings,
@@ -187,6 +190,8 @@ class LabelController extends AbstractController
             }
 
             if ($targets !== []) {
+                $this->notifyAboutMissingTargets($target_id, $targets);
+
                 try {
                     $pdf_data = $this->labelGenerator->generateLabel($form_options, $targets);
                     $filename = $this->getLabelName($targets[0], $profile);
@@ -236,6 +241,25 @@ class LabelController extends AbstractController
         $ret .= $element->getID();
 
         return $ret.'.pdf';
+    }
+
+    /**
+     * Shows a notice, if some of the requested elements do not exist.
+     * @param AbstractDBElement[] $targets The elements which were found
+     */
+    private function notifyAboutMissingTargets(string $ids, array $targets): void
+    {
+        $found = array_map(static fn (AbstractDBElement $target): ?int => $target->getID(), $targets);
+        $missing = array_values(array_unique(array_diff($this->rangeParser->parse($ids), $found)));
+        if ($missing === []) {
+            return;
+        }
+
+        $list = implode(', ', array_slice($missing, 0, self::MAX_SHOWN_MISSING_IDS));
+        if (count($missing) > self::MAX_SHOWN_MISSING_IDS) {
+            $list .= ', …';
+        }
+        $this->addFlash('notice', $this->translator->trans('label_generator.targets_not_found', ['%ids%' => $list]));
     }
 
     protected function findObjects(LabelSupportedElement $type, string $ids): array

@@ -28,6 +28,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\ApiResource\LabelGenerationRequest;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\LabelSystem\LabelProfile;
+use App\Exceptions\TwigModeException;
 use App\Repository\DBElementRepository;
 use App\Repository\LabelProfileRepository;
 use App\Services\ElementTypeNameGenerator;
@@ -117,6 +118,8 @@ readonly class LabelGenerationProcessor implements ProcessorInterface
         // Generate the PDF
         try {
             $pdfContent = $this->labelGenerator->generateLabel($options, $elements);
+        } catch (TwigModeException $e) {
+            throw new BadRequestHttpException('Failed to generate label: '.$e->getSafeMessage(), $e);
         } catch (\Exception $e) {
             throw new BadRequestHttpException('Failed to generate label: ' . $e->getMessage());
         }
