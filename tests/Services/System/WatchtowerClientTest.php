@@ -25,6 +25,7 @@ namespace App\Tests\Services\System;
 use App\Services\System\WatchtowerClient;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\HttpClient\Exception\TimeoutException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -139,6 +140,7 @@ final class WatchtowerClientTest extends TestCase
             ->method('request')
             ->with('POST', 'http://watchtower:8080/v1/update', $this->callback(function (array $options) {
                 return $options['headers']['Authorization'] === 'Bearer test-token'
+                    && $options['query'] === ['async' => 'true']
                     && $options['timeout'] === 10;
             }))
             ->willReturn($response);
@@ -178,6 +180,19 @@ final class WatchtowerClientTest extends TestCase
 
         $client = $this->createClient('http://watchtower:8080', 'test-token', $httpClient);
         $this->assertFalse($client->triggerUpdate());
+    }
+
+    public function testTimeoutAfterTriggeringTheUpdateIsNoFailure(): void
+    {
+        //Older versions of Watchtower only answer after the update is finished
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willThrowException(new TimeoutException('Idle timeout reached'));
+
+        $httpClient = $this->createStub(HttpClientInterface::class);
+        $httpClient->method('request')->willReturn($response);
+
+        $client = $this->createClient('http://watchtower:8080', 'test-token', $httpClient);
+        $this->assertTrue($client->triggerUpdate());
     }
 
     public function testUrlTrailingSlashIsNormalized(): void

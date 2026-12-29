@@ -24,6 +24,7 @@ namespace App\Services\System;
 
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\Exception\TimeoutExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -90,6 +91,8 @@ readonly class WatchtowerClient
         try {
             $response = $this->httpClient->request('POST', $this->getUpdateEndpoint(), [
                 'headers' => $this->getAuthHeaders(),
+                //Otherwise Watchtower only answers after the update is finished. Older versions ignore this parameter
+                'query' => ['async' => 'true'],
                 'timeout' => 10,
             ]);
 
@@ -102,6 +105,9 @@ readonly class WatchtowerClient
 
             $this->logger->error('Watchtower update request returned HTTP ' . $statusCode);
             return false;
+        } catch (TimeoutExceptionInterface) {
+            $this->logger->info('Watchtower did not answer yet. It is probably an older version, which only answers after the update is finished.');
+            return true;
         } catch (\Throwable $e) {
             $this->logger->error('Failed to trigger Watchtower update: ' . $e->getMessage());
             return false;
