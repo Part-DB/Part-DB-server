@@ -147,11 +147,11 @@ class AttachmentURLGenerator
             return $this->urlGenerator->generate('attachment_view', ['id' => $attachment->getID()]);
         }
 
-        //GD can not work with SVG, so serve it directly...
+        //GD can not work with SVG and icons, so serve it directly...
         //We can not use getExtension here, because it uses the original filename and not the real extension
         //Instead we use the logic, which is also used to determine if the attachment is a picture
         $extension = pathinfo(parse_url($attachment->getInternalPath(), PHP_URL_PATH) ?? '', PATHINFO_EXTENSION);
-        if ('svg' === $extension) {
+        if (in_array(strtolower($extension), ['svg', 'ico', 'cur'], true)) {
             return $this->assets->getUrl($asset_path);
         }
 
