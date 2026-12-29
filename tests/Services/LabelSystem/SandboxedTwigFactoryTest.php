@@ -41,19 +41,24 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\LabelSystem;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use App\Entity\LabelSystem\LabelOptions;
 use App\Entity\LabelSystem\LabelProcessMode;
 use App\Entity\LabelSystem\LabelSupportedElement;
+use App\Entity\Parts\ManufacturingStatus;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\StorageLocation;
+use App\Entity\PriceInformations\Orderdetail;
+use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
 use App\Services\LabelSystem\SandboxedTwigFactory;
+use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Twig\Error\RuntimeError;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Twig\Sandbox\SecurityError;
 
 final class SandboxedTwigFactoryTest extends WebTestCase
@@ -262,5 +267,74 @@ final class SandboxedTwigFactoryTest extends WebTestCase
         $options->setProcessMode(LabelProcessMode::TWIG);
 
         $this->assertSame('BARCODE refill', $this->service->createSandbox($options)->render('lines', ['element' => $lot]));
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function renderLines(string $lines, array $context): string
+    {
+        $options = (new LabelOptions())->setSupportedElement(LabelSupportedElement::PART)
+            ->setProcessMode(LabelProcessMode::TWIG)->setLines($lines);
+
+        return $this->service->createSandbox($options)->render('lines', $context);
+    }
+
+    private function createPartWithPrice(): Part
+    {
+        $part = new Part();
+        $part->setManufacturingStatus(ManufacturingStatus::ACTIVE);
+        $part->getEdaInfo()->setReferencePrefix('R')->setKicadSymbol('Device:R');
+        $orderdetail = (new Orderdetail())->setSupplierPartNr('ABC-1');
+        $orderdetail->addPricedetail((new Pricedetail())->setPrice(BigDecimal::of('1.5')));
+        $part->addOrderdetail($orderdetail);
+
+        return $part;
+    }
+
+    #[TestWith(['{{ part.orderdetails[0].supplierPartNr }}', 'ABC-1'])]
+    #[TestWith(['{{ part.orderdetails[5].supplierPartNr|default("none") }}', 'none'])]
+    #[TestWith(['{{ part.orderdetails|length }}', '1'])]
+    #[TestWith(['{% for o in part.orderdetails %}{% for p in o.pricedetails %}{{ p.price }}{% endfor %}{% endfor %}', '1.50000'])]
+    #[TestWith(['{{ part.manufacturingStatus.value }}', 'active'])]
+    #[TestWith(['{{ part.edaInfo.referencePrefix }} {{ part.edaInfo.kicadSymbol }}', 'R Device:R'])]
+    public function testReadableValues(string $lines, string $expected): void
+    {
+        $this->assertSame($expected, $this->renderLines($lines, ['part' => $this->createPartWithPrice()]));
+    }
+
+    public function testPricesCanBeFormatted(): void
+    {
+        $result = $this->renderLines('{{ part.orderdetails[0].pricedetails[0].price|format_money }}|{{ part.orderdetails[0].pricedetails[0].pricePerUnit|format_money }}',
+            ['part' => $this->createPartWithPrice()]);
+
+        $this->assertMatchesRegularExpression('/1[.,]50.*\|.*1[.,]50/u', $result);
+    }
+
+    #[TestWith(['{{ part.orderdetails[0].setSupplierPartNr("x") }}'])]
+    #[TestWith(['{{ part.orderdetails.clear() }}'])]
+    #[TestWith(['{{ part.edaInfo.setValue("x") }}'])]
+    public function testListItemsAndEdaInfoCanNotBeChanged(string $lines): void
+    {
+        $this->expectException(SecurityError::class);
+        $this->renderLines($lines, ['part' => $this->createPartWithPrice()]);
+    }
+
+    /**
+     * The label preview uses elements which are not saved in the database.
+     */
+    #[TestWith(['{% for p in associated_parts(location) %}x{% endfor %}{% for p in associated_parts_r(location) %}x{% endfor %}', ''])]
+    #[TestWith(['{{ associated_parts_count(location) }}{{ associated_parts_count_r(location) }}', '00'])]
+    #[TestWith(['{{ entity_url(location, "list_parts") }}', '#'])]
+    public function testFunctionsWithUnsavedElement(string $lines, string $expected): void
+    {
+        $this->loginAs('admin');
+        $this->assertSame($expected, $this->renderLines($lines, ['location' => new StorageLocation()]));
+    }
+
+    public function testEntityURL(): void
+    {
+        $part = self::getContainer()->get(EntityManagerInterface::class)->find(Part::class, 1);
+        $this->assertStringEndsWith('/part/1/info', $this->renderLines('{{ entity_url(part) }}', ['part' => $part]));
     }
 }

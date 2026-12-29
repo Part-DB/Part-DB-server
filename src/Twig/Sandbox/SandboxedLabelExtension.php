@@ -23,9 +23,11 @@ declare(strict_types=1);
 
 namespace App\Twig\Sandbox;
 
+use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractPartsContainingDBElement;
 use App\Entity\Parts\Part;
 use App\Repository\AbstractPartsContainingRepository;
+use App\Services\EntityURLGenerator;
 use App\Services\LabelSystem\LabelTextReplacer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -37,7 +39,7 @@ use Twig\TwigFunction;
 class SandboxedLabelExtension extends AbstractExtension
 {
     public function __construct(private readonly LabelTextReplacer $labelTextReplacer, private readonly EntityManagerInterface $em,
-        private readonly Security $security)
+        private readonly Security $security, private readonly EntityURLGenerator $entityURLGenerator)
     {
 
     }
@@ -51,6 +53,9 @@ class SandboxedLabelExtension extends AbstractExtension
             new TwigFunction("associated_parts_count", $this->associatedPartsCount(...)),
             new TwigFunction("associated_parts_r", $this->associatedPartsRecursive(...)),
             new TwigFunction("associated_parts_count_r", $this->associatedPartsCountRecursive(...)),
+
+            //Replaces the function of EntityExtension
+            new TwigFunction('entity_url', $this->entityURL(...)),
 
             new TwigFunction('debug_vars', $this->debugVars(...), ['needs_context' => true, 'is_safe' => ['html']]),
         ];
@@ -71,6 +76,11 @@ class SandboxedLabelExtension extends AbstractExtension
     public function associatedParts(AbstractPartsContainingDBElement $element): array
     {
         $this->denyUnlessPartsReadable();
+
+        //The example elements of the label preview are not saved in the database, so they contain no parts
+        if ($element->getID() === null) {
+            return [];
+        }
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getParts($element);
@@ -79,6 +89,11 @@ class SandboxedLabelExtension extends AbstractExtension
     public function associatedPartsCount(AbstractPartsContainingDBElement $element): int
     {
         $this->denyUnlessPartsReadable();
+
+        //The example elements of the label preview are not saved in the database, so they contain no parts
+        if ($element->getID() === null) {
+            return 0;
+        }
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getPartsCount($element);
@@ -87,6 +102,11 @@ class SandboxedLabelExtension extends AbstractExtension
     public function associatedPartsRecursive(AbstractPartsContainingDBElement $element): array
     {
         $this->denyUnlessPartsReadable();
+
+        //The example elements of the label preview are not saved in the database, so they contain no parts
+        if ($element->getID() === null) {
+            return [];
+        }
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getPartsRecursive($element);
@@ -95,6 +115,11 @@ class SandboxedLabelExtension extends AbstractExtension
     public function associatedPartsCountRecursive(AbstractPartsContainingDBElement $element): int
     {
         $this->denyUnlessPartsReadable();
+
+        //The example elements of the label preview are not saved in the database, so they contain no parts
+        if ($element->getID() === null) {
+            return 0;
+        }
         /** @var AbstractPartsContainingRepository<AbstractPartsContainingDBElement> $repo */
         $repo = $this->em->getRepository($element::class);
         return $repo->getPartsCountRecursive($element);
@@ -104,6 +129,15 @@ class SandboxedLabelExtension extends AbstractExtension
      * The associated_parts* functions query parts directly from the database, so the read permission of the label
      * target alone is not sufficient: we must ensure that the current user is allowed to read parts at all.
      */
+    /**
+     * Returns the URL for the given entity and page type (e.g. "info" or "edit").
+     */
+    public function entityURL(AbstractDBElement $entity, string $method = 'info'): string
+    {
+        //The example elements of the label preview are not saved in the database, so they have no pages
+        return $entity->getID() === null ? '#' : $this->entityURLGenerator->getURL($entity, $method);
+    }
+
     private function denyUnlessPartsReadable(): void
     {
         if (!$this->security->isGranted('read', Part::class)) {

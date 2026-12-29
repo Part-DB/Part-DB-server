@@ -108,7 +108,7 @@ You can use the "Placeholders" dropdown in the content editor, to automatically 
 | `[[USERNAME_FULL]]` | The full name of the current user                                  | John Doe (@admin)       |
 | `[[DATETIME]]`      | The current date and time in the selected locale                   | 31.12.2017, 18:34:11    |
 | `[[DATE]]`          | The current date in the selected locale                            | 31.12.2017              |
-| `[[TIME]]`          | The current time in the selected locale                            | 18:34:11                |
+| `[[TIME]]`          | The current time in the selected locale                            | 18:34                   |
 | `[[INSTALL_NAME]]`  | The name of the current installation (see $config['partdb_title']) | Part-DB                 |
 | `[[INSTANCE_URL]]`  | The URL of the current installation                                | https://demo.part-db.de | 
 
@@ -127,6 +127,7 @@ You can use the "Placeholders" dropdown in the content editor, to automatically 
 | `[[MASS]]`              | The mass of the part                            | 123.4 g                     |
 | `[[MIN_STOCK]]`         | The minimum stock of the part                   | 10                          |
 | `[[MPN]]`               | The manufacturer product number                 | BC547ACT                    |
+| `[[IPN]]`               | The internal part number of the part            | IPN-123                     |
 | `[[TAGS]]`              | The tags of the part                            | SMD, Tag1                   |
 | `[[M_STATUS]]`          | The manufacturing status of the part            | Active                      |
 | `[[DESCRIPTION]]`       | The rich text description of the part           | *NPN*                       |
@@ -147,6 +148,8 @@ You can use the "Placeholders" dropdown in the content editor, to automatically 
 | `[[AMOUNT]]`          | The amount of parts in this lot       | 12                     |
 | `[[LOCATION]]`        | The storage location of this part lot | Location A             |
 | `[[LOCATION_FULL]]`   | The full path of the storage location | Location -> Location A |
+| `[[OWNER]]`           | The full name of the owner of the lot | John Doe               |
+| `[[OWNER_USERNAME]]`  | The username of the owner of the lot  | john                   |
 
 ### Storelocation
 
@@ -157,10 +160,22 @@ You can use the "Placeholders" dropdown in the content editor, to automatically 
 | `[[FULL_PATH]]`        | The full path of the storage location           | Location -> Location A |
 | `[[PARENT]]`           | The name of the parent location                 | Location               |
 | `[[PARENT_FULL_PATH]]` | The full path of the storage location           |                        |
+| `[[OWNER]]`            | The full name of the owner of the location      | John Doe               |
+| `[[OWNER_USERNAME]]`   | The username of the owner of the location       | john                   |
 | `[[COMMENT]]`          | The comment of the storage location             |                        |
 | `[[COMMENT_T]]`        | The plain text version of the comment           |
 | `[[LAST_MODIFIED]]`    | The datetime when the element was last modified | 2/26/16, 5:38 PM       |
 | `[[CREATION_DATE]]`    | The datetime when the element was created       | 2/26/16, 5:38 PM       |
+
+### Barcodes
+
+These placeholders are replaced by an image of a barcode, independent of the selected barcode type.
+
+| Placeholder                                                                                             | Description                                                                        |
+|---------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| `[[1D_CONTENT]]`, `[[2D_CONTENT]]`                                                                      | The content of the 1D or 2D barcodes of the element as text                        |
+| `[[BARCODE_QR]]`, `[[BARCODE_DATAMATRIX]]`, `[[BARCODE_C39]]`, `[[BARCODE_C93]]`, `[[BARCODE_C128]]`     | A barcode with a link to the element (2D barcodes) or its ID (1D barcodes)         |
+| `[[IPN_BARCODE_QR]]`, `[[IPN_BARCODE_C39]]`, `[[IPN_BARCODE_C128]]`                                     | Parts and part lots only: A barcode with the internal part number. Empty if the part has none |
 
 ## Twig mode
 
@@ -236,14 +251,18 @@ Please not that the field names might change in the future.
 | `description`       | The rich text (markdown) description of the part                                              |
 | `comment`           | The rich text (markdown) comment of the part                                                  |
 | `lastModified`      | The datetime object when the part was last modified                                           |
-| `creationDate`      | The datetime object when the part was created                                                 |
+| `addedDate`         | The datetime object when the part was created                                                 |
 | `ipn`               | The internal part number of the part                                                          |
 | `partUnit`          | The unit of the part                                                                          |
 | `amountSum`         | The sum of the amount of all part lots of this part                                           |
-| `amountUnknwon`     | Bool: True if there is at least one part lot with unknown amount                              |
+| `amountUnknown`     | Bool: True if there is at least one part lot with unknown amount                              |
 | `partLots`          | The part lots of the part                                                                     |
 | `parameters`        | The parameters of the part                                                                    |
 | `orderdetails`      | The order details of the part as array of Orderdetails                                        |
+| `manufacturingStatus` | The manufacturing status of the part (`manufacturingStatus.value` e.g. `active`)            |
+| `edaInfo`           | The EDA information of the part (e.g. `edaInfo.referencePrefix`, `edaInfo.value`, `edaInfo.kicadSymbol`, `edaInfo.kicadFootprint`) |
+
+The items of lists can be accessed by their index, e.g. `orderdetails[0].supplier.name`.
 
 #### Part lot
 
@@ -270,7 +289,7 @@ Please not that the field names might change in the future.
 | `parent`            | The parent entity of the entity                                                               |
 | `children`          | The children entities of the entity                                                           |
 | `lastModified`      | The datetime object when the entity was last modified                                         |
-| `creationDate`      | The datetime object when the entity was created                                               |
+| `addedDate`         | The datetime object when the entity was created                                               |
 | `level`             | The level of the entity in the hierarchy                                                      |
 | `fullPath`          | The full path of the entity (you can pass the delimiter as parameter)                         |
 | `pathArray`         | The path of the entity as array of strings                                                    |
@@ -303,7 +322,6 @@ Please not that the field names might change in the future.
 |---------------------|-----------------------------------------------------------------------------------------------|
 | `id`                | The internal ID of the user                                                                   |
 | `username`          | The username of the user                                                                      |
-| `email`             | The email of the user                                                                         |
 | `fullName`          | The full name of the user                                                                     |
 | `lastName`          | The last name of the user                                                                     |	
 | `firstName`         | The first name of the user                                                                    |

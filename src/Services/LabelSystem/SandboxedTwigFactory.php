@@ -48,10 +48,12 @@ use App\Entity\Base\AbstractDBElement;
 use App\Entity\Base\AbstractStructuralDBElement;
 use App\Entity\Contracts\NamedElementInterface;
 use App\Entity\Contracts\TimeStampableInterface;
+use App\Entity\EDA\EDAPartInfo;
 use App\Entity\LabelSystem\LabelOptions;
 use App\Entity\LabelSystem\LabelProcessMode;
 use App\Entity\Parameters\AbstractParameter;
 use App\Entity\Parts\InfoProviderReference;
+use App\Entity\Parts\ManufacturingStatus;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\PartAssociation;
@@ -65,8 +67,11 @@ use App\Entity\UserSystem\User;
 use App\Twig\BarcodeExtension;
 use App\Twig\EntityExtension;
 use App\Twig\FormatExtension;
+use App\Twig\Sandbox\LabelSecurityPolicy;
 use App\Twig\Sandbox\SandboxedLabelExtension;
 use App\Twig\TwigCoreExtension;
+use Brick\Math\BigNumber;
+use Doctrine\Common\Collections\ArrayCollection;
 use InvalidArgumentException;
 use Twig\Environment;
 use Twig\Extension\AttributeExtension;
@@ -152,13 +157,21 @@ final class SandboxedTwigFactory
         Pricedetail::class => ['getOrderdetail', 'getPrice', 'getPricePerUnit', 'getPriceRelatedQuantity',
             'getMinDiscountQuantity', 'getCurrency', 'getCurrencyISOCode', 'getIncludesVat'],
         InfoProviderReference:: class => ['getProviderKey', 'getProviderId', 'getProviderUrl', 'getLastUpdated', 'isProviderCreated'],
+        EDAPartInfo::class => ['getReferencePrefix', 'getValue', 'getVisibility', 'getExcludeFromBom', 'getExcludeFromBoard',
+            'getExcludeFromSim', 'getKicadSymbol', 'getKicadFootprint'],
+        //Prices and exchange rates. This is needed to output them, or to pass them to a filter
+        BigNumber::class => ['__toString'],
+        //Twig requires this to pass a list to a filter (like length)
+        ArrayCollection::class => ['__toString'],
         PartAssociation::class => ['getType', 'getComment', 'getOwner', 'getOther', 'getOtherType'],
 
         //Only allow very little information about users...
         User::class => ['isAnonymousUser', 'getUsername', 'getFullName', 'getFirstName', 'getLastName',
             'getDepartment', ],
     ];
-    private const ALLOWED_PROPERTIES = [];
+    private const ALLOWED_PROPERTIES = [
+        ManufacturingStatus::class => ['name', 'value'],
+    ];
 
     //Most tests are safe and allowed without this list, so this can be empty. Only add tests here that are not allowed by default.
     private const ALLOWED_TESTS = ["entity", "enum", "object", "instanceof"];
@@ -190,7 +203,6 @@ final class SandboxedTwigFactory
         $twig->addExtension(new StringExtension());
         $twig->addExtension(new HtmlExtension());
 
-        $twig->addExtension($this->sandboxedLabelExtension);
 
         //Our other extensions are using attributes, we need a bit more work to load them
         $dynamicExtensions = [$this->formatExtension, $this->barcodeExtension, $this->entityExtension, $this->twigCoreExtension];
@@ -200,6 +212,9 @@ final class SandboxedTwigFactory
             $twig->addExtension(new AttributeExtension($extension::class));
             $dynamicExtensionsMap[$extension::class] = static fn () => $extension;
         }
+        //Must be added last, as it replaces some functions of the other extensions
+        $twig->addExtension($this->sandboxedLabelExtension);
+
         $twig->addRuntimeLoader(new FactoryRuntimeLoader($dynamicExtensionsMap));
 
 
@@ -208,7 +223,7 @@ final class SandboxedTwigFactory
 
     private function getSecurityPolicy(): SecurityPolicyInterface
     {
-        $policy =  new SecurityPolicy(
+        $policy = new SecurityPolicy(
             self::ALLOWED_TAGS,
             self::ALLOWED_FILTERS,
             self::ALLOWED_METHODS,
@@ -218,6 +233,7 @@ final class SandboxedTwigFactory
         );
 
         $policy->setStrict(true);
-        return $policy;
+
+        return new LabelSecurityPolicy($policy);
     }
 }
