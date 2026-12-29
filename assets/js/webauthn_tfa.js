@@ -19,6 +19,8 @@
 
 'use strict'
 
+import {trans} from "../translator";
+
 class WebauthnTFA {
 
     _b64UrlSafeEncode = (str) => {
@@ -184,7 +186,10 @@ class WebauthnTFA {
                 if (retryButton) {
                     retryButton.onclick = start;
                 }
-                start();
+                //If security keys can not be used, only show an error when the user presses the button
+                if (window.PublicKeyCredential) {
+                    start();
+                }
             }
         });
     }
@@ -209,9 +214,7 @@ class WebauthnTFA {
         event.preventDefault();
 
         try {
-            if (!window.PublicKeyCredential) {
-                throw new Error('Security keys are not supported by this browser, or the connection is not secure (HTTPS is required).');
-            }
+            this._checkSupport();
 
             const options = {publicKey: await this._fetchOptions(optionsUrl, new FormData(form))};
             const credential = action === 'register'
@@ -221,8 +224,34 @@ class WebauthnTFA {
             this._submit(form, this._preparePublicKeyCredentials(credential));
         } catch (error) {
             console.error("WebAuthn error: ", error);
-            alert("Error: " + error);
+            this._showError(error);
         }
+    }
+
+    /**
+     * Throws an error with a message for the user, if security keys can not be used. Browsers only offer them on secure
+     * connections, otherwise navigator.credentials does not exist at all.
+     * @private
+     */
+    _checkSupport()
+    {
+        if (!window.PublicKeyCredential || !navigator.credentials) {
+            throw new Error(trans('webauthn.error.not_supported'));
+        }
+    }
+
+    /**
+     * @param {Error|DOMException} error
+     * @private
+     */
+    _showError(error)
+    {
+        const messages = {
+            'NotAllowedError': 'webauthn.error.not_allowed',
+            'InvalidStateError': 'webauthn.error.already_registered',
+        };
+
+        alert(messages[error.name] ? trans(messages[error.name]) : trans('webauthn.error.other', {'%error%': error.message}));
     }
 
     /**
@@ -235,7 +264,7 @@ class WebauthnTFA {
     {
         const response = await fetch(url, {method: 'POST', body: body, headers: {'Accept': 'application/json'}});
         if (!response.ok) {
-            throw new Error('The server responded with status ' + response.status);
+            throw new Error(trans('webauthn.error.server', {'%status%': response.status}));
         }
 
         return this._preparePublicKeyOptions(await response.json());
@@ -255,7 +284,7 @@ class WebauthnTFA {
         form.submit();
     }
 
-    authenticate(form, authData)
+    async authenticate(form, authData)
     {
         //Only one request can be active at the same time
         const retryButton = form.querySelector('[data-webauthn-tfa-retry]');
@@ -263,20 +292,20 @@ class WebauthnTFA {
             retryButton.disabled = true;
         }
 
-        navigator.credentials.get(authData)
-            .then((credential) => {
-                //Convert our credential to a form which can be JSON encoded
-                let data = this._preparePublicKeyCredentials(credential);
+        try {
+            this._checkSupport();
 
-                this._submit(form, data)
-            })
-            .catch((error) => {
-                console.error("WebAuthn Authentication error: ", error);
-                if (retryButton) {
-                    retryButton.disabled = false;
-                }
-                alert("Error: " + error)
-            });
+            const credential = await navigator.credentials.get(authData);
+
+            //Convert our credential to a form which can be JSON encoded
+            this._submit(form, this._preparePublicKeyCredentials(credential));
+        } catch (error) {
+            console.error("WebAuthn Authentication error: ", error);
+            if (retryButton) {
+                retryButton.disabled = false;
+            }
+            this._showError(error);
+        }
     }
 }
 

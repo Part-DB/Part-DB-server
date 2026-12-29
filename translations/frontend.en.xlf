@@ -739,5 +739,35 @@
         <target>You do not have the permission to create a new element.</target>
       </segment>
     </unit>
+    <unit id="EVlj4XL" name="webauthn.error.not_supported">
+      <segment state="translated">
+        <source>webauthn.error.not_supported</source>
+        <target>Security keys are not supported by this browser, or the connection is not secure (HTTPS is required).</target>
+      </segment>
+    </unit>
+    <unit id="1MGpYJp" name="webauthn.error.not_allowed">
+      <segment state="translated">
+        <source>webauthn.error.not_allowed</source>
+        <target>The request was canceled or timed out, or no matching security key was found. Please try again.</target>
+      </segment>
+    </unit>
+    <unit id="9RtfLcJ" name="webauthn.error.already_registered">
+      <segment state="translated">
+        <source>webauthn.error.already_registered</source>
+        <target>This security key is already registered.</target>
+      </segment>
+    </unit>
+    <unit id="gLIZPF1" name="webauthn.error.server">
+      <segment state="translated">
+        <source>webauthn.error.server</source>
+        <target>The server responded with status %status%.</target>
+      </segment>
+    </unit>
+    <unit id="aUgBStx" name="webauthn.error.other">
+      <segment state="translated">
+        <source>webauthn.error.other</source>
+        <target>Error: %error%</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
