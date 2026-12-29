@@ -250,6 +250,10 @@ access token via a login-and-consent flow instead of a manually created API toke
 
 ### SAML SSO settings (all env only)
 
+{: .warning }
+> [OpenID Connect]({% link installation/oidc_sso.md %}) is the recommended SSO method. The support for SAML might be
+> discontinued in a future version of Part-DB.
+
 The following settings can be used to enable and configure Single-Sign on via SAML. This allows users to log in to
 Part-DB without entering a username and password, but instead they are redirected to a SAML Identity Provider (IdP) and
 are logged in automatically. This is especially useful when you want to use Part-DB in a company, where all users have
@@ -291,8 +295,8 @@ want to edit it on docker, you have to map the file to a volume.
 
 ### OpenID Connect (OIDC) SSO settings (all env only)
 
-The following settings can be used to enable and configure Single-Sign on via OpenID Connect, as an alternative to SAML.
-See [here]({% link installation/oidc_sso.md %}) for more information.
+The following settings can be used to enable and configure Single-Sign on via OpenID Connect. This is the recommended
+SSO method. See [here]({% link installation/oidc_sso.md %}) for more information.
 
 * `OIDC_ENABLED` (default `0`): When this is set to 1, SSO via OIDC is enabled and the SSO Login button is shown in the
   login form. It can not be enabled together with SAML.

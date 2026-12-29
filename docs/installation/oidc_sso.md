@@ -7,7 +7,8 @@ nav_order: 13
 
 # Single Sign-On via OpenID Connect (OIDC)
 
-Part-DB supports Single Sign-On via OpenID Connect, as an alternative to [SAML]({% link installation/saml_sso.md %}).
+Part-DB supports Single Sign-On via OpenID Connect. This is the recommended SSO method, as the support for
+[SAML]({% link installation/saml_sso.md %}) might be discontinued in a future version of Part-DB.
 This means that you can use an existing identity provider like [Keycloak](https://www.keycloak.org/),
 [Authentik](https://goauthentik.io/) or [Authelia](https://www.authelia.com/) to log in to Part-DB. OIDC is easier to set
 up than SAML, as no certificates have to be exchanged.
@@ -149,12 +150,21 @@ For security reasons, it is not possible to log in as a local user via SSO (and 
 local user to an SSO user with `php bin/console partdb:user:convert-to-sso-user username`, and back to a local user with
 the `--to-local` option. The username must match the one at the identity provider.
 
-If you want to switch from SAML to OIDC, you do not have to change your existing SAML users, as long as the usernames stay
-the same.
-
 {: .important }
 > It is recommended that you let the original admin user (ID: 2) be a local user, so you can still log in to Part-DB if
 > the identity provider is not available.
+
+### Switch from SAML to OIDC
+
+If you want to switch from SAML to OIDC, you do not have to change your existing SAML users, as long as the usernames stay
+the same:
+
+1. Create a client for Part-DB in your identity provider and configure Part-DB, as described above. The claim configured by
+   `OIDC_USERNAME_CLAIM` must contain the same usernames as used with SAML.
+2. If you use `SAML_ROLE_MAPPING`, copy its value to `OIDC_ROLE_MAPPING`, and ensure that the claim configured by
+   `OIDC_ROLES_CLAIM` contains the same roles. Copy the value of `SAML_UPDATE_GROUP_ON_LOGIN` to
+   `OIDC_UPDATE_GROUP_ON_LOGIN`, too.
+3. Set `SAML_ENABLED` to `0` and `OIDC_ENABLED` to `1`.
 
 ## Two-factor authentication and logout
 

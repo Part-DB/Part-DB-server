@@ -2,13 +2,18 @@
 title: Single Sign-On via SAML
 layout: default
 parent: Installation
-nav_order: 12
+nav_order: 14
 ---
 
 # Single Sign-On via SAML
 
-{: .note }
-> Part-DB also supports [Single Sign-On via OpenID Connect]({% link installation/oidc_sso.md %}), which is easier to set up.
+{: .warning }
+> [Single Sign-On via OpenID Connect]({% link installation/oidc_sso.md %}) is the recommended SSO method, and should be used
+> for all new installations. It is easier to set up, and supported by most identity providers which support SAML.
+>
+> The support for SAML might be discontinued in a future version of Part-DB. If you are already using SAML, consider
+> [switching to OpenID Connect]({% link installation/oidc_sso.md %}#switch-from-saml-to-oidc). Your existing users can be
+> kept.
 
 Part-DB supports Single Sign-On via SAML. This means that you can use your existing SAML identity provider to log in to
 Part-DB.
