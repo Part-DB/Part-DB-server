@@ -217,7 +217,7 @@ final class AIWebProvider implements InfoProviderInterface
         $baseUrl = $crawler->getBaseHref() ?? $url;
 
         //Replace all relative links with their absolute counnterparts, to provide more context to the LLM and to ensure that any links included in the markdown are valid and can be accessed if needed.
-        $crawler->filter('a')->each(function (Crawler $node) use ($baseUrl) {
+        $crawler->filter('a')->each(function (Crawler $node) use ($baseUrl): void {
             $href = $node->attr('href');
             if ($href) {
                 $absoluteUrl = UriResolver::resolve($href, $baseUrl);
@@ -226,7 +226,7 @@ final class AIWebProvider implements InfoProviderInterface
             }
         });
 
-        $crawler->filter('img')->each(function (Crawler $node) use ($baseUrl) {
+        $crawler->filter('img')->each(function (Crawler $node) use ($baseUrl): void {
             $src = $node->attr('src');
             if ($src) {
                 $absoluteUrl = UriResolver::resolve($src, $baseUrl);

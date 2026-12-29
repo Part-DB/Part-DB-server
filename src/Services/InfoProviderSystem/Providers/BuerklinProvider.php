@@ -520,7 +520,7 @@ class BuerklinProvider implements BatchInfoProviderInterface, URLHandlerInfoProv
     {
         $params = [];
 
-        $add = static function (string $name, $value) use (&$params, $group) {
+        $add = static function (string $name, $value) use (&$params, $group): void {
             if ($value === null) {
                 return;
             }

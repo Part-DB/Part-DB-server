@@ -522,7 +522,7 @@ class BambuLabProvider implements InfoProviderInterface, URLHandlerInfoProviderI
 
         //The feature lists contain entries like "Diameter: 1.75mm +/- 0.03mm"
         foreach ($this->getFeatureModules($product) as [, $content]) {
-            (new Crawler('<html><body>' . $content . '</body></html>'))->filter('li')->each(function (Crawler $node) use (&$parameters) {
+            (new Crawler('<html><body>' . $content . '</body></html>'))->filter('li')->each(function (Crawler $node) use (&$parameters): void {
                 if (preg_match('/^([^:：]{2,50})[:：]\s*(\S.*)$/su', trim($node->text()), $matches)) {
                     $name = trim($matches[1]);
                     $parameters[$name] ??= ParameterDTO::parseValueIncludingUnit($name, trim($matches[2]));
@@ -532,12 +532,12 @@ class BambuLabProvider implements InfoProviderInterface, URLHandlerInfoProviderI
 
         //The specification tables of the product page consist of name/value pairs and have no header, in contrast to
         //the comparison and compatibility tables.
-        $page?->filter('table')->each(function (Crawler $table) use (&$parameters) {
+        $page?->filter('table')->each(function (Crawler $table) use (&$parameters): void {
             if ($table->filter('thead, th')->count() > 0) {
                 return;
             }
 
-            $table->filter('tr')->each(function (Crawler $row) use (&$parameters) {
+            $table->filter('tr')->each(function (Crawler $row) use (&$parameters): void {
                 $cells = $row->filter('td')->each(static fn(Crawler $cell) => trim($cell->text()));
                 if (count($cells) % 2 !== 0) {
                     return;
@@ -629,7 +629,7 @@ class BambuLabProvider implements InfoProviderInterface, URLHandlerInfoProviderI
         }
 
         //E.g. the data sheets of the filaments are only linked in the download section of the product page
-        $page?->filter('a[href]')->each(function (Crawler $node) use (&$documents) {
+        $page?->filter('a[href]')->each(function (Crawler $node) use (&$documents): void {
             $href = (string) $node->attr('href');
             if (preg_match('#^https://[^/]+/.+\.pdf(\?.*)?$#i', $href)) {
                 $documents[$href] ??= new FileDTO($href, trim($node->text()) ?: null);

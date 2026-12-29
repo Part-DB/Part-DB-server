@@ -40,7 +40,7 @@ readonly class PartUniqueIpnSubscriber implements EventSubscriber
         $reservedIpns = [];
 
         // Helper to assign a collision-free IPN for a Part entity
-        $ensureUnique = static function (Part $part) use ($em, $uow, $meta, &$reservedIpns) {
+        $ensureUnique = static function (Part $part) use ($em, $uow, $meta, &$reservedIpns): void {
             $ipn = $part->getIpn();
             if ($ipn === null || $ipn === '') {
                 return;

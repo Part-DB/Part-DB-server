@@ -65,7 +65,7 @@ class ProjectAddPartsType extends AbstractType
         $builder->add('submit', SubmitType::class, ['label' => 'save']);
 
         //After submit set the project for all bom entries, so that it can be validated properly
-        $builder->addEventListener(FormEvents::SUBMIT, function (FormEvent $event) {
+        $builder->addEventListener(FormEvents::SUBMIT, function (FormEvent $event): void {
             $form = $event->getForm();
             /** @var Project $project */
             $project = $form->get('project')->getData();

@@ -31,7 +31,7 @@ class PartSelectType extends AbstractType implements DataMapperInterface
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         //At initialization, we have to fill the form element with our selected data, so the user can see it
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event): void {
             $form = $event->getForm();
             $config = $form->getConfig()->getOptions();
             $data = $event->getData() ?? [];
@@ -44,7 +44,7 @@ class PartSelectType extends AbstractType implements DataMapperInterface
         });
 
         //After form submit, we have to add the selected element as choice, otherwise the form will not accept this element
-        $builder->addEventListener(FormEvents::PRE_SUBMIT, function(FormEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function(FormEvent $event): void {
             $data = $event->getData();
             $form = $event->getForm();
             $options = $form->get('autocomplete')->getConfig()->getOptions();
