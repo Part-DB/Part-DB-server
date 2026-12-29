@@ -175,7 +175,10 @@ function ajaxRequest(url, method, data) {
             throw error;
         }
 
-        return response.json();
+        return response.json().catch((error) => {
+            //The server was reachable, so this must not be reported as network error
+            throw Object.assign(error, {status: response.status, url: url, responseText: ''});
+        });
     });
 }
 
@@ -190,6 +193,7 @@ function reportAjaxError(url, err) {
             statusText: err.statusText,
             url: err.url ?? url,
             responseText: err.responseText,
+            error: err,
         }
     }));
 }

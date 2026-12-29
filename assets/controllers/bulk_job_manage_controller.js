@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { trans } from "../translator.js"
 
 export default class extends Controller {
     static values = {
@@ -43,11 +44,11 @@ export default class extends Controller {
                 if (data.success) {
                     location.reload()
                 } else {
-                    alert('Error deleting job: ' + (data.error || 'Unknown error'))
+                    alert(trans('bulk_job_manage.delete_error', {'%error%': data.error || trans('error_handler.unknown_error')}))
                 }
             } catch (error) {
                 console.error('Error deleting job:', error)
-                alert('Error deleting job: ' + error.message)
+                alert(trans('bulk_job_manage.delete_error', {'%error%': error.message}))
             }
         }
     }
@@ -75,11 +76,11 @@ export default class extends Controller {
                 if (data.success) {
                     location.reload()
                 } else {
-                    alert('Error stopping job: ' + (data.error || 'Unknown error'))
+                    alert(trans('bulk_job_manage.stop_error', {'%error%': data.error || trans('error_handler.unknown_error')}))
                 }
             } catch (error) {
                 console.error('Error stopping job:', error)
-                alert('Error stopping job: ' + error.message)
+                alert(trans('bulk_job_manage.stop_error', {'%error%': error.message}))
             }
         }
     }

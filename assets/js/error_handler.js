@@ -71,27 +71,17 @@ class ErrorHandlerHelper {
             '505': 'HTTP Version Not Supported',
         };
 
-        const userFriendlyMessages = {
-            '400': 'The request was invalid or malformed.',
-            '401': 'You need to log in to access this resource.',
-            '403': 'You don\'t have permission to access this resource.',
-            '404': 'The requested page or resource could not be found.',
-            '408': 'The request timed out. Please check your connection and try again.',
-            '409': 'There was a conflict with the current state of the resource.',
-            '429': 'Too many requests sent. Please wait a moment and try again.',
-            '500': 'An internal server error occurred. This is not your fault.',
-            '502': 'The server received an invalid response from an upstream service.',
-            '503': 'The service is temporarily unavailable. Please try again later.',
-            '504': 'The server did not respond in time. Please try again later.',
-        };
+        //Status codes with an own message (error_handler.message.*)
+        const explainedStatusCodes = ['400', '401', '403', '404', '408', '409', '429', '500', '502', '503', '504'];
 
         if (!statusText) {
-            statusText = httpStatusToText[String(statusCode)] ?? 'Unknown Error';
+            statusText = httpStatusToText[String(statusCode)] ?? trans('error_handler.unknown_error');
         }
 
         const title = `${statusText} <small class="text-muted fs-6">(HTTP ${statusCode})</small>`;
-        const friendlyMsg = userFriendlyMessages[String(statusCode)]
-            ?? 'An unexpected error occurred. Please try again or contact the administrator.';
+        const friendlyMsg = explainedStatusCodes.includes(String(statusCode))
+            ? trans('error_handler.message.' + statusCode)
+            : trans('error_handler.message.default');
 
         const short_location = location.length > 80
             ? location.substring(0, 80) + '…'
@@ -99,15 +89,15 @@ class ErrorHandlerHelper {
 
         const msg = `
             <p class="mb-3">${friendlyMsg}</p>
-            <p class="text-muted small mb-3">If this error keeps happening, please contact your administrator.</p>
+            <p class="text-muted small mb-3">${trans('error_handler.persistent_hint')}</p>
             <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#swal-error-details" aria-expanded="false">
-                <i class="fas fa-code me-1"></i>Technical details
+                <i class="fas fa-code me-1"></i>${trans('error_handler.technical_details')}
             </button>
             <div class="collapse mt-2" id="swal-error-details">
                 <iframe height="400" width="100%" id="error-iframe" style="border:1px solid var(--bs-border-color);border-radius:var(--bs-border-radius);"></iframe>
             </div>`;
 
-        const footer = `<span class="text-muted small">Error while loading: <a href="${location}" class="text-muted text-decoration-none" style="opacity:0.7;">${short_location}</a></span>`;
+        const footer = `<span class="text-muted small">${trans('error_handler.while_loading')}: <a href="${location}" class="text-muted text-decoration-none" style="opacity:0.7;">${short_location}</a></span>`;
 
         Swal.fire({
             icon: 'error',
@@ -115,9 +105,9 @@ class ErrorHandlerHelper {
             html: msg,
             footer: footer,
             width: '90%',
-            confirmButtonText: '<i class="fas fa-rotate-right me-1"></i>Reload page',
+            confirmButtonText: `<i class="fas fa-rotate-right me-1"></i>${trans('error_handler.reload_page')}`,
             showCancelButton: true,
-            cancelButtonText: 'Close',
+            cancelButtonText: trans('error_handler.close'),
             showCloseButton: true,
             reverseButtons: true,
             didOpen: () => {
@@ -137,7 +127,13 @@ class ErrorHandlerHelper {
 
     handleDataTablesAjaxError(event)
     {
-        const {status, statusText, url, responseText} = event.detail;
+        const {status, statusText, url, responseText, error} = event.detail;
+
+        //Without a status, there was no response at all
+        if (status === undefined) {
+            this._handleNetworkError({error});
+            return;
+        }
 
         //Ignore status 422 as this means a symfony validation error occured and we need to show it to user. This is no (unexpected) error.
         if (status === 422) {

@@ -144,7 +144,10 @@ export default class extends DatatablesController {
                             responseText: await response.text(),
                         });
                     }
-                    return response.json();
+                    return response.json().catch((error) => {
+                        //The server was reachable, so this must not be reported as network error
+                        throw Object.assign(error, {status: response.status, responseText: ''});
+                    });
                 })
                 .then((json) => {
                     //Ignore the answer if another action was selected in the meantime
@@ -166,6 +169,7 @@ export default class extends DatatablesController {
                             statusText: error.statusText,
                             url: url,
                             responseText: error.responseText,
+                            error: error,
                         }
                     }));
                 });

@@ -101,7 +101,7 @@ export default class extends Controller {
 
         if(!prototype) {
             console.warn("Prototype is not set, we cannot create a new element. This is most likely due to missing permissions.");
-            AlertSwal.fire({"text": "You do not have the permissions to create a new element. (No protoype element is set)"});
+            AlertSwal.fire({"text": trans("collection_type.no_create_permission")});
             return;
         }
 

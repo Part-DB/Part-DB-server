@@ -484,4 +484,26 @@ final class UpdateManagerControllerTest extends WebTestCase
             [$_ENV[$disableEnv], $_SERVER[$disableEnv]] = $old;
         }
     }
+
+    public function testLogViewerShowsSizeInBytes(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $dir = static::getContainer()->getParameter('kernel.project_dir').'/var/log/updates';
+        $created = !is_dir($dir) && mkdir($dir, 0777, true);
+        $file = 'update-test-'.bin2hex(random_bytes(4)).'.log';
+        file_put_contents($dir.'/'.$file, 'äöü €');
+
+        try {
+            $crawler = $client->request('GET', '/en/system/update-manager/log/'.$file);
+            self::assertResponseIsSuccessful();
+            self::assertSame('10 bytes', $crawler->filter('.card-header .badge')->text());
+        } finally {
+            unlink($dir.'/'.$file);
+            if ($created) {
+                rmdir($dir);
+            }
+        }
+    }
 }

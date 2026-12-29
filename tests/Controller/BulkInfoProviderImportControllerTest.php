@@ -2137,4 +2137,15 @@ final class BulkInfoProviderImportControllerTest extends WebTestCase
         self::assertSame(2, $job->getPartCount());
         self::assertResponseRedirects('/en/tools/bulk_info_provider_import/step2/'.$job->getId());
     }
+
+    public function testMaxMappingsMessageIsReadable(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $crawler = $client->request('GET', '/en/tools/bulk_info_provider_import/step1?ids=1');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Maximum number of mappings reached',
+            $crawler->filter('[data-field-mapping-max-mappings-reached-message-value]')->attr('data-field-mapping-max-mappings-reached-message-value'));
+    }
 }

@@ -217,6 +217,7 @@ class UpdateManagerController extends AbstractController
         return $this->render('admin/update_manager/log_viewer.html.twig', [
             'filename' => $filename,
             'content' => $content,
+            'size' => strlen($content),
         ]);
     }
 

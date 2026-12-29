@@ -18,7 +18,7 @@
         <span>
             <i class="fas fa-terminal me-2"></i>{% trans %}update_manager.update_log{% endtrans %}
         </span>
-        <span class="badge bg-secondary">{{ content|length }} {% trans %}update_manager.bytes{% endtrans %}</span>
+        <span class="badge bg-secondary">{{ size }} {% trans %}update_manager.bytes{% endtrans %}</span>
     </div>
     <div class="card-body p-0">
         <pre class="bg-dark text-light p-3 mb-0" style="max-height: 600px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;"><code>{{ content }}</code></pre>

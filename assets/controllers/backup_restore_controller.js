@@ -18,6 +18,7 @@
  */
 
 import { Controller } from '@hotwired/stimulus';
+import { trans } from '../translator.js';
 
 /**
  * Stimulus controller for backup restore confirmation dialogs.
@@ -42,8 +43,8 @@ export default class extends Controller {
 
         // Build confirmation message
         const message = this.confirmTitleValue + '\n\n' +
-            'Backup: ' + this.filenameValue + '\n' +
-            'Date: ' + this.dateValue + '\n\n' +
+            trans('backup_restore.backup') + ': ' + this.filenameValue + '\n' +
+            trans('backup_restore.date') + ': ' + this.dateValue + '\n\n' +
             this.confirmMessageValue + '\n\n' +
             '⚠️ ' + this.confirmWarningValue;
 
