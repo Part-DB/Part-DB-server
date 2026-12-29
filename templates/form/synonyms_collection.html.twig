@@ -28,7 +28,8 @@
         {% endset %}
         {% set _proto_html = __proto|e('html_attr') %}
         {% set _proto_name = form.vars.prototype_name|default('__name__') %}
-        {% set _index = form|length %}
+        {# The indices can have gaps, if rows were removed before a failed validation. A new row must not reuse an existing index #}
+        {% set _index = form|length > 0 ? max(form.children|keys) + 1 : 0 %}
     {% endif %}
 
     <div

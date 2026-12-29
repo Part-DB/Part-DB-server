@@ -51,13 +51,23 @@ export default class extends Controller {
         if (newItem) {
             this.itemsTarget.appendChild(newItem);
             this.indexValue = idx + 1;
+
+            //Notify other components (e.g. the warning about unsaved changes)
+            this._dispatchChange('collection:elementAdded', newItem);
         }
     }
 
     remove(event) {
         event.preventDefault();
         const row = event.currentTarget.closest('.tc-item');
-        if (row) row.remove();
+        if (row) {
+            row.remove();
+            this._dispatchChange('collection:elementRemoved', row);
+        }
+    }
+
+    _dispatchChange(eventName, row) {
+        this.itemsTarget.dispatchEvent(new CustomEvent(eventName, {bubbles: true, detail: {rows: [row]}}));
     }
 
     _decodeHtmlAttribute(str) {

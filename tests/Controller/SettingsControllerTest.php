@@ -223,4 +223,20 @@ final class SettingsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
     }
+
+    public function testNewSynonymRowDoesNotReuseExistingIndex(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+        $crawler = $client->request('GET', '/en/settings');
+
+        //The row with the index 1 was removed by the user, and the duplicate is not valid
+        $row = ['dataSource' => 'category', 'locale' => 'en', 'translation_singular' => 'Group', 'translation_plural' => 'Groups'];
+        $values = $crawler->filter('button[type=submit][name$="[submit]"]')->form()->getPhpValues();
+        $values['form']['synonyms']['typeSynonyms'] = [0 => $row, 2 => $row];
+        $client->request('POST', '/en/settings', $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[data-pages--synonyms-collection-index-value="3"]');
+    }
 }
