@@ -6,6 +6,8 @@ namespace App\Tests\Services\ImportExportSystem;
 
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
+use App\Entity\Parts\PartCustomState;
+use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Services\ImportExportSystem\ProjectBomExporter;
@@ -380,5 +382,30 @@ final class ProjectBomExporterTest extends WebTestCase
         $this->entityManager->flush();
 
         return $category;
+    }
+
+    public function testCreateRowContainsCustomStateAndSupplierStock(): void
+    {
+        $state = new PartCustomState();
+        $state->setName('Export state');
+
+        $part = new Part();
+        $part->setPartCustomState($state);
+        foreach ([5.0, 120.0, null] as $amount) {
+            $part->addOrderdetail((new Orderdetail())->setAvailableAmount($amount));
+        }
+        //The stock of obsolete orderdetails is ignored
+        $part->addOrderdetail((new Orderdetail())->setAvailableAmount(999.0)->setObsolete(true));
+
+        $entry = (new ProjectBOMEntry())->setPart($part);
+        $columns = ['partCustomState', 'supplier_available_amount'];
+
+        $row = $this->service->createRow($entry, $columns, []);
+        $this->assertSame('Export state', $row['partCustomState']);
+        $this->assertStringStartsWith('120', $row['supplier_available_amount']);
+
+        //No values are known for entries without a part
+        $row = $this->service->createRow(new ProjectBOMEntry(), $columns, []);
+        $this->assertSame(['partCustomState' => '', 'supplier_available_amount' => ''], $row);
     }
 }

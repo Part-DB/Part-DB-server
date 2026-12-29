@@ -53,6 +53,7 @@ use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Helpers\FilenameSanatizer;
@@ -430,7 +431,7 @@ class ProjectController extends AbstractController
         );
 
         if ($columns === []) {
-            throw new \InvalidArgumentException(
+            throw new BadRequestHttpException(
                 'No columns were specified for BOM export.'
             );
         }

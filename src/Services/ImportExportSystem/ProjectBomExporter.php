@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ImportExportSystem;
 
+use App\DataTables\Helpers\PartDataTableHelper;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\StorageLocation;
 use App\Entity\ProjectSystem\Project;
@@ -24,6 +25,7 @@ final readonly class ProjectBomExporter
         private MoneyFormatter $moneyFormatter,
         private ProjectBuildHelper $projectBuildHelper,
         private TranslatorInterface $translator,
+        private PartDataTableHelper $partDataTableHelper,
     ) {
     }
 
@@ -149,6 +151,10 @@ final readonly class ProjectBomExporter
             //For non-part BOM entries the comment is already exported as description
             'comment' => $part instanceof Part ? $entry->getComment() : '',
 
+            'partCustomState' => $part?->getPartCustomState()?->getName() ?? '',
+
+            'supplier_available_amount' => $this->formatSupplierAvailableAmount($part),
+
             'instockAmount' => $this->formatInStockAmount($part),
 
             'storelocation' => $this->formatStorageLocations($part),
@@ -266,6 +272,15 @@ final readonly class ProjectBomExporter
         }
 
         return $amount;
+    }
+
+    private function formatSupplierAvailableAmount(?Part $part): string
+    {
+        $amount = $part instanceof Part
+            ? $this->partDataTableHelper->findBestSupplierStock($part)?->getAvailableAmount()
+            : null;
+
+        return $amount === null ? '' : $this->amountFormatter->format($amount, $part->getPartUnit());
     }
 
     private function formatStorageLocations(?Part $part): string

@@ -25,6 +25,7 @@ namespace App\DataTables\Helpers;
 
 use App\Entity\Parts\StorageLocation;
 use App\Entity\Parts\Supplier;
+use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Parts\Part;
@@ -326,6 +327,23 @@ readonly class PartDataTableHelper
     }
 
     /**
+     * Returns the orderdetail with the best known supplier stock of this part, or null if no stock is known.
+     * Obsolete orderdetails are ignored.
+     */
+    public function findBestSupplierStock(Part $part): ?Orderdetail
+    {
+        $best = null;
+        foreach ($part->getOrderdetails(true) as $orderdetail) {
+            $amount = $orderdetail->getAvailableAmount();
+            if ($amount !== null && ($best === null || $amount > $best->getAvailableAmount())) {
+                $best = $orderdetail;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
      * Renders the best stock any supplier of this part has, as retrieved from the info providers.
      * Obsolete orderdetails and orderdetails without a known stock are ignored; if no supplier stock is known at all,
      * nothing is rendered. A stock is only meaningful together with its age, so the time it was retrieved at is
@@ -333,24 +351,13 @@ readonly class PartDataTableHelper
      */
     public function renderSupplierAvailableAmount(Part $context): string
     {
-        $best_amount = null;
-        $retrieved_at = null;
-
-        foreach ($context->getOrderdetails(true) as $orderdetail) {
-            $amount = $orderdetail->getAvailableAmount();
-            if ($amount === null) {
-                continue;
-            }
-
-            if ($best_amount === null || $amount > $best_amount) {
-                $best_amount = $amount;
-                $retrieved_at = $orderdetail->getAvailableAmountUpdatedAt();
-            }
-        }
-
-        if ($best_amount === null) {
+        $orderdetail = $this->findBestSupplierStock($context);
+        if ($orderdetail === null) {
             return '';
         }
+
+        $best_amount = $orderdetail->getAvailableAmount();
+        $retrieved_at = $orderdetail->getAvailableAmountUpdatedAt();
 
         $title = $retrieved_at === null ? '' : $this->translator->trans(
             'part.supplier.available_amount.updated_at',
