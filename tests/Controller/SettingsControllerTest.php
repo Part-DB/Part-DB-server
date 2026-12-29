@@ -167,4 +167,36 @@ final class SettingsControllerTest extends WebTestCase
         }
         $client->loginUser($user);
     }
+
+    public function testEmptyRequiredSettingsShowAFormError(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+        $crawler = $client->request('GET', '/en/settings');
+        self::assertResponseIsSuccessful();
+        $form = $crawler->filter('button[type=submit][name$="[submit]"]')->form();
+
+        //A single space is accepted by the required attribute in the browser
+        $client->submit($form, [
+            'form[miscSettings][ipnSuggestSettings][numberSeparator]' => ' ',
+            'form[system][attachments][maxFileSize]' => '',
+            'form[behavior][table][fullDefaultPageSize]' => '',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(3, $client->getCrawler()->filter('.invalid-feedback'));
+        self::assertStringContainsString('This value should not be blank.', $client->getCrawler()->filter('.invalid-feedback')->first()->text());
+    }
+
+    public function testOptionalSettingsCanBeEmpty(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+        $crawler = $client->request('GET', '/en/settings');
+        $client->submit($crawler->filter('button[type=submit][name$="[submit]"]')->form(), [
+            'form[miscSettings][ipnSuggestSettings][globalPrefix]' => '',
+        ]);
+
+        self::assertResponseIsSuccessful();
+    }
 }
