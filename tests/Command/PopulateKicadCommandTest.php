@@ -475,4 +475,61 @@ final class PopulateKicadCommandTest extends KernelTestCase
             @unlink($mappingFile);
         }
     }
+
+    /**
+     * @param array<string, mixed>|string $mappings
+     */
+    private function executeWithMappings(array|string $mappings): int
+    {
+        $mappingFile = tempnam(sys_get_temp_dir(), 'partdb_mappings');
+        try {
+            file_put_contents($mappingFile, json_encode($mappings));
+
+            return $this->commandTester->execute(['--mapping-file' => $mappingFile]);
+        } finally {
+            unlink($mappingFile);
+        }
+    }
+
+    public function testNumericNamesAndPriorityOfCustomMappings(): void
+    {
+        $elements = [];
+        foreach (['1206', '1210', 'CustomPackage'] as $name) {
+            $elements[$name] = (new Footprint())->setName($name);
+        }
+        foreach (['Special Resistor', '74 Logic', 'Other Resistor'] as $name) {
+            $elements[$name] = (new Category())->setName($name);
+        }
+        array_walk($elements, $this->entityManager->persist(...));
+        $this->entityManager->flush();
+
+        $this->assertSame(0, $this->executeWithMappings([
+            'footprints' => ['CustomPackage' => 'My:Package', '1210' => 'My:1210'],
+            'categories' => ['Special Resistor' => 'My:R', '74' => 'My:74xx'],
+        ]));
+
+        $this->assertSame('Resistor_SMD:R_1206_3216Metric', $elements['1206']->getEdaInfo()->getKicadFootprint());
+        $this->assertSame('My:1210', $elements['1210']->getEdaInfo()->getKicadFootprint());
+        $this->assertSame('My:Package', $elements['CustomPackage']->getEdaInfo()->getKicadFootprint());
+        $this->assertSame('My:R', $elements['Special Resistor']->getEdaInfo()->getKicadSymbol());
+        $this->assertSame('My:74xx', $elements['74 Logic']->getEdaInfo()->getKicadSymbol());
+        $this->assertSame('Device:R', $elements['Other Resistor']->getEdaInfo()->getKicadSymbol());
+    }
+
+    public function testInvalidMappingFileContent(): void
+    {
+        $this->assertSame(1, $this->executeWithMappings('text'));
+        $this->assertSame(1, $this->executeWithMappings(['footprints' => ['SOT-23' => 5]]));
+        $this->assertStringContainsString('Invalid content', $this->commandTester->getDisplay());
+    }
+
+    public function testDefaultMappingsExistInKicadLists(): void
+    {
+        $dir = self::getContainer()->getParameter('kernel.project_dir');
+        $mappings = json_decode(file_get_contents($dir.'/assets/commands/kicad_populate_default_mappings.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach (['footprints' => 'footprints.txt', 'categories' => 'symbols.txt'] as $section => $file) {
+            $this->assertSame([], array_diff($mappings[$section], file($dir.'/public/kicad/'.$file, FILE_IGNORE_NEW_LINES)));
+        }
+    }
 }

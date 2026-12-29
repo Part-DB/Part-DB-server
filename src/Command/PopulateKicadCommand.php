@@ -67,12 +67,14 @@ final class PopulateKicadCommand extends Command
                 return Command::FAILURE;
             }
             if (isset($customMappings['footprints']) && is_array($customMappings['footprints'])) {
-                // User mappings take priority (overwrite defaults)
-                $footprintMappings = array_merge($footprintMappings, $customMappings['footprints']);
+                // User mappings take priority (overwrite defaults). Do not use array_merge() here, as PHP converts keys like
+                // "1206" to integers, which would be renumbered
+                $footprintMappings = $customMappings['footprints'] + $footprintMappings;
                 $io->text(sprintf('Loaded %d custom footprint mappings from %s', count($customMappings['footprints']), $mappingFile));
             }
             if (isset($customMappings['categories']) && is_array($customMappings['categories'])) {
-                $categoryMappings = array_merge($categoryMappings, $customMappings['categories']);
+                // The first matching pattern is used, so the user mappings must come first
+                $categoryMappings = $customMappings['categories'] + $categoryMappings;
                 $io->text(sprintf('Loaded %d custom category mappings from %s', count($customMappings['categories']), $mappingFile));
             }
         }
@@ -267,6 +269,17 @@ final class PopulateKicadCommand extends Command
             return null;
         }
 
+        if (!is_array($data)) {
+            $io->error(sprintf('Invalid content in mapping file: %s. A JSON object is required.', $path));
+            return null;
+        }
+        foreach (['footprints', 'categories'] as $section) {
+            if (is_array($data[$section] ?? null) && !array_all($data[$section], static fn (mixed $value): bool => is_string($value))) {
+                $io->error(sprintf('Invalid content in mapping file: %s. All values in "%s" must be texts.', $path, $section));
+                return null;
+            }
+        }
+
         return $data;
     }
 
@@ -324,7 +337,7 @@ final class PopulateKicadCommand extends Command
     {
         // Check primary name against all patterns
         foreach ($mappings as $pattern => $kicadSymbol) {
-            if ($this->matchesPattern($name, $pattern)) {
+            if ($this->matchesPattern($name, (string) $pattern)) {
                 return $kicadSymbol;
             }
         }
@@ -335,7 +348,7 @@ final class PopulateKicadCommand extends Command
                 continue;
             }
             foreach ($mappings as $pattern => $kicadSymbol) {
-                if ($this->matchesPattern($altName, $pattern)) {
+                if ($this->matchesPattern($altName, (string) $pattern)) {
                     return $kicadSymbol;
                 }
             }
