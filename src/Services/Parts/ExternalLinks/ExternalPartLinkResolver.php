@@ -157,7 +157,37 @@ final class ExternalPartLinkResolver
             return null;
         }
 
-        return $this->isAllowedUrl($value) ? $value : null;
+        $value = $this->encodeUrl($value);
+
+        return $value !== null && $this->isAllowedUrl($value) ? $value : null;
+    }
+
+    /**
+     * Encodes the characters of an entered URL, which browsers accept but which are not allowed in a URL (e.g. umlauts,
+     * spaces and international domain names). Already encoded parts are not changed.
+     * Returns null if the URL has another scheme than http or https, or an invalid domain name.
+     */
+    private function encodeUrl(string $url): ?string
+    {
+        if (preg_match('~^(https?)://([^/?#]*)(.*)$~is', $url, $matches) !== 1) {
+            return null;
+        }
+        [, $scheme, $authority, $rest] = $matches;
+
+        if (preg_match('/[^\x00-\x7F]/', $authority) === 1) {
+            //Only the host can be converted, not the optional user info and port
+            if (preg_match('/^(.*@)?([^@:]+)(:\d+)?$/s', $authority, $parts) !== 1) {
+                return null;
+            }
+            $host = idn_to_ascii($parts[2]);
+            if ($host === false) {
+                return null;
+            }
+            $authority = $parts[1] . $host . ($parts[3] ?? '');
+        }
+
+        return strtolower($scheme) . '://' . $authority
+            . preg_replace_callback('/[^\x21-\x7E]/', static fn (array $m): string => rawurlencode($m[0]), $rest);
     }
 
     /**

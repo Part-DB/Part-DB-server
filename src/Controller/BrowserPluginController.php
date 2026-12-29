@@ -33,6 +33,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -96,7 +97,7 @@ class BrowserPluginController extends AbstractController
      * pointing to the standard part-creation flow with use_browser_html=1.
      *
      * Expected JSON body: { "html": "<full page HTML>", "url": "https://example.com/product", "provider": "generic_web" }
-     * The "provider" field is optional and defaults to "generic_web". Use "ai_web" for the AI extractor.
+     * The "provider" field is optional and must be one of URL_PROVIDER_KEYS. Without it, the page is only stored and "redirect_url" is null.
      * Response: { "redirect_url": "https://partdb.example.com/en/part/from_info_provider/generic_web/https%3A%2F%2F.../create?use_browser_html=1&no_cache=1" }
      */
     #[Route('/browser_html', name: 'browser_plugin_submit_html', methods: ['POST'])]
@@ -111,6 +112,10 @@ class BrowserPluginController extends AbstractController
         $payload = $request->getPayload();
 
         $provider = $payload->get('provider', null);
+
+        if ($provider !== null && !in_array($provider, self::URL_PROVIDER_KEYS, true)) {
+            throw new UnprocessableEntityHttpException('The provider must be one of: '.implode(', ', self::URL_PROVIDER_KEYS));
+        }
 
         // The maprequestpayload already validates the URL and HTML content:
         $token = $this->browserHtmlStorage->store($page);

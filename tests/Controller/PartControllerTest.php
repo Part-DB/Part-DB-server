@@ -874,4 +874,16 @@ final class PartControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/en/part/'.$part->getID().'/clone');
         self::assertSame('CLONE-1', $crawler->filter('[name="part_base[ipn]"]')->attr('value'));
     }
+
+    public function testEditPartWithoutButtonNameRedirects(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+
+        $form = $client->request('GET', '/en/part/1/edit')->filter('form[name="part_base"]')->form();
+        //The values do not contain a button, e.g. like when a script submits the form
+        $client->request('POST', $form->getUri(), $form->getPhpValues());
+
+        $this->assertResponseRedirects('/en/part/1/edit');
+    }
 }

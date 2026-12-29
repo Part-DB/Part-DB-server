@@ -48,6 +48,7 @@ use App\Entity\Parts\Part;
 use App\Services\Parts\ExternalLinks\ExternalPartLinkResolver;
 use App\Settings\ExternalPartLinkSettings;
 use App\Tests\SettingsTestHelper;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ExternalPartLinkResolverTest extends TestCase
@@ -279,5 +280,30 @@ final class ExternalPartLinkResolverTest extends TestCase
 
         $links = $resolver->resolve($part);
         $this->assertSame(['Second', 'First'], [$links[0]->name, $links[1]->name]);
+    }
+
+    public static function enteredUrlProvider(): \Iterator
+    {
+        yield 'umlauts' => ['https://example.com/größe?q=ä', 'https://example.com/gr%C3%B6%C3%9Fe?q=%C3%A4'];
+        yield 'space' => ['https://example.com/a b', 'https://example.com/a%20b'];
+        yield 'uppercase scheme' => ['HTTPS://example.com/x', 'https://example.com/x'];
+        yield 'international domain' => ['https://münchen.de:8080/x', 'https://xn--mnchen-3ya.de:8080/x'];
+        yield 'already encoded' => ['https://example.com/a%20b?x=1&y=2#z', 'https://example.com/a%20b?x=1&y=2#z'];
+        yield 'javascript' => ['javascript:alert("ä")', null];
+        yield 'invalid host' => ['https://ex ample.com/', null];
+    }
+
+    #[DataProvider('enteredUrlProvider')]
+    public function testParameterUrlIsEncoded(string $value, ?string $expected): void
+    {
+        $part = $this->createPart();
+        $parameter = new PartParameter();
+        $parameter->setName('URL');
+        $parameter->setValueText($value);
+        $part->addParameter($parameter);
+
+        $links = $this->createResolver([$this->templateLink(['source_type' => 'parameter', 'source' => 'URL'])])->resolve($part);
+
+        $this->assertSame($expected, ($links[0] ?? null)?->url);
     }
 }

@@ -112,4 +112,11 @@ final class InfoProviderDirectAccessTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
     }
+
+    public function testCreatePartFromUnknownProviderReturns404(): void
+    {
+        $this->client->request('GET', '/en/part/from_info_provider/unknown/123/create');
+
+        self::assertResponseStatusCodeSame(404);
+    }
 }

@@ -722,8 +722,9 @@ final class PartController extends AbstractController
             }
 
             $jobId = $request->query->get('jobId');
+            //The button is null, if the form was submitted without the name of a button
             //@phpstan-ignore-next-line
-            $clickedButton = $form->getClickedButton()->getName();
+            $clickedButton = $form->getClickedButton()?->getName();
 
             [$fallbackRoute, $fallbackParams] = match (true) {
                 //Redirect to clone page if user wished that...

@@ -179,6 +179,25 @@ final class BrowserPluginControllerTest extends WebTestCase
         $this->assertNull($data['redirect_url']);
     }
 
+    public function testSubmitHtmlWithUnknownProviderReturns422(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->loginAsUser($client, 'admin');
+        static::getContainer()->get(BrowserPluginSettings::class)->enabled = true;
+
+        $client->request('POST', '/en/tools/info_providers/browser_html', [], [], [
+            'CONTENT_TYPE' => 'application/json',
+        ], json_encode([
+            'url'      => 'https://example.com/product/123',
+            'html'     => '<html><body>Product page</body></html>',
+            'title'    => 'Some Product',
+            'provider' => 'unknown',
+        ]));
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
     public function testSubmitHtmlWithInvalidJsonReturns400(): void
     {
         $client = static::createClient();

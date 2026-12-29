@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem;
 
+use App\Exceptions\InfoProviderNotFoundException;
 use App\Services\InfoProviderSystem\Providers\InfoProviderInterface;
 use App\Services\InfoProviderSystem\Providers\URLHandlerInfoProviderInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -118,7 +119,7 @@ final class ProviderRegistry
      * Returns the provider identified by the given key
      * @param  string  $key
      * @return InfoProviderInterface
-     * @throws \InvalidArgumentException If the provider with the given key does not exist
+     * @throws InfoProviderNotFoundException If the provider with the given key does not exist
      */
     public function getProviderByKey(string $key): InfoProviderInterface
     {
@@ -126,7 +127,7 @@ final class ProviderRegistry
             $this->initStructures();
         }
 
-        return $this->providers_by_name[$key] ?? throw new \InvalidArgumentException("Provider with key $key not found");
+        return $this->providers_by_name[$key] ?? throw new InfoProviderNotFoundException($key);
     }
 
     /**
