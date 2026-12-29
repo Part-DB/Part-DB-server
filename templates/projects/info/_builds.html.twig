@@ -39,5 +39,5 @@
 </form>
 
 {% if project.buildPart %}
-    <p><b>{% trans %}project.builds.no_stocked_builds{% endtrans %}:</b> <a href="{{ entity_url(project.buildPart) }}">{{ project.buildPart.amountSum }}</a></p>
+    <p><b>{% trans %}project.builds.no_stocked_builds{% endtrans %}:</b> <a href="{{ entity_url(project.buildPart) }}">{{ project.buildPart.amountSum | format_amount(project.buildPart.partUnit) }}</a></p>
 {% endif %}

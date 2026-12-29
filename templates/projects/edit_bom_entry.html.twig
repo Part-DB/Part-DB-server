@@ -66,13 +66,13 @@
             <input type="hidden" name="_method" value="DELETE">
             <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ bom_entry.id) }}">
             <div class="btn-group">
-                <button class="btn btn-danger" type="submit">{% trans %}entity.delete{% endtrans %}</button>
-                <button type="button" class="btn btn-danger dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" {% if not is_granted('delete', bom_entry) %}disabled{% endif %}>
+                <button class="btn btn-danger" type="submit" {% if not is_granted('delete', bom_entry) %}disabled{% endif %}>{% trans %}entity.delete{% endtrans %}</button>
+                <button type="button" class="btn btn-danger dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span class="visually-hidden">Toggle Dropdown</span>
                 </button>
                 <div class="dropdown-menu p-2">
                     <label for="delete_log_comment">{% trans %}edit.log_comment{% endtrans %}</label>
-                    <input type="text" id="delete_log_comment" name="log_comment" class="form-control">
+                    <input type="text" id="delete_log_comment" name="log_comment" class="form-control" {% if event_comment_needed('datastructure_delete') %}required{% endif %}>
                 </div>
             </div>
         </form>

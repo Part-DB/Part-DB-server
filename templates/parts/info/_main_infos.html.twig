@@ -86,7 +86,7 @@
                 {% endif %}
             {% endif %}
             {% if part.expiredAmountSum > 0 %}
-                <span title="{% trans %}part_lots.is_expired{% endtrans %}" class="text-muted">(+{{ part.expiredAmountSum }})</span>
+                <span title="{% trans %}part_lots.is_expired{% endtrans %}" class="text-muted">(+{{ part.expiredAmountSum | format_amount(part.partUnit) }})</span>
             {% endif %}
             /
             <span title="{% trans %}mininstock.label{% endtrans %}">{{ part.minAmount | format_amount(part.partUnit) }}</span>

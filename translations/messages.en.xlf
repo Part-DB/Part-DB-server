@@ -9126,6 +9126,12 @@ Element 1 -&gt; Element 1.2</target>
         <target>Not allowed to do the desired action. Please check your permissions and the owner of the [[part_lot]].</target>
       </segment>
     </unit>
+    <unit id="wBsSNiG" name="part.withdraw.no_target_lot">
+      <segment state="translated">
+        <source>part.withdraw.no_target_lot</source>
+        <target>No target [part_lot] was selected. If none can be selected, the [[storage_location]] might be full.</target>
+      </segment>
+    </unit>
     <unit id="4ynARET" name="part.info.amount.less_than_desired">
       <segment state="translated">
         <source>part.info.amount.less_than_desired</source>

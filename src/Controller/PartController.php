@@ -846,6 +846,13 @@ final class PartController extends AbstractController
             throw new \RuntimeException("The target partlot does not belong to the part!");
         }
 
+        //The browser sends no target, if none of the lots can be selected
+        if ($targetLot === null && $targetId !== 'new' && $request->request->get('action') === 'move') {
+            $this->addFlash('warning', 'part.withdraw.no_target_lot');
+
+            return $this->safeRedirect($request->request->get('_redirect'), 'part_info', ['id' => $part->getID()]);
+        }
+
         //Extract the amount and comment from the request
         $amount = (float) $request->request->get('amount');
         $comment = $request->request->get('comment');
