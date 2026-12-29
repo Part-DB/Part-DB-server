@@ -86,7 +86,7 @@ export default class extends Controller {
             onChange: this.updateValidity.bind(this),
 
             plugins: {
-                "autoselect_typed": {},
+                "autoselect_typed": {find_option: this.findOption.bind(this)},
                 "form_reset_handler": {},
             }
         };
@@ -132,6 +132,25 @@ export default class extends Controller {
         });
     }
 
+    /**
+     * Returns the value of the option the user has typed the name (or the full path) of. The values are database IDs, so
+     * they must not be compared with the input: The user can not see them and names can be numbers too.
+     * @param {string} input
+     * @returns {string|null} Null if there is no such option, or if the name is ambiguous
+     */
+    findOption(input) {
+        const normalize = (text) => (text ?? "").split("->").map((name) => name.trim()).join("->");
+        const wanted = normalize(input);
+
+        const options = Object.values(this._tomSelect.options).filter((option) => option.value !== "" && !option.disabled);
+        const matches = options.filter((option) => normalize(option.path) === wanted);
+        if (matches.length === 0) {
+            matches.push(...options.filter((option) => normalize(option.text) === wanted));
+        }
+
+        return matches.length === 1 ? matches[0].value : null;
+    }
+
     createFilter(input) {
 
         //Normalize the input (replace spacing around arrows)
@@ -165,7 +184,7 @@ export default class extends Controller {
         const selectedOption = input.options[input.selectedIndex];
 
         if (selectedOption && selectedOption.disabled) {
-            input.setCustomValidity("This option was disabled. Please select another option.");
+            input.setCustomValidity(trans("entity.select.option_disabled"));
         } else {
             input.setCustomValidity("");
         }

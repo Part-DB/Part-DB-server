@@ -76,7 +76,7 @@ export default class extends Controller
             selectOnTab: true,
             create: true,
             searchField: "name",
-            //labelField: "name",
+            labelField: "name",
             valueField: "name",
             clearAfterSelect: true,
             onItemAdd: this.onItemAdd.bind(this),

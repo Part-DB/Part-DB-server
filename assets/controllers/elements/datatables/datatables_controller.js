@@ -190,6 +190,7 @@ export default class extends Controller {
 
             rowCallback: this._rowCallback.bind(this),
             stateSave: true,
+            stateDuration: 0, //Keep the state forever, by default datatables ignores states older than 2 hours
             stateSaveCallback: this.stateSaveCallback.bind(this),
             stateLoadCallback: this.stateLoadCallback.bind(this),
         };

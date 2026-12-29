@@ -24,17 +24,31 @@ export default class extends Controller {
     connect() {
         const thumbnail_url = this.element.dataset.thumbnail;
 
+        //Pass elements instead of HTML strings, as the title is the name of an attachment or part, which can contain any characters
+        const title = document.createElement('span');
+        title.textContent = this.element.dataset.title ?? '';
+
         this._popover = Popover.getOrCreateInstance(this.element, {
             html: true,
             trigger: 'hover',
             placement: 'right',
             container: 'body',
-            'title': this.element.dataset.title ?? '',
-            content: function () {
-                return '<img class="img-fluid" src="' + thumbnail_url + '" />';
+            title: title.textContent ? title : '',
+            //Created on demand, so that the image is only loaded when it is needed
+            content: () => {
+                const image = document.createElement('img');
+                image.className = 'img-fluid';
+                image.src = thumbnail_url;
+                return image;
             }
         });
 
         this._popover.hide();
+    }
+
+    disconnect() {
+        //Otherwise the popover would stay on the page forever, if the element is removed while it is shown
+        this._popover?.dispose();
+        this._popover = null;
     }
 }

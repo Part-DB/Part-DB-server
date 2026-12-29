@@ -18,7 +18,7 @@
  * create is on), but if the typed text matches an option (and allow duplicates is off) it refuses to react at all until
  * you press enter. With this option, the delimiter will also allow selecting an option, not just creating it.
  */
-function select_current_input(self){
+function select_current_input(self, find_option){
     if(self.isLocked){
         return
     }
@@ -29,8 +29,9 @@ function select_current_input(self){
         return
     }
 
-    if (self.options[val]) {
-        self.addItem(val)
+    const key = find_option.call(self, val)
+    if (key !== null && key !== undefined) {
+        self.addItem(key)
         self.setTextboxValue()
     }
 }
@@ -41,13 +42,18 @@ export default function(plugin_options_) {
         select_on_blur: true,
         //Autoselect the typed text when the delimiter is typed
         select_on_delimiter: true,
+        //Returns the value of the option matching the typed text, or null if there is none.
+        //Customize this function, if the values of the options are not the texts shown to the user (e.g. database IDs)
+        find_option: function (text) {
+            return this.options[text] ? text : null
+        },
     }, plugin_options_);
 
     const self = this
 
     if(plugin_options.select_on_blur) {
         this.hook("before", "onBlur", function () {
-            select_current_input(self)
+            select_current_input(self, plugin_options.find_option)
         })
     }
 
@@ -55,7 +61,7 @@ export default function(plugin_options_) {
         this.hook("before", "onKeyPress", function (e) {
             const character = String.fromCharCode(e.keyCode || e.which);
             if (self.settings.mode === 'multi' && character === self.settings.delimiter) {
-                select_current_input(self)
+                select_current_input(self, plugin_options.find_option)
             }
         })
     }

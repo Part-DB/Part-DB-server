@@ -66,9 +66,6 @@ class ProjectBuildType extends AbstractType implements DataMapperInterface
             'label' => 'project.build.dont_check_quantity',
             'help' => 'project.build.dont_check_quantity.help',
             'required' => false,
-            'attr' => [
-                'data-controller' => 'pages--dont-check-quantity-checkbox'
-            ]
         ]);
 
         $builder->add('comment', TextType::class, [

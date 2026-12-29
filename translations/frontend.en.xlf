@@ -595,5 +595,149 @@
         <target>The provider data could not be applied.</target>
       </segment>
     </unit>
+    <unit id="MhELDnl" name="entity.select.option_disabled">
+      <segment state="translated">
+        <source>entity.select.option_disabled</source>
+        <target>This option can not be selected. Please choose another one.</target>
+      </segment>
+    </unit>
+    <unit id="iSERWkr" name="error_handler.unknown_error">
+      <segment state="translated">
+        <source>error_handler.unknown_error</source>
+        <target>Unknown error</target>
+      </segment>
+    </unit>
+    <unit id="7H0slNN" name="error_handler.message.default">
+      <segment state="translated">
+        <source>error_handler.message.default</source>
+        <target>An unexpected error occurred. Please try again or contact the administrator.</target>
+      </segment>
+    </unit>
+    <unit id="YHhqdp8" name="error_handler.message.400">
+      <segment state="translated">
+        <source>error_handler.message.400</source>
+        <target>The request was invalid or malformed.</target>
+      </segment>
+    </unit>
+    <unit id="774TWd6" name="error_handler.message.401">
+      <segment state="translated">
+        <source>error_handler.message.401</source>
+        <target>You need to log in to access this resource.</target>
+      </segment>
+    </unit>
+    <unit id="O1OYd5s" name="error_handler.message.403">
+      <segment state="translated">
+        <source>error_handler.message.403</source>
+        <target>You don't have permission to access this resource.</target>
+      </segment>
+    </unit>
+    <unit id="iI_dZ1X" name="error_handler.message.404">
+      <segment state="translated">
+        <source>error_handler.message.404</source>
+        <target>The requested page or resource could not be found.</target>
+      </segment>
+    </unit>
+    <unit id="j9gtlPW" name="error_handler.message.408">
+      <segment state="translated">
+        <source>error_handler.message.408</source>
+        <target>The request timed out. Please check your connection and try again.</target>
+      </segment>
+    </unit>
+    <unit id="VAWfpnz" name="error_handler.message.409">
+      <segment state="translated">
+        <source>error_handler.message.409</source>
+        <target>There was a conflict with the current state of the resource.</target>
+      </segment>
+    </unit>
+    <unit id="kDp7s1h" name="error_handler.message.429">
+      <segment state="translated">
+        <source>error_handler.message.429</source>
+        <target>Too many requests sent. Please wait a moment and try again.</target>
+      </segment>
+    </unit>
+    <unit id="nozBMGv" name="error_handler.message.500">
+      <segment state="translated">
+        <source>error_handler.message.500</source>
+        <target>An internal server error occurred. This is not your fault.</target>
+      </segment>
+    </unit>
+    <unit id="0oqmtX9" name="error_handler.message.502">
+      <segment state="translated">
+        <source>error_handler.message.502</source>
+        <target>The server received an invalid response from an upstream service.</target>
+      </segment>
+    </unit>
+    <unit id="2mHPMSP" name="error_handler.message.503">
+      <segment state="translated">
+        <source>error_handler.message.503</source>
+        <target>The service is temporarily unavailable. Please try again later.</target>
+      </segment>
+    </unit>
+    <unit id="tNWXfzj" name="error_handler.message.504">
+      <segment state="translated">
+        <source>error_handler.message.504</source>
+        <target>The server did not respond in time. Please try again later.</target>
+      </segment>
+    </unit>
+    <unit id="9g3TqGJ" name="error_handler.persistent_hint">
+      <segment state="translated">
+        <source>error_handler.persistent_hint</source>
+        <target>If this error keeps happening, please contact your administrator.</target>
+      </segment>
+    </unit>
+    <unit id="uZPSVaZ" name="error_handler.technical_details">
+      <segment state="translated">
+        <source>error_handler.technical_details</source>
+        <target>Technical details</target>
+      </segment>
+    </unit>
+    <unit id="gv1h5Yg" name="error_handler.while_loading">
+      <segment state="translated">
+        <source>error_handler.while_loading</source>
+        <target>Error while loading</target>
+      </segment>
+    </unit>
+    <unit id="nQw1VSU" name="error_handler.reload_page">
+      <segment state="translated">
+        <source>error_handler.reload_page</source>
+        <target>Reload page</target>
+      </segment>
+    </unit>
+    <unit id="Yk6oBuf" name="error_handler.close">
+      <segment state="translated">
+        <source>error_handler.close</source>
+        <target>Close</target>
+      </segment>
+    </unit>
+    <unit id="_uk4AYS" name="bulk_job_manage.delete_error">
+      <segment state="translated">
+        <source>bulk_job_manage.delete_error</source>
+        <target>Error deleting job: %error%</target>
+      </segment>
+    </unit>
+    <unit id="hcxKzhs" name="bulk_job_manage.stop_error">
+      <segment state="translated">
+        <source>bulk_job_manage.stop_error</source>
+        <target>Error stopping job: %error%</target>
+      </segment>
+    </unit>
+    <unit id="qHfefin" name="backup_restore.backup">
+      <segment state="translated">
+        <source>backup_restore.backup</source>
+        <target>Backup</target>
+      </segment>
+    </unit>
+    <unit id="6aDKCdI" name="backup_restore.date">
+      <segment state="translated">
+        <source>backup_restore.date</source>
+        <target>Date</target>
+      </segment>
+    </unit>
+    <unit id="cA12DHy" name="collection_type.no_create_permission">
+      <segment state="translated">
+        <source>collection_type.no_create_permission</source>
+        <target>You do not have the permission to create a new element.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

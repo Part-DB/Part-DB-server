@@ -39,23 +39,20 @@ export default class extends Controller {
     connect() {
         //Add event listener to the checkbox
         this.getCheckbox().addEventListener('change', this.toggleInputLimits.bind(this));
+
+        //The checkbox can be already checked (e.g. if the form is shown again, because of an invalid input)
+        this.toggleInputLimits();
     }
 
     toggleInputLimits() {
-        //Find all input fields with the data-toggle-input-limits-target="max"
-        const inputFields = document.querySelectorAll("input[type='number']");
+        const checked = this.getCheckbox().checked;
 
-        inputFields.forEach((inputField) => {
-            //Ensure that the input field has either a max or a data-max attribute
-            if (!inputField.hasAttribute('max') && !inputField.hasAttribute('data-max')) {
-                return;
-            }
-
-            //If the checkbox is checked, rename the max attribute to data-max
-            if (this.getCheckbox().checked) {
+        document.querySelectorAll("input[type='number']").forEach((inputField) => {
+            if (checked && inputField.hasAttribute('max')) {
+                //If the checkbox is checked, rename the max attribute to data-max
                 inputField.setAttribute('data-max', inputField.getAttribute('max'));
                 inputField.removeAttribute('max');
-            } else {
+            } else if (!checked && inputField.hasAttribute('data-max')) {
                 //If the checkbox is not checked, rename the data-max attribute back to max
                 inputField.setAttribute('max', inputField.getAttribute('data-max'));
                 inputField.removeAttribute('data-max');

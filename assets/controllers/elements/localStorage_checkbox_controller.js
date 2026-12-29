@@ -26,7 +26,13 @@ export default class extends Controller
     }
 
     connect() {
+        const old_state = this.element.checked;
         this.loadState()
+
+        //Let others (e.g. the search_config controller) know about the restored state
+        if (this.element.checked !== old_state) {
+            this.element.dispatchEvent(new Event('change', {bubbles: true}));
+        }
         this.element.addEventListener('change', () => {
             this.saveState()
         });

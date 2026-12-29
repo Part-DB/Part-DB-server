@@ -196,4 +196,26 @@ final class PartListsControllerTest extends WebTestCase
         self::assertArrayHasKey('error', $this->getFlashes());
         self::assertArrayNotHasKey('success', $this->getFlashes());
     }
+
+    /** The search page lists the options that were really used */
+    #[DataProvider('searchOptionProvider')]
+    public function testSearchPageShowsUsedOptions(string $parameter, string $label): void
+    {
+        $this->login('admin');
+        $crawler = $this->client->request('GET', '/en/parts/search?keyword=test&'.$parameter.'=1');
+        self::assertResponseIsSuccessful();
+
+        $checked = $crawler->filter('#searchInfo input[checked] ~ label')->each(static fn ($node) => $node->text());
+        self::assertSame([$label], $checked);
+    }
+
+    public static function searchOptionProvider(): \Iterator
+    {
+        yield ['name', 'Name'];
+        yield ['dbid', 'ID'];
+        yield ['ipn', 'Internal Part Number (IPN)'];
+        yield ['regex', 'Reg.Ex. Matching'];
+        yield ['extensive', 'Extensive Matching'];
+        yield ['wildcard', 'Treat % and _ as wildcards'];
+    }
 }

@@ -95,6 +95,7 @@ export default class extends Controller {
             settings.searchField = "label";
             settings.sortField = "label";
             settings.valueField = "label";
+            settings.labelField = "label";
             settings.load = (query, callback) => {
 
 

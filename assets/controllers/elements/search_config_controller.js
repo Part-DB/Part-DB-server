@@ -32,6 +32,9 @@ export default class extends Controller
         this.regexTarget.addEventListener('change', () => {
             this.updateOthers()
         });
+
+        //The regex option can be already enabled (e.g. restored from the local storage)
+        this.updateOthers();
     }
 
     updateOthers() {

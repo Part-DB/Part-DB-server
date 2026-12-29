@@ -90,9 +90,9 @@ export default class extends Controller {
                     })
                     .then(text => {
                         // Convert the text file to array
-                        let lines = text.split("\n");
-                        //Remove all lines beginning with #
-                        lines = lines.filter(x => !x.startsWith("#"));
+                        let lines = text.split("\n").map(x => x.trim());
+                        //Remove empty lines and all lines beginning with #
+                        lines = lines.filter(x => x !== "" && !x.startsWith("#"));
 
                         //Convert the array to an object, where each line is in the text field
                         lines = lines.map(x => {
