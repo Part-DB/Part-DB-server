@@ -71,7 +71,7 @@ class ParameterConstraintType extends AbstractType
          * arguments.
          * Ensure that the data is never null, but use an empty ParameterConstraint instead
          */
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event): void {
             $data = $event->getData();
 
             if ($data === null) {

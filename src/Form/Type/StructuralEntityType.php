@@ -50,7 +50,7 @@ class StructuralEntityType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (PreSubmitEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (PreSubmitEvent $event): void {
             //When the data starts with "$%$", we assume that the user entered a new element.
             //In that case we add the new element to our choice_loader
 

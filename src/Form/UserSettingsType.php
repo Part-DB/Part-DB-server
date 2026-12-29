@@ -135,7 +135,7 @@ class UserSettingsType extends AbstractType
             ->add('reset', ResetType::class, ['label' => 'reset']);
 
         //Add the remove_avatar button if the user has an avatar (we have to add this dynamically)
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event): void {
             $data = $event->getData();
             if (!$data instanceof User) {
                 return;

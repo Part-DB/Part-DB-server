@@ -63,7 +63,7 @@ final class CustomEnvVarProcessorTest extends TestCase
 
     public function testValidMailDSNReturnsFalseWhenEnvNotFound(): void
     {
-        $getEnv = function () {
+        $getEnv = function (): void {
             throw new EnvNotFoundException('MAILER_DSN');
         };
 

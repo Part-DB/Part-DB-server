@@ -57,7 +57,7 @@ readonly class CommandRunHelper
         $process->setEnv($env);
 
         $output = '';
-        $process->run(function ($type, $buffer) use (&$output) {
+        $process->run(function ($type, $buffer) use (&$output): void {
             $output .= $buffer;
         });
 

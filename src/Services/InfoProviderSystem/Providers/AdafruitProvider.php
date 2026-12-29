@@ -512,7 +512,7 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
         $files = [];
         //The meta tag is required, as the crawler assumes ISO-8859-1 for fragments otherwise
         $dom = new Crawler('<html><head><meta charset="utf-8"></head><body>' . $html . '</body></html>');
-        $dom->filter('a[href]')->each(function (Crawler $node) use (&$files) {
+        $dom->filter('a[href]')->each(function (Crawler $node) use (&$files): void {
             $url = $this->absoluteUrl((string) $node->attr('href'));
             if ($url === null) {
                 return;
@@ -537,7 +537,7 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
     private function parseLearnGuides(Crawler $page): array
     {
         $guides = [];
-        $page->filter('.product-learn-guide-title a[href]')->each(function (Crawler $node) use (&$guides) {
+        $page->filter('.product-learn-guide-title a[href]')->each(function (Crawler $node) use (&$guides): void {
             $url = $this->absoluteUrl((string) $node->attr('href'));
             if ($url === null) {
                 return;
@@ -557,7 +557,7 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
     {
         $images = [];
         //For videos this gives the poster image
-        $page->filter('.gallery-slides .gallery-slide img[src]')->each(function (Crawler $node) use (&$images) {
+        $page->filter('.gallery-slides .gallery-slide img[src]')->each(function (Crawler $node) use (&$images): void {
             //Slides with YouTube videos only have the thumbnail of the video, which is no picture of the product
             if ($node->closest('.gallery-slide-youtube') !== null) {
                 return;
@@ -575,7 +575,7 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
     private function parseCategory(Crawler $page): ?string
     {
         $categories = [];
-        $page->filter('nav.breadcrumbs a')->each(function (Crawler $node) use (&$categories) {
+        $page->filter('nav.breadcrumbs a')->each(function (Crawler $node) use (&$categories): void {
             $categories[] = $node->text();
         });
 
@@ -589,7 +589,7 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
     private function parseParameters(Crawler $page): array
     {
         $parameters = [];
-        $page->filter('#tab-technical-details-content li')->each(function (Crawler $node) use (&$parameters) {
+        $page->filter('#tab-technical-details-content li')->each(function (Crawler $node) use (&$parameters): void {
             $text = $node->text();
             if (preg_match('/^([^:]{2,60}):\s+(\S.{0,250})$/su', $text, $matches)) {
                 $parameters[] = ParameterDTO::parseValueIncludingUnit(name: trim($matches[1]), value: trim($matches[2]));

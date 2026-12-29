@@ -67,7 +67,7 @@ class PlannedProjectBuildType extends AbstractType
             'required' => false,
         ]);
 
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event): void {
             $form = $event->getForm();
             /** @var PlannedProjectBuildRequest $build_request */
             $build_request = $event->getData();

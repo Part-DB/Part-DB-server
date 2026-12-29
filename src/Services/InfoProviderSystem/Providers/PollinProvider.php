@@ -89,7 +89,7 @@ class PollinProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
         $results = [];
 
         //Iterate over each div.product-box
-        $dom->filter('div.product-box')->each(function (Crawler $node) use (&$results) {
+        $dom->filter('div.product-box')->each(function (Crawler $node) use (&$results): void {
             $results[] = new SearchResultDTO(
                 provider_key: self::PROVIDER_KEY,
                 provider_id: $node->filter('meta[itemprop="productID"]')->attr('content'),
@@ -181,7 +181,7 @@ class PollinProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
     {
         //Iterate over each a element withing div.pol-product-detail-download-files
         $datasheets = [];
-        $dom->filter('div.pol-product-detail-download-files a')->each(function (Crawler $node) use (&$datasheets) {
+        $dom->filter('div.pol-product-detail-download-files a')->each(function (Crawler $node) use (&$datasheets): void {
             $datasheets[] = new FileDTO($node->attr('href'), $node->text());
         });
 
@@ -193,7 +193,7 @@ class PollinProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
         $parameters = [];
 
         //Iterate over each tr.properties-row inside table.product-detail-properties-table
-        $dom->filter('table.product-detail-properties-table tr.properties-row')->each(function (Crawler $node) use (&$parameters) {
+        $dom->filter('table.product-detail-properties-table tr.properties-row')->each(function (Crawler $node) use (&$parameters): void {
             $parameters[] = ParameterDTO::parseValueIncludingUnit(
                 name: rtrim($node->filter('th.properties-label')->text(), ':'),
                 value: trim($node->filter('td.properties-value')->text())
@@ -208,7 +208,7 @@ class PollinProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
         $category = '';
 
         //Iterate over each li.breadcrumb-item inside ol.breadcrumb
-        $dom->filter('ol.breadcrumb li.breadcrumb-item')->each(function (Crawler $node) use (&$category) {
+        $dom->filter('ol.breadcrumb li.breadcrumb-item')->each(function (Crawler $node) use (&$category): void {
             //Skip if it has breadcrumb-item-home class
             if (str_contains($node->attr('class'), 'breadcrumb-item-home')) {
                 return;

@@ -80,7 +80,7 @@ class ProjectBuildType extends AbstractType implements DataMapperInterface
 
 
         //The form is initially empty, we have to define the fields after we know the data
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event): void {
             $form = $event->getForm();
             /** @var ProjectBuildRequest $build_request */
             $build_request = $event->getData();

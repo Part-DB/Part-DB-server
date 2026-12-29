@@ -77,7 +77,7 @@ class PlanProjectType extends AbstractType implements DataMapperInterface
         ]);
 
         //The form is initially empty, we have to define the per-lot fields after we know the data
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event): void {
             $form = $event->getForm();
             /** @var PlanProjectRequest $plan_request */
             $plan_request = $event->getData();

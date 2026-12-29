@@ -789,7 +789,7 @@ class UpdateExecutor
                 $restoreDatabase,
                 $restoreConfig,
                 $restoreAttachments,
-                function ($entry) use ($log) {
+                function ($entry) use ($log): void {
                     // Forward progress from BackupManager
                     $log($entry['step'], $entry['message'], $entry['success'], $entry['duration'] ?? null);
                 }
@@ -1051,7 +1051,7 @@ class UpdateExecutor
         };
 
         // Wrap the existing executeUpdate with progress tracking
-        $result = $this->executeUpdate($targetVersion, $createBackup, function ($entry) use ($updateProgress, $onProgress) {
+        $result = $this->executeUpdate($targetVersion, $createBackup, function ($entry) use ($updateProgress, $onProgress): void {
             $updateProgress($entry['step'], $entry['message'], $entry['success']);
 
             if ($onProgress) {

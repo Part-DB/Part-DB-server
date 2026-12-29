@@ -25,7 +25,7 @@ class ProjectBOMEntryType extends AbstractType
     {
 
 
-        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event) {
+        $builder->addEventListener(FormEvents::PRE_SET_DATA, function (PreSetDataEvent $event): void {
             $form = $event->getForm();
             /** @var ProjectBOMEntry $data */
             $data = $event->getData();

@@ -15,6 +15,7 @@ use Rector\Symfony\CodeQuality\Rector\Class_\EventListenerToEventSubscriberRecto
 use Rector\Symfony\CodeQuality\Rector\ClassMethod\ActionSuffixRemoverRector;
 use Rector\Symfony\CodeQuality\Rector\MethodCall\LiteralGetToRequestClassConstantRector;
 use Rector\Symfony\Set\SymfonySetList;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
 
 return RectorConfig::configure()
@@ -39,7 +40,8 @@ return RectorConfig::configure()
     ])
 
     ->withRules([
-        DeclareStrictTypesRector::class
+        DeclareStrictTypesRector::class,
+        AddClosureVoidReturnTypeWhereNoReturnRector::class,
     ])
 
     ->withSkip([

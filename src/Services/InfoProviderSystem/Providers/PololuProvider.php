@@ -128,7 +128,7 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
         $results = [];
 
         //Each result is a dt (picture and title) followed by a dd (text excerpt)
-        $dom->filter('dl#search > dt')->each(function (Crawler $node) use (&$results) {
+        $dom->filter('dl#search > dt')->each(function (Crawler $node) use (&$results): void {
             $link = $node->filter('a[href*="/product/"]')->last();
             if ($link->count() === 0 || !preg_match('#/product/(\d+)#', $link->attr('href') ?? '', $matches)) {
                 return;
@@ -238,7 +238,7 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
     {
         $value = null;
 
-        $dom->filter('span.label')->each(function (Crawler $node) use (&$value, $label) {
+        $dom->filter('span.label')->each(function (Crawler $node) use (&$value, $label): void {
             if ($value !== null || rtrim($this->cleanText($node->text()), ':') !== $label) {
                 return;
             }
@@ -292,7 +292,7 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
         $prices = [];
 
         //Each row of the table consists of the minimum order amount and the unit price
-        $dom->filter('table.pricing tr')->each(function (Crawler $row) use (&$prices) {
+        $dom->filter('table.pricing tr')->each(function (Crawler $row) use (&$prices): void {
             $cells = $row->filter('td');
             if ($cells->count() < 2) {
                 return;
@@ -408,7 +408,7 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
         $parameters = [];
         $group = null;
 
-        $dom->filter('div.tab_page')->children()->each(function (Crawler $node) use (&$parameters, &$group) {
+        $dom->filter('div.tab_page')->children()->each(function (Crawler $node) use (&$parameters, &$group): void {
             if ($node->nodeName() === 'h2') {
                 $group = $this->cleanText($node->text());
                 return;
@@ -418,7 +418,7 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
                 return;
             }
 
-            $node->filter('tr')->each(function (Crawler $row) use (&$parameters, $group) {
+            $node->filter('tr')->each(function (Crawler $row) use (&$parameters, $group): void {
                 $header = $row->filter('th');
                 $cell = $row->filter('td');
                 if ($header->count() === 0 || $cell->count() === 0) {
@@ -500,10 +500,10 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
     {
         $files = [];
 
-        $dom->filter('ul.resources')->each(function (Crawler $list) use (&$files) {
+        $dom->filter('ul.resources')->each(function (Crawler $list) use (&$files): void {
             $isFileList = str_contains($list->attr('class') ?? '', 'attached_files');
 
-            $list->filter('li.resource .content_title a[href]')->each(function (Crawler $link) use (&$files, $isFileList) {
+            $list->filter('li.resource .content_title a[href]')->each(function (Crawler $link) use (&$files, $isFileList): void {
                 $url = $this->absoluteURL($link->attr('href') ?? '');
                 if (!str_starts_with($url, 'http') || isset($files[$url])) {
                     return;

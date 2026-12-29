@@ -249,7 +249,7 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/custom_view_list.html.twig',
-            function (PartFilter $filter) use ($view, $report, $replaced) {
+            function (PartFilter $filter) use ($view, $report, $replaced): void {
                 if ($replaced) {
                     return;
                 }
@@ -278,9 +278,9 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/category_list.html.twig',
-            function (PartFilter $filter) use ($category) {
+            function (PartFilter $filter) use ($category): void {
                 $filter->category->setOperator($this->getFilterOperator())->setValue($category);
-            }, function (FormInterface $filterForm) {
+            }, function (FormInterface $filterForm): void {
                 $this->disableFormFieldAfterCreation($filterForm->get('category')->get('value'));
             }, [
                 'entity' => $category,
@@ -296,9 +296,9 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/footprint_list.html.twig',
-            function (PartFilter $filter) use ($footprint) {
+            function (PartFilter $filter) use ($footprint): void {
                 $filter->footprint->setOperator($this->getFilterOperator())->setValue($footprint);
-            }, function (FormInterface $filterForm) {
+            }, function (FormInterface $filterForm): void {
                 $this->disableFormFieldAfterCreation($filterForm->get('footprint')->get('value'));
             }, [
                 'entity' => $footprint,
@@ -314,9 +314,9 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/manufacturer_list.html.twig',
-            function (PartFilter $filter) use ($manufacturer) {
+            function (PartFilter $filter) use ($manufacturer): void {
                 $filter->manufacturer->setOperator($this->getFilterOperator())->setValue($manufacturer);
-            }, function (FormInterface $filterForm) {
+            }, function (FormInterface $filterForm): void {
                 $this->disableFormFieldAfterCreation($filterForm->get('manufacturer')->get('value'));
             }, [
                 'entity' => $manufacturer,
@@ -332,9 +332,9 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/store_location_list.html.twig',
-            function (PartFilter $filter) use ($storelocation) {
+            function (PartFilter $filter) use ($storelocation): void {
                 $filter->storelocation->setOperator($this->getFilterOperator())->setValue($storelocation);
-            }, function (FormInterface $filterForm) {
+            }, function (FormInterface $filterForm): void {
                 $this->disableFormFieldAfterCreation($filterForm->get('storelocation')->get('value'));
             }, [
                 'entity' => $storelocation,
@@ -350,9 +350,9 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/supplier_list.html.twig',
-            function (PartFilter $filter) use ($supplier) {
+            function (PartFilter $filter) use ($supplier): void {
                 $filter->supplier->setOperator($this->getFilterOperator())->setValue($supplier);
-            }, function (FormInterface $filterForm) {
+            }, function (FormInterface $filterForm): void {
                 $this->disableFormFieldAfterCreation($filterForm->get('supplier')->get('value'));
             }, [
                 'entity' => $supplier,
@@ -390,9 +390,9 @@ class PartListsController extends AbstractController
 
         return $this->showListWithFilter($request,
             'parts/lists/tags_list.html.twig',
-            function (PartFilter $filter) use ($names) {
+            function (PartFilter $filter) use ($names): void {
                 $filter->tags->setOperator('ANY')->setValue(implode(Tag::SEPARATOR, $names));
-            }, function (FormInterface $filterForm) {
+            }, function (FormInterface $filterForm): void {
                 $this->disableFormFieldAfterCreation($filterForm->get('tags')->get('value'));
             }, [
                 'tag' => $name,
