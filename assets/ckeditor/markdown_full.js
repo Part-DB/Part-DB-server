@@ -158,6 +158,13 @@ Editor.defaultConfig = {
         shouldNotGroupWhenFull: true
     },
     language: 'en',
+    //Keep these tags (see ALLOWED_TAGS of the markdown plugin), which are not supported by any other plugin
+    htmlSupport: {
+        allow: [
+            {name: /^(kbd|mark|ins|small)$/},
+            {name: 'abbr', attributes: ['title']},
+        ],
+    },
     image: {
         toolbar: [
             'imageTextAlternative',

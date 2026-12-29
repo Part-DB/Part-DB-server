@@ -9,6 +9,7 @@ import {Bold} from 'ckeditor5';
 import {Code} from 'ckeditor5';
 import {Essentials} from 'ckeditor5';
 import {FindAndReplace} from 'ckeditor5';
+import {GeneralHtmlSupport} from 'ckeditor5';
 import {Highlight} from 'ckeditor5';
 import {Italic} from 'ckeditor5';
 import {Link} from 'ckeditor5';
@@ -41,6 +42,7 @@ Editor.builtinPlugins = [
     Bold,
     Code,
     FindAndReplace,
+    GeneralHtmlSupport,
     Highlight,
     Italic,
     Link,
@@ -90,7 +92,14 @@ Editor.defaultConfig = {
             'sourceEditing'
         ]
     },
-    language: 'en'
+    language: 'en',
+    //Keep these tags (see ALLOWED_TAGS of the markdown plugin), which are not supported by any other plugin
+    htmlSupport: {
+        allow: [
+            {name: /^(kbd|mark|ins|small)$/},
+            {name: 'abbr', attributes: ['title']},
+        ],
+    },
 };
 
 export default { Editor };

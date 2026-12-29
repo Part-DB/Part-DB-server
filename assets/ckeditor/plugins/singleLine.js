@@ -17,9 +17,13 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import {Plugin} from 'ckeditor5';
+import {ClipboardPipeline, Plugin} from 'ckeditor5';
 
 export default class SingleLinePlugin extends Plugin {
+
+    static get requires() {
+        return [ ClipboardPipeline ];
+    }
     init() {
         const editor = this.editor;
         const view = editor.editing.view;
@@ -31,18 +35,42 @@ export default class SingleLinePlugin extends Plugin {
             evt.stop();
         }, { priority: 'high' } );
 
-        //And clipboard pastes
-        this.listenTo( viewDocument, 'clipboardInput', ( evt, data ) => {
-            let dataTransfer = data.dataTransfer;
+        //And put the content of pastes (and drops) with multiple lines into a single line
+        this.listenTo( editor.plugins.get( ClipboardPipeline ), 'contentInsertion', ( evt, data ) => {
+            data.content = this._toSingleLine( data.content );
+        }, { priority: 'highest' } );
+    }
 
-            //Clean text input (replace newlines with spaces)
-            let input = dataTransfer.getData("text");
-            let cleaned = input.replace(/\r?\n/g, ' ');
+    /**
+     * Returns a document fragment with the text of all blocks of the given one, where line breaks are replaced by spaces.
+     */
+    _toSingleLine( content ) {
+        const model = this.editor.model;
 
-            //We can not use the dataTransfer.setData method because the old object is somehow protected
-            data.dataTransfer = new DataTransfer();
-            data.dataTransfer.setData("text", cleaned);
+        return model.change( writer => {
+            const result = writer.createDocumentFragment();
+            let needsSpace = false;
 
-        }, { priority: 'high' } );
+            const append = ( parent ) => {
+                for ( const child of Array.from( parent.getChildren() ) ) {
+                    if ( child.is( '$text' ) ) {
+                        if ( needsSpace && !result.isEmpty ) {
+                            writer.appendText( ' ', result );
+                        }
+                        needsSpace = false;
+                        writer.appendText( child.data, child.getAttributes(), result );
+                    } else if ( child.is( 'element', 'softBreak' ) || !model.schema.isInline( child ) ) {
+                        needsSpace = true;
+                        append( child );
+                        needsSpace = true;
+                    } else {
+                        writer.append( writer.cloneElement( child ), result );
+                    }
+                }
+            };
+            append( content );
+
+            return result;
+        } );
     }
 }

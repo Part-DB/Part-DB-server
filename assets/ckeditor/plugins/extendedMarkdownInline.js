@@ -36,6 +36,18 @@ const ALLOWED_TAGS = [
 
 
 /**
+ * Matches the start of lines, which markdown interprets as headings, quotes, lists or horizontal lines
+ */
+const BLOCK_SYNTAX = /^( {0,3})(?:(#{1,6}(?=\s|$)|>|[-+*](?=\s|$)|([-*_])(?=(?:[ \t]*\3){2,}[ \t]*$))|(\d{1,9})([.)](?=\s|$)))/gm;
+
+/**
+ * This editor only supports inline elements, so the markers of block elements would be removed from the text (e.g. of
+ * "1. Gate driver"). Escape them, so that they are kept as normal text.
+ */
+const escapeBlockSyntax = ( markdown ) => markdown.replace( BLOCK_SYNTAX,
+	( match, indent, marker, line, number, delimiter ) => marker ? `${indent}\\${marker}` : `${indent}${number}\\${delimiter}` );
+
+/**
  * The GitHub Flavored Markdown (GFM) plugin with added HTML tags, which are kept in the output. (inline mode)
  *
  */
@@ -47,6 +59,9 @@ export default class ExtendedMarkdownInline extends Plugin {
 		super( editor );
 
 		editor.data.processor = new MarkdownGfmDataProcessor( editor.data.viewDocument );
+		const toView = editor.data.processor.toView.bind( editor.data.processor );
+		editor.data.processor.toView = ( data ) => toView( escapeBlockSyntax( data ) );
+
 		for (const tag of ALLOWED_TAGS) {
 			editor.data.processor.keepHtml(tag);
 		}
