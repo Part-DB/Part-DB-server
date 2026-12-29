@@ -340,7 +340,7 @@ HELP
 
         $io->error('Update failed: ' . $result['error']);
 
-        if ($result['rollback_tag']) {
+        if ($result['rolled_back']) {
             $io->warning(sprintf('System was rolled back to: %s', $result['rollback_tag']));
         }
 

@@ -42,6 +42,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
+use function Symfony\Component\Translation\t;
+
 /**
  * Controller for the Update Manager web interface.
  *
@@ -167,7 +169,7 @@ class UpdateManagerController extends AbstractController
     {
         $this->denyAccessUnlessGranted('@system.show_updates');
 
-        $releases = $this->updateChecker->getAvailableReleases(20);
+        $releases = $this->updateChecker->getAvailableReleases();
         $release = null;
 
         foreach ($releases as $r) {
@@ -231,21 +233,24 @@ class UpdateManagerController extends AbstractController
 
         // Check if update is already running
         if ($this->updateExecutor->isLocked() || $this->updateExecutor->isUpdateRunning()) {
-            $this->addFlash('error', 'An update is already in progress.');
+            $this->addFlash('error', 'update_manager.error.already_running');
             return $this->redirectToRoute('admin_update_manager');
         }
 
-        $targetVersion = $request->request->get('version');
+        $targetVersion = $request->request->getString('version');
         $createBackup = $request->request->getBoolean('backup', true);
 
         if (!$targetVersion) {
             // Get latest version if not specified
             $latest = $this->updateChecker->getLatestVersion();
             if (!$latest) {
-                $this->addFlash('error', 'Could not determine target version.');
+                $this->addFlash('error', 'update_manager.error.no_target_version');
                 return $this->redirectToRoute('admin_update_manager');
             }
             $targetVersion = $latest['tag'];
+        } elseif (!$this->isKnownRelease($targetVersion)) { //The version is checked out, so do not allow arbitrary branches or commits
+            $this->addFlash('error', t('update_manager.error.unknown_version', ['%version%' => $targetVersion]));
+            return $this->redirectToRoute('admin_update_manager');
         }
 
         // Validate preconditions
@@ -259,12 +264,18 @@ class UpdateManagerController extends AbstractController
         $pid = $this->updateExecutor->startBackgroundUpdate($targetVersion, $createBackup);
 
         if (!$pid) {
-            $this->addFlash('error', 'Failed to start update process.');
+            $this->addFlash('error', t('update_manager.error.start_failed', ['%log%' => 'var/log/update-background.log']));
             return $this->redirectToRoute('admin_update_manager');
         }
 
         // Redirect to progress page
         return $this->redirectToRoute('admin_update_manager_progress');
+    }
+
+    private function isKnownRelease(string $tag): bool
+    {
+        return array_any($this->updateChecker->getAvailableReleases(),
+            static fn (array $release): bool => $release['tag'] === $tag && !$release['draft']);
     }
 
     /**
@@ -339,7 +350,7 @@ class UpdateManagerController extends AbstractController
         $this->denyAccessUnlessGranted('@system.manage_updates');
 
         if ($this->updateExecutor->isLocked()) {
-            $this->addFlash('error', 'Cannot create backup while an update is in progress.');
+            $this->addFlash('error', 'update_manager.error.already_running');
             return $this->redirectToRoute('admin_update_manager');
         }
 
@@ -347,7 +358,7 @@ class UpdateManagerController extends AbstractController
             $this->backupManager->createBackup(null, 'manual');
             $this->addFlash('success', 'update_manager.backup.created');
         } catch (\Exception $e) {
-            $this->addFlash('error', 'Backup failed: ' . $e->getMessage());
+            $this->addFlash('error', t('update_manager.backup.create_error', ['%error%' => $e->getMessage()]));
         }
 
         return $this->redirectToRoute('admin_update_manager');
@@ -405,10 +416,10 @@ class UpdateManagerController extends AbstractController
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupDownloadDisabled();
 
-        // Verify password
-        $password = $request->request->get('password', '');
+        // Verify password. SAML users do not have a password in Part-DB
+        $password = $request->request->getString('password');
         $user = $this->getUser();
-        if (!$user instanceof User || !$this->passwordHasher->isPasswordValid($user, $password)) {
+        if (!$user instanceof User || (!$user->isSamlUser() && !$this->passwordHasher->isPasswordValid($user, $password))) {
             $this->addFlash('error', 'update_manager.backup.download.invalid_password');
             return $this->redirectToRoute('admin_update_manager');
         }
@@ -438,7 +449,7 @@ class UpdateManagerController extends AbstractController
 
         // Check if already locked
         if ($this->updateExecutor->isLocked()) {
-            $this->addFlash('error', 'An update or restore is already in progress.');
+            $this->addFlash('error', 'update_manager.error.already_running');
             return $this->redirectToRoute('admin_update_manager');
         }
 
@@ -448,14 +459,14 @@ class UpdateManagerController extends AbstractController
         $restoreAttachments = $request->request->getBoolean('restore_attachments', false);
 
         if (!$filename) {
-            $this->addFlash('error', 'No backup file specified.');
+            $this->addFlash('error', 'update_manager.backup.not_found');
             return $this->redirectToRoute('admin_update_manager');
         }
 
         // Verify the backup exists
         $backupDetails = $this->backupManager->getBackupDetails($filename);
         if (!$backupDetails) {
-            $this->addFlash('error', 'Backup file not found.');
+            $this->addFlash('error', 'update_manager.backup.not_found');
             return $this->redirectToRoute('admin_update_manager');
         }
 
@@ -468,9 +479,9 @@ class UpdateManagerController extends AbstractController
         );
 
         if ($result['success']) {
-            $this->addFlash('success', 'Backup restored successfully.');
+            $this->addFlash('success', 'update_manager.backup.restored');
         } else {
-            $this->addFlash('error', 'Restore failed: ' . ($result['error'] ?? 'Unknown error'));
+            $this->addFlash('error', t('update_manager.backup.restore_error', ['%error%' => $result['error'] ?? '?']));
         }
 
         return $this->redirectToRoute('admin_update_manager');
@@ -489,12 +500,12 @@ class UpdateManagerController extends AbstractController
 
         // Check if Watchtower is configured and available
         if (!$this->watchtowerClient->isConfigured()) {
-            $this->addFlash('error', 'Watchtower is not configured. Please set WATCHTOWER_API_URL and WATCHTOWER_API_TOKEN.');
+            $this->addFlash('error', 'update_manager.docker.error.not_configured');
             return $this->redirectToRoute('admin_update_manager');
         }
 
         if (!$this->watchtowerClient->isAvailable()) {
-            $this->addFlash('error', 'Watchtower is not reachable. Please check that the Watchtower container is running and accessible.');
+            $this->addFlash('error', 'update_manager.docker.error.not_reachable');
             return $this->redirectToRoute('admin_update_manager');
         }
 
@@ -504,7 +515,7 @@ class UpdateManagerController extends AbstractController
             try {
                 $this->backupManager->createBackup();
             } catch (\Throwable $e) {
-                $this->addFlash('error', 'Failed to create backup before update: ' . $e->getMessage());
+                $this->addFlash('error', t('update_manager.backup.create_error', ['%error%' => $e->getMessage()]));
                 return $this->redirectToRoute('admin_update_manager');
             }
         }
@@ -513,7 +524,7 @@ class UpdateManagerController extends AbstractController
         $success = $this->watchtowerClient->triggerUpdate();
 
         if (!$success) {
-            $this->addFlash('error', 'Failed to trigger Watchtower update. Check the logs for details.');
+            $this->addFlash('error', 'update_manager.docker.error.trigger_failed');
             return $this->redirectToRoute('admin_update_manager');
         }
 

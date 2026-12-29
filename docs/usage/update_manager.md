@@ -117,7 +117,12 @@ When an update is performed, the following steps are executed:
 13. **Maintenance Off** - Disable maintenance mode
 14. **Unlock** - Release the update lock
 
-If any step fails, the system automatically attempts to rollback to the previous version.
+If any step fails, the system automatically attempts to rollback to the previous version. If the rollback fails too, the
+maintenance mode stays active, so that nobody works with an incomplete installation. In this case repair the
+installation (see the update log for the reason) and disable the maintenance mode afterwards with
+`php bin/console partdb:maintenance-mode --disable`.
+
+If you have enabled the maintenance mode manually before an update or restore, it stays active afterwards.
 
 ## Backup Management
 
@@ -138,8 +143,9 @@ If web restore is enabled (`DISABLE_BACKUP_RESTORE=0`), you can restore backups 
 2. Extracts the backup
 3. Restores the database
 4. Optionally restores config and attachments
-5. Clears and warms up the cache
-6. Disables maintenance mode
+5. Runs the database migrations, if the backup was created with an older version of Part-DB
+6. Clears and warms up the cache
+7. Disables maintenance mode
 
 ## Troubleshooting
 
@@ -156,7 +162,7 @@ Before updating, the system validates:
 
 ### Stale Lock
 
-If an update was interrupted and the lock file remains, it will automatically be removed after 1 hour. You can also manually delete `var/update.lock`.
+If an update was interrupted and the lock file remains, it will automatically be removed after 1 hour (after 3 hours, if the update process is still running). You can also manually delete `var/update.lock`.
 
 ### Viewing Update Logs
 

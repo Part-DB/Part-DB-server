@@ -18011,5 +18011,119 @@ Buerklin-API Authentication server:
         <target>Use security key</target>
       </segment>
     </unit>
+    <unit id="lJKjKrJ" name="update_manager.error.installation_type_not_supported">
+      <segment state="translated">
+        <source>update_manager.error.installation_type_not_supported</source>
+        <target>The installation type "%type%" does not support automatic updates.</target>
+      </segment>
+    </unit>
+    <unit id="0wxzjnB" name="update_manager.error.locked">
+      <segment state="translated">
+        <source>update_manager.error.locked</source>
+        <target>An update or restore is already in progress (started at %date%).</target>
+      </segment>
+    </unit>
+    <unit id="c513jdF" name="update_manager.error.already_running">
+      <segment state="translated">
+        <source>update_manager.error.already_running</source>
+        <target>An update or restore is already in progress.</target>
+      </segment>
+    </unit>
+    <unit id="Deu20Fz" name="update_manager.error.git_missing">
+      <segment state="translated">
+        <source>update_manager.error.git_missing</source>
+        <target>Git was not found. Please ensure that Git is installed and in the PATH.</target>
+      </segment>
+    </unit>
+    <unit id="8CtxtaN" name="update_manager.error.local_changes">
+      <segment state="translated">
+        <source>update_manager.error.local_changes</source>
+        <target>There are uncommitted local changes. Please commit or stash them before updating.</target>
+      </segment>
+    </unit>
+    <unit id="ILJBTQe" name="update_manager.error.composer_missing">
+      <segment state="translated">
+        <source>update_manager.error.composer_missing</source>
+        <target>Composer was not found. Please ensure that Composer is installed and in the PATH.</target>
+      </segment>
+    </unit>
+    <unit id="jv0FcRb" name="update_manager.error.php_missing">
+      <segment state="translated">
+        <source>update_manager.error.php_missing</source>
+        <target>The PHP command line interface was not found. Please ensure that it is installed and in the PATH.</target>
+      </segment>
+    </unit>
+    <unit id="gFYVTHU" name="update_manager.error.yarn_missing">
+      <segment state="translated">
+        <source>update_manager.error.yarn_missing</source>
+        <target>Yarn was not found. Please ensure that Yarn is installed and in the PATH, as it is required to build the frontend.</target>
+      </segment>
+    </unit>
+    <unit id="4IAENQs" name="update_manager.error.not_writable">
+      <segment state="translated">
+        <source>update_manager.error.not_writable</source>
+        <target>The directory "%dir%" is not writable.</target>
+      </segment>
+    </unit>
+    <unit id="RQDK.jz" name="update_manager.error.start_failed">
+      <segment state="translated">
+        <source>update_manager.error.start_failed</source>
+        <target>The update process could not be started. See the file %log% on the server for details.</target>
+      </segment>
+    </unit>
+    <unit id="p1SN17a" name="update_manager.error.no_target_version">
+      <segment state="translated">
+        <source>update_manager.error.no_target_version</source>
+        <target>Could not determine the version to update to.</target>
+      </segment>
+    </unit>
+    <unit id="BAHK7j4" name="update_manager.error.unknown_version">
+      <segment state="translated">
+        <source>update_manager.error.unknown_version</source>
+        <target>%version% is not a known release of Part-DB.</target>
+      </segment>
+    </unit>
+    <unit id="J4wel0d" name="update_manager.backup.create_error">
+      <segment state="translated">
+        <source>update_manager.backup.create_error</source>
+        <target>The backup could not be created: %error%</target>
+      </segment>
+    </unit>
+    <unit id="N05Xx97" name="update_manager.backup.not_found">
+      <segment state="translated">
+        <source>update_manager.backup.not_found</source>
+        <target>The backup file was not found.</target>
+      </segment>
+    </unit>
+    <unit id="tyFGwF6" name="update_manager.backup.restored">
+      <segment state="translated">
+        <source>update_manager.backup.restored</source>
+        <target>The backup was restored successfully.</target>
+      </segment>
+    </unit>
+    <unit id="shX6E5L" name="update_manager.backup.restore_error">
+      <segment state="translated">
+        <source>update_manager.backup.restore_error</source>
+        <target>The backup could not be restored: %error%</target>
+      </segment>
+    </unit>
+    <unit id="Q.F9sdq" name="update_manager.docker.error.not_configured">
+      <segment state="translated">
+        <source>update_manager.docker.error.not_configured</source>
+        <target>Watchtower is not configured. Please set WATCHTOWER_API_URL and WATCHTOWER_API_TOKEN.</target>
+      </segment>
+    </unit>
+    <unit id="k4Y.in2" name="update_manager.docker.error.not_reachable">
+      <segment state="translated">
+        <source>update_manager.docker.error.not_reachable</source>
+        <target>Watchtower is not reachable. Please check that the Watchtower container is running and accessible.</target>
+      </segment>
+    </unit>
+    <unit id="a_k2nqB" name="update_manager.docker.error.trigger_failed">
+      <segment state="translated">
+        <source>update_manager.docker.error.trigger_failed</source>
+        <target>The update could not be triggered via Watchtower. See the logs for details.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

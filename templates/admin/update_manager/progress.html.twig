@@ -83,6 +83,7 @@
 
     {# Progress Bar #}
     {% set percent = progress ? ((progress.current_step|default(0) / progress.total_steps|default(12)) * 100)|round : 0 %}
+    {% set percent = min(percent, 100) %}
     {% if progress and progress.status == 'completed' %}
         {% set percent = 100 %}
     {% endif %}

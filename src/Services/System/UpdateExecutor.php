@@ -27,6 +27,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Handles the execution of Part-DB updates with safety mechanisms.
@@ -42,6 +43,16 @@ class UpdateExecutor
     private const MAINTENANCE_FILE = 'var/maintenance.flag';
     private const UPDATE_LOG_DIR = 'var/log/updates';
     private const PROGRESS_FILE = 'var/update_progress.json';
+    private const BACKGROUND_LOG_FILE = 'var/log/update-background.log';
+
+    /** @var int The time in seconds, after which a lock is stale if we do not know that its process still runs */
+    private const LOCK_TTL = 3600;
+    /** @var int The time in seconds, after which a lock is always stale (the PID could belong to another process now) */
+    private const LOCK_MAX_TTL = 3 * 3600;
+    /** @var int The time in seconds, after which the progress of an update is not shown anymore */
+    private const PROGRESS_TTL = 1800;
+    /** @var int The time in seconds, which the background process has to begin with the update */
+    private const START_TIMEOUT = 300;
 
     /** @var array<array{step: string, message: string, success: bool, timestamp: string, duration: ?float}> */
     private array $steps = [];
@@ -50,6 +61,9 @@ class UpdateExecutor
 
     /** @var bool True if this process holds the update lock. Only then it may change the state of the running operation */
     private bool $ownsLock = false;
+
+    /** @var bool True if this process enabled the maintenance mode, and not the administrator */
+    private bool $ownsMaintenance = false;
 
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
@@ -60,6 +74,7 @@ class UpdateExecutor
         private readonly UpdateChecker $updateChecker,
         private readonly BackupManager $backupManager,
         private readonly CommandRunHelper $commandRunHelper,
+        private readonly TranslatorInterface $translator,
         #[Autowire(param: 'kernel.debug')]
         private readonly bool $debugMode = false,
     ) {
@@ -78,7 +93,7 @@ class UpdateExecutor
      */
     public function isLocked(): bool
     {
-        // Check if lock is stale (older than 1 hour)
+        // Check if lock is stale
         $lockData = $this->getLockInfo();
         if ($lockData === null) {
             return false;
@@ -89,8 +104,11 @@ class UpdateExecutor
             $now = new \DateTime();
             $diff = $now->getTimestamp() - $startedAt->getTimestamp();
 
-            // If lock is older than 1 hour, consider it stale
-            if ($diff > 3600) {
+            //Large updates can take longer than the normal limit, so keep the lock as long as the update still runs.
+            //Processes of the webserver live longer than the operation, so their PID says nothing
+            $stillRunning = ($lockData['sapi'] ?? null) === 'cli' && $this->isProcessRunning((int) ($lockData['pid'] ?? 0));
+
+            if ($diff > ($stillRunning ? self::LOCK_MAX_TTL : self::LOCK_TTL)) {
                 $this->logger->warning('Found stale update lock, removing it');
                 $this->releaseLock();
                 return false;
@@ -98,6 +116,24 @@ class UpdateExecutor
         }
 
         return true;
+    }
+
+    /**
+     * Check if the process with the given PID is running.
+     * @return bool|null Null if this can not be determined on this system
+     */
+    private function isProcessRunning(int $pid): ?bool
+    {
+        if ($pid <= 0) {
+            return null;
+        }
+
+        if (function_exists('posix_kill')) {
+            //1 = EPERM: The process exists, but belongs to another user
+            return posix_kill($pid, 0) || posix_get_last_error() === 1;
+        }
+
+        return is_dir('/proc/self') ? is_dir('/proc/'.$pid) : null;
     }
 
     /**
@@ -150,7 +186,9 @@ class UpdateExecutor
             return null;
         }
 
-        return json_decode(file_get_contents($maintenanceFile), true, 512, JSON_THROW_ON_ERROR);
+        //The maintenance mode is also active, if the file has no (valid) content
+        $data = json_decode((string) @file_get_contents($maintenanceFile), true);
+        return is_array($data) ? $data : null;
     }
 
     /**
@@ -172,6 +210,7 @@ class UpdateExecutor
         $lockData = [
             'started_at' => (new \DateTime())->format('c'),
             'pid' => getmypid(),
+            'sapi' => PHP_SAPI,
             'user' => get_current_user(),
         ];
 
@@ -208,6 +247,14 @@ class UpdateExecutor
      */
     public function enableMaintenanceMode(string $reason = 'Update in progress'): void
     {
+        $this->writeMaintenanceFile($reason, false);
+    }
+
+    /**
+     * @param  bool  $automatic  True if the maintenance mode belongs to an update or restore
+     */
+    private function writeMaintenanceFile(string $reason, bool $automatic): void
+    {
         $maintenanceFile = $this->project_dir . '/' . self::MAINTENANCE_FILE;
         $maintenanceDir = dirname($maintenanceFile);
 
@@ -218,9 +265,44 @@ class UpdateExecutor
         $data = [
             'enabled_at' => (new \DateTime())->format('c'),
             'reason' => $reason,
+            'automatic' => $automatic,
         ];
 
         $this->filesystem->dumpFile($maintenanceFile, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+    }
+
+    /**
+     * Enable the maintenance mode for an update or restore. If the administrator has already enabled it manually, it is
+     * left untouched.
+     * @return bool True if the maintenance mode was enabled, false if it was already enabled manually
+     */
+    private function beginMaintenance(string $reason): bool
+    {
+        //The flag of an earlier operation, which crashed or could not be rolled back, is taken over
+        if ($this->isMaintenanceMode() && ($this->getMaintenanceInfo()['automatic'] ?? false) !== true) {
+            return false;
+        }
+
+        $this->writeMaintenanceFile($reason, true);
+        $this->ownsMaintenance = true;
+
+        return true;
+    }
+
+    /**
+     * Disable the maintenance mode, if it was enabled by beginMaintenance().
+     * @return bool True if the maintenance mode was disabled, false if it was enabled manually and therefore stays active
+     */
+    private function endMaintenance(): bool
+    {
+        if (!$this->ownsMaintenance) {
+            return false;
+        }
+
+        $this->disableMaintenanceMode();
+        $this->ownsMaintenance = false;
+
+        return true;
     }
 
     /**
@@ -320,11 +402,9 @@ class UpdateExecutor
         // Check installation type
         $installType = $this->installationTypeDetector->detect();
         if (!$installType->supportsAutoUpdate()) {
-            $errors[] = sprintf(
-                'Installation type "%s" does not support automatic updates. %s',
-                $installType->getLabel(),
-                $installType->getUpdateInstructions()
-            );
+            $errors[] = $this->translator->trans('update_manager.error.installation_type_not_supported', [
+                '%type%' => $installType->getLabel(),
+            ]);
         }
 
         // Docker installations are updated via Watchtower - skip Git/Composer/Yarn checks
@@ -332,10 +412,9 @@ class UpdateExecutor
             // Only check if already locked
             if ($this->isLocked()) {
                 $lockInfo = $this->getLockInfo();
-                $errors[] = sprintf(
-                    'An update is already in progress (started at %s).',
-                    $lockInfo['started_at'] ?? 'unknown time'
-                );
+                $errors[] = $this->translator->trans('update_manager.error.locked', [
+                    '%date%' => $lockInfo['started_at'] ?? '?',
+                ]);
             }
 
             return [
@@ -350,14 +429,14 @@ class UpdateExecutor
             $process = new Process(['git', '--version']);
             $process->run();
             if (!$process->isSuccessful()) {
-                $errors[] = 'Git command not found. Please ensure Git is installed and in PATH.';
+                $errors[] = $this->translator->trans('update_manager.error.git_missing');
             }
 
             // Check for local changes
             $process = new Process(['git', 'status', '--porcelain'], $this->project_dir);
             $process->run();
             if (!empty(trim($process->getOutput()))) {
-                $errors[] = 'There are uncommitted local changes. Please commit or stash them before updating.';
+                $errors[] = $this->translator->trans('update_manager.error.local_changes');
             }
         }
 
@@ -365,21 +444,21 @@ class UpdateExecutor
         $process = new Process(['composer', '--version']);
         $process->run();
         if (!$process->isSuccessful()) {
-            $errors[] = 'Composer command not found. Please ensure Composer is installed and in PATH.';
+            $errors[] = $this->translator->trans('update_manager.error.composer_missing');
         }
 
         // Check if PHP CLI is available
         $process = new Process(['php', '--version']);
         $process->run();
         if (!$process->isSuccessful()) {
-            $errors[] = 'PHP CLI not found. Please ensure PHP is installed and in PATH.';
+            $errors[] = $this->translator->trans('update_manager.error.php_missing');
         }
 
         // Check if yarn is available (for frontend assets)
         $process = new Process(['yarn', '--version']);
         $process->run();
         if (!$process->isSuccessful()) {
-            $errors[] = 'Yarn command not found. Please ensure Yarn is installed and in PATH for frontend asset compilation.';
+            $errors[] = $this->translator->trans('update_manager.error.yarn_missing');
         }
 
         // Check write permissions
@@ -387,17 +466,16 @@ class UpdateExecutor
         foreach ($testDirs as $dir) {
             $fullPath = $this->project_dir . '/' . $dir;
             if (is_dir($fullPath) && !is_writable($fullPath)) {
-                $errors[] = sprintf('Directory "%s" is not writable.', $dir);
+                $errors[] = $this->translator->trans('update_manager.error.not_writable', ['%dir%' => $dir]);
             }
         }
 
         // Check if already locked
         if ($this->isLocked()) {
             $lockInfo = $this->getLockInfo();
-            $errors[] = sprintf(
-                'An update is already in progress (started at %s).',
-                $lockInfo['started_at'] ?? 'unknown time'
-            );
+            $errors[] = $this->translator->trans('update_manager.error.locked', [
+                '%date%' => $lockInfo['started_at'] ?? '?',
+            ]);
         }
 
         return [
@@ -413,7 +491,7 @@ class UpdateExecutor
      * @param bool $createBackup Whether to create a backup before updating
      * @param callable|null $onProgress Callback for progress updates
      *
-     * @return array{success: bool, steps: array, rollback_tag: ?string, error: ?string, log_file: ?string}
+     * @return array{success: bool, steps: array, rollback_tag: ?string, rolled_back: bool, error: ?string, log_file: ?string, duration: float}
      */
     public function executeUpdate(
         string $targetVersion,
@@ -423,7 +501,10 @@ class UpdateExecutor
         $this->steps = [];
         $rollbackTag = null;
         $backupFile = null;
+        $codeChanged = false;
         $migrationsStarted = false;
+        $rolledBack = false;
+        $error = null;
         $startTime = microtime(true);
 
         // Initialize log file
@@ -448,6 +529,11 @@ class UpdateExecutor
         };
 
         try {
+            //git would interpret this as an option
+            if (str_starts_with($targetVersion, '-')) {
+                throw new \InvalidArgumentException('Invalid target version: ' . $targetVersion);
+            }
+
             // Validate preconditions
             $validation = $this->validateUpdatePreconditions();
             if (!$validation['valid']) {
@@ -463,8 +549,8 @@ class UpdateExecutor
 
             // Step 2: Enable maintenance mode
             $stepStart = microtime(true);
-            $this->enableMaintenanceMode('Updating to ' . $targetVersion);
-            $log('maintenance', 'Enabled maintenance mode', true, microtime(true) - $stepStart);
+            $log('maintenance', $this->beginMaintenance('Updating to ' . $targetVersion)
+                ? 'Enabled maintenance mode' : 'Maintenance mode was already enabled manually', true, microtime(true) - $stepStart);
 
             // Step 3: Create rollback point with version info
             $stepStart = microtime(true);
@@ -488,28 +574,13 @@ class UpdateExecutor
 
             // Step 6: Checkout target version
             $stepStart = microtime(true);
+            $codeChanged = true;
             $this->runCommand(['git', 'checkout', $targetVersion], 'Checkout version');
             $log('checkout', 'Checked out version: ' . $targetVersion, true, microtime(true) - $stepStart);
 
             // Step 7: Install PHP dependencies
             $stepStart = microtime(true);
-            if ($this->debugMode) {
-                $this->runCommand([ // Install with dev dependencies in debug mode
-                    'composer',
-                    'install',
-                    '--no-interaction',
-                    '--no-progress',
-                ], 'Install PHP dependencies', 600);
-            } else {
-                $this->runCommand([
-                    'composer',
-                    'install',
-                    '--no-dev',
-                    '--optimize-autoloader',
-                    '--no-interaction',
-                    '--no-progress',
-                ], 'Install PHP dependencies', 600);
-            }
+            $this->installComposerDependencies('Install PHP dependencies');
             $log('composer', 'Installed/updated PHP dependencies', true, microtime(true) - $stepStart);
 
             // Step 8: Install frontend dependencies
@@ -565,8 +636,8 @@ class UpdateExecutor
 
             // Step 14: Disable maintenance mode
             $stepStart = microtime(true);
-            $this->disableMaintenanceMode();
-            $log('maintenance_off', 'Disabled maintenance mode', true, microtime(true) - $stepStart);
+            $log('maintenance_off', $this->endMaintenance()
+                ? 'Disabled maintenance mode' : 'Maintenance mode stays active, as it was enabled manually', true, microtime(true) - $stepStart);
 
             // Step 15: Release lock
             $stepStart = microtime(true);
@@ -579,27 +650,24 @@ class UpdateExecutor
                 'success' => true,
                 'steps' => $this->steps,
                 'rollback_tag' => $rollbackTag,
+                'rolled_back' => false,
                 'error' => null,
                 'log_file' => $this->currentLogFile,
                 'duration' => $totalDuration,
             ];
 
         } catch (\Throwable $e) { //Also catch errors, as the code of the application was maybe replaced while it runs
-            $log('error', 'Update failed: ' . $e->getMessage(), false);
+            $error = $e->getMessage();
+            $log('error', 'Update failed: ' . $error, false);
 
-            // Attempt rollback
-            if ($rollbackTag) {
+            // Attempt rollback. If the update failed before the checkout, then there is nothing to roll back
+            if ($codeChanged) {
                 try {
                     $this->runCommand(['git', 'checkout', $rollbackTag], 'Rollback');
                     $log('rollback', 'Rolled back to: ' . $rollbackTag, true);
 
                     // Re-run composer install after rollback
-                    $this->runCommand([
-                        'composer', 'install',
-                        '--no-dev',
-                        '--optimize-autoloader',
-                        '--no-interaction',
-                    ], 'Reinstall dependencies after rollback', 600);
+                    $this->installComposerDependencies('Reinstall dependencies after rollback');
                     $log('rollback_composer', 'Reinstalled PHP dependencies after rollback', true);
 
                     // Re-run yarn install after rollback
@@ -625,9 +693,12 @@ class UpdateExecutor
 
                     // Reset OPcache after rollback
                     $this->resetOpcache();
-
+                    $rolledBack = true;
                 } catch (\Throwable $rollbackError) {
                     $log('rollback_failed', 'Rollback failed: ' . $rollbackError->getMessage(), false);
+                    $error .= ' The rollback failed too: ' . $rollbackError->getMessage()
+                        . '. Maintenance mode stays active, as the installation is probably incomplete. Repair it and then run'
+                        . ' "php bin/console partdb:maintenance-mode --disable".';
                 }
 
                 if ($migrationsStarted) {
@@ -640,7 +711,13 @@ class UpdateExecutor
 
             // Clean up. If we did not get the lock, then another update or restore is running, which must not be disturbed
             if ($this->ownsLock) {
-                $this->disableMaintenanceMode();
+                if (!$codeChanged || $rolledBack) {
+                    $this->endMaintenance();
+                } elseif ($this->ownsMaintenance) {
+                    //Users must not work with a half updated installation
+                    $this->writeMaintenanceFile('An update failed and could not be rolled back. Please contact your administrator.', true);
+                    $this->ownsMaintenance = false;
+                }
                 $this->releaseLock();
             }
 
@@ -648,11 +725,22 @@ class UpdateExecutor
                 'success' => false,
                 'steps' => $this->steps,
                 'rollback_tag' => $rollbackTag,
-                'error' => $e->getMessage(),
+                'rolled_back' => $rolledBack,
+                'error' => $error,
                 'log_file' => $this->currentLogFile,
                 'duration' => microtime(true) - $startTime,
             ];
         }
+    }
+
+    private function installComposerDependencies(string $description): void
+    {
+        $command = ['composer', 'install', '--no-interaction', '--no-progress'];
+        if (!$this->debugMode) { //The dev dependencies are required in debug mode
+            array_push($command, '--no-dev', '--optimize-autoloader');
+        }
+
+        $this->runCommand($command, $description, 600);
     }
 
     /**
@@ -820,8 +908,8 @@ class UpdateExecutor
 
             // Step 2: Enable maintenance mode
             $stepStart = microtime(true);
-            $this->enableMaintenanceMode('Restoring from backup...');
-            $log('maintenance', 'Enabled maintenance mode', true, microtime(true) - $stepStart);
+            $log('maintenance', $this->beginMaintenance('Restoring from backup...')
+                ? 'Enabled maintenance mode' : 'Maintenance mode was already enabled manually', true, microtime(true) - $stepStart);
 
             // Step 3: Delegate to BackupManager for core restoration
             $stepStart = microtime(true);
@@ -845,22 +933,33 @@ class UpdateExecutor
             $this->runCommand(['php', 'bin/console', 'cache:clear', '--no-warmup'], 'Clear cache');
             $log('cache_clear', 'Cleared application cache', true, microtime(true) - $stepStart);
 
-            // Step 5: Warm up cache
+            // Step 5: The backup can be older than the installed version, so bring the database up to date
+            if ($restoreDatabase) {
+                $stepStart = microtime(true);
+                $this->runCommand([
+                    'php', 'bin/console', 'doctrine:migrations:migrate',
+                    '--no-interaction',
+                    '--allow-no-migration',
+                ], 'Run migrations', 300);
+                $log('migrations', 'Database migrations completed', true, microtime(true) - $stepStart);
+            }
+
+            // Step 6: Warm up cache
             $stepStart = microtime(true);
             $this->runCommand(['php', 'bin/console', 'cache:warmup'], 'Warm up cache');
             $log('cache_warmup', 'Warmed up application cache', true, microtime(true) - $stepStart);
 
-            // Step 6: Reset OPcache
+            // Step 7: Reset OPcache
             $stepStart = microtime(true);
             $this->resetOpcache();
             $log('opcache_reset', 'Reset PHP OPcache', true, microtime(true) - $stepStart);
 
-            // Step 7: Disable maintenance mode
+            // Step 8: Disable maintenance mode
             $stepStart = microtime(true);
-            $this->disableMaintenanceMode();
-            $log('maintenance_off', 'Disabled maintenance mode', true, microtime(true) - $stepStart);
+            $log('maintenance_off', $this->endMaintenance()
+                ? 'Disabled maintenance mode' : 'Maintenance mode stays active, as it was enabled manually', true, microtime(true) - $stepStart);
 
-            // Step 8: Release lock
+            // Step 9: Release lock
             $this->releaseLock();
 
             $totalDuration = microtime(true) - $startTime;
@@ -882,7 +981,7 @@ class UpdateExecutor
             try {
                 //If we did not get the lock, then another update or restore is running, which must not be disturbed
                 if ($this->ownsLock) {
-                    $this->disableMaintenanceMode();
+                    $this->endMaintenance();
                     $this->releaseLock();
                 }
             } catch (\Throwable $cleanupError) {
@@ -918,6 +1017,8 @@ class UpdateExecutor
             $this->filesystem->mkdir($progressDir);
         }
 
+        $progress['updated_at'] = (new \DateTime())->format('c');
+
         $this->filesystem->dumpFile($progressFile, json_encode($progress, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
     }
 
@@ -927,24 +1028,47 @@ class UpdateExecutor
      */
     public function getProgress(): ?array
     {
-        $progressFile = $this->getProgressFilePath();
-
-        if (!file_exists($progressFile)) {
+        $data = $this->readProgressFile();
+        if ($data === null) {
             return null;
         }
 
-        $data = json_decode(file_get_contents($progressFile), true, 512, JSON_THROW_ON_ERROR);
+        //As long as an update is running, its progress is valid, no matter how long a single step takes
+        if ($this->isLocked()) {
+            return $data;
+        }
 
-        // If the progress file is stale (older than 30 minutes), consider it invalid
-        if ($data && isset($data['started_at'])) {
-            $startedAt = strtotime($data['started_at']);
-            if (time() - $startedAt > 1800) {
-                $this->clearProgress();
-                return null;
+        $age = time() - (int) strtotime($data['updated_at'] ?? $data['started_at'] ?? 'now');
+        if ($age > self::PROGRESS_TTL) {
+            $this->clearProgress();
+            return null;
+        }
+
+        //The background process has ended (or hangs) without ever beginning with the update
+        if (($data['status'] ?? null) === 'starting'
+            && ($age > self::START_TIMEOUT || $this->isProcessRunning((int) ($data['pid'] ?? 0)) === false)) {
+            //The process could have changed the progress in the meantime
+            $data = $this->readProgressFile();
+            if (($data['status'] ?? null) === 'starting') {
+                $data['status'] = 'failed';
+                $data['error'] = $this->translator->trans('update_manager.error.start_failed', ['%log%' => self::BACKGROUND_LOG_FILE]);
+                $this->saveProgress($data);
             }
         }
 
         return $data;
+    }
+
+    private function readProgressFile(): ?array
+    {
+        $progressFile = $this->getProgressFilePath();
+        if (!file_exists($progressFile)) {
+            return null;
+        }
+
+        $data = json_decode((string) @file_get_contents($progressFile), true);
+
+        return is_array($data) ? $data : null;
     }
 
     /**
@@ -960,7 +1084,7 @@ class UpdateExecutor
     }
 
     /**
-     * Check if an update is currently running (based on progress file).
+     * Check if an update is currently starting or running (based on progress file).
      */
     public function isUpdateRunning(): bool
     {
@@ -970,12 +1094,12 @@ class UpdateExecutor
             return false;
         }
 
-        return isset($progress['status']) && $progress['status'] === 'running';
+        return in_array($progress['status'] ?? null, ['starting', 'running'], true);
     }
 
     /**
      * Start the update process in the background.
-     * Returns the process ID or null on failure.
+     * Returns the process ID (or 1 if it is unknown), or null on failure.
      */
     public function startBackgroundUpdate(string $targetVersion, bool $createBackup = true): ?int
     {
@@ -986,6 +1110,11 @@ class UpdateExecutor
             return null;
         }
 
+        if ($this->isUpdateRunning()) {
+            $this->logger->error('Another update is already starting or running');
+            return null;
+        }
+
         // Initialize progress file
         $this->saveProgress([
             'status' => 'starting',
@@ -993,7 +1122,7 @@ class UpdateExecutor
             'create_backup' => $createBackup,
             'started_at' => (new \DateTime())->format('c'),
             'current_step' => 0,
-            'total_steps' => 15,
+            'total_steps' => $this->getStepCount($createBackup),
             'step_name' => 'initializing',
             'step_message' => 'Starting update process...',
             'steps' => [],
@@ -1003,7 +1132,7 @@ class UpdateExecutor
         // Build the command to run in background
         // Use 'php' from PATH as PHP_BINARY might point to php-fpm
         $consolePath = $this->project_dir . '/bin/console';
-        $logFile = $this->project_dir . '/var/log/update-background.log';
+        $logFile = $this->project_dir . '/' . self::BACKGROUND_LOG_FILE;
 
         // Ensure log directory exists
         $logDir = dirname($logFile);
@@ -1014,20 +1143,20 @@ class UpdateExecutor
         //If we are on Windows, we cannot use nohup
         if (PHP_OS_FAMILY === 'Windows') {
             $command = sprintf(
-                'start /B php %s partdb:update %s %s --force --no-interaction >> %s 2>&1',
+                'start /B php %s partdb:update %s --force --no-interaction -- %s >> %s 2>&1',
                 escapeshellarg($consolePath),
-                escapeshellarg($targetVersion),
                 $createBackup ? '' : '--no-backup',
+                escapeshellarg($targetVersion),
                 escapeshellarg($logFile)
             );
         } else { //Unix like platforms should be able to use nohup
             // Use nohup to properly detach the process from the web request
             // The process will continue running even after the PHP request ends
             $command = sprintf(
-                'nohup php %s partdb:update %s %s --force --no-interaction >> %s 2>&1 &',
+                'nohup php %s partdb:update %s --force --no-interaction -- %s >> %s 2>&1 & echo $!', //Returns the PID
                 escapeshellarg($consolePath),
-                escapeshellarg($targetVersion),
                 $createBackup ? '' : '--no-backup',
+                escapeshellarg($targetVersion),
                 escapeshellarg($logFile)
             );
         }
@@ -1043,18 +1172,33 @@ class UpdateExecutor
         //@php-ignore-next-line We really need to use shell_exec here
         $output = shell_exec($command);
 
+        //Remember the PID, so that we notice if the process ends without beginning with the update
+        $pid = (int) trim((string) $output);
+        $progress = $this->readProgressFile();
+        if ($pid > 0 && ($progress['status'] ?? null) === 'starting') {
+            $progress['pid'] = $pid;
+            $this->saveProgress($progress);
+        }
+
         // Give it a moment to start
         usleep(500000); // 500ms
 
-        // Check if progress file was updated (indicates process started)
         $progress = $this->getProgress();
-        if ($progress && isset($progress['status'])) {
-            $this->logger->info('Background update started successfully');
-            return 1; // Return a non-null value to indicate success
+        if (($progress['status'] ?? null) === 'failed') {
+            $this->logger->error('Background update could not be started', ['error' => $progress['error'] ?? null]);
+            return null;
         }
 
-        $this->logger->error('Background update may not have started', ['output' => $output]);
-        return 1; // Still return success as the process might just be slow to start
+        $this->logger->info('Background update started');
+        return $pid > 0 ? $pid : 1;
+    }
+
+    /**
+     * The number of steps executeUpdate() reports, if everything works.
+     */
+    private function getStepCount(bool $createBackup): int
+    {
+        return $createBackup ? 15 : 14;
     }
 
     /**
@@ -1066,8 +1210,13 @@ class UpdateExecutor
         bool $createBackup = true,
         ?callable $onProgress = null
     ): array {
-        $totalSteps = 13;
+        $totalSteps = $this->getStepCount($createBackup);
         $currentStep = 0;
+
+        //Do not append to the progress of an earlier update
+        if (!$this->isLockedByOther() && ($this->getProgress()['status'] ?? null) !== 'starting') {
+            $this->clearProgress();
+        }
 
         $updateProgress = function (string $stepName, string $message, bool $success = true) use (&$currentStep, $totalSteps, $targetVersion, $createBackup): void {
             if ($this->isLockedByOther()) {
@@ -1084,7 +1233,7 @@ class UpdateExecutor
             ];
 
             $progress['current_step'] = $currentStep;
-            $progress['total_steps'] = $totalSteps;
+            $progress['total_steps'] = max($totalSteps, $currentStep); //A rollback adds more steps
             $progress['step_name'] = $stepName;
             $progress['step_message'] = $message;
             $progress['status'] = 'running';

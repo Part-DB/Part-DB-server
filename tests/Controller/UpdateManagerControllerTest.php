@@ -24,6 +24,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\UserSystem\User;
 use App\Services\System\BackupManager;
+use App\Services\System\UpdateChecker;
 use App\Services\System\UpdateExecutor;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -406,5 +407,81 @@ final class UpdateManagerControllerTest extends WebTestCase
         $client->request('GET', '/en/system/update-manager/progress/status');
 
         $this->assertResponseIsSuccessful();
+    }
+
+    // ---- Tests with the features enabled, which are disabled by default ----
+
+    public function testOnlyKnownReleasesCanBeInstalled(): void
+    {
+        $checker = $this->createStub(UpdateChecker::class);
+        $checker->method('getAvailableReleases')->willReturn([
+            ['tag' => 'v99.0.0', 'draft' => false],
+            ['tag' => 'v99.1.0', 'draft' => true],
+        ]);
+        $executor = $this->createMock(UpdateExecutor::class);
+        $executor->method('validateUpdatePreconditions')->willReturn(['valid' => true, 'errors' => []]);
+        $executor->expects(self::once())->method('startBackgroundUpdate')->with('v99.0.0')->willReturn(123);
+
+        $this->withEnabledFeature('DISABLE_WEB_UPDATES', function () use ($checker, $executor): void {
+            $client = static::createClient();
+            $client->disableReboot();
+            self::getContainer()->set(UpdateChecker::class, $checker);
+            self::getContainer()->set(UpdateExecutor::class, $executor);
+            $this->loginAsAdmin($client);
+            $token = $this->createCsrfToken($client, 'update_manager_start');
+
+            foreach (['dev_v3', '--check', 'v99.1.0', 'v99.0.0'] as $version) {
+                $client->request('POST', '/en/system/update-manager/start', ['_token' => $token, 'version' => $version]);
+                self::assertResponseRedirects('/en/system/update-manager'.($version === 'v99.0.0' ? '/progress' : ''));
+            }
+        });
+    }
+
+    public function testSAMLUsersCanDownloadBackupsWithoutPassword(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'partdb_backup');
+        $backupManager = $this->createStub(BackupManager::class);
+        $backupManager->method('getBackupDetails')->willReturn(['path' => $file, 'file' => 'backup.zip']);
+
+        try {
+            $this->withEnabledFeature('DISABLE_BACKUP_DOWNLOAD', function () use ($backupManager): void {
+                $client = static::createClient();
+                $client->disableReboot();
+                self::getContainer()->set(BackupManager::class, $backupManager);
+                $this->loginAsAdmin($client);
+                $request = [
+                    '_token' => $this->createCsrfToken($client, 'update_manager_download'),
+                    'filename' => 'backup.zip',
+                    'password' => 'wrong',
+                ];
+
+                $client->request('POST', '/en/system/update-manager/backup/download', $request);
+                self::assertResponseRedirects('/en/system/update-manager');
+
+                $entityManager = self::getContainer()->get('doctrine')->getManager();
+                $entityManager->getRepository(User::class)->findOneBy(['name' => 'admin'])->setSamlUser(true);
+                $entityManager->flush();
+
+                //The change logs the user out
+                $this->loginAsAdmin($client);
+                $request['_token'] = $this->createCsrfToken($client, 'update_manager_download');
+                $client->request('POST', '/en/system/update-manager/backup/download', $request);
+                self::assertResponseIsSuccessful();
+                self::assertStringContainsString('backup.zip', (string) $client->getResponse()->headers->get('Content-Disposition'));
+            });
+        } finally {
+            unlink($file);
+        }
+    }
+
+    private function withEnabledFeature(string $disableEnv, callable $test): void
+    {
+        $old = [$_ENV[$disableEnv] ?? null, $_SERVER[$disableEnv] ?? null];
+        $_ENV[$disableEnv] = $_SERVER[$disableEnv] = '0';
+        try {
+            $test();
+        } finally {
+            [$_ENV[$disableEnv], $_SERVER[$disableEnv]] = $old;
+        }
     }
 }
