@@ -22,6 +22,7 @@ declare(strict_types=1);
  */
 namespace App\Tests\Services\LabelSystem\BarcodeScanner;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use App\Services\LabelSystem\BarcodeScanner\EIGP114BarcodeScanResult;
 use PHPUnit\Framework\TestCase;
 
@@ -193,5 +194,22 @@ final class EIGP114BarcodeScanResultTest extends TestCase
 
         $this->assertSame(['1P' => 'XAF4444', 'Q' => '3'], $barcode->data);
         $this->assertSame('XAF4444', $barcode->supplierPartNumber);
+    }
+
+    #[TestWith([""])]
+    #[TestWith(["\x1e\x04"])]
+    #[TestWith(["\x1d\x1e\x04"])]
+    #[TestWith(["\x1e"])]
+    #[TestWith(["\x04"])]
+    #[TestWith(["\x1d\x04"])]
+    #[TestWith(["\x1d\r"])]
+    #[TestWith(["\x1e\x04\r\n"])]
+    public function testTrailers(string $trailer): void
+    {
+        $input = "[)>\x1e06\x1d1PXAF4444\x1d1VTexas Instruments".$trailer;
+        $barcode = EIGP114BarcodeScanResult::parseFormat06Code($input);
+
+        $this->assertSame(['1P' => 'XAF4444', '1V' => 'Texas Instruments'], $barcode->data);
+        $this->assertSame($input, $barcode->rawInput);
     }
 }

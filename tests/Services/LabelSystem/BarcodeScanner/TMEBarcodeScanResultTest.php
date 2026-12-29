@@ -107,4 +107,14 @@ class TMEBarcodeScanResultTest extends TestCase
         $this->assertSame('1000', $decoded['Qty']);
         $this->assertSame('Yes', $decoded['RoHS']);
     }
+
+    public function testValuesWithSpaces(): void
+    {
+        $scan = TMEBarcodeScanResult::parse('QTY:10 PN:LM358DR MFR:TEXAS INSTRUMENTS MPN:LM358 DR RoHS https://www.tme.eu/details/LM358DR');
+
+        $this->assertSame('TEXAS INSTRUMENTS', $scan->manufacturer);
+        $this->assertSame('LM358 DR', $scan->mpn);
+        $this->assertTrue($scan->rohs);
+        $this->assertSame('https://www.tme.eu/details/LM358DR', $scan->productUrl);
+    }
 }

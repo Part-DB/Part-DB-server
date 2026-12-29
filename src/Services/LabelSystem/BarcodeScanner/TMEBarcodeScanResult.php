@@ -113,6 +113,7 @@ readonly class TMEBarcodeScanResult implements BarcodeScanResultInterface
         }
 
         $fields = [];
+        $lastKey = null;
 
         // Split on whitespace; each token is either KEY:VALUE, a bare keyword, or the URL
         $tokens = preg_split('/\s+/', $raw);
@@ -124,6 +125,7 @@ readonly class TMEBarcodeScanResult implements BarcodeScanResultInterface
             // The TME URL
             if (str_starts_with(strtolower($token), 'http')) {
                 $fields['URL'] = $token;
+                $lastKey = null;
                 continue;
             }
 
@@ -132,8 +134,13 @@ readonly class TMEBarcodeScanResult implements BarcodeScanResultInterface
                 $key = strtoupper(substr($token, 0, $colonPos));
                 $value = substr($token, $colonPos + 1);
                 $fields[$key] = $value;
+                $lastKey = $key;
+            } elseif (strtoupper($token) !== 'ROHS' && in_array($lastKey, ['MFR', 'MPN'], true)) {
+                // Manufacturer names and part numbers can contain spaces
+                $fields[$lastKey] .= ' '.$token;
             } else {
                 // Bare keyword like "RoHS"
+                $lastKey = null;
                 $fields[strtoupper($token)] = '';
             }
         }

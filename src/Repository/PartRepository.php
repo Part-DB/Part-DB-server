@@ -667,7 +667,7 @@ class PartRepository extends NamedDBElementRepository
      * Finds a part based on the provided MPN (Manufacturer Part Number), with an option for case sensitivity.
      * If no part is found with the given MPN, null is returned. If there are multiple ones, the oldest is returned.
      * @param  string  $mpn
-     * @param  string|null  $manufacturerName If provided, the search will also include a match for the manufacturer's name. If null, the manufacturer name will not be included in the search criteria.
+     * @param  string|null  $manufacturerName If provided, the search will also include a match for the manufacturer's name or one of its alternative names. If null, the manufacturer name will not be included in the search criteria.
      * @param  bool  $caseInsensitive If true, the MPN comparison will be case-insensitive. Default is true (case-insensitive).
      * @return Part|null
      */
@@ -684,11 +684,12 @@ class PartRepository extends NamedDBElementRepository
 
         if ($manufacturerName !== null) {
             $qb->leftJoin('part.manufacturer', 'manufacturer');
+            $qb->leftJoin('manufacturer.alternative_names', 'alternative_name');
 
             if ($caseInsensitive) {
-                $qb->andWhere("LOWER(manufacturer.name) = LOWER(:manufacturerName)");
+                $qb->andWhere("LOWER(manufacturer.name) = LOWER(:manufacturerName) OR LOWER(alternative_name.name) = LOWER(:manufacturerName)");
             } else {
-                $qb->andWhere("manufacturer.name = :manufacturerName");
+                $qb->andWhere("manufacturer.name = :manufacturerName OR alternative_name.name = :manufacturerName");
             }
             $qb->setParameter('manufacturerName', $manufacturerName);
         }

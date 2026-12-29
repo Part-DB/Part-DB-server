@@ -26,12 +26,14 @@ On a part lot you can under "Advanced" set a user barcode, that will redirect yo
 arbitrary existing barcodes that already exist on the part lots (for example, from the manufacturer) and link them to the part lot in Part-DB.
 
 Part-DB can also parse various distributor barcodes (for example from Digikey and Mouser) and will try to redirect you to the corresponding
-part page based on the distributor part number in the barcode.
+part page based on the distributor part number in the barcode. If there is no such part, the manufacturer part number is used
+for barcodes which contain it. Parts of the manufacturer given in the barcode are preferred, whose alternative names are considered too.
 
 ### Part creation from barcodes
 For certain barcodes Part-DB can automatically create a new part, when it cannot find a matching part.
 Part-DB will try to retrieve the part information from an information provider and redirects you to the part creation page 
-with the retrieved information pre-filled.
+with the retrieved information pre-filled. This requires the permission to create parts from information providers, and that
+the provider is active.
 
 ## Using an external barcode scanner
 

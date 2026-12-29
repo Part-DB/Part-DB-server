@@ -202,7 +202,8 @@ final readonly class BarcodeScanResultHandler
         // from.
         if($barcodeScan->digikeyPartNumber) {
 
-            $part = $this->em->getRepository(Part::class)->getPartByProviderInfo($barcodeScan->digikeyPartNumber);
+            $part = $this->em->getRepository(Part::class)->getPartByProviderInfo($barcodeScan->digikeyPartNumber)
+                ?? $this->em->getRepository(Part::class)->getPartBySPN($barcodeScan->digikeyPartNumber);
             if ($part !== null) {
                 return $part;
             }
@@ -217,7 +218,7 @@ final readonly class BarcodeScanResultHandler
         //We assume the user is able to realize when this returns the wrong part
         //If the barcode specifies the manufacturer we try to use that as well
 
-        return $this->em->getRepository(Part::class)->getPartByMPN($barcodeScan->supplierPartNumber, $barcodeScan->mouserManufacturer);
+        return $this->findPartByMPN($barcodeScan->supplierPartNumber, $barcodeScan->mouserManufacturer);
     }
 
     /**
@@ -266,7 +267,25 @@ final readonly class BarcodeScanResultHandler
         }
 
         // Fallback: search by MPN
-        return $this->em->getRepository(Part::class)->getPartByMPN($barcodeScan->mpn, $barcodeScan->manufacturer);
+        return $this->findPartByMPN($barcodeScan->mpn, $barcodeScan->manufacturer);
+    }
+
+    /**
+     * Finds a part by its manufacturer product number. A part of the given manufacturer is preferred, but as the name on
+     * the label is often written differently than in the database, other parts with this number are used too.
+     */
+    private function findPartByMPN(string $mpn, ?string $manufacturerName): ?Part
+    {
+        $repository = $this->em->getRepository(Part::class);
+
+        if ($manufacturerName !== null && $manufacturerName !== '') {
+            $part = $repository->getPartByMPN($mpn, $manufacturerName);
+            if ($part !== null) {
+                return $part;
+            }
+        }
+
+        return $repository->getPartByMPN($mpn);
     }
 
     /**

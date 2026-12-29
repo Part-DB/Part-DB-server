@@ -282,10 +282,8 @@ readonly class EIGP114BarcodeScanResult implements BarcodeScanResultInterface
             throw new \InvalidArgumentException("The given input is not a valid format06 code");
         }
 
-        //Remove the trailer, if present
-        if (str_ends_with($input, "\u{1E}\u{04}")){
-            $input = substr($input, 5, -2);
-        }
+        //Remove the trailer, if present. It is not always complete, and some scanners add a line break
+        $input = rtrim($input, "\u{1E}\u{04}\u{1D}\r\n");
 
         //Split the input into the different fields (using the <GS> separator)
         $parts = explode("\u{1D}", $input);

@@ -105,8 +105,8 @@ readonly class LCSCBarcodeScanResult implements BarcodeScanResultInterface
             return false;
         }
 
-        // Must contain at least pm: and pc: (common for LCSC labels)
-        return (stripos($s, 'pm:') !== false) && (stripos($s, 'pc:') !== false);
+        // Must contain at least the LCSC code (pc). The MPN (pm) is not always present
+        return preg_match('/[{,]\s*pc:/i', $s) === 1;
     }
 
     /**
@@ -126,9 +126,10 @@ readonly class LCSCBarcodeScanResult implements BarcodeScanResultInterface
 
         $fields = [];
 
-        // This format is comma-separated pairs, values do not contain commas in your sample.
+        // This format is comma-separated pairs. Values can contain commas too (e.g. BAV99,215), so only split at commas
+        // which are followed by the next key
         $pairs = array_filter(
-            array_map(trim(...), explode(',', $inner)),
+            array_map(trim(...), preg_split('/,(?=\s*[a-z]+:)/i', $inner)),
             static fn(string $s): bool => $s !== ''
         );
 
@@ -146,10 +147,6 @@ readonly class LCSCBarcodeScanResult implements BarcodeScanResultInterface
             }
 
             $fields[$k] = $v;
-        }
-
-        if (!isset($fields['pm']) || trim($fields['pm']) === '') {
-            throw new InvalidArgumentException('LCSC barcode missing pm field');
         }
 
         return new self($fields, $raw);

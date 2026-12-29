@@ -80,6 +80,9 @@ final class BarcodeScanHelper
      */
     public function scanBarcodeContent(string $input, ?BarcodeSourceType $type = null): BarcodeScanResultInterface
     {
+        //Depending on the scanner, there can be whitespace or a line break around the content
+        $trimmed = trim($input);
+
         //Do specific parsing
         if ($type === BarcodeSourceType::INTERNAL) {
             return $this->parseInternalBarcode($input) ?? throw new InvalidArgumentException('Could not parse barcode');
@@ -95,7 +98,7 @@ final class BarcodeScanHelper
         }
 
         if ($type === BarcodeSourceType::GTIN) {
-            return $this->parseGTINBarcode($input);
+            return $this->parseGTINBarcode($trimmed);
         }
 
         if ($type === BarcodeSourceType::LCSC) {
@@ -103,7 +106,7 @@ final class BarcodeScanHelper
 	    }
 
         if ($type === BarcodeSourceType::AMAZON) {
-            return new AmazonBarcodeScanResult($input);
+            return new AmazonBarcodeScanResult($trimmed);
         }
 
         if ($type === BarcodeSourceType::TME) {
@@ -127,7 +130,19 @@ final class BarcodeScanHelper
         //The other internal formats (like P1234 or 0000123) can also be the IPN or GTIN of a part. If there is such a
         //part, it is meant, as the ID is only a guess.
         if ($internal !== null) {
-            return $this->parseIPNBarcode($input) ?? $this->parseExistingGTINBarcode($input) ?? $internal;
+            $existing = $this->parseIPNBarcode($input) ?? $this->parseExistingGTINBarcode($trimmed);
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            //The old EAN8 part labels are zero-padded IDs. So a valid GTIN-8 without leading zeros is most likely a real one,
+            //if there is no part with this ID
+            if (GTINBarcodeScanResult::isValidGTIN($trimmed) && !str_starts_with($trimmed, '0')
+                && $this->entityManager->getRepository(Part::class)->count(['id' => $internal->target_id]) === 0) {
+                return $this->parseGTINBarcode($trimmed);
+            }
+
+            return $internal;
         }
 
         //If the barcode is formatted as EIGP114, we can parse it directly
@@ -142,8 +157,8 @@ final class BarcodeScanHelper
         }
 
         //If the result is a valid GTIN barcode, we can parse it directly
-        if (GTINBarcodeScanResult::isValidGTIN($input)) {
-            return $this->parseGTINBarcode($input);
+        if (GTINBarcodeScanResult::isValidGTIN($trimmed)) {
+            return $this->parseGTINBarcode($trimmed);
         }
 
         // Try LCSC barcode
@@ -152,8 +167,8 @@ final class BarcodeScanHelper
 	    }
 
         //Try amazon barcode
-        if (AmazonBarcodeScanResult::isAmazonBarcode($input)) {
-            return new AmazonBarcodeScanResult($input);
+        if (AmazonBarcodeScanResult::isAmazonBarcode($trimmed)) {
+            return new AmazonBarcodeScanResult($trimmed);
         }
 
         // Try TME barcode
@@ -193,17 +208,31 @@ final class BarcodeScanHelper
     }
 
 
+    /**
+     * Finds the first element, whose field has exactly the given value. If there is none, the whitespace around the value
+     * is ignored.
+     * @template T of Part|PartLot
+     * @param class-string<T> $class
+     * @return T|null
+     */
+    private function findByExactOrTrimmedValue(string $class, string $field, string $value): Part|PartLot|null
+    {
+        foreach (array_unique([$value, trim($value)]) as $candidate) {
+            $element = $candidate === '' ? null : $this->entityManager->getRepository($class)->findOneBy([$field => $candidate]);
+            if ($element !== null) {
+                return $element;
+            }
+        }
+
+        return null;
+    }
+
     private function parseUserDefinedBarcode(string $input): ?LocalBarcodeScanResult
     {
-        $lot_repo = $this->entityManager->getRepository(PartLot::class);
-        //Find only the first result
-        $results = $lot_repo->findBy(['user_barcode' => $input], limit: 1);
-
-        if (count($results) === 0) {
+        $lot = $this->findByExactOrTrimmedValue(PartLot::class, 'user_barcode', $input);
+        if ($lot === null) {
             return null;
         }
-        //We found a part, so use it to create the result
-        $lot = $results[0];
 
         return new LocalBarcodeScanResult(
             target_type: LabelSupportedElement::PART_LOT,
@@ -214,15 +243,10 @@ final class BarcodeScanHelper
 
     private function parseIPNBarcode(string $input): ?LocalBarcodeScanResult
     {
-        $part_repo = $this->entityManager->getRepository(Part::class);
-        //Find only the first result
-        $results = $part_repo->findBy(['ipn' => $input], limit: 1);
-
-        if (count($results) === 0) {
+        $part = $this->findByExactOrTrimmedValue(Part::class, 'ipn', $input);
+        if ($part === null) {
             return null;
         }
-        //We found a part, so use it to create the result
-        $part = $results[0];
 
         return new LocalBarcodeScanResult(
             target_type: LabelSupportedElement::PART,

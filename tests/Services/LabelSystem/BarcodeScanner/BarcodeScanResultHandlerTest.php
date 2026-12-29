@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\LabelSystem\BarcodeScanner;
 
+use App\Entity\Parts\Manufacturer;
 use App\Services\LabelSystem\BarcodeScanner\TMEBarcodeScanResult;
 use App\Entity\PriceInformations\Orderdetail;
 use App\Entity\Parts\Supplier;
@@ -239,5 +240,48 @@ final class BarcodeScanResultHandlerTest extends KernelTestCase
 
         $tme = TMEBarcodeScanResult::parse('https://www.tme.eu/details/DOES-NOT-EXIST-1');
         $this->assertNull($this->service->resolveEntity($tme));
+    }
+
+    private function createPart(string $name, string $mpn, ?Manufacturer $manufacturer = null): Part
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $part = (new Part())->setName($name)->setManufacturerProductNumber($mpn)->setManufacturer($manufacturer);
+        $part->setCategory($em->getRepository(Category::class)->findOneBy([]));
+        $em->persist($part);
+        $em->flush();
+
+        return $part;
+    }
+
+    public function testManufacturerNameOnLabelIsOnlyPreferred(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $mouser = new EIGP114BarcodeScanResult(['1P' => 'lm358-test', '1V' => 'Texas Instruments']);
+        $tme = TMEBarcodeScanResult::parse('PN:X-1 MFR:TEXAS INSTRUMENTS MPN:LM358-TEST https://www.tme.eu/details/X-1');
+
+        //No part of this manufacturer exists
+        $other = $this->createPart('Other', 'LM358-TEST');
+        $this->assertSame($other, $this->service->resolvePart($mouser));
+        $this->assertSame($other, $this->service->resolvePart($tme));
+
+        //The alternative names of the manufacturer are considered
+        $manufacturer = (new Manufacturer())->setName('TI');
+        $manufacturer->setAlternativeNames(['Texas Instruments']);
+        $em->persist($manufacturer);
+        $part = $this->createPart('TI', 'LM358-TEST', $manufacturer);
+        $this->assertSame($part, $this->service->resolvePart($mouser));
+        $this->assertSame($part, $this->service->resolvePart($tme));
+    }
+
+    public function testDigikeyPartNumberIsComparedWithSupplierPartNumbers(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $part = $this->createPart('Digikey', '');
+        $orderdetail = (new Orderdetail())->setSupplierPartNr('296-TEST-1-ND');
+        $orderdetail->setSupplier($em->getRepository(Supplier::class)->findOneBy([]));
+        $part->addOrderdetail($orderdetail);
+        $em->flush();
+
+        $this->assertSame($part, $this->service->resolvePart(new EIGP114BarcodeScanResult(['1P' => 'UNKNOWN', '30P' => '296-TEST-1-ND'])));
     }
 }

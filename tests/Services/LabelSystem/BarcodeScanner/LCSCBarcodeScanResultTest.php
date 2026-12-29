@@ -83,4 +83,23 @@ class LCSCBarcodeScanResultTest extends TestCase
         $this->assertSame('RC0402FR-071ML', $decoded['MPN (pm)']);
         $this->assertSame('C138033', $decoded['LCSC code (pc)']);
     }
+
+    public function testValuesWithComma(): void
+    {
+        $scan = LCSCBarcodeScanResult::parse('{pbn:PB1,pc:C1,pm:BAV99,215, qty:10,mc:}');
+
+        $this->assertSame('BAV99,215', $scan->mpn);
+        $this->assertSame(10, $scan->quantity);
+    }
+
+    public function testMissingMPN(): void
+    {
+        foreach (['{pc:C1,qty:10}', '{pc:C1,pm:,qty:10}'] as $input) {
+            $scan = LCSCBarcodeScanResult::parse($input);
+            $this->assertSame('C1', $scan->lcscCode);
+            $this->assertSame(10, $scan->quantity);
+        }
+
+        $this->assertFalse(LCSCBarcodeScanResult::isLCSCBarcode('{pm:X,xpc:1}'));
+    }
 }

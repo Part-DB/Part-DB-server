@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\LabelSystem\BarcodeScanner;
 
+use App\Services\LabelSystem\BarcodeScanner\AmazonBarcodeScanResult;
 use App\Services\LabelSystem\BarcodeScanner\GTINBarcodeScanResult;
 use App\Entity\Parts\PartLot;
 use App\Entity\Parts\Category;
@@ -266,5 +267,36 @@ final class BarcodeScanHelperTest extends WebTestCase
         //If the internal format is explicitly chosen, it is always used
         $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART, 1234, BarcodeSourceType::INTERNAL),
             $this->service->scanBarcodeContent('P1234', BarcodeSourceType::INTERNAL));
+    }
+
+    public function testSurroundingWhitespaceIsIgnored(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $lot = (new PartLot())->setUserBarcode(' exact ');
+        $this->createPart('Whitespace')->addPartLot($lot);
+        $entityManager->flush();
+
+        $ipn = new LocalBarcodeScanResult(LabelSupportedElement::PART, 2, BarcodeSourceType::IPN);
+        $this->assertEquals($ipn, $this->service->scanBarcodeContent(" IPN123\r\n"));
+        $this->assertEquals($ipn, $this->service->scanBarcodeContent('IPN123 ', BarcodeSourceType::IPN));
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART_LOT, 2, BarcodeSourceType::USER_DEFINED),
+            $this->service->scanBarcodeContent("lot2_vendor_barcode\n"));
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART_LOT, $lot->getID(), BarcodeSourceType::USER_DEFINED),
+            $this->service->scanBarcodeContent(' exact '));
+        $this->assertEquals(new GTINBarcodeScanResult('4006381333931'), $this->service->scanBarcodeContent("4006381333931\r"));
+        $this->assertEquals(new AmazonBarcodeScanResult('B07XJ8C8F5'), $this->service->scanBarcodeContent('B07XJ8C8F5 '));
+    }
+
+    public function testGTIN8IsOnlyAnInternalIDIfThePartExists(): void
+    {
+        $this->assertEquals(new GTINBarcodeScanResult('40123455'), $this->service->scanBarcodeContent('40123455'));
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $part = $this->createPart('Large ID');
+        $entityManager->flush();
+        $entityManager->getRepository(Part::class)->changeID($part, 4_012_345);
+
+        $this->assertEquals(new LocalBarcodeScanResult(LabelSupportedElement::PART, 4_012_345, BarcodeSourceType::INTERNAL),
+            $this->service->scanBarcodeContent('40123455'));
     }
 }
