@@ -42,6 +42,8 @@ class UpdateChecker
     private const CACHE_KEY_RELEASES = 'update_checker_releases';
     private const CACHE_KEY_COMMITS = 'update_checker_commits_behind';
     private const CACHE_TTL = 60 * 60 * 6; // 6 hours
+    /** @var int The number of releases which are fetched and cached. The callers can request less */
+    private const MAX_RELEASES = 30;
     private const CACHE_TTL_ERROR = 60 * 60; // 1 hour on error
 
     public function __construct(private readonly HttpClientInterface $httpClient,
@@ -148,18 +150,18 @@ class UpdateChecker
      *
      * @return array<array{version: string, tag: string, name: string, url: string, published_at: string, body: string, prerelease: bool, draft:bool, assets: array, tarball_url: ?string, zipball_url: ?string}>
      */
-    public function getAvailableReleases(int $limit = 10): array
+    public function getAvailableReleases(int $limit = self::MAX_RELEASES): array
     {
         if (!$this->privacySettings->checkForUpdates) {
             return [];
         }
 
-        return $this->updateCache->get(self::CACHE_KEY_RELEASES, function (ItemInterface $item) use ($limit) {
+        $releases = $this->updateCache->get(self::CACHE_KEY_RELEASES, function (ItemInterface $item) {
             $item->expiresAfter(self::CACHE_TTL);
 
             try {
                 $response = $this->httpClient->request('GET', self::GITHUB_API_BASE . '/releases', [
-                    'query' => ['per_page' => $limit],
+                    'query' => ['per_page' => self::MAX_RELEASES],
                     'headers' => [
                         'Accept' => 'application/vnd.github.v3+json',
                         'User-Agent' => 'Part-DB-Update-Checker',
@@ -207,6 +209,8 @@ class UpdateChecker
                 return [];
             }
         });
+
+        return array_slice($releases, 0, $limit);
     }
 
     /**
@@ -215,9 +219,10 @@ class UpdateChecker
      */
     public function getLatestVersion(bool $includePrerelease = false): ?array
     {
-        $releases = $this->getAvailableReleases();
+        $latest = null;
+        $latestVersion = null;
 
-        foreach ($releases as $release) {
+        foreach ($this->getAvailableReleases() as $release) {
             // Skip drafts always
             if ($release['draft']) {
                 continue;
@@ -228,10 +233,20 @@ class UpdateChecker
                 continue;
             }
 
-            return $release;
+            try {
+                $version = Version::fromString($release['version']);
+            } catch (\Exception) {
+                continue; //Not a version we can compare
+            }
+
+            //The releases are sorted by date, but a maintenance release of an old version can be published after a newer version
+            if ($latestVersion === null || $version->isGreaterThan($latestVersion)) {
+                $latest = $release;
+                $latestVersion = $version;
+            }
         }
 
-        return null;
+        return $latest;
     }
 
     /**
