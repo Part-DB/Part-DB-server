@@ -74,6 +74,7 @@ final class InvalidRegexExceptionTest extends TestCase
                 self::fail('Expected an InvalidRegexException');
             } catch (InvalidRegexException $exception) {
                 self::assertNotEmpty($exception->getReason());
+                self::assertStringNotContainsString('preg_match', $exception->getReason());
             }
         }
     }

@@ -80,19 +80,31 @@ class SQLiteRegexExtensionMiddlewareDriver extends AbstractDriverMiddleware
     private static ?string $last_valid_pattern = null;
 
     /**
-     * mb_ereg() only triggers a warning for invalid patterns, which is not converted to an exception in production.
+     * Converts the pattern to a PCRE regex. The control character used as delimiter does not occur in real patterns, so
+     * that nothing has to be escaped. A dot also matches newlines, and the pattern and value are handled as UTF-8.
+     */
+    private static function toPCRE(string $pattern): string
+    {
+        return "\x01".$pattern."\x01su";
+    }
+
+    /**
+     * preg_match() only triggers a warning for invalid patterns, which is not converted to an exception in production.
      * @throws InvalidRegexException If the pattern is invalid
      */
     private static function assertValidRegex(string $pattern): void
     {
-        set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
-            throw InvalidRegexException::fromMBRegexError(new \ErrorException($message, 0, $severity, $file, $line));
-        });
+        //The other databases do not allow empty patterns either
+        if ($pattern === '') {
+            throw new InvalidRegexException('The pattern must not be empty');
+        }
+
+        set_error_handler(static function (int $severity, string $message): never {
+            throw InvalidRegexException::fromPregError($message);
+        }, E_WARNING);
 
         try {
-            mb_ereg($pattern, ''); //@phpstan-ignore function.resultUnused (only the error handler is of interest)
-        } catch (\ValueError $exception) { //Thrown for empty patterns
-            throw new InvalidRegexException($exception->getMessage());
+            preg_match(self::toPCRE($pattern), '');
         } finally {
             restore_error_handler();
         }
@@ -116,12 +128,8 @@ class SQLiteRegexExtensionMiddlewareDriver extends AbstractDriverMiddleware
             self::$last_valid_pattern = $pattern;
         }
 
-        try {
-            return (mb_ereg($pattern, $value)) ? 1 : 0;
-
-        } catch (\ErrorException $e) {
-            throw InvalidRegexException::fromMBRegexError($e);
-        }
+        //This is false for values which are not valid UTF-8, which do not match then
+        return (int) preg_match(self::toPCRE($pattern), $value);
     }
 
     /**

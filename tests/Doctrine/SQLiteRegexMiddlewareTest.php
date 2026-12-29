@@ -40,6 +40,13 @@ final class SQLiteRegexMiddlewareTest extends TestCase
         yield [1, '^a$', 'a'];
         yield [0, '^a$', 'ab'];
         yield [1, '^a\d+$', 'a123'];
+
+        yield [0, 'a', 'A'];
+        yield [1, 'a.b', "a\nb"];
+        yield [0, '^b', "a\nb"];
+        yield [1, '^\w.$', 'äö'];
+        yield [1, '^~/#\/$', '~/#/'];
+        yield [0, 'a', "a\xff"];
     }
 
     #[DataProvider('regexpDataProvider')]

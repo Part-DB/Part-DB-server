@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 use Doctrine\DBAL\Exception\DriverException;
-use ErrorException;
 
 class InvalidRegexException extends \RuntimeException
 {
@@ -84,18 +83,10 @@ class InvalidRegexException extends \RuntimeException
     }
 
     /**
-     * Creates a new exception from the errorException thrown by mb_ereg
+     * Creates a new exception from the warning triggered by preg_match() for an invalid pattern
      */
-    public static function fromMBRegexError(ErrorException $ex): self
+    public static function fromPregError(string $message): self
     {
-        //Ensure that the error is really a mb_ereg error
-        if ($ex->getSeverity() !== E_WARNING || !str_contains($ex->getMessage(), 'mb_ereg()')) {
-            throw new \InvalidArgumentException('The given exception is not a mb_ereg error', 0, $ex);
-        }
-
-        //Reason is the part after the erorr code
-        $reason = preg_replace('/^.*mb_ereg\(\): /', '', $ex->getMessage());
-
-        return new self($reason);
+        return new self(preg_replace('/^preg_match\(\): (Compilation failed: )?/', '', $message));
     }
 }
