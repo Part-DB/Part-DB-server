@@ -61,8 +61,8 @@ class SanitizeSVGAttachmentsCommand extends Command
         $qb = $this->entityManager->createQueryBuilder();
         $qb->select('a')
             ->from(Attachment::class, 'a')
-            ->where('a.internal_path LIKE :pattern ESCAPE \'#\'')
-            ->orWhere('a.original_filename LIKE :pattern ESCAPE \'#\'')
+            ->where('LOWER(a.internal_path) LIKE :pattern ESCAPE \'#\'')
+            ->orWhere('LOWER(a.original_filename) LIKE :pattern ESCAPE \'#\'')
             ->setParameter('pattern', '%.svg');
 
         $attachments = $qb->getQuery()->getResult();
@@ -70,19 +70,31 @@ class SanitizeSVGAttachmentsCommand extends Command
 
         if (count($attachments) === 0) {
             $io->success('No SVG files found.');
-            return Command::FAILURE;
+            return Command::SUCCESS;
         }
 
         $io->info('Sanitizing SVG files...');
+        $errors = [];
         $io->progressStart(count($attachments));
         foreach ($attachments as $attachment) {
             /** @var Attachment $attachment */
             $io->note('Sanitizing attachment '.$attachment->getId().' ('.($attachment->getFilename() ?? '???').')');
-            $this->attachmentSubmitHandler->sanitizeSVGAttachment($attachment);
+            //A broken file must not prevent that the other files are sanitized
+            try {
+                $this->attachmentSubmitHandler->sanitizeSVGAttachment($attachment);
+            } catch (\Throwable $exception) {
+                $errors[] = sprintf('Attachment %d (%s): %s', $attachment->getID(), $attachment->getFilename() ?? '???', $exception->getMessage());
+            }
             $io->progressAdvance();
 
         }
         $io->progressFinish();
+
+        if ($errors !== []) {
+            $io->error('Some SVG files could not be sanitized:');
+            $io->listing($errors);
+            return Command::FAILURE;
+        }
 
         $io->success('Sanitization finished. All SVG files have been sanitized.');
         return Command::SUCCESS;

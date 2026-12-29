@@ -107,7 +107,7 @@ class CheckRequirementsCommand extends Command
         }
         if ($opcache_enabled && (ini_get('opcache.memory_consumption') < 256 || ini_get('opcache.max_accelerated_files') < 20000)) {
             $io->warning('Opcache configuration can be improved. See https://symfony.com/doc/current/performance.html for more info.');
-        } elseif (!$only_issues) {
+        } elseif ($opcache_enabled && !$only_issues) {
             $io->success('Opcache configuration is already performance optimized.');
         }
 

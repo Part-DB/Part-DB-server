@@ -27,7 +27,6 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use App\Entity\PriceInformations\Currency;
 use App\Services\Tools\ExchangeRateUpdater;
 use Doctrine\ORM\EntityManagerInterface;
-use Exchanger\Exception\Exception;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -64,10 +63,15 @@ class UpdateExchangeRatesCommand extends Command
         $io->note('Update currency exchange rates with base currency: '.$this->localizationSettings->baseCurrency);
 
         //Check what currencies we need to update:
-        $iso_code = $input->getArgument('iso_code');
+        $iso_code = array_unique(array_map(strtoupper(...), $input->getArgument('iso_code')));
         $repo = $this->em->getRepository(Currency::class);
 
         $candidates = empty($iso_code) ? $repo->findAll() : $repo->findBy(['iso_code' => $iso_code]);
+
+        $missing = array_diff($iso_code, array_map(static fn (Currency $currency): string => strtoupper((string) $currency->getIsoCode()), $candidates));
+        if ($missing !== []) {
+            $io->error('There are no currencies with the following ISO codes: '.implode(', ', $missing));
+        }
 
         $success_counter = 0;
 
@@ -80,7 +84,7 @@ class UpdateExchangeRatesCommand extends Command
                 $this->em->persist($currency);
 
                 ++$success_counter;
-            } catch (Exception $exception) {
+            } catch (\Exception $exception) { //One failing currency must not prevent the update of the others
                 $io->warning(sprintf('Error updating %s:', $currency->getIsoCode()));
                 $io->warning($exception->getMessage());
             }
@@ -89,7 +93,16 @@ class UpdateExchangeRatesCommand extends Command
         //Save to database
         $this->em->flush();
 
-        $io->success(sprintf('%d (of %d) currency exchange rates were updated.', $success_counter, count($candidates)));
+        $message = sprintf('%d (of %d) currency exchange rates were updated.', $success_counter, count($candidates));
+
+        //Not all providers support all currencies, so only explicitly requested currencies must all be updated
+        $failed = $success_counter < count($candidates) && ($iso_code !== [] || $success_counter === 0);
+        if ($failed || $missing !== []) {
+            $io->error($message);
+            return Command::FAILURE;
+        }
+
+        $io->success($message);
 
         return Command::SUCCESS;
     }

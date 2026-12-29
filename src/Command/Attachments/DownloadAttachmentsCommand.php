@@ -133,9 +133,11 @@ class DownloadAttachmentsCommand extends Command
                     $error['error'])
                 );
             }
-        } else {
-            $io->success('All attachments downloaded successfully.');
+
+            return Command::FAILURE;
         }
+
+        $io->success('All attachments downloaded successfully.');
 
         return Command::SUCCESS;
     }

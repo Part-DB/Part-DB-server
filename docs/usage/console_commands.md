@@ -58,7 +58,7 @@ docker exec --user=www-data partdb php bin/console cache:clear
 ## Currency commands
 
 * `php bin/console partdb:currencies:update-exchange-rates`: Update the exchange rates of all currencies from the
-  internet
+  internet. Pass one or more ISO codes (e.g. `USD`) to only update these currencies.
 
 ## Update Manager commands
 
@@ -77,7 +77,7 @@ docker exec --user=www-data partdb php bin/console cache:clear
 * `partdb:migrations:convert-bbcode`: Migrate the old BBCode markup codes used in legacy Part-DB versions (< 1.0.0) to
   the new Markdown syntax
 * `partdb:attachments:clean-unused`: Remove all attachments which are not used by any database entry (e.g. orphaned
-  attachments)
+  attachments). Files directly in the `uploads/` folder (like the OAuth keys) and the SQLite database are never removed.
 * `partdb:cache:clear`: Clears all caches, so the next page load will be slower, but the cache will be rebuilt. This can
   maybe fix some issues when the cache was corrupted. This command is also needed after changing things in
   the `parameters.yaml` file or upgrading Part-DB.

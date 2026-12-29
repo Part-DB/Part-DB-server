@@ -30,6 +30,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Generates the RSA keypair required by league/oauth2-server-bundle's AuthorizationServer (for API/MCP
@@ -84,13 +86,25 @@ class OAuthGenerateKeysCommand extends Command
             return Command::FAILURE;
         }
 
-        openssl_pkey_export($resource, $privateKeyPem);
+        if (!openssl_pkey_export($resource, $privateKeyPem)) {
+            $io->error('Could not export the RSA keypair: '.openssl_error_string());
+            return Command::FAILURE;
+        }
         $publicKeyPem = openssl_pkey_get_details($resource)['key'];
 
-        file_put_contents($this->privateKeyPath, $privateKeyPem);
-        chmod($this->privateKeyPath, 0600);
-        file_put_contents($this->publicKeyPath, $publicKeyPem);
-        chmod($this->publicKeyPath, 0600);
+        $filesystem = new Filesystem();
+        $umask = umask(0077); //Nobody else may read the keys, not even for a short time
+        try {
+            foreach ([$this->privateKeyPath => $privateKeyPem, $this->publicKeyPath => $publicKeyPem] as $path => $content) {
+                $filesystem->dumpFile($path, $content);
+                $filesystem->chmod($path, 0600);
+            }
+        } catch (IOException $exception) {
+            $io->error('Could not write the keypair: '.$exception->getMessage());
+            return Command::FAILURE;
+        } finally {
+            umask($umask);
+        }
 
         $io->success(sprintf('Generated a new OAuth2 server RSA keypair at "%s" / "%s".', $this->privateKeyPath, $this->publicKeyPath));
 

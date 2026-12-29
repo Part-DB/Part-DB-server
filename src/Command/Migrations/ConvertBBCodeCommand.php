@@ -27,6 +27,7 @@ use App\Entity\Attachments\AttachmentType;
 use App\Entity\Base\AbstractNamedDBElement;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\Parts\Category;
+use App\Entity\Parts\Footprint;
 use App\Entity\Parts\Manufacturer;
 use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Part;
@@ -57,7 +58,7 @@ class ConvertBBCodeCommand extends Command
     /**
      * @var string The regex (performed in PHP) used to check if a property really contains BBCODE
      */
-    protected const BBCODE_REGEX = '/\\[.+\\].*\\[\\/.+\\]/';
+    protected const BBCODE_REGEX = '/\\[.+\\].*\\[\\/.+\\]/s';
     protected BBCodeToMarkdownConverter $converter;
 
     public function __construct(protected EntityManagerInterface $em, protected PropertyAccessorInterface $propertyAccessor)
@@ -88,6 +89,7 @@ class ConvertBBCodeCommand extends Command
             StorageLocation::class => ['comment'],
             Project::class => ['comment'],
             Category::class => ['comment'],
+            Footprint::class => ['comment'],
             Manufacturer::class => ['comment'],
             MeasurementUnit::class => ['comment'],
             Supplier::class => ['comment'],

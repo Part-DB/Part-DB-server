@@ -35,6 +35,11 @@ class SVGSanitizer
      */
     public function sanitizeString(string $input): string
     {
+        //The parser throws an error on empty input
+        if (trim($input) === '') {
+            return '';
+        }
+
         return (new DOMSanitizer(DOMSanitizer::SVG))->sanitize($input);
     }
 
