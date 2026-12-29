@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\Doctrine\Purger;
 
 use App\Doctrine\Purger\ResetAutoIncrementORMPurger;
+use App\Entity\PriceInformations\Currency;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
@@ -94,7 +95,13 @@ final class ResetAutoIncrementORMPurgerTest extends KernelTestCase
         $other = $connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'parts'");
         $this->assertNotFalse($connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'currencies'"));
 
+        $currency = $em->getRepository(Currency::class)->findOneBy([]);
+        $this->assertNotNull($currency);
+
         (new ResetAutoIncrementORMPurger($em, $excluded))->purge();
+
+        //Otherwise new entities with the same ID would collide with the deleted ones
+        $this->assertFalse($em->contains($currency));
 
         $this->assertFalse($connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'currencies'"));
         //The sequences of excluded tables must be kept

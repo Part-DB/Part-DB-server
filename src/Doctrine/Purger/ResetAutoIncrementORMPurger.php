@@ -206,6 +206,9 @@ class ResetAutoIncrementORMPurger implements PurgerInterface, ORMPurgerInterface
         } elseif ($platform instanceof SQLitePlatform) {
             $connection->executeQuery('PRAGMA foreign_keys = ON;');
         }
+
+        //The IDs of the deleted rows get reused, so the entity manager must not know the deleted entities anymore
+        $this->em->clear();
     }
 
     private function getResetAutoIncrementSQL(string $tableName, AbstractPlatform $platform): string
