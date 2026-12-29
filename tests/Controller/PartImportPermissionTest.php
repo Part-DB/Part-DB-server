@@ -65,4 +65,32 @@ final class PartImportPermissionTest extends WebTestCase
             self::assertSame($allowed, $em->getRepository($class)->findOneBy(['name' => $name]) !== null, $class);
         }
     }
+
+    #[DataProvider('permissionProvider')]
+    public function testNewCategoryOfFormRequiresCreatePermission(bool $allowed): void
+    {
+        $client = static::createClient();
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->getPermissions()->setPermissionValue('parts', 'import', true);
+        $user->getPermissions()->setPermissionValue('categories', 'create', $allowed);
+        $em->flush();
+        $client->loginUser($user);
+
+        $file = sys_get_temp_dir().'/partdb_import_'.bin2hex(random_bytes(8)).'.csv';
+        file_put_contents($file, "name\nImported part\n");
+
+        $crawler = $client->request('GET', '/en/parts/import');
+        $input = $crawler->filter('input[type=file]');
+        $form = $input->closest('form')->form();
+        $form[$input->attr('name')]->upload($file);
+        $values = $form->getPhpValues();
+        $values['import']['part_category'] = '$%$New category';
+        $client->request('POST', $form->getUri(), $values, $form->getPhpFiles());
+        unlink($file);
+
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        self::assertSame($allowed, $em->getRepository(Category::class)->findOneBy(['name' => 'New category']) !== null);
+        self::assertSame($allowed, $em->getRepository(Part::class)->findOneBy(['name' => 'Imported part']) !== null);
+    }
 }

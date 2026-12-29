@@ -88,7 +88,7 @@ class ImportType extends AbstractType
                 'help' => 'parts.import.part_category.help',
                 'disabled' => $disabled,
                 'disable_not_selectable' => true,
-                'allow_add' => true
+                'allow_add' => $this->security->isGranted('@categories.create'),
             ]);
             $builder->add('part_needs_review', CheckboxType::class, [
                 'data' => false,
