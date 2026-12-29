@@ -1,0 +1,17 @@
+# The routes for the login via OpenID Connect (see the oidc_login section in config/packages/security.yaml)
+# They are only available if OIDC is enabled
+
+# Redirects the user to the identity provider
+oidc_login_start:
+  path: /oidc/start
+  controller: security.authenticator.oidc_login.start_controller
+  methods: GET
+  defaults:
+    firewallName: main
+  condition: "env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true'"
+
+# The identity provider redirects the user back to this route. It has no controller, as the request is handled by the firewall
+oidc_login_check:
+  path: /oidc/callback
+  methods: GET
+  condition: "env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true'"

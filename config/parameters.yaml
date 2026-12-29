@@ -39,9 +39,10 @@ parameters:
   partdb.error_pages.show_help: '%env(trim:string:ERROR_PAGE_SHOW_HELP)%'         # If this is set to true, solutions to common problems are shown on error pages. Disable this, if you do not want your users to see them...
 
   ######################################################################################################################
-  # SAML
+  # Single Sign-On (either SAML or OpenID Connect)
   ######################################################################################################################
   partdb.saml.enabled: '%env(bool:SAML_ENABLED)%'              # If this is set to true, SAML authentication is enabled
+  partdb.oidc.enabled: '%env(bool:OIDC_ENABLED)%'              # If this is set to true, authentication via OpenID Connect is enabled
 
   ######################################################################################################################
   # OAuth2 authorization server (API/MCP client auto-provisioning)
@@ -112,6 +113,7 @@ parameters:
   env(DEFAULT_URI): 'https://partdb.changeme.invalid/'
 
   env(SAML_ROLE_MAPPING): '{}'
+  env(OIDC_ROLE_MAPPING): '{}'
 
   env(DATABASE_EMULATE_NATURAL_SORT): 0
 

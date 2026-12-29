@@ -31,6 +31,7 @@ use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusExce
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
+ * Ensures that SSO users (via SAML or OIDC) and local users can only log in with their own login method.
  * @see \App\Tests\Security\EnsureSAMLUserForSAMLLoginCheckerTest
  */
 readonly class EnsureSAMLUserForSAMLLoginChecker implements EventSubscriberInterface
@@ -56,15 +57,18 @@ readonly class EnsureSAMLUserForSAMLLoginChecker implements EventSubscriberInter
             return;
         }
 
-        //Do not allow SAML users to login as local user
-        if ($token instanceof SamlToken && !$user->isSamlUser()) {
+        //Logins via OIDC have no token class of their own
+        $is_sso_login = $token instanceof SamlToken || $token->hasAttribute('oidc_id_token');
+
+        //Do not allow SSO users to login as local user
+        if ($is_sso_login && !$user->isSamlUser()) {
             throw new CustomUserMessageAccountStatusException($this->translator->trans('saml.error.cannot_login_local_user_per_saml',
                 [], 'security'));
         }
 
-        //Do not allow to login as SAML user via local username and password, or a security key
+        //Do not allow to login as SSO user via local username and password, or a security key
         if (($token instanceof UsernamePasswordToken || $token instanceof WebauthnLoginToken) && $user->isSamlUser()) {
-            //Ensure that you can not login locally with a SAML user (even though this should not happen, as the password is not set)
+            //Ensure that you can not login locally with an SSO user (even though this should not happen, as the password is not set)
             throw new CustomUserMessageAccountStatusException($this->translator->trans('saml.error.cannot_login_saml_user_locally', [], 'security'));
         }
     }

@@ -289,6 +289,25 @@ want to edit it on docker, you have to map the file to a volume.
   with `MIIE` and end with `=`. IdPs like keycloak allows you to generate a public/private key pair for the client which
   you can set up here and in the `SAML_SP_X509_CERT` setting.
 
+### OpenID Connect (OIDC) SSO settings (all env only)
+
+The following settings can be used to enable and configure Single-Sign on via OpenID Connect, as an alternative to SAML.
+See [here]({% link installation/oidc_sso.md %}) for more information.
+
+* `OIDC_ENABLED` (default `0`): When this is set to 1, SSO via OIDC is enabled and the SSO Login button is shown in the
+  login form. Do not enable it together with SAML.
+* `OIDC_ISSUER`: The issuer URL of your identity provider. It must use HTTPS.
+* `OIDC_CLIENT_ID`: The ID of the client, which you have configured for Part-DB in your identity provider.
+* `OIDC_CLIENT_SECRET`: The secret of this client.
+* `OIDC_SCOPES` (default `openid profile email`): The scopes requested from the identity provider, separated by spaces.
+* `OIDC_USERNAME_CLAIM` (default `preferred_username`): The claim used as username in Part-DB. Its value must be unique,
+  and users must not be able to change it themselves.
+* `OIDC_ROLES_CLAIM` (default `groups`): The claim which contains the roles or groups of the user.
+* `OIDC_ROLE_MAPPING`: A JSON-encoded map from the roles of the user to the IDs of Part-DB groups. It has the same format
+  as `SAML_ROLE_MAPPING`.
+* `OIDC_UPDATE_GROUP_ON_LOGIN` (default `1`): When this is enabled, the group of the user is updated on every login.
+  Otherwise, it is only assigned on the first login.
+
 ### Information provider settings
 
 The settings prefixes with `PROVIDER_*` are used to configure the information providers.

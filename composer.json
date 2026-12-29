@@ -65,7 +65,6 @@
         "jbtronics/settings-bundle": "^5.2.0",
         "jfcherng/php-diff": "^7.0",
         "jkphl/micrometa": "^v3.4.0",
-        "mf2/mf2": "0.5.1 as 0.4.6",
         "knpuniversity/oauth2-client-bundle": "^2.15",
         "league/commonmark": "^2.7",
         "league/csv": "^9.8.0",
@@ -75,6 +74,7 @@
         "liip/imagine-bundle": "^2.2",
         "maennchen/zipstream-php": "2.4.0.1",
         "mcp/sdk": "^0.9.0",
+        "mf2/mf2": "0.5.1 as 0.4.6",
         "nbgrp/onelogin-saml-bundle": "^v3.0.0",
         "nelexa/zip": "^4.0",
         "nelmio/cors-bundle": "^2.3",
@@ -142,7 +142,8 @@
         "twig/intl-extra": "^3.8",
         "twig/markdown-extra": "^3.8",
         "twig/string-extra": "^3.8",
-        "web-auth/webauthn-symfony-bundle": "^5.4"
+        "web-auth/webauthn-symfony-bundle": "^5.4",
+        "web-token/jwt-library": "^4.0"
     },
     "require-dev": {
         "api-platform/test": "^5.1",

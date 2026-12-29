@@ -16,6 +16,9 @@ security:
             entity:
                 class: App\Entity\UserSystem\User
                 property: name
+        # Only used for logins via OpenID Connect, creates and updates the users based on the data of the identity provider
+        oidc_user_provider:
+            id: App\Security\OidcUserProvider
 
 
     firewalls:
@@ -70,6 +73,28 @@ security:
                 check_path: saml_acs
                 login_path: saml_login
                 failure_path: login
+
+            # The routes only exist if OIDC is enabled (see config/routes/oidc_login.yaml)
+            oidc_login:
+                provider: oidc_user_provider
+                provider_uri: '%env(string:OIDC_ISSUER)%'
+                client_id: '%env(string:OIDC_CLIENT_ID)%'
+                client_authentication:
+                    client_secret_basic: '%env(string:OIDC_CLIENT_SECRET)%'
+                scope: '%env(string:OIDC_SCOPES)%'
+                # Users are identified by their username, like for SAML
+                user_identifier_claim: '%env(string:OIDC_USERNAME_CLAIM)%'
+                id_token_signature:
+                    algorithms: [ RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512 ]
+                check_path: oidc_login_check
+                start_path: oidc_login_start
+                login_path: login
+                failure_path: login
+                default_target_path: '/'
+                # Also log out at the identity provider
+                enable_end_session: true
+                # Must be registered at the identity provider, so it must not depend on the language of the user
+                post_logout_redirect_path: '/'
 
             custom_authenticators:
                 # Passwordless login with a security key

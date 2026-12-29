@@ -46,7 +46,7 @@ for the first time.
 * User system with groups and detailed (fine granular) permissions.
   Two-factor authentication is supported (Google Authenticator and Webauthn/U2F keys) and can be enforced for groups.
   Password reset via email can be set up.
-* Optional support for single sign-on (SSO) via SAML (using an intermediate service
+* Optional support for single sign-on (SSO) via SAML or OpenID Connect (using an intermediate service
   like [Keycloak](https://www.keycloak.org/) you can connect Part-DB to an existing LDAP or Active Directory server)
 * Import/Export system for parts and data structure. BOM import for projects from KiCAD is supported.
 * Project management: Create projects and assign parts to the bill of material (BOM), to show how often you could build

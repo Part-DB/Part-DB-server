@@ -39,6 +39,7 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\InvalidCsrfTokenException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
+use Symfony\Component\Security\Http\Authenticator\OidcLoginAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\RememberMeAuthenticator;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
@@ -119,7 +120,7 @@ final readonly class LogLoginFailureSubscriber implements EventSubscriberInterfa
             $authenticator instanceof ApiTokenAuthenticator => $exception instanceof BadCredentialsException ? LoginFailureReason::API_TOKEN : null,
             $authenticator instanceof TwoFactorAuthenticator => LoginFailureReason::TWO_FACTOR,
             $authenticator instanceof WebauthnLoginAuthenticator => LoginFailureReason::SECURITY_KEY,
-            $authenticator instanceof SamlAuthenticator => LoginFailureReason::SSO,
+            $authenticator instanceof SamlAuthenticator, $authenticator instanceof OidcLoginAuthenticator => LoginFailureReason::SSO,
             default => LoginFailureReason::PASSWORD,
         };
     }

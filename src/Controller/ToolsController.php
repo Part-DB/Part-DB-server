@@ -95,6 +95,7 @@ class ToolsController extends AbstractController
             'configured_max_file_size' => $settings->system->attachments->maxFileSize,
             'effective_max_file_size' => $attachmentSubmitHandler->getMaximumEffectiveUploadSize(),
             'saml_enabled' => $this->getParameter('partdb.saml.enabled'),
+            'oidc_enabled' => $this->getParameter('partdb.oidc.enabled'),
             'oauth_server_enabled' => $oauth_server_enabled,
             'oauth_server_fully_configured' => $oauth_fully_configured,
             'oauth_dcr_enabled' => $oauth_dcr_enabled,

@@ -25,10 +25,10 @@
         <p class="{{ offset_label }} {{ col_input }}" id="confirm-identity-hint">{% trans %}login.confirm_identity.hint{% endtrans %}</p>
     {% endif %}
 
-    {# SAML users are sent to their identity provider directly to confirm their identity #}
-    {% if saml_enabled and not re_authentication %}
+    {# SSO users are sent to their identity provider directly to confirm their identity #}
+    {% if (saml_enabled or oidc_enabled) and not re_authentication %}
         <div class="{{ offset_label }} {{ col_input }}">
-            <a class="btn btn-secondary" href="{{ path('saml_login') }}" data-turbo="false"><i class="fa-solid fa-house-user"></i> {% trans %}login.sso_saml_login{% endtrans %}</a>
+            <a class="btn btn-secondary" href="{{ path(oidc_enabled ? 'oidc_login_start' : 'saml_login') }}" data-turbo="false"><i class="fa-solid fa-house-user"></i> {% trans %}login.sso_saml_login{% endtrans %}</a>
 
             <p class="text-muted">{% trans %}login.local_login_hint{% endtrans %}</p>
         </div>

@@ -43,7 +43,7 @@ Security keys and passkeys can also replace your password, if an administrator h
 (Security -> Allow login without a password). It is disabled by default. To use it, select "Use this key to log in without a password"
 when you register the key, or allow it later for an existing key in the user settings. Afterwards you can use the
 "Log in with a security key or passkey" button on the login page. No additional second factor is requested then, as the key
-itself has to verify you with a PIN, fingerprint or similar. This is not available for users which log in via SAML SSO, and
+itself has to verify you with a PIN, fingerprint or similar. This is not available for users which log in via SSO, and
 requires that Part-DB is accessed via HTTPS.
 
 In the user settings panel, you can change account info like your username, your first and last name (which will be

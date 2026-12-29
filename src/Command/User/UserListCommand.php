@@ -44,7 +44,7 @@ class UserListCommand extends Command
     {
         $this->setHelp('This command lists all users in the database.')
             ->addOption('local', 'l', null, 'Only list local users')
-            ->addOption('saml', 's', null, 'Only list SAML users')
+            ->addOption('saml', 's', null, 'Only list SSO users (SAML and OIDC)')
         ;
     }
 
@@ -85,7 +85,7 @@ class UserListCommand extends Command
                 $user->getEmail(),
                 $user->getGroup() instanceof Group ? $user->getGroup()->getName() . ' (ID: ' . $user->getGroup()->getID() . ')' : 'No group',
                 $user->isDisabled() ? 'Yes' : 'No',
-                $user->isSamlUser() ? 'SAML' : 'Local',
+                $user->isSamlUser() ? 'SSO' : 'Local',
             ]);
         }
 

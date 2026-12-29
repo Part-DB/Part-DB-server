@@ -52,7 +52,7 @@ docker exec --user=www-data partdb php bin/console cache:clear
   the database. By default, only logins, failed logins, logouts and denied accesses are deleted. Use `--type` (multiple times) or `--all`
   to delete other entries too. Please note that changes can not be viewed or undone anymore, after their log entries were
   deleted. Use `--dry-run` to only show how many entries would be deleted, and `--no-interaction` to run it in a cronjob.
-* `php bin/console partdb:user:convert-to-saml-user`: Convert a local user to a SAML/SSO user. This is needed, if you
+* `php bin/console partdb:user:convert-to-saml-user` (or `partdb:user:convert-to-sso-user`): Convert a local user to an SSO user (SAML or OIDC). This is needed, if you
   want to use SAML/SSO authentication for a user, which was created before you enabled SAML/SSO authentication.
 
 ## Currency commands

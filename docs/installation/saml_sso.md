@@ -7,6 +7,9 @@ nav_order: 12
 
 # Single Sign-On via SAML
 
+{: .note }
+> Part-DB also supports [Single Sign-On via OpenID Connect]({% link installation/oidc_sso.md %}), which is easier to set up.
+
 Part-DB supports Single Sign-On via SAML. This means that you can use your existing SAML identity provider to log in to
 Part-DB.
 Using an intermediate SAML server like [Keycloak](https://www.keycloak.org/), also allows you to connect Part-DB to an

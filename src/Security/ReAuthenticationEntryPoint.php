@@ -59,6 +59,10 @@ final readonly class ReAuthenticationEntryPoint implements ReAuthenticationEntry
         private AuthRegistryInterface $samlAuthRegistry,
         #[Autowire('%partdb.saml.enabled%')]
         private bool $samlEnabled,
+        #[Autowire(service: 'security.authenticator.oidc_login.main', lazy: ReAuthenticationEntryPointInterface::class)]
+        private ReAuthenticationEntryPointInterface $oidcAuthenticator,
+        #[Autowire('%partdb.oidc.enabled%')]
+        private bool $oidcEnabled,
     ) {
     }
 
@@ -90,8 +94,12 @@ final readonly class ReAuthenticationEntryPoint implements ReAuthenticationEntry
         }
 
         $user = $token->getUser();
-        if ($this->samlEnabled && $user instanceof User && $user->isSamlUser()) {
-            //SAML users have no password in Part-DB. Tell the identity provider to not just reuse its existing session
+        $isSsoUser = $user instanceof User && $user->isSamlUser();
+        if ($this->oidcEnabled && $isSsoUser) {
+            return $this->oidcAuthenticator->startReAuthentication($request, $token);
+        }
+        if ($this->samlEnabled && $isSsoUser) {
+            //SSO users have no password in Part-DB. Tell the identity provider to not just reuse its existing session
             return new RedirectResponse($this->samlAuthRegistry->getDefaultService()->login(
                 returnTo: $this->getTargetPath($session, self::FIREWALL),
                 forceAuthn: true,

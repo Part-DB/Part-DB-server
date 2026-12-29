@@ -341,7 +341,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
     protected ?\DateTimeImmutable $pw_reset_expires = null;
 
     /**
-     * @var bool True if the user was created by a SAML provider (and therefore cannot change its password)
+     * @var bool True if the user logs in via single sign-on, no matter if SAML or OIDC (and therefore cannot change its password)
      */
     #[Groups(['extended', 'full'])]
     #[ORM\Column(type: Types::BOOLEAN)]
@@ -1015,7 +1015,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
     }
 
     /**
-     * Returns true, if the user was created by the SAML authentication.
+     * Returns true, if the user logs in via single sign-on (SAML or OIDC).
      */
     public function isSamlUser(): bool
     {

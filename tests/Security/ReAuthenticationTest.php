@@ -37,6 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -46,6 +47,7 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
+use Symfony\Component\Security\Http\EntryPoint\ReAuthenticationEntryPointInterface;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
@@ -264,14 +266,15 @@ final class ReAuthenticationTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    private function entryPoint(?Auth $auth = null): ReAuthenticationEntryPoint
+    private function entryPoint(?Auth $auth = null, ?ReAuthenticationEntryPointInterface $oidc = null): ReAuthenticationEntryPoint
     {
         $registry = $this->createStub(AuthRegistryInterface::class);
         if ($auth !== null) {
             $registry->method('getDefaultService')->willReturn($auth);
         }
 
-        return new ReAuthenticationEntryPoint(self::getContainer()->get(UrlGeneratorInterface::class), $registry, $auth !== null);
+        return new ReAuthenticationEntryPoint(self::getContainer()->get(UrlGeneratorInterface::class), $registry, $auth !== null,
+            $oidc ?? $this->createStub(ReAuthenticationEntryPointInterface::class), $oidc !== null);
     }
 
     private function request(string $method = 'GET', array $server = []): Request
@@ -315,6 +318,19 @@ final class ReAuthenticationTest extends WebTestCase
         $response = $this->entryPoint($auth)->startReAuthentication($request, new UsernamePasswordToken($user, 'main'));
 
         self::assertSame('https://idp.example/sso', $response->headers->get('Location'));
+    }
+
+    public function testOidcUsersAreSentToIdentityProvider(): void
+    {
+        $request = $this->request();
+        $token = new UsernamePasswordToken((new User())->setName('oidc')->setSamlUser(true), 'main');
+        $oidc = $this->createMock(ReAuthenticationEntryPointInterface::class);
+        $oidc->expects(self::once())->method('startReAuthentication')->with($request, $token)
+            ->willReturn(new RedirectResponse('https://idp.example/auth'));
+
+        $response = $this->entryPoint(oidc: $oidc)->startReAuthentication($request, $token);
+
+        self::assertSame('https://idp.example/auth', $response->headers->get('Location'));
     }
 
     public function testSamlLoginsAreRecorded(): void

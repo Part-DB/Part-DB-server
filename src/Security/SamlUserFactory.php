@@ -30,7 +30,6 @@ use Nbgrp\OneloginSamlBundle\Security\User\SamlUserFactoryInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Core\Event\AuthenticationSuccessEvent;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * @see \App\Tests\Security\SamlUserFactoryTest
@@ -52,20 +51,23 @@ class SamlUserFactory implements SamlUserFactoryInterface, EventSubscriberInterf
 
     final public const SAML_PASSWORD_PLACEHOLDER = '!!SAML!!';
 
-    public function createUser($username, array $attributes = []): UserInterface
+    /**
+     * @param  array|null  $role_mapping The mapping from roles to group IDs. If null, the mapping configured for SAML is used.
+     */
+    public function createUser($username, array $attributes = [], ?array $role_mapping = null): User
     {
         $user = new User();
         $user->setName($username);
         $user->setNeedPwChange(false);
         $user->setPassword(self::SAML_PASSWORD_PLACEHOLDER);
-        //This is a SAML user now!
+        //This is an SSO user now!
         $user->setSamlUser(true);
 
         //Update basic user information
         $user->setSamlAttributes($attributes);
 
         //Check if we can find a group for this user based on the SAML attributes
-        $group = $this->mapSAMLAttributesToLocalGroup($attributes);
+        $group = $this->mapSAMLAttributesToLocalGroup($attributes, $role_mapping);
         $user->setGroup($group);
 
         return $user;
@@ -100,12 +102,13 @@ class SamlUserFactory implements SamlUserFactoryInterface, EventSubscriberInterf
     /**
      * Maps the given SAML attributes to a local group.
      * @param  array  $attributes The SAML attributes
+     * @param  array|null  $map The mapping from SAML roles. If null, the global mapping will be used.
      */
-    public function mapSAMLAttributesToLocalGroup(array $attributes): ?Group
+    public function mapSAMLAttributesToLocalGroup(array $attributes, ?array $map = null): ?Group
     {
         //Extract the roles from the SAML attributes
         $roles = $attributes['group'] ?? [];
-        $group_id = $this->mapSAMLRolesToLocalGroupID($roles);
+        $group_id = $this->mapSAMLRolesToLocalGroupID($roles, $map);
 
         //Check if we can find a group with the given ID
         if ($group_id !== null) {
