@@ -115,6 +115,9 @@ export default class extends Controller {
 
         let ret;
 
+        const container = targetTable.tBodies[0] ?? targetTable;
+        const previousCount = container.children.length;
+
         //Insert new html after the last child element
         //If the table has a tbody, insert it there
         //Afterwards return the newly created row
@@ -127,7 +130,11 @@ export default class extends Controller {
         }
 
         //Trigger an event to notify other components that a new element has been created, so they can for example initialize select2 on it
-        targetTable.dispatchEvent(new CustomEvent("collection:elementAdded", {bubbles: true}));
+        targetTable.dispatchEvent(new CustomEvent("collection:elementAdded", {
+            bubbles: true,
+            //An element can consist of multiple rows
+            detail: {rows: Array.from(container.children).slice(previousCount)},
+        }));
 
         this.focusNumberInput(ret);
 
@@ -295,16 +302,21 @@ export default class extends Controller {
             const target = event.target;
             //Remove the row element from the table
             const current_row = target.closest("tr");
+            const rows = [current_row];
             for(let i = this.rowsToDeleteValue; i > 1; i--) {
                 let nextSibling = current_row.nextElementSibling;
                 //Ensure that nextSibling is really a tr
                 if (nextSibling && nextSibling.tagName === "TR") {
+                    rows.push(nextSibling);
                     nextSibling.remove();
                 }
             }
 
             //Finally delete the current row
             current_row.remove();
+
+            //Notify other components (e.g. the warning about unsaved changes), as no input has changed
+            this.targetTarget.dispatchEvent(new CustomEvent("collection:elementRemoved", {bubbles: true, detail: {rows}}));
         }
 
         if(this.deleteMessageValue) {
