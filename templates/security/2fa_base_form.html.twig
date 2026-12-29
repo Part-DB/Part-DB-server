@@ -33,8 +33,8 @@
 
         {% if displayTrustedOption %}
             <div class="form-group row mt-3">
-                <div class="{{ offset_label }} {{ col_input }}">
-                    <div class="custom-checkbox custom-control ms-2">
+                <div class="{% block trusted_option_class %}{{ offset_label }} {{ col_input }}{% endblock %}">
+                    <div class="form-check">
                         <input id="_trusted" class="form-check-input" type="checkbox" name="{{ trustedParameterName }}" />
                         <label class="form-check-label" for="_trusted">{% trans %}tfa.code.trusted_pc{% endtrans %}</label>
                     </div>
@@ -47,7 +47,7 @@
         {% endif %}
 
         {% block submit_btn %}
-        <div class="form-group-row">
+        <div class="form-group row">
             <div class="{{ offset_label }} {{ col_input }}">
                 <button type="submit" class="btn btn-primary" value="{{ "login"|trans({}, 'SchebTwoFactorBundle') }}">{% trans %}login.btn{% endtrans %}</button>
                 <button type="submit" form="logout-form" class="btn btn-link ms-2">{% trans %}user.logout{% endtrans %}</button>

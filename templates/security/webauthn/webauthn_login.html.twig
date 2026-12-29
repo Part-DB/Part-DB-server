@@ -13,6 +13,9 @@
     <button type="submit" form="logout-form" class="btn btn-link ms-2">{% trans %}user.logout{% endtrans %}</button>
 {% endblock %}
 
+{# This form has no label column, so the checkbox must not be indented #}
+{% block trusted_option_class %}col{% endblock %}
+
 {% block submit_btn %}
 {% endblock %}
 
