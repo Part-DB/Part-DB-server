@@ -769,5 +769,23 @@
         <target>Error: %error%</target>
       </segment>
     </unit>
+    <unit id="kSqlKsg" name="tools.bulk_gen.attached">
+      <segment state="translated">
+        <source>tools.bulk_gen.attached</source>
+        <target>attached</target>
+      </segment>
+    </unit>
+    <unit id="2fjEIWv" name="tools.bulk_gen.eda_written">
+      <segment state="translated">
+        <source>tools.bulk_gen.eda_written</source>
+        <target>EDA settings written</target>
+      </segment>
+    </unit>
+    <unit id="xelX1D." name="tools.bulk_gen.failed">
+      <segment state="translated">
+        <source>tools.bulk_gen.failed</source>
+        <target>failed</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

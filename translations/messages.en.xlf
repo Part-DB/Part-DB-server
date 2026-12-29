@@ -14021,12 +14021,6 @@ Buerklin-API Authentication server:
         <target>Write KiCad settings to checked parts</target>
       </segment>
     </unit>
-    <unit id="2fjEIWv" name="tools.bulk_gen.eda_written">
-      <segment state="translated">
-        <source>tools.bulk_gen.eda_written</source>
-        <target>EDA settings written</target>
-      </segment>
-    </unit>
     <unit id="ls7Uqra" name="tools.bulk_gen.footprint_ph">
       <segment state="translated">
         <source>tools.bulk_gen.footprint_ph</source>
@@ -14049,18 +14043,6 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>tools.bulk_gen.generate_attach</source>
         <target>Attach pictures to the checked parts</target>
-      </segment>
-    </unit>
-    <unit id="kSqlKsg" name="tools.bulk_gen.attached">
-      <segment state="translated">
-        <source>tools.bulk_gen.attached</source>
-        <target>attached</target>
-      </segment>
-    </unit>
-    <unit id="xelX1D." name="tools.bulk_gen.failed">
-      <segment state="translated">
-        <source>tools.bulk_gen.failed</source>
-        <target>failed</target>
       </segment>
     </unit>
     <unit id="khBAB32" name="part_list.action.group.images">
