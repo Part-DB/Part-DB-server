@@ -245,4 +245,21 @@ class PermissionSchemaUpdater
             $permissions->setPermissionValue('custom_views', 'share', $permissions->getPermissionValue('config', 'change_system_settings'));
         }
     }
+
+    private function upgradeSchemaToVersion8(HasPermissionsInterface $holder): void //@phpstan-ignore-line This is called via reflection
+    {
+        $permissions = $holder->getPermissions();
+
+        //Reading projects requires reading parts now. Apply the same change, which saving the user/group would do (via
+        //alsoSet): parts.read and everything it requires is allowed, even if it was denied before.
+        if ($permissions->getPermissionValue('projects', 'read') !== PermissionData::ALLOW
+            || $permissions->getPermissionValue('parts', 'read') === PermissionData::ALLOW) {
+            return;
+        }
+
+        foreach (['parts', 'storelocations', 'footprints', 'categories', 'suppliers', 'manufacturers', 'currencies',
+            'attachment_types', 'measurement_units', 'part_custom_states', 'tags'] as $permission) {
+            $permissions->setPermissionValue($permission, 'read', PermissionData::ALLOW);
+        }
+    }
 }

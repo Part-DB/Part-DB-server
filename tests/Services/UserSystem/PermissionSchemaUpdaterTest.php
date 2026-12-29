@@ -26,7 +26,9 @@ use App\Entity\UserSystem\Group;
 use App\Entity\UserSystem\PermissionData;
 use App\Entity\UserSystem\User;
 use App\Security\Interfaces\HasPermissionsInterface;
+use App\Services\UserSystem\PermissionManager;
 use App\Services\UserSystem\PermissionSchemaUpdater;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class TestPermissionHolder implements HasPermissionsInterface
@@ -279,5 +281,38 @@ final class PermissionSchemaUpdaterTest extends WebTestCase
 
         self::assertTrue($this->service->upgradeSchema($user, 7));
         self::assertSame(PermissionData::DISALLOW, $user->getPermissions()->getPermissionValue('custom_views', 'create'));
+    }
+
+    #[TestWith([PermissionData::INHERIT])]
+    #[TestWith([PermissionData::DISALLOW])]
+    public function testUpgradeSchemaToVersion8(?bool $parts_read): void
+    {
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(7);
+        $perm_data->setPermissionValue('projects', 'read', PermissionData::ALLOW);
+        $perm_data->setPermissionValue('parts', 'read', $parts_read);
+        $user = new TestPermissionHolder($perm_data);
+
+        self::assertTrue($this->service->upgradeSchema($user, 8));
+        self::assertSame(PermissionData::ALLOW, $perm_data->getPermissionValue('parts', 'read'));
+        self::assertSame(PermissionData::INHERIT, $perm_data->getPermissionValue('parts', 'edit'));
+
+        //The result must be valid, so that nothing changes when the user is saved the next time
+        self::assertFalse(self::getContainer()->get(PermissionManager::class)->ensureCorrectSetOperations($user));
+    }
+
+    #[TestWith([PermissionData::INHERIT])]
+    #[TestWith([PermissionData::DISALLOW])]
+    public function testUpgradeSchemaToVersion8DoesNotGrantPartsWithoutProjects(?bool $projects_read): void
+    {
+        $perm_data = new PermissionData();
+        $perm_data->setSchemaVersion(7);
+        $perm_data->setPermissionValue('projects', 'read', $projects_read);
+        $perm_data->setPermissionValue('parts', 'read', PermissionData::DISALLOW);
+        $user = new TestPermissionHolder($perm_data);
+
+        self::assertTrue($this->service->upgradeSchema($user, 8));
+        self::assertSame(PermissionData::DISALLOW, $perm_data->getPermissionValue('parts', 'read'));
+        self::assertSame(PermissionData::INHERIT, $perm_data->getPermissionValue('categories', 'read'));
     }
 }

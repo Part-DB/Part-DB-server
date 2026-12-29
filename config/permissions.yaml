@@ -87,7 +87,7 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
   storelocations: &PART_CONTAINING
     label: "[[Storage_location]]"
     group: "data"
-    operations:
+    operations: &PART_CONTAINING_OPERATIONS
       read:
         label: "perm.read"
         apiTokenRole: ROLE_API_READ_ONLY
@@ -134,6 +134,14 @@ perms: # Here comes a list with all Permission names (they have a perm_[name] co
   projects:
     <<: *PART_CONTAINING
     label: "[[Project]]"
+    operations:
+      <<: *PART_CONTAINING_OPERATIONS
+      read:
+        label: "perm.read"
+        # Projects show the parts of their BOM. This is only applied when a user/group is saved and does not cover
+        # inherited permissions, so parts.read still has to be checked in the code.
+        alsoSet: ['parts.read']
+        apiTokenRole: ROLE_API_READ_ONLY
 
   planned_builds:
     label: "perm.planned_builds"
