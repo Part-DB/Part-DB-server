@@ -26,6 +26,8 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use App\Services\Attachments\AttachmentManager;
 use App\Services\Attachments\AttachmentPathResolver;
 use App\Services\Attachments\AttachmentReverseSearch;
+use App\Services\System\SQLiteDatabaseFile;
+use Doctrine\ORM\EntityManagerInterface;
 use IntlDateFormatter;
 use Locale;
 use Symfony\Component\Console\Command\Command;
@@ -34,6 +36,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Mime\MimeTypes;
 
@@ -46,7 +49,8 @@ class CleanAttachmentsCommand extends Command
 {
     protected MimeTypes $mimeTypeGuesser;
 
-    public function __construct(protected AttachmentManager $attachment_helper, protected AttachmentReverseSearch $reverseSearch, protected AttachmentPathResolver $pathResolver)
+    public function __construct(protected AttachmentManager $attachment_helper, protected AttachmentReverseSearch $reverseSearch, protected AttachmentPathResolver $pathResolver,
+        private readonly EntityManagerInterface $entityManager)
     {
         $this->mimeTypeGuesser = new MimeTypes();
         parent::__construct();
@@ -75,6 +79,11 @@ class CleanAttachmentsCommand extends Command
 
         //Ignore automigration folder
         $finder->exclude('.automigration-backup');
+        //Attachments are always stored in subfolders. Files directly in the secure folder belong to Part-DB (e.g. the
+        //database of the docker images and the OAuth keys) or were put there by the administrator
+        $securePathNormalized = Path::canonicalize($securePath);
+        $finder->filter(fn (\SplFileInfo $file): bool => Path::canonicalize($file->getPath()) !== $securePathNormalized
+            && !SQLiteDatabaseFile::matches($this->entityManager->getConnection(), $file->getPathname()));
 
         $fs = new Filesystem();
 
