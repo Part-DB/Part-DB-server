@@ -17,6 +17,7 @@ nelmio_security:
             - '%env(string:key:host:url:SAML_IDP_SINGLE_SIGN_ON_SERVICE)%'
             # The same for the OpenID Connect provider
             - '%env(string:key:host:url:OIDC_ISSUER)%'
+            - '%env(string:key:host:url:OIDC_LOGIN_URL)%'
 
             # Whitelist the info provider APIs (OAuth redirects)
             - 'digikey.com'

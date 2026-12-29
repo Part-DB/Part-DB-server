@@ -55,7 +55,11 @@ OIDC_CLIENT_SECRET="the secret of the client"
 `OIDC_ISSUER` is the issuer URL of your identity provider. If you add `/.well-known/openid-configuration` to it, you must
 get a JSON document, whose `issuer` field contains the same URL. All other information (like the endpoints and keys) is
 read from this document. The issuer must use HTTPS (except for `localhost`), and it must be reachable from the Part-DB
-server. The login and logout pages of the provider have to be on the same domain as the issuer.
+server.
+
+If the login and logout pages of the provider are on another domain than the issuer (e.g. for AWS Cognito), set
+`OIDC_LOGIN_URL` to the URL of the login page. Otherwise, Part-DB blocks the redirect to it with an `Invalid Redirect Given`
+error.
 
 Afterward, a button to log in via SSO is shown on the login page of Part-DB.
 
@@ -90,12 +94,17 @@ OIDC_ROLE_MAPPING='{"admin": 1, "editor": 3, "*": 2}'
 The first matching role is used, so the order is important. `*` matches all users which have no other matching role.
 
 The roles have to be contained in the claim configured by `OIDC_ROLES_CLAIM` (`groups` by default), either as a list or as
-a single string. The claim must be on the top level of the ID token or the response of the userinfo endpoint. Some providers require an
-additional scope for it, which you can add to `OIDC_SCOPES` (e.g. `OIDC_SCOPES="openid profile email groups"`).
+a single string. The claim must be on the top level of the ID token or the response of the userinfo
+endpoint. Some providers require an additional scope for it, which you can add to `OIDC_SCOPES` (e.g.
+`OIDC_SCOPES="openid profile email groups"`).
 
 In Keycloak, you have to add a mapper to the `partdb-dedicated` client scope. Choose `Group Membership` (and disable
 `Full group path`) or `User Client Role`/`User Realm Role`, set `Token Claim Name` to `groups` and enable `Add to userinfo`
 or `Add to ID token`.
+
+For Zitadel, set `OIDC_ROLES_CLAIM="urn:zitadel:iam:org:project:<project ID>:roles"` (or
+`urn:zitadel:iam:org:project:roles`), and enable that the roles are returned on authentication in the settings of the
+project. The keys of the roles are used in the mapping, no matter which organization has granted them.
 
 By default, the group is updated on every login. Set `OIDC_UPDATE_GROUP_ON_LOGIN` to `0`, if the group should only be
 assigned on the first login.
@@ -152,6 +161,24 @@ SSO users can not use the two-factor authentication of Part-DB. Configure it in 
 
 If a sensitive action requires a recent login, the user is sent to the identity provider to authenticate again.
 A logout from Part-DB also logs the user out at the identity provider, if it supports this.
+
+## Identity providers with a certificate from an internal CA
+
+Part-DB connects to the identity provider directly, and therefore has to trust its certificate. If it was issued by your
+own certificate authority (CA), add the CA to the trusted certificates of the system Part-DB is running on.
+
+On Debian and Ubuntu, copy the certificate of the CA in PEM format to `/usr/local/share/ca-certificates/my-ca.crt` (the
+file must end with `.crt`), run `sudo update-ca-certificates`, and restart the webserver or PHP-FPM.
+
+For Docker, do this on the Docker host (if it is running Debian or Ubuntu), and mount the resulting file, which contains
+your CA and all public ones, into the container:
+
+```yaml
+    volumes:
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+```
+
+Afterward, recreate the container. This is also required whenever the certificates on the host are updated.
 
 ## OIDC behind a reverse proxy
 

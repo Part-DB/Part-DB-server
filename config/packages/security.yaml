@@ -86,6 +86,8 @@ security:
                 user_identifier_claim: '%env(string:OIDC_USERNAME_CLAIM)%'
                 id_token_signature:
                     algorithms: [ RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512 ]
+                # The clocks of Part-DB and the provider can differ slightly
+                allowed_time_drift: 60
                 check_path: oidc_login_check
                 start_path: oidc_login_start
                 login_path: login

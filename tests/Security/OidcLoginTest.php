@@ -54,6 +54,8 @@ final class OidcLoginTest extends WebTestCase
     private array $idTokenClaims = [];
     private ?string $userInfoSubject = 'subject';
     private ?int $authTime = null;
+    private int $clockOffset = 0;
+    private ?string $loginUrl = null;
 
     protected function setUp(): void
     {
@@ -95,7 +97,7 @@ final class OidcLoginTest extends WebTestCase
         return new JsonMockResponse(match (substr($url, strlen($this->issuer))) {
             '/.well-known/openid-configuration' => [
                 'issuer' => $this->issuer,
-                'authorization_endpoint' => $this->issuer.'/auth',
+                'authorization_endpoint' => ($this->loginUrl ?? $this->issuer).'/auth',
                 'token_endpoint' => $this->issuer.'/token',
                 'userinfo_endpoint' => $this->issuer.'/userinfo',
                 'jwks_uri' => $this->issuer.'/jwks',
@@ -119,7 +121,7 @@ final class OidcLoginTest extends WebTestCase
 
     private function idToken(): string
     {
-        $payload = ['iss' => $this->issuer, 'sub' => 'subject', 'aud' => 'partdb', 'iat' => time(), 'exp' => time() + 300, 'nonce' => $this->nonce] + $this->idTokenClaims;
+        $payload = ['iss' => $this->issuer, 'sub' => 'subject', 'aud' => 'partdb', 'iat' => time() + $this->clockOffset, 'exp' => time() + 300, 'nonce' => $this->nonce] + $this->idTokenClaims;
         if ($this->authTime !== null) {
             $payload['auth_time'] = $this->authTime;
         }
@@ -211,6 +213,38 @@ final class OidcLoginTest extends WebTestCase
         self::assertSame(1, $user->getGroup()?->getID());
         //The userinfo endpoint takes precedence
         self::assertSame('userinfo@example.org', $user->getEmail());
+    }
+
+    public function testRolesAsObject(): void
+    {
+        //This is the format used by Zitadel
+        $this->login('oidc_login_test', ['groups' => ['admin' => ['123456' => 'org.example']]]);
+        self::assertResponseRedirects('http://localhost/');
+        self::assertSame(1, $this->findUser('oidc_login_test')?->getGroup()?->getID());
+    }
+
+    public function testSmallClockDifferenceIsAllowed(): void
+    {
+        $this->clockOffset = 30;
+        $this->login('oidc_login_test');
+        self::assertResponseRedirects('http://localhost/');
+
+        $this->client->getCookieJar()->clear();
+        $this->clockOffset = 200;
+        $this->login('oidc_login_test');
+        self::assertResponseRedirects('http://localhost/en/login');
+    }
+
+    public function testLoginPageOnOtherDomain(): void
+    {
+        $this->loginUrl = 'https://login.example.org';
+        $this->client->request('GET', '/oidc/start');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->boot(['OIDC_ENABLED' => '1', 'OIDC_LOGIN_URL' => $this->loginUrl.'/some/path']);
+        $this->client->request('GET', '/oidc/start');
+        self::assertResponseRedirects();
+        self::assertStringStartsWith($this->loginUrl.'/auth?', $this->client->getResponse()->headers->get('Location'));
     }
 
     public function testMismatchingSubjectIsRejected(): void

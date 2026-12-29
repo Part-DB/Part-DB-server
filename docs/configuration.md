@@ -297,6 +297,8 @@ See [here]({% link installation/oidc_sso.md %}) for more information.
 * `OIDC_ENABLED` (default `0`): When this is set to 1, SSO via OIDC is enabled and the SSO Login button is shown in the
   login form. Do not enable it together with SAML.
 * `OIDC_ISSUER`: The issuer URL of your identity provider. It must use HTTPS.
+* `OIDC_LOGIN_URL`: The URL of the login page of your identity provider. This is only required if it is on another domain
+  than the issuer.
 * `OIDC_CLIENT_ID`: The ID of the client, which you have configured for Part-DB in your identity provider.
 * `OIDC_CLIENT_SECRET`: The secret of this client.
 * `OIDC_SCOPES` (default `openid profile email`): The scopes requested from the identity provider, separated by spaces.

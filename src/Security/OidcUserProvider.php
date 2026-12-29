@@ -114,11 +114,26 @@ final readonly class OidcUserProvider implements AttributesBasedUserProviderInte
             }
         }
 
-        //Some providers send a plain string, if the user has only one role
-        $roles = array_filter((array) ($claims[$this->rolesClaim] ?? []), is_scalar(...));
-        $attributes['group'] = array_values(array_map(strval(...), $roles));
+        $attributes['group'] = $this->extractRoles($claims[$this->rolesClaim] ?? []);
 
         return $attributes;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function extractRoles(mixed $claim): array
+    {
+        //Some providers send a plain string, if the user has only one role
+        $claim = (array) $claim;
+
+        $roles = array_filter($claim, is_scalar(...));
+        //Zitadel uses the roles as keys of an object, with the organizations granting the role as values
+        if (!array_is_list($claim)) {
+            $roles = [...array_values($roles), ...array_keys(array_filter($claim, is_array(...)))];
+        }
+
+        return array_values(array_map(strval(...), $roles));
     }
 
     public function refreshUser(UserInterface $user): UserInterface
