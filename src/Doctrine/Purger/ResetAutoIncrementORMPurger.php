@@ -191,9 +191,12 @@ class ResetAutoIncrementORMPurger implements PurgerInterface, ORMPurgerInterface
                 $connection->executeStatement($platform->getTruncateTableSQL($tbl, true));
             }
 
-            //Reseting autoincrement is only supported on MySQL platforms
-            if ($platform instanceof AbstractMySQLPlatform ) { //|| $platform instanceof SqlitePlatform) {
+            //On PostgreSQL the sequences are already reset by the truncate statement
+            if ($platform instanceof AbstractMySQLPlatform) {
                 $connection->executeQuery($this->getResetAutoIncrementSQL($tbl, $platform));
+            } elseif ($platform instanceof SQLitePlatform) {
+                //SQLite keeps the last used IDs in this table, even if the rows were deleted
+                $connection->executeStatement('DELETE FROM sqlite_sequence WHERE name = ?', [$tbl]);
             }
         }
 
@@ -214,11 +217,6 @@ class ResetAutoIncrementORMPurger implements PurgerInterface, ORMPurgerInterface
         }
 
         throw new \RuntimeException("Resetting autoincrement is not supported on this platform!");
-
-        //This seems to cause problems somehow
-        /*if ($platform instanceof SqlitePlatform) {
-            return 'DELETE FROM `sqlite_sequence` WHERE name = \''.$tableIdentifier->getQuotedName($platform).'\';';
-        }*/
     }
 
     /**

@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace App\Tests\Doctrine\Purger;
 
 use App\Doctrine\Purger\ResetAutoIncrementORMPurger;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -73,5 +74,30 @@ final class ResetAutoIncrementORMPurgerTest extends KernelTestCase
                 $this->assertLessThan($positions[$target], $positions[$table], "$table must be purged before $target");
             }
         }
+    }
+
+    /**
+     * The fixtures rely on the IDs starting at 1 again, otherwise they can not be loaded a second time.
+     */
+    public function testAutoIncrementIsResetOnSQLite(): void
+    {
+        self::bootKernel();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = $em->getConnection();
+        if (!$connection->getDatabasePlatform() instanceof SQLitePlatform) {
+            $this->markTestSkipped('This test is only relevant for SQLite');
+        }
+
+        //Only purge the currencies, and leave all other tables alone
+        $excluded = array_values(array_diff($connection->createSchemaManager()->listTableNames(), ['currencies']));
+        $excluded = array_map(static fn (string $name): string => trim($name, '"`'), $excluded);
+        $other = $connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'parts'");
+        $this->assertNotFalse($connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'currencies'"));
+
+        (new ResetAutoIncrementORMPurger($em, $excluded))->purge();
+
+        $this->assertFalse($connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'currencies'"));
+        //The sequences of excluded tables must be kept
+        $this->assertSame($other, $connection->fetchOne("SELECT seq FROM sqlite_sequence WHERE name = 'parts'"));
     }
 }
