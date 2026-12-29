@@ -200,7 +200,7 @@ class PartListsController extends AbstractController
                 try {
                     return $table->getResponse();
                 } catch (DriverException $driverException) {
-                    if ($driverException->getCode() === 1139) {
+                    if (InvalidRegexException::isRegexError($driverException)) {
                         //Convert the driver exception to InvalidRegexException so it has the same hanlder as for SQLite
                         throw InvalidRegexException::fromDriverException($driverException);
                     } else {

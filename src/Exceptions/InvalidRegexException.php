@@ -27,6 +27,19 @@ use ErrorException;
 
 class InvalidRegexException extends \RuntimeException
 {
+    /** The error of MariaDB and MySQL before 8.0 */
+    private const MYSQL_REGEXP_ERROR = 1139;
+
+    /** The first and last code of the consecutive ER_REGEXP_* errors of MySQL since 8.0 */
+    private const MYSQL8_REGEXP_ERROR_MIN = 3684;
+    private const MYSQL8_REGEXP_ERROR_MAX = 3700;
+
+    /** ER_REGEXP_INVALID_CAPTURE_GROUP_NAME, ER_REGEXP_INVALID_FLAG and ER_REGEX_NUMBER_TOO_BIG of MySQL */
+    private const MYSQL8_OTHER_REGEXP_ERRORS = [3887, 3900, 4007];
+
+    /** The SQLSTATE of PostgreSQL for invalid_regular_expression */
+    private const POSTGRESQL_REGEXP_SQLSTATE = '2201B';
+
     public function __construct(private readonly ?string $reason = null)
     {
         parent::__construct('Invalid regular expression');
@@ -41,19 +54,33 @@ class InvalidRegexException extends \RuntimeException
     }
 
     /**
-     * Creates a new exception from a driver exception happening, when MySQL encounters an invalid regex
+     * Creates a new exception from a driver exception happening, when the database encounters an invalid regex
      */
     public static function fromDriverException(DriverException $exception): self
     {
-        //1139 means invalid regex error
-        if ($exception->getCode() !== 1139) {
-            throw new \InvalidArgumentException('The given exception is not a driver exception', 0, $exception);
+        if (!self::isRegexError($exception)) {
+            throw new \InvalidArgumentException('The given exception was not caused by an invalid regex', 0, $exception);
         }
 
-        //Reason is the part after the erorr code
-        $reason = preg_replace('/^.*1139 /', '', $exception->getMessage());
+        //Reason is the part after the error code (MySQL) or the first line after the severity (PostgreSQL)
+        $reason = $exception->getSQLState() === self::POSTGRESQL_REGEXP_SQLSTATE
+            ? preg_replace('/^.*?ERROR:\s*([^\n]*).*$/s', '$1', $exception->getMessage())
+            : preg_replace('/^.*?\b'.$exception->getCode().' /s', '', $exception->getMessage());
 
         return new self($reason);
+    }
+
+    /**
+     * Checks if the given exception was caused by a regex, which the database deemed invalid
+     */
+    public static function isRegexError(DriverException $exception): bool
+    {
+        $code = $exception->getCode();
+
+        return $exception->getSQLState() === self::POSTGRESQL_REGEXP_SQLSTATE
+            || $code === self::MYSQL_REGEXP_ERROR
+            || ($code >= self::MYSQL8_REGEXP_ERROR_MIN && $code <= self::MYSQL8_REGEXP_ERROR_MAX)
+            || in_array($code, self::MYSQL8_OTHER_REGEXP_ERRORS, true);
     }
 
     /**
@@ -62,7 +89,7 @@ class InvalidRegexException extends \RuntimeException
     public static function fromMBRegexError(ErrorException $ex): self
     {
         //Ensure that the error is really a mb_ereg error
-        if ($ex->getSeverity() !== E_WARNING || !strpos($ex->getMessage(), 'mb_ereg()')) {
+        if ($ex->getSeverity() !== E_WARNING || !str_contains($ex->getMessage(), 'mb_ereg()')) {
             throw new \InvalidArgumentException('The given exception is not a mb_ereg error', 0, $ex);
         }
 

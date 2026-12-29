@@ -76,6 +76,28 @@ class SQLiteRegexExtensionMiddlewareDriver extends AbstractDriverMiddleware
         return $connection;
     }
 
+    /** The last pattern, which was successfully checked by assertValidRegex() */
+    private static ?string $last_valid_pattern = null;
+
+    /**
+     * mb_ereg() only triggers a warning for invalid patterns, which is not converted to an exception in production.
+     * @throws InvalidRegexException If the pattern is invalid
+     */
+    private static function assertValidRegex(string $pattern): void
+    {
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+            throw InvalidRegexException::fromMBRegexError(new \ErrorException($message, 0, $severity, $file, $line));
+        });
+
+        try {
+            mb_ereg($pattern, ''); //@phpstan-ignore function.resultUnused (only the error handler is of interest)
+        } catch (\ValueError $exception) { //Thrown for empty patterns
+            throw new InvalidRegexException($exception->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     /**
      * This function emulates the MySQL regexp function for SQLite
      * @param  string  $pattern
@@ -86,6 +108,12 @@ class SQLiteRegexExtensionMiddlewareDriver extends AbstractDriverMiddleware
     {
         if ($value === null) {
             return 0;
+        }
+
+        //This is called for every row, so only check the pattern if it has changed
+        if ($pattern !== self::$last_valid_pattern) {
+            self::assertValidRegex($pattern);
+            self::$last_valid_pattern = $pattern;
         }
 
         try {

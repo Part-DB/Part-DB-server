@@ -23,14 +23,17 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\DataTables\AttachmentDataTable;
+use App\DataTables\ErrorDataTable;
 use App\DataTables\Filters\AttachmentFilter;
 use App\DataTables\PartsDataTable;
 use App\Entity\Attachments\Attachment;
+use App\Exceptions\InvalidRegexException;
 use App\Form\Filters\AttachmentFilterType;
 use App\Services\Attachments\AttachmentManager;
 use App\Services\Trees\NodesListBuilder;
 use App\Settings\BehaviorSettings\TableSettings;
 use App\Settings\SystemSettings\AttachmentsSettings;
+use Doctrine\DBAL\Exception\DriverException;
 use Omines\DataTablesBundle\DataTableFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -38,6 +41,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class AttachmentFileController extends AbstractController
 {
@@ -209,7 +213,7 @@ class AttachmentFileController extends AbstractController
 
     #[Route(path: '/attachment/list', name: 'attachment_list')]
     public function attachmentsTable(Request $request, DataTableFactory $dataTableFactory, NodesListBuilder $nodesListBuilder,
-        TableSettings $tableSettings): Response
+        TableSettings $tableSettings, TranslatorInterface $translator): Response
     {
         $this->denyAccessUnlessGranted('@attachments.list_attachments');
 
@@ -225,7 +229,19 @@ class AttachmentFileController extends AbstractController
             ->handleRequest($request);
 
         if ($table->isCallback()) {
-            return $table->getResponse();
+            try {
+                return $table->getResponse();
+            } catch (InvalidRegexException|DriverException $exception) {
+                if ($exception instanceof DriverException) {
+                    if (!InvalidRegexException::isRegexError($exception)) {
+                        throw $exception;
+                    }
+                    $exception = InvalidRegexException::fromDriverException($exception);
+                }
+
+                return ErrorDataTable::errorTable($dataTableFactory, $request,
+                    $translator->trans('part.table.invalid_regex').': '.$exception->getReason());
+            }
         }
 
         return $this->render('attachment_list.html.twig', [
