@@ -47,6 +47,8 @@ final class OidcLoginTest extends WebTestCase
     private string $issuer;
     private \OpenSSLAsymmetricKey $key;
     private KernelBrowser $client;
+    /** @var array<string, int> The IDs of the groups by their name, as they differ between the databases */
+    private array $groupIds = [];
 
     private string $nonce = '';
     private array $claims = [];
@@ -65,6 +67,11 @@ final class OidcLoginTest extends WebTestCase
         $this->issuer = 'https://'.bin2hex(random_bytes(8)).'.idp.test';
         $this->key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
 
+        self::bootKernel();
+        foreach ($this->em()->getRepository(UserGroup::class)->findAll() as $group) {
+            $this->groupIds[$group->getName()] = $group->getID();
+        }
+
         $this->boot(['OIDC_ENABLED' => '1']);
     }
 
@@ -81,7 +88,7 @@ final class OidcLoginTest extends WebTestCase
             'OIDC_ISSUER' => $this->issuer,
             'OIDC_CLIENT_ID' => 'partdb',
             'OIDC_CLIENT_SECRET' => 'secret',
-            'OIDC_ROLE_MAPPING' => '{"admin": 1, "*": 2}',
+            'OIDC_ROLE_MAPPING' => json_encode(['admin' => $this->groupIds['admins'], '*' => $this->groupIds['readonly']], JSON_THROW_ON_ERROR),
         ] as $name => $value) {
             $_ENV[$name] = $_SERVER[$name] = $value;
         }
@@ -185,7 +192,7 @@ final class OidcLoginTest extends WebTestCase
         self::assertSame('first@example.org', $user->getEmail());
         self::assertSame('First', $user->getFirstName());
         self::assertSame('Last', $user->getLastName());
-        self::assertSame(1, $user->getGroup()?->getID());
+        self::assertSame($this->groupIds['admins'], $user->getGroup()?->getID());
 
         $this->client->getCookieJar()->clear();
         $this->login('oidc_login_test', ['email' => 'second@example.org', 'groups' => 'other']);
@@ -194,7 +201,7 @@ final class OidcLoginTest extends WebTestCase
         $updated = $this->findUser('oidc_login_test');
         self::assertSame($user->getID(), $updated?->getID());
         self::assertSame('second@example.org', $updated->getEmail());
-        self::assertSame(2, $updated->getGroup()?->getID());
+        self::assertSame($this->groupIds['readonly'], $updated->getGroup()?->getID());
     }
 
     /**
@@ -210,7 +217,7 @@ final class OidcLoginTest extends WebTestCase
         $user = $this->findUser('user@tenant.example');
         self::assertTrue($user?->isSamlUser());
         self::assertSame('First', $user->getFirstName());
-        self::assertSame(1, $user->getGroup()?->getID());
+        self::assertSame($this->groupIds['admins'], $user->getGroup()?->getID());
         //The userinfo endpoint takes precedence
         self::assertSame('userinfo@example.org', $user->getEmail());
     }
@@ -220,7 +227,7 @@ final class OidcLoginTest extends WebTestCase
         //This is the format used by Zitadel
         $this->login('oidc_login_test', ['groups' => ['admin' => ['123456' => 'org.example']]]);
         self::assertResponseRedirects('http://localhost/');
-        self::assertSame(1, $this->findUser('oidc_login_test')?->getGroup()?->getID());
+        self::assertSame($this->groupIds['admins'], $this->findUser('oidc_login_test')?->getGroup()?->getID());
     }
 
     public function testSmallClockDifferenceIsAllowed(): void
@@ -263,13 +270,13 @@ final class OidcLoginTest extends WebTestCase
     {
         $this->boot(['OIDC_ENABLED' => '1', 'OIDC_UPDATE_GROUP_ON_LOGIN' => '0']);
         $this->login('oidc_login_test', ['groups' => ['admin']]);
-        $this->findUser('oidc_login_test')->setGroup($this->em()->find(UserGroup::class, 3));
+        $this->findUser('oidc_login_test')->setGroup($this->em()->find(UserGroup::class, $this->groupIds['users']));
         $this->em()->flush();
 
         $this->client->getCookieJar()->clear();
         $this->login('oidc_login_test', ['groups' => ['admin']]);
         self::assertResponseRedirects('http://localhost/');
-        self::assertSame(3, $this->findUser('oidc_login_test')?->getGroup()?->getID());
+        self::assertSame($this->groupIds['users'], $this->findUser('oidc_login_test')?->getGroup()?->getID());
     }
 
     public function testLoginAsLocalUserIsRejected(): void

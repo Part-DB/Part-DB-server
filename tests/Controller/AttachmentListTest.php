@@ -104,7 +104,8 @@ final class AttachmentListTest extends WebTestCase
 
         $data = $this->requestTable($url.rawurlencode('(['))['data'];
         self::assertCount(1, $data);
-        self::assertStringContainsString('premature end of char-class', (string) json_encode($data));
+        //The reason after the colon depends on the database
+        self::assertMatchesRegularExpression('/Invalid regular expression \(regex\): \w+/', (string) json_encode($data));
     }
 
     public function testElementsAreLoadedWithOneQuery(): void

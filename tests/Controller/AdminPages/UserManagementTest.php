@@ -266,7 +266,9 @@ final class UserManagementTest extends WebTestCase
     {
         $user = $this->user('user');
         self::assertSame(PermissionData::CURRENT_SCHEMA_VERSION, $user->getPermissions()->getSchemaVersion());
-        $this->em()->getConnection()->executeStatement('UPDATE `groups` SET permissions_data = ? WHERE id = ?', [
+        //groups is a reserved word in MySQL, and the databases quote it differently
+        $connection = $this->em()->getConnection();
+        $connection->executeStatement('UPDATE '.$connection->quoteSingleIdentifier('groups').' SET permissions_data = ? WHERE id = ?', [
             json_encode(['$ver' => 3, 'parts' => ['read' => true, 'edit' => true], 'parts_stock' => ['withdraw' => true]], JSON_THROW_ON_ERROR),
             $user->getGroup()->getID(),
         ]);

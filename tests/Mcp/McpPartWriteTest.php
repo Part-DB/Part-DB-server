@@ -35,6 +35,7 @@ use App\Entity\PriceInformations\Pricedetail;
 use App\Entity\UserSystem\User;
 use App\Settings\AISettings\McpSettings;
 use Brick\Math\BigDecimal;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -160,6 +161,12 @@ final class McpPartWriteTest extends WebTestCase
     #[DataProvider('invalidArgumentsProvider')]
     public function testInvalidArgumentsAreExplained(string $tool, array $arguments, string $message): void
     {
+        //The tests run inside of a transaction, in which PostgreSQL rejects all further queries after a failed one
+        if ($message === 'regular expression is invalid'
+            && self::getContainer()->get(EntityManagerInterface::class)->getConnection()->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped('Can not be tested inside of a transaction on PostgreSQL');
+        }
+
         if ($tool === 'update_part') {
             $arguments['id'] = $this->partId;
         }
