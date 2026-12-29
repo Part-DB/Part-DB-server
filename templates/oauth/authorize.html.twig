@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block card_content %}
-    <p>{% trans with {'%client%': client.name} %}oauth.authorize.description{% endtrans %}</p>
+    <p>{% trans with {'%client%': client.name|escape} %}oauth.authorize.description{% endtrans %}</p>
 
     <p>
         {% trans %}oauth.authorize.redirect_uri{% endtrans %}

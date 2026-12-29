@@ -245,4 +245,27 @@ final class LabelControllerTest extends WebTestCase
             $em = static::getContainer()->get('doctrine')->getManager();
         }
     }
+
+    public function testProfileNameIsEscapedInDropdown(): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $name = '"><b id="injected">Label</b>';
+        $em = $client->getContainer()->get('doctrine')->getManager();
+        $profile = new LabelProfile();
+        $profile->setName($name);
+        $profile->setShowInDropdown(true);
+        $profile->getOptions()->setSupportedElement(LabelSupportedElement::PART);
+        $profile->getOptions()->setLines('Test');
+        $em->persist($profile);
+        $em->flush();
+
+        $crawler = $client->request('GET', '/en/part/1/info');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#injected'));
+
+        $titles = $crawler->filter(self::PRINT_BUTTON)->each(static fn ($node) => (string) $node->attr('title'));
+        self::assertNotEmpty(array_filter($titles, static fn (string $title) => str_contains($title, $name)));
+    }
 }

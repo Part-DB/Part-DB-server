@@ -300,4 +300,40 @@ final class UserManagementTest extends WebTestCase
         self::assertNotSame('', $this->em()->find(Category::class, $category->getID())->getName());
         self::assertSame(PermissionData::CURRENT_SCHEMA_VERSION, $this->user('admin')->getPermissions()->getSchemaVersion());
     }
+
+    /**
+     * The browser uses the first submit button of a form, when the user presses enter in an input field. This must not
+     * trigger one of the special actions.
+     */
+    #[DataProvider('typeProvider')]
+    public function testFirstSubmitButtonSavesTheForm(string $type): void
+    {
+        $user = $this->user('admin');
+        $user->setBackupCodes(['test']);
+        $this->em()->flush();
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request('GET', '/en/'.$type.'/'.($type === 'user' ? $user : $user->getGroup())->getID().'/edit');
+        self::assertResponseIsSuccessful();
+
+        $buttons = $crawler->filter('form[name="'.$type.'_admin_form"]')->filter('button[type="submit"], input[type="submit"]');
+        self::assertSame($type.'_admin_form[save]', $buttons->first()->attr('name'));
+        self::assertNull($buttons->first()->attr('disabled'));
+    }
+
+    public function testResettingTwoFactorAuthenticationNeedsConfirmation(): void
+    {
+        $user = $this->user('user');
+        $user->setBackupCodes(['test']);
+        $this->em()->flush();
+        $this->client->loginUser($this->user('admin'));
+
+        $button = $this->client->request('GET', '/en/user/'.$user->getID().'/edit')->filter('[name="reset_2fa"]');
+        self::assertNull($button->attr('disabled'));
+
+        //The action must exist in the controller, otherwise the form is submitted without asking the user
+        self::assertSame('elements--delete-btn#click', $button->attr('data-action'));
+        self::assertStringContainsString('click(event)',
+            file_get_contents(__DIR__.'/../../../assets/controllers/elements/delete_btn_controller.js'));
+    }
 }

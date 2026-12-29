@@ -28,6 +28,43 @@ export default class extends Controller
         this._confirmed = false;
     }
 
+    /**
+     * Use this action (instead of submit) on a single submit button of a form, which has other submit buttons, that
+     * do not need a confirmation.
+     */
+    click(event) {
+        //The user has confirmed the dialog, so let the browser submit the form
+        if (this._confirmed) {
+            this._confirmed = false;
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        this._confirm().then(({isConfirmed}) => {
+            if (isConfirmed) {
+                this._confirmed = true;
+                this.element.click();
+            }
+        });
+    }
+
+    /** Asks the user for confirmation, using the texts defined on the element */
+    _confirm() {
+        const message = this.element.dataset.deleteMessage;
+        const title = this.element.dataset.deleteTitle;
+
+        const titleOption = this.element.dataset.deleteTitleHtml === 'true'
+            ? {title: title}
+            : {titleText: title};
+
+        return ConfirmSwal.fire({
+            ...titleOption,
+            html: message, //Dynamic values in HTML messages must be escaped by the template
+        });
+    }
+
     submit(event) {
         //If a user has not already confirmed the deletion, just let turbo do its work
         if (this._confirmed) {
@@ -39,22 +76,12 @@ export default class extends Controller
         event.preventDefault();
         event.stopPropagation();
 
-        const message = this.element.dataset.deleteMessage;
-        const title = this.element.dataset.deleteTitle;
-
         //Use event target, to find the form, where the submit button was clicked
         const form = event.target;
         const submitter = event.submitter;
         const that = this;
 
-        const titleOption = this.element.dataset.deleteTitleHtml === 'true'
-            ? {title: title}
-            : {titleText: title};
-
-        ConfirmSwal.fire({
-            ...titleOption,
-            html: message, //Dynamic values in HTML messages must be escaped by the template
-        }).then(({isConfirmed}) => {
+        this._confirm().then(({isConfirmed}) => {
             //If the dialog was confirmed, then submit the form.
             if (isConfirmed) {
                 //Set a flag to prevent the dialog from popping up again and allowing turbo to submit the form

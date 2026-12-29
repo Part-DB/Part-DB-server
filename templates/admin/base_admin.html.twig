@@ -84,6 +84,10 @@
 
                                 {{ form_start(form) }}
 
+                                {# The browser uses the first submit button of the form, if the user presses enter. This hidden one ensures, that
+                                   this always saves the form, instead of triggering a special action (e.g. resetting the 2FA of a user) #}
+                                <input type="submit" name="{{ form.save.vars.full_name }}" class="d-none" tabindex="-1" aria-hidden="true" {% if form.save.vars.disabled %}disabled{% endif %}>
+
                                 {% block nav_pills_container %}
                                     <ul class="nav nav-pills mb-2">
                                         <li class="nav-item">

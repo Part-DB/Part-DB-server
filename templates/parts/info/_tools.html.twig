@@ -45,7 +45,7 @@
                 ? ('part.refresh_from_info_provider.last_updated'|trans({'%datetime%': part.providerReference.lastUpdated|format_datetime}))
                 : ('part.info_provider_reference.updated_never'|trans) }}">
             <i class="fas fa-rotate"></i>
-            {% trans with {'%provider%': part_provider.providerInfo.name} %}part.refresh_from_info_provider.btn{% endtrans %}
+            {% trans with {'%provider%': part_provider.providerInfo.name|escape} %}part.refresh_from_info_provider.btn{% endtrans %}
         </a>
     {% endif %}
     <a class="btn btn-info mt-2" href="{{ path('info_providers_update_part_search', {'target': part.iD}) }}">

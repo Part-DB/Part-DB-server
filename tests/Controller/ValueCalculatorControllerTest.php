@@ -240,4 +240,17 @@ final class ValueCalculatorControllerTest extends WebTestCase
 
         return $row;
     }
+
+    public function testPartNameIsEscaped(): void
+    {
+        $client = $this->loginAdmin();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->find(Part::class, 1)->setName('<b id="injected">Part</b>');
+        $em->flush();
+
+        $crawler = $client->request('GET', '/en/tools/component_image_generator?part=1');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#injected'));
+        self::assertStringContainsString('"<b id="injected">Part</b>"', $crawler->filter('body')->text());
+    }
 }

@@ -219,7 +219,7 @@
                 {% if attach.external %}
                     <div>
                         <a href="{{ attach.externalPath }}" rel="noopener" target="_blank" data-turbo="false" class="link-external"
-                           title="{% trans with {"%host%": attach.host} %}attachment.view_external.view_at{% endtrans %}">{% trans %}attachment.view_external{% endtrans %}</a>
+                           title="{% trans with {"%host%": attach.host|escape} %}attachment.view_external.view_at{% endtrans %}">{% trans %}attachment.view_external{% endtrans %}</a>
                     </div>
                 {% endif %}
             {% endif %}
