@@ -143,6 +143,16 @@ class CheckRequirementsCommand extends Command
         } elseif (!$only_issues) {
             $io->success('APP_SECRET has been changed from the default value.');
         }
+
+        //Check that not multiple single sign-on methods are enabled
+        if ($io->isVerbose()) {
+            $io->comment('Checking single sign-on configuration...');
+        }
+        if ($this->params->get('partdb.saml.enabled') && $this->params->get('partdb.oidc.enabled')) {
+            $io->error('SAML_ENABLED and OIDC_ENABLED can not be used at the same time, so no login via SSO is possible. Set one of them to 0.');
+        } elseif (!$only_issues) {
+            $io->success('At most one single sign-on method is enabled.');
+        }
     }
 
     protected function checkPHPExtensions(SymfonyStyle $io, bool $only_issues = false): void

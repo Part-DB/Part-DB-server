@@ -1,5 +1,5 @@
 # The routes for the login via OpenID Connect (see the oidc_login section in config/packages/security.yaml)
-# They are only available if OIDC is enabled
+# They are only available if OIDC is enabled, but not SAML, as the users of both can not be distinguished
 
 # Redirects the user to the identity provider
 oidc_login_start:
@@ -8,10 +8,10 @@ oidc_login_start:
   methods: GET
   defaults:
     firewallName: main
-  condition: "env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true'"
+  condition: "(env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true') and not (env('SAML_ENABLED') == '1' or env('SAML_ENABLED') == 'true')"
 
 # The identity provider redirects the user back to this route. It has no controller, as the request is handled by the firewall
 oidc_login_check:
   path: /oidc/callback
   methods: GET
-  condition: "env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true'"
+  condition: "(env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true') and not (env('SAML_ENABLED') == '1' or env('SAML_ENABLED') == 'true')"

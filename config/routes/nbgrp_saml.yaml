@@ -1,4 +1,4 @@
 nbgrp_saml:
   resource: "@NbgrpOneloginSamlBundle/Resources/config/routes.php"
-  # Only load the SAML routes if SAML is enabled
-  condition: "env('SAML_ENABLED') == '1' or env('SAML_ENABLED') == 'true'"
+  # Only load the SAML routes if SAML is enabled, but not OIDC, as the users of both can not be distinguished
+  condition: "(env('SAML_ENABLED') == '1' or env('SAML_ENABLED') == 'true') and not (env('OIDC_ENABLED') == '1' or env('OIDC_ENABLED') == 'true')"

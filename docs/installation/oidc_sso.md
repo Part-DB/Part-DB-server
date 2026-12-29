@@ -14,7 +14,8 @@ up than SAML, as no certificates have to be exchanged.
 
 {: .important }
 > Use either SAML or OIDC, but not both at the same time. Part-DB does not distinguish between SAML and OIDC users, they
-> are all just SSO users. If both are enabled, OIDC is used by the login page.
+> are all just SSO users. If both are enabled, no login via SSO is possible, and the login page shows
+> a warning.
 
 {: .important }
 > Part-DB associates its users with the users of the identity provider by their username. If the username changes, a new

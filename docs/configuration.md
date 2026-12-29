@@ -259,7 +259,7 @@ file is not backed up by the backup script, so you have to back up it manually, 
 want to edit it on docker, you have to map the file to a volume.
 
 * `SAML_ENABLED`: When this is set to 1, SAML SSO is enabled and the SSO Login button is shown in the login form. You
-  have to configure the SAML settings below before you can use this feature.
+  have to configure the SAML settings below before you can use this feature. It can not be enabled together with OIDC.
 * `SAML_BEHIND_PROXY`: Set this to 1, if Part-DB is behind a reverse proxy. See [here]({% link installation/reverse-proxy.md %})
   for more information. Otherwise, leave it to 0 (default.)
 * `SAML_ROLE_MAPPING`: A [JSON](https://en.wikipedia.org/wiki/JSON)-encoded map which specifies how Part-DB should
@@ -295,7 +295,7 @@ The following settings can be used to enable and configure Single-Sign on via Op
 See [here]({% link installation/oidc_sso.md %}) for more information.
 
 * `OIDC_ENABLED` (default `0`): When this is set to 1, SSO via OIDC is enabled and the SSO Login button is shown in the
-  login form. Do not enable it together with SAML.
+  login form. It can not be enabled together with SAML.
 * `OIDC_ISSUER`: The issuer URL of your identity provider. It must use HTTPS.
 * `OIDC_LOGIN_URL`: The URL of the login page of your identity provider. This is only required if it is on another domain
   than the issuer.

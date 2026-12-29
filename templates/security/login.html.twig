@@ -26,7 +26,9 @@
     {% endif %}
 
     {# SSO users are sent to their identity provider directly to confirm their identity #}
-    {% if (saml_enabled or oidc_enabled) and not re_authentication %}
+    {% if saml_enabled and oidc_enabled %}
+        <div class="alert alert-warning" role="alert" id="sso-conflict">{% trans %}login.sso_conflict{% endtrans %}</div>
+    {% elseif (saml_enabled or oidc_enabled) and not re_authentication %}
         <div class="{{ offset_label }} {{ col_input }}">
             <a class="btn btn-secondary" href="{{ path(oidc_enabled ? 'oidc_login_start' : 'saml_login') }}" data-turbo="false"><i class="fa-solid fa-house-user"></i> {% trans %}login.sso_saml_login{% endtrans %}</a>
 
