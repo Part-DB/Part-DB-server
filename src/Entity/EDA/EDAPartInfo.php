@@ -85,23 +85,25 @@ class EDAPartInfo
 
     public function getReferencePrefix(): ?string
     {
-        return $this->reference_prefix;
+        //An empty text means that nothing is set
+        return $this->reference_prefix === '' ? null : $this->reference_prefix;
     }
 
     public function setReferencePrefix(?string $reference_prefix): self
     {
-        $this->reference_prefix = $reference_prefix;
+        $this->reference_prefix = $reference_prefix === '' ? null : $reference_prefix;
         return $this;
     }
 
     public function getValue(): ?string
     {
-        return $this->value;
+        //An empty text means that nothing is set
+        return $this->value === '' ? null : $this->value;
     }
 
     public function setValue(?string $value): self
     {
-        $this->value = $value;
+        $this->value = $value === '' ? null : $value;
         return $this;
     }
 
@@ -151,23 +153,25 @@ class EDAPartInfo
 
     public function getKicadSymbol(): ?string
     {
-        return $this->kicad_symbol;
+        //An empty text means that nothing is set
+        return $this->kicad_symbol === '' ? null : $this->kicad_symbol;
     }
 
     public function setKicadSymbol(?string $kicad_symbol): self
     {
-        $this->kicad_symbol = $kicad_symbol;
+        $this->kicad_symbol = $kicad_symbol === '' ? null : $kicad_symbol;
         return $this;
     }
 
     public function getKicadFootprint(): ?string
     {
-        return $this->kicad_footprint;
+        //An empty text means that nothing is set
+        return $this->kicad_footprint === '' ? null : $this->kicad_footprint;
     }
 
     public function setKicadFootprint(?string $kicad_footprint): self
     {
-        $this->kicad_footprint = $kicad_footprint;
+        $this->kicad_footprint = $kicad_footprint === '' ? null : $kicad_footprint;
         return $this;
     }
 

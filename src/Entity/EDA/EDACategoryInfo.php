@@ -68,12 +68,13 @@ class EDACategoryInfo
 
     public function getReferencePrefix(): ?string
     {
-        return $this->reference_prefix;
+        //An empty text means that nothing is set
+        return $this->reference_prefix === '' ? null : $this->reference_prefix;
     }
 
     public function setReferencePrefix(?string $reference_prefix): self
     {
-        $this->reference_prefix = $reference_prefix;
+        $this->reference_prefix = $reference_prefix === '' ? null : $reference_prefix;
         return $this;
     }
 
@@ -123,12 +124,13 @@ class EDACategoryInfo
 
     public function getKicadSymbol(): ?string
     {
-        return $this->kicad_symbol;
+        //An empty text means that nothing is set
+        return $this->kicad_symbol === '' ? null : $this->kicad_symbol;
     }
 
     public function setKicadSymbol(?string $kicad_symbol): self
     {
-        $this->kicad_symbol = $kicad_symbol;
+        $this->kicad_symbol = $kicad_symbol === '' ? null : $kicad_symbol;
         return $this;
     }
 

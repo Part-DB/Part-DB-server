@@ -993,4 +993,130 @@ final class KiCadHelperTest extends KernelTestCase
         $this->em->flush();
         self::assertContains('Only visible by footprint', array_column($this->helper->getCategories(), 'name'));
     }
+
+    private function createVisiblePart(string $name, Category $category): Part
+    {
+        $part = (new Part())->setName($name)->setCategory($category);
+        $part->getEdaInfo()->setKicadSymbol('Device:R');
+        $this->em->persist($part);
+        $this->em->flush();
+
+        return $part;
+    }
+
+    /**
+     * KiCad shows only one of multiple parts with the same name (issue #1522)
+     */
+    public function testPartsWithSameNameGetUniqueNames(): void
+    {
+        $category = $this->em->find(Category::class, 1);
+        $otherCategory = (new Category())->setName('Other');
+        $this->em->persist($otherCategory);
+
+        $hidden = $this->createVisiblePart('0402_0R', $category);
+        $hidden->getEdaInfo()->setVisibility(false);
+        $first = $this->createVisiblePart('0402_0R', $category);
+        $second = $this->createVisiblePart('0402_0R', $category);
+        $third = $this->createVisiblePart('0402_0R', $otherCategory);
+        $numeric1 = $this->createVisiblePart('1206', $category);
+        $numeric2 = $this->createVisiblePart('1206', $category);
+        $unique = $this->createVisiblePart('0402_1R', $category);
+
+        $expected = [
+            $first->getID() => '0402_0R',
+            $second->getID() => '0402_0R (#'.$second->getID().')',
+            $numeric1->getID() => '1206',
+            $numeric2->getID() => '1206 (#'.$numeric2->getID().')',
+            $unique->getID() => '0402_1R',
+        ];
+        $names = fn (Category $category): array => array_column($this->helper->getCategoryParts($category), 'name', 'id');
+        self::assertEquals($expected, array_intersect_key($names($category), $expected));
+        self::assertSame([$third->getID() => '0402_0R (#'.$third->getID().')'], $names($otherCategory));
+
+        //The details must have the same name, but the value does not change
+        $details = $this->helper->getKiCADPart($second);
+        self::assertSame($expected[$second->getID()], $details['name']);
+        self::assertSame('0402_0R', $details['fields']['value']['value']);
+        self::assertSame('0402_0R', $this->helper->getKiCADPart($first)['name']);
+
+        //The next one takes over the name
+        $first->setName('Renamed');
+        $this->em->flush();
+        self::assertSame('0402_0R', $names($category)[$second->getID()]);
+    }
+
+    public function testParametersDoNotOverwriteKicadFields(): void
+    {
+        $part = $this->createVisiblePart('Parameters', $this->em->find(Category::class, 1));
+        foreach (['Value', 'DESCRIPTION', 'Reference', 'Keywords', 'Tolerance'] as $name) {
+            $part->addParameter((new PartParameter())->setName($name)->setValueText('parameter')->setEdaVisibility(true));
+        }
+
+        $fields = $this->helper->getKiCADPart($part)['fields'];
+        foreach (['Value', 'DESCRIPTION', 'Reference', 'Keywords'] as $name) {
+            self::assertArrayNotHasKey($name, $fields);
+        }
+        self::assertSame('Parameters', $fields['value']['value']);
+        self::assertSame('parameter', $fields['Tolerance']['value']);
+
+        //There is no conflict, if the field is not exported
+        $this->settings->exportTagsAsKeywords = false;
+        self::assertSame('parameter', $this->helper->getKiCADPart($part)['fields']['Keywords']['value']);
+    }
+
+    public function testKicostFieldPrefersCurrentOrderdetail(): void
+    {
+        $supplier = (new Supplier())->setName('LCSC');
+        $this->em->persist($supplier);
+        $part = $this->createVisiblePart('KiCost', $this->em->find(Category::class, 1));
+        foreach ([['OLD', true], ['CURRENT', false], ['OTHER', false], ['OLD2', true]] as [$number, $obsolete]) {
+            $part->addOrderdetail((new Orderdetail())->setSupplier($supplier)->setSupplierPartNr($number)->setObsolete($obsolete));
+        }
+
+        self::assertSame('CURRENT', $this->helper->getKiCADPart($part)['fields']['lcsc#']['value']);
+    }
+
+    public function testDatasheetIsFoundByTranslatedName(): void
+    {
+        $part = $this->createVisiblePart('Datasheet', $this->em->find(Category::class, 1));
+        foreach (['Anleitung' => 'manual', 'Datenblatt' => 'datasheet'] as $name => $file) {
+            $type = (new AttachmentType())->setName($name);
+            $part->addAttachment((new PartAttachment())->setName('File')->setAttachmentType($type)->setExternalPath("https://example.invalid/$file.pdf"));
+        }
+
+        self::assertSame('https://example.invalid/datasheet.pdf', $this->helper->getKiCADPart($part)['fields']['datasheet']['value']);
+    }
+
+    public function testCachedUrlsDependOnTheAddress(): void
+    {
+        $category = $this->em->find(Category::class, 1);
+        $part = $this->createVisiblePart('URL', $category);
+        $context = self::getContainer()->get('router')->getContext();
+
+        foreach (['partdb.internal', 'partdb.example.com'] as $host) {
+            $context->setHost($host);
+            $fields = array_column($this->helper->getCategoryParts($category), 'fields', 'id')[$part->getID()];
+            self::assertStringContainsString('//'.$host.'/', $fields['Part-DB URL']['value']);
+        }
+    }
+
+    public function testEmptyTextsMeanNotSet(): void
+    {
+        $category = (new Category())->setName('With symbol');
+        $category->getEdaInfo()->setKicadSymbol('Device:C')->setReferencePrefix('');
+        $part = (new Part())->setName('Empty')->setCategory($category);
+        $part->getEdaInfo()->setKicadSymbol('')->setKicadFootprint('')->setValue('')->setReferencePrefix('');
+        $this->em->persist($category);
+        $this->em->persist($part);
+        $this->em->flush();
+
+        self::assertNull($part->getEdaInfo()->getKicadSymbol());
+        $result = $this->helper->getKiCADPart($part);
+        self::assertSame('Device:C', $result['symbolIdStr']);
+        self::assertSame('Empty', $result['fields']['value']['value']);
+        self::assertSame('U', $result['fields']['reference']['value']);
+
+        $part->getEdaInfo()->setValue('0');
+        self::assertSame('0', $part->getEdaInfo()->getValue());
+    }
 }

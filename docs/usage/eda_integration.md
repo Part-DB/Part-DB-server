@@ -90,6 +90,15 @@ You can use the "Force visibility" checkbox on a part or category to override th
 
 *Please note that KiCad caches the library categories. So if you change something that would change the visible categories in KiCad, you have to reload Eeschema to see the changes.*
 
+### Parts with the same name
+
+KiCad identifies the parts of a library only by their name. If multiple parts visible in KiCad have the same name (e.g.
+`10k` resistors of different sizes), the oldest one keeps its name and the ID is appended to the names of the others, e.g.
+`10k (#123)`. The value shown in the schematic does not contain the ID.
+
+If the oldest part is deleted, renamed or hidden, the next oldest one is shown without ID. Symbols which were already placed
+in a schematic then have to be updated.
+
 ### Category depth in KiCad
 
 For performance reasons, only the most top-level categories of Part-DB are shown as categories in KiCad. All parts in the subcategories are shown in the top-level category.

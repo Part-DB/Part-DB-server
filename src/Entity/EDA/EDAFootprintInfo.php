@@ -40,12 +40,13 @@ class EDAFootprintInfo
 
     public function getKicadFootprint(): ?string
     {
-        return $this->kicad_footprint;
+        //An empty text means that nothing is set
+        return $this->kicad_footprint === '' ? null : $this->kicad_footprint;
     }
 
     public function setKicadFootprint(?string $kicad_footprint): self
     {
-        $this->kicad_footprint = $kicad_footprint;
+        $this->kicad_footprint = $kicad_footprint === '' ? null : $kicad_footprint;
         return $this;
     }
 }
