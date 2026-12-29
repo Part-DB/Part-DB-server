@@ -33,6 +33,8 @@ use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\TwoFactorProviderInterface
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
+use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerException;
+use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredential;
 
 /**
@@ -68,7 +70,12 @@ readonly class WebauthnKeyLastUseTwoFactorProvider implements TwoFactorProviderI
     public function validateAuthenticationCode(object $user, string $authenticationCode): bool
     {
         //Try to extract the used webauthn key from the code
-        $webauthnKey = $this->getWebauthnKeyFromCode($authenticationCode);
+        try {
+            $webauthnKey = $this->getWebauthnKeyFromCode($authenticationCode);
+        } catch (SerializerException|WebauthnException) {
+            //The code is not a webauthn response at all (e.g. a code from an authenticator app), so it can not be valid
+            return false;
+        }
 
         //Perform the actual validation like normal
         $tmp = $this->decorated->validateAuthenticationCode($user, $authenticationCode);

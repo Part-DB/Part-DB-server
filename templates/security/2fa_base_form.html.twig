@@ -16,9 +16,11 @@
 
 {% block card_content %}
     <ul class="nav nav-pills mb-4">
-        {% for provider in availableTwoFactorProviders %}
+        {# The active provider comes first in the list, so sort it to keep the links in place #}
+        {% for provider in availableTwoFactorProviders|sort %}
         <li class="nav-item">
-            <a class="nav-link {% if provider == twoFactorProvider %}active{% endif %}"
+            {# Opening the link changes the provider in the session, so Turbo must not prefetch it on hover #}
+            <a class="nav-link {% if provider == twoFactorProvider %}active{% endif %}" data-turbo-prefetch="false"
                href="{{ path("2fa_login", {"preferProvider": provider}) }}">{{ ('tfa.provider.'~provider) | trans }}</a>
         </li>
         {% endfor %}
