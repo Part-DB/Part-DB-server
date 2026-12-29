@@ -8156,7 +8156,7 @@ Element 3</target>
     <unit id="XQjBMnc" name="user.saml_user">
       <segment state="translated">
         <source>user.saml_user</source>
-        <target>SSO / SAML uživatel</target>
+        <target>SSO uživatel</target>
       </segment>
     </unit>
     <unit id="6LmTC_6" name="user.saml_user.pw_change_hint">

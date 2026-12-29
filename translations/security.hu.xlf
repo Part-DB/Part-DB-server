@@ -16,7 +16,7 @@
     <unit id="wOYPZmb" name="saml.error.cannot_login_saml_user_locally">
       <segment state="translated">
         <source>saml.error.cannot_login_saml_user_locally</source>
-        <target>Nem tudsz helyi hitelesítéssel bejelentkezni SAML felhasználóként! Használd az SSO bejelentkezést helyette.</target>
+        <target>Nem tudsz helyi hitelesítéssel bejelentkezni SSO felhasználóként! Használd az SSO bejelentkezést helyette.</target>
       </segment>
     </unit>
   </file>

@@ -16,7 +16,7 @@
     <unit id="wOYPZmb" name="saml.error.cannot_login_saml_user_locally">
       <segment state="translated">
         <source>saml.error.cannot_login_saml_user_locally</source>
-        <target>U kunt geen lokale authenticatie gebruiken om in te loggen als SAML-gebruiker! Gebruik in plaats daarvan SSO-aanmelding.</target>
+        <target>U kunt geen lokale authenticatie gebruiken om in te loggen als SSO-gebruiker! Gebruik in plaats daarvan SSO-aanmelding.</target>
       </segment>
     </unit>
   </file>

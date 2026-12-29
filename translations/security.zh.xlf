@@ -16,7 +16,7 @@
     <unit id="wOYPZmb" name="saml.error.cannot_login_saml_user_locally">
       <segment state="translated">
         <source>saml.error.cannot_login_saml_user_locally</source>
-        <target>禁止使用本地认证以SAML用户身份登录！请使用SSO登录。</target>
+        <target>禁止使用本地认证以SSO用户身份登录！请使用SSO登录。</target>
       </segment>
     </unit>
   </file>

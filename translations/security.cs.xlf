@@ -16,7 +16,7 @@
     <unit id="wOYPZmb" name="saml.error.cannot_login_saml_user_locally">
       <segment state="translated">
         <source>saml.error.cannot_login_saml_user_locally</source>
-        <target>Pro přihlášení jako uživatel SAML nelze použít místní ověření! Místo toho použijte přihlášení SSO.</target>
+        <target>Pro přihlášení jako uživatel SSO nelze použít místní ověření! Místo toho použijte přihlášení SSO.</target>
       </segment>
     </unit>
   </file>

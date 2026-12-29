@@ -8181,7 +8181,7 @@
     <unit id="XQjBMnc" name="user.saml_user">
       <segment state="translated">
         <source>user.saml_user</source>
-        <target>SSO / SAML 사용자</target>
+        <target>SSO 사용자</target>
       </segment>
     </unit>
     <unit id="6LmTC_6" name="user.saml_user.pw_change_hint">

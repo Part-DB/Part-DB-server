@@ -8145,7 +8145,7 @@ exemple de ville</target>
     <unit id="XQjBMnc" name="user.saml_user">
       <segment state="translated">
         <source>user.saml_user</source>
-        <target>Utilisateur SSO / SAML</target>
+        <target>Utilisateur SSO</target>
       </segment>
     </unit>
     <unit id="6LmTC_6" name="user.saml_user.pw_change_hint">
