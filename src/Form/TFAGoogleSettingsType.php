@@ -32,6 +32,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class TFAGoogleSettingsType extends AbstractType
 {
@@ -61,7 +62,11 @@ class TFAGoogleSettingsType extends AbstractType
                             'pattern' => '\d*',
                             'autocomplete' => 'off',
                         ],
-                        'constraints' => [new ValidGoogleAuthCode(groups: ["google_authenticator"])],
+                        'constraints' => [
+                            //ValidGoogleAuthCode ignores empty values. Without a confirmed code, the user could lock themselves out
+                            new NotBlank(groups: ["google_authenticator"]),
+                            new ValidGoogleAuthCode(groups: ["google_authenticator"]),
+                        ],
                     ]
                 );
 

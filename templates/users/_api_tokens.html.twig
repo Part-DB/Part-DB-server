@@ -100,10 +100,10 @@
                 <b>{% trans %}api.api_endpoints.mcp_url{% endtrans %}:</b>
             </div>
             <div class="col-sm-10">
-                <button class="btn btn-outline-dark d-print-none btn-sm" data-clipboard-text="{{ absolute_url('/mcp') }}">
+                <button class="btn btn-outline-dark d-print-none btn-sm" data-clipboard-text="{{ url('_mcp_endpoint_default') }}">
                     <i class="fas fa-copy"></i>
                 </button>
-                <span>{{ absolute_url('/mcp') }}</span>
+                <span>{{ url('_mcp_endpoint_default') }}</span>
             </div>
         </div>
 
