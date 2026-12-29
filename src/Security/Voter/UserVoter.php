@@ -95,9 +95,10 @@ final class UserVoter extends Voter
         }
 
         if ($attribute === 'edit') {
-            if (($subject instanceof User) && $subject->getID() === $user->getID()) {
-                return $this->helper->isGranted($token, 'self', 'edit_infos', $vote)
-                    || $this->helper->isGranted($token, 'self', 'edit_username', $vote);
+            if (($subject instanceof User) && $subject->getID() === $user->getID()
+                && ($this->helper->isGranted($token, 'self', 'edit_infos', $vote)
+                    || $this->helper->isGranted($token, 'self', 'edit_username', $vote))) {
+                return true;
             }
             return $this->helper->isGranted($token, 'users', 'edit_infos', $vote)
                 || $this->helper->isGranted($token, 'users', 'edit_username', $vote)

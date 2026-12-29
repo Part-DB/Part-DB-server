@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\UserSystem;
 
+use App\Entity\InfoProviderSystem\BulkInfoProviderImportJob;
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
 use ApiPlatform\Metadata\ApiProperty;
@@ -311,6 +312,12 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
     private Collection $api_tokens;
 
     /**
+     * @var Collection<int, BulkInfoProviderImportJob> The import jobs of this user, they are deleted together with the user
+     */
+    #[ORM\OneToMany(targetEntity: BulkInfoProviderImportJob::class, mappedBy: 'createdBy', cascade: ['REMOVE'], fetch: 'EXTRA_LAZY')]
+    private Collection $bulkImportJobs;
+
+    /**
      * @var Currency|null The currency the user wants to see prices in.
      *                    Dont use fetch=EAGER here, this will cause problems with setting the currency setting.
      *                    TODO: This is most likely a bug in doctrine/symfony related to the UniqueEntity constraint (it makes a db call).
@@ -348,6 +355,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
         $this->u2fKeys = new ArrayCollection();
         $this->webauthn_keys = new ArrayCollection();
         $this->api_tokens = new ArrayCollection();
+        $this->bulkImportJobs = new ArrayCollection();
     }
 
     public function __clone()
@@ -368,6 +376,7 @@ class User extends AttachmentContainingDBElement implements UserInterface, HasPe
             $this->u2fKeys = new ArrayCollection();
             $this->webauthn_keys = new ArrayCollection();
             $this->api_tokens = new ArrayCollection();
+            $this->bulkImportJobs = new ArrayCollection();
         }
         parent::__clone();
     }

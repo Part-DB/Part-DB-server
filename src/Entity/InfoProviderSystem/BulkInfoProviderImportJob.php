@@ -68,7 +68,7 @@ class BulkInfoProviderImportJob extends AbstractDBElement
     #[ORM\Column(type: Types::BOOLEAN)]
     private bool $prefetchDetails = false;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'bulkImportJobs')]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $createdBy = null;
 

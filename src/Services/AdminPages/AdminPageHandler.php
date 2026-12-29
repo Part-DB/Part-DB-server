@@ -394,7 +394,7 @@ final readonly class AdminPageHandler
         if ($entity instanceof AbstractStructuralDBElement && $request->request->getBoolean('delete_recursive')) {
             $canDelete = true;
             $recursionHelper->execute($entity, function (AbstractStructuralDBElement $el) use (&$canDelete) {
-                if (!$this->deleteHelper->checkContainsNoParts($el)) {
+                if (!$this->deleteHelper->checkDelete($el)) {
                     $canDelete = false;
                 }
             });

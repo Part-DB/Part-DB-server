@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use Symfony\Component\Validator\Constraints\NotBlank;
 use App\Entity\Attachments\Attachment;
 use App\Entity\UserSystem\ApiToken;
 use App\Entity\UserSystem\ApiTokenLevel;
@@ -302,7 +303,7 @@ class UserSettingsController extends AbstractController
                         'autocomplete' => 'new-password',
                     ],
                 ],
-                'constraints' => [new Length(min: 6, max: 128)],
+                'constraints' => [new NotBlank(), new Length(min: 6, max: 128)],
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'save',

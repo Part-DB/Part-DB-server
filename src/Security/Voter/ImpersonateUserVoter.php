@@ -59,6 +59,11 @@ final class ImpersonateUserVoter extends Voter
             return false;
         }
 
+        if ($subject instanceof User && $subject->isDisabled()) {
+            $vote?->addReason('Cannot impersonate a disabled user.');
+            return false;
+        }
+
         // Prevent impersonating a user with no permissions: once impersonated, every page would
         // throw 403 (the error page has no navbar), leaving no way to exit impersonation.
         if ($subject instanceof User && !$this->permissionManager->hasAnyPermissionSetToAllowInherited($subject)) {

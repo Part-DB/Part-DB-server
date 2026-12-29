@@ -37,6 +37,16 @@ class PermissionPresetsHelper
     final public const PRESET_EDITOR = 'editor';
     final public const PRESET_ADMIN = 'admin';
 
+    /** @var string[] The names of all available presets */
+    final public const PRESETS = [
+        self::PRESET_ALL_INHERIT,
+        self::PRESET_ALL_FORBID,
+        self::PRESET_ALL_ALLOW,
+        self::PRESET_READ_ONLY,
+        self::PRESET_EDITOR,
+        self::PRESET_ADMIN,
+    ];
+
     public function __construct(private readonly PermissionManager $permissionResolver)
     {
     }

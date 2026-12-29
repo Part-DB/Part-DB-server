@@ -177,4 +177,24 @@ final class UserVoterTest extends AbstractVoterTestCase
         $this->loginAs($this->createUser(100, ['users' => ['impersonate']]));
         $this->assertDenied('CAN_SWITCH_USER', $other);
     }
+
+    public function testEditSelfFallsBackToUsersPermissions(): void
+    {
+        $user = $this->createUser(100, ['users' => ['edit_permissions']]);
+        $this->loginAs($user);
+        $this->assertGranted('edit', $user);
+
+        $user = $this->createUser(100, ['users' => ['read']]);
+        $this->loginAs($user);
+        $this->assertDenied('edit', $user);
+    }
+
+    public function testCannotImpersonateDisabledUser(): void
+    {
+        $other = $this->createUser(200, ['parts' => ['read']], name: 'other');
+        $other->setDisabled(true);
+
+        $this->loginAs($this->createUser(100, ['users' => ['impersonate']]));
+        $this->assertDenied('CAN_SWITCH_USER', $other);
+    }
 }

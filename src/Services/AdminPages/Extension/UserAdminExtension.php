@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace App\Services\AdminPages\Extension;
 
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use App\Validator\Constraints\NoLockout;
 use App\Entity\UserSystem\User;
 use App\Events\SecurityEvent;
 use App\Events\SecurityEvents;
@@ -107,8 +109,12 @@ final class UserAdminExtension extends AbstractAdminPageExtension
                 throw new AccessDeniedException();
             }
             if ($this->csrfTokenManager->isTokenValid(new CsrfToken('reset_2fa'.$entity->getID(), (string) $request->request->get('_token')))) {
-                $this->permissionPresetsHelper->applyPreset($entity, (string) $request->request->get('permission_preset'));
-                $errors = $this->validator->validate($entity);
+                $preset = (string) $request->request->get('permission_preset');
+                if (!in_array($preset, PermissionPresetsHelper::PRESETS, true)) {
+                    throw new BadRequestHttpException('Unknown permission preset.');
+                }
+                $this->permissionPresetsHelper->applyPreset($entity, $preset);
+                $errors = $this->validator->validate($entity, new NoLockout());
                 if (count($errors) > 0) {
                     /** @var Session $session */
                     $session = $this->requestStack->getSession();
@@ -201,7 +207,12 @@ final class UserAdminExtension extends AbstractAdminPageExtension
 
         if (!empty($form['new_password']->getData())) {
             $entity->setPassword($this->passwordHasher->hashPassword($entity, $form['new_password']->getData()));
-            $entity->setNeedPwChange(true);
+
+            //Users have to change passwords set by somebody else, except if the option was explicitly unticked
+            $was_needed = $this->em->getUnitOfWork()->getOriginalEntityData($entity)['need_pw_change'] ?? false;
+            if (!$was_needed) {
+                $entity->setNeedPwChange(true);
+            }
 
             $event = new SecurityEvent($entity);
             $this->eventDispatcher->dispatch($event, SecurityEvents::PASSWORD_CHANGED);
@@ -217,8 +228,8 @@ final class UserAdminExtension extends AbstractAdminPageExtension
         }
 
         if (!empty($form['new_password']->getData())) {
+            //The option to force a password change is ticked by default in the form, so there is no need to set it here
             $entity->setPassword($this->passwordHasher->hashPassword($entity, $form['new_password']->getData()));
-            $entity->setNeedPwChange(true);
         }
 
         return true;
