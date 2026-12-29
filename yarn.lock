@@ -1702,10 +1702,10 @@
   resolved "https://registry.yarnpkg.com/@humanwhocodes/retry/-/retry-0.4.3.tgz#c2b9d2e374ee62c586d3adbea87199b1d7a7a6ba"
   integrity sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==
 
-"@isaacs/nonrecursive-glob-match@^1.1.13":
-  version "1.1.13"
-  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.13.tgz#ad11b1bca9c5c8b7d7e452258bf4be15a8f50f43"
-  integrity sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==
+"@isaacs/nonrecursive-glob-match@^1.1.14":
+  version "1.1.14"
+  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.14.tgz#9e00a89a7b2e5a6c961d438708c6bee4e174cee9"
+  integrity sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==
 
 "@jbtronics/bs-treeview@^1.0.1":
   version "1.0.7"
@@ -3539,9 +3539,9 @@ json-schema-traverse@^0.4.1:
   integrity sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==
 
 json-schema-traverse@^1.0.0:
-  version "1.0.0"
-  resolved "https://registry.yarnpkg.com/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz#ae7bcb3656ab77a73ba5c49bf654f38e6b6860e2"
-  integrity sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/json-schema-traverse/-/json-schema-traverse-1.1.0.tgz#4d3bc117e252219f077621ac5964f496ccc3ab3e"
+  integrity sha512-//F+WGC8uFp9ueYWUKQhHohF6O7Gud7No1BI/o8OsZ/i/m3AshiQbfgyz3tsTrdpATdM9o8/ngzoK2OmGRGeWw==
 
 json-stable-stringify-without-jsonify@^1.0.1:
   version "1.0.1"
@@ -3673,9 +3673,9 @@ marked-mangle@^1.0.1:
   integrity sha512-Hv6l5ryJyC9sQreqFVrsstl/Bw9tQB05lcPLLJKW6e+LcSQj8vhMA/6edcOSh3umV5mK3uTcMrvvoCiAxVyy3g==
 
 marked@^18.0.0:
-  version "18.4.4"
-  resolved "https://registry.yarnpkg.com/marked/-/marked-18.4.4.tgz#97a2d6697c78b0ce518b27dcbe464f9ca2fb4008"
-  integrity sha512-ckL5Z3LCJOwBqkBvc8CyXeLTQEuudO3UPs7aqAt//ffRQX8vsX/T5aIHmyl4ppMXUwQbZCRzGCQVtlYRgPbGkA==
+  version "18.4.5"
+  resolved "https://registry.yarnpkg.com/marked/-/marked-18.4.5.tgz#672a14d977d0d0f31511194e56ab0bf39b1c17f7"
+  integrity sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==
 
 mdast-util-find-and-replace@^3.0.0:
   version "3.0.5"
@@ -4138,17 +4138,17 @@ mini-css-extract-plugin@^2.6.0:
     tapable "^2.2.1"
 
 minimatch@^11.0.5:
-  version "11.0.28"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.28.tgz#397c2aa5f717d6be0d8b19a5e2b774178ee67845"
-  integrity sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==
+  version "11.0.31"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.31.tgz#0ed6471cfdd89d4ea5cf999582a5f8fc65d6ca76"
+  integrity sha512-0VVQGntbs5RFfnaw6ANgBB/l2Vxwxah4TK+yhXnTkpSpnQiBksd+msHqiZj3qhn3iTwZpFWTXZPfnOQCMTtcfA==
   dependencies:
-    "@isaacs/nonrecursive-glob-match" "^1.1.13"
+    "@isaacs/nonrecursive-glob-match" "^1.1.14"
     brace-expansion "^5.1.6"
 
-minimizer-webpack-plugin@^5.16.1, minimizer-webpack-plugin@^5.6.1:
-  version "5.16.2"
-  resolved "https://registry.yarnpkg.com/minimizer-webpack-plugin/-/minimizer-webpack-plugin-5.16.2.tgz#262faf74327a365695aabbaf70ae3774e43104e5"
-  integrity sha512-qmfj7mgZ5d70MBx5pzX9kFuOo2CKJl5Vsg+deZsVWtnAhNcxCEjhfVIDJlyNotDOcxFVdgaHjhAvjDG1/TuHSQ==
+minimizer-webpack-plugin@^5.16.3, minimizer-webpack-plugin@^5.6.1:
+  version "5.16.3"
+  resolved "https://registry.yarnpkg.com/minimizer-webpack-plugin/-/minimizer-webpack-plugin-5.16.3.tgz#854a1a5092e4c9ff70b817364ef153c7962335b2"
+  integrity sha512-zNLr2mFgEdxh82a73iYXiTWcEPAJwUwDxcwVIjOchnVeqmD+MGaLTrdNfVAZp3+I5j0GGFMV0kGcZ5T5W3kk8A==
   dependencies:
     jest-worker "^27.4.5"
     schema-utils "^4.8.5"
@@ -4779,10 +4779,10 @@ sax@^1.4.3:
   resolved "https://registry.yarnpkg.com/sax/-/sax-1.8.1.tgz#15ead9f64ca92bd97beae32dca8ed8010a93f9ca"
   integrity sha512-eeTfYeNqx5qwVmnVcjreqzKR0tI7o/eTIKSEUjD3Wwje1jnjM0tJSvt4uCgn3HuXbBe7gC58sGhMklF6uCSOpQ==
 
-"schema-utils@^3.0.0 || ^4.0.0", schema-utils@^4.0.0, schema-utils@^4.2.0, schema-utils@^4.8.5, schema-utils@^4.8.7:
-  version "4.8.7"
-  resolved "https://registry.yarnpkg.com/schema-utils/-/schema-utils-4.8.7.tgz#5a3b1b7fe4f0fa28aaec82dfe8c0f81ed9e347af"
-  integrity sha512-TL0+BLZQMYoG5cSl7jn7SnQKYXMZPrffVBvvQHI47awo/mYo708xdEepGvK6LZ+Y1in9lo7EfcrO7R//OQifZQ==
+"schema-utils@^3.0.0 || ^4.0.0", schema-utils@^4.0.0, schema-utils@^4.2.0, schema-utils@^4.8.5, schema-utils@^4.8.8:
+  version "4.8.8"
+  resolved "https://registry.yarnpkg.com/schema-utils/-/schema-utils-4.8.8.tgz#559bd6757706c21605d2f61316d701715945f105"
+  integrity sha512-wwFYd8/1KlKvV3MV5zGIr0EjWXyex+2OMrtQSDmhtQDLOYeTpW03esDLL5gYpkSeu8umKhz/0yn5XeO5LHV60g==
   dependencies:
     "@types/json-schema" "^7.0.15"
     ajv "^8.20.0"
@@ -4800,9 +4800,9 @@ semver@^7.3.2, semver@^7.6.3:
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
 
 serialize-javascript@^7.0.3:
-  version "7.1.6"
-  resolved "https://registry.yarnpkg.com/serialize-javascript/-/serialize-javascript-7.1.6.tgz#79b13a5eabbad89d26e31f3621c516ac49134568"
-  integrity sha512-ig+UqQwIFgDLXrhdgJBMEvLQ7SwEDlIy7gOdt/7hhqzivcYAbh/VuAtImD0RjEr5UMO2/elTYnurrdMvZOWhRA==
+  version "7.1.7"
+  resolved "https://registry.yarnpkg.com/serialize-javascript/-/serialize-javascript-7.1.7.tgz#81f762f784a4924338fb0c823a4ffba1d9041a91"
+  integrity sha512-1UgUFZEUwMlyfcBUsxdfjTLgmoOP0WRIdmcMUbolVmy/SuL85kt1KUaz2TepFLrG+May/bOCEae8Cm8zq4RtAQ==
 
 setimmediate@^1.0.5:
   version "1.0.5"
@@ -4940,9 +4940,9 @@ svgo@^4.0.1:
     sax "1.6.1"
 
 sweetalert2@^11.26.25:
-  version "11.26.39"
-  resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.26.39.tgz#d7f226131589b09fed3eb9fe39a771f2b05e94b8"
-  integrity sha512-PL30w1rx72t5CR9uhZCxotJuroTGo/YWUpo2EN8SlebGozhASmm8NTfW7Qi0hyt7uRArV1rtAU2RnCzhBLeqrQ==
+  version "11.27.0"
+  resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.27.0.tgz#be48c1d1b7b961009ef2ec20c1d3c1109e1a98e2"
+  integrity sha512-Lo5SaVI1xnjrh6R1SNsg4mnd/Qn/UHqlfoDSkxFF8JPribw+vdTNUNmxdPL96ASHe6lV9cLIaF3QBKnXHfjjlw==
 
 tapable@^2.0.0, tapable@^2.2.1, tapable@^2.3.3, tapable@^2.3.5:
   version "2.3.6"
@@ -5244,9 +5244,9 @@ webpack-sources@^3.3.3, webpack-sources@^3.8.0:
   integrity sha512-OjcooOB+EABwfODAWGMN+SU8RLET9q1maeasrRq1gHprkMwRV0N6xwEOrZsHyZPuNFBaY6StBn9TZUIOgXPHig==
 
 webpack@^5.82:
-  version "5.114.4"
-  resolved "https://registry.yarnpkg.com/webpack/-/webpack-5.114.4.tgz#713d158dbc70e0bd4baa9fa1ccd1e344b546f863"
-  integrity sha512-GxrIRtYblZdYnP29h0N/WMG10+2E4vqrsEJV60VPKFitXF4xfUlFF4I9KZviOe1YzNHrIME4Q2N8tIfcCAWw4g==
+  version "5.114.5"
+  resolved "https://registry.yarnpkg.com/webpack/-/webpack-5.114.5.tgz#9443e9750bdfa4051b89e6e62a4bea14fc49acfe"
+  integrity sha512-F9lDJQ86MTByGPG4GBbv1h+beOVnSJ3JNNc34RJ8qviAzV9XHAqOa8UlsFIeZ/k6Og3cGDpmAa2YbHfCKUQe+w==
   dependencies:
     "@types/estree" "^1.0.8"
     "@types/json-schema" "^7.0.15"
@@ -5259,8 +5259,8 @@ webpack@^5.82:
     events "^3.2.0"
     graceful-fs "^4.2.11"
     mime-db "^1.54.0"
-    minimizer-webpack-plugin "^5.16.1"
-    schema-utils "^4.8.7"
+    minimizer-webpack-plugin "^5.16.3"
+    schema-utils "^4.8.8"
     tapable "^2.3.5"
     watchpack "^2.6.4"
     webpack-sources "^3.8.0"
