@@ -14579,6 +14579,18 @@ Buerklin-API Authentication server:
         <target>No matching [part] was found in the database, but you can create a new [part] based of this barcode.</target>
       </segment>
     </unit>
+    <unit id="vi4WPKf" name="label_scanner.provider_not_active">
+      <segment state="translated">
+        <source>label_scanner.provider_not_active</source>
+        <target>The part can not be created from this barcode, because the info provider "%provider%" is not active.</target>
+      </segment>
+    </unit>
+    <unit id="XkHFxbX" name="label_scanner.provider_error">
+      <segment state="translated">
+        <source>label_scanner.provider_error</source>
+        <target>The information about this barcode could not be retrieved from the info provider. Please try again later.</target>
+      </segment>
+    </unit>
     <unit id="FfHA3Yf" name="label_scanner.part_create_btn">
       <segment state="translated">
         <source>label_scanner.part_create_btn</source>
