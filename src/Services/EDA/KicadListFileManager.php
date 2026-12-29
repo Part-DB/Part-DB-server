@@ -54,7 +54,7 @@ final class KicadListFileManager implements CacheWarmerInterface
 
     public function getCustomFootprintsContent(): string
     {
-        //Ensure that the custom file exists, so that the UI can always display it without error.
+        //Try to create the custom file, so that the user can also edit it directly
         $this->createCustomFileIfNotExists(self::CUSTOM_FOOTPRINTS_PATH);
         return $this->readFile(self::CUSTOM_FOOTPRINTS_PATH);
     }
@@ -66,7 +66,7 @@ final class KicadListFileManager implements CacheWarmerInterface
 
     public function getCustomSymbolsContent(): string
     {
-        //Ensure that the custom file exists, so that the UI can always display it without error.
+        //Try to create the custom file, so that the user can also edit it directly
         $this->createCustomFileIfNotExists(self::CUSTOM_SYMBOLS_PATH);
         return $this->readFile(self::CUSTOM_SYMBOLS_PATH);
     }
@@ -98,11 +98,11 @@ final class KicadListFileManager implements CacheWarmerInterface
         $fullPath = $this->projectDir . $path;
         $tmpPath = $fullPath . '.tmp';
 
-        if (file_put_contents($tmpPath, $content, LOCK_EX) === false) {
+        if (@file_put_contents($tmpPath, $content, LOCK_EX) === false) {
             throw new RuntimeException(sprintf('Failed to write KiCad list file "%s".', $fullPath));
         }
 
-        if (!rename($tmpPath, $fullPath)) {
+        if (!@rename($tmpPath, $fullPath)) {
             @unlink($tmpPath);
             throw new RuntimeException(sprintf('Failed to replace KiCad list file "%s".', $fullPath));
         }
@@ -123,15 +123,14 @@ final class KicadListFileManager implements CacheWarmerInterface
     {
         $fullPath = $this->projectDir . $path;
 
+        //The file is optional, so it is no error if the folder is not writable. The user gets an error on saving then.
         if (!is_file($fullPath)) {
-            if (file_put_contents($fullPath, self::CUSTOM_TEMPLATE, LOCK_EX) === false) {
-                throw new RuntimeException(sprintf('Failed to create custom footprints file "%s".', $fullPath));
-            }
+            @file_put_contents($fullPath, self::CUSTOM_TEMPLATE, LOCK_EX);
         }
     }
 
     /**
-     * Ensures that the custom footprints and symbols files exist, so that the UI can always display them without error.
+     * Creates the custom footprints and symbols files, if they do not exist and the folder is writable.
      * @return void
      */
     public function createCustomFilesIfNotExist(): void

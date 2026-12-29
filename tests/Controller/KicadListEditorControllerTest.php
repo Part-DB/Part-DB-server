@@ -159,4 +159,21 @@ final class KicadListEditorControllerTest extends WebTestCase
 
         $client->loginUser($user);
     }
+
+    public function testCustomListsCanBeCleared(): void
+    {
+        $client = static::createClient();
+        $this->loginAsUser($client, 'admin');
+        file_put_contents($this->customFootprintsPath, "CustomFootprint\n");
+
+        $crawler = $client->request('GET', '/en/settings/misc/kicad-lists');
+        $form = $crawler->filter('form[name="kicad_list_editor"]')->form();
+        $form['kicad_list_editor[customFootprints]'] = '';
+        $form['kicad_list_editor[customSymbols]'] = "\n";
+        $client->submit($form);
+
+        $this->assertResponseRedirects('/en/settings/misc/kicad-lists');
+        $this->assertSame('', (string) file_get_contents($this->customFootprintsPath));
+        $this->assertSame('', (string) file_get_contents($this->customSymbolsPath));
+    }
 }

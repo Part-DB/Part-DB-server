@@ -45,6 +45,8 @@ final class KicadListEditorType extends AbstractType
             ->add('customFootprints', TextareaType::class, [
                 'label' => 'settings.misc.kicad_eda.editor.custom_footprints',
                 'help' => 'settings.misc.kicad_eda.editor.footprints.help',
+                'required' => false,
+                'empty_data' => '',
                 'attr' => [
                     'rows' => 16,
                     'spellcheck' => 'false',
@@ -67,6 +69,8 @@ final class KicadListEditorType extends AbstractType
             ->add('customSymbols', TextareaType::class, [
                 'label' => 'settings.misc.kicad_eda.editor.custom_symbols',
                 'help' => 'settings.misc.kicad_eda.editor.symbols.help',
+                'required' => false,
+                'empty_data' => '',
                 'attr' => [
                     'rows' => 16,
                     'spellcheck' => 'false',

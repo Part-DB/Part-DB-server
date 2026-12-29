@@ -81,7 +81,13 @@ export default class extends Controller {
                 }
 
                 fetch(url)
-                    .then(response => response.text())
+                    .then(response => {
+                        //The custom lists do not have to exist
+                        if (!response.ok) {
+                            throw new Error(`Could not load ${url}`);
+                        }
+                        return response.text();
+                    })
                     .then(text => {
                         // Convert the text file to array
                         let lines = text.split("\n");
