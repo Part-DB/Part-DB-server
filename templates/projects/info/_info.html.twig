@@ -4,7 +4,7 @@
     <div class="col-md-8">
         <div class="row">
             <div class="col-md-3 col-lg-4 col-4 mt-auto mb-auto">
-                {% if project.masterPictureAttachment %}
+                {% if project.masterPictureAttachment and (not project.masterPictureAttachment.secure or is_granted("show_private", project.masterPictureAttachment)) %}
                     <a href="{{ entity_url(project.masterPictureAttachment, 'file_view') }}" data-turbo="false" target="_blank" rel="noopener">
                         <img class="d-block w-100 img-fluid img-thumbnail bg-body-tertiary part-info-image" src="{{ entity_url(project.masterPictureAttachment, 'file_view') }}" alt="">
                     </a>

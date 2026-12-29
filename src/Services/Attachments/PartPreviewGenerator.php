@@ -30,10 +30,11 @@ use App\Entity\Parts\MeasurementUnit;
 use App\Entity\Parts\Manufacturer;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Parts\Part;
+use Symfony\Bundle\SecurityBundle\Security;
 
 class PartPreviewGenerator
 {
-    public function __construct(protected AttachmentManager $attachmentHelper)
+    public function __construct(protected AttachmentManager $attachmentHelper, private readonly Security $security)
     {
     }
 
@@ -157,6 +158,8 @@ class PartPreviewGenerator
     {
         return $attachment instanceof Attachment
             && $attachment->isPicture()
-            && $this->attachmentHelper->isFileExisting($attachment);
+            && $this->attachmentHelper->isFileExisting($attachment)
+            //Private pictures would be shown as broken image to users, which are not allowed to see them
+            && (!$attachment->isSecure() || $this->security->isGranted('show_private', $attachment));
     }
 }

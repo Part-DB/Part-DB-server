@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\DataTables;
 
+use App\DataTables\Adapters\FetchResultsAtOnceORMAdapter;
 use App\DataTables\Column\HTMLColumn;
 use App\DataTables\Column\LocaleDateTimeColumn;
 use App\DataTables\Column\PrettyBoolColumn;
@@ -33,18 +34,19 @@ use App\Services\Attachments\AttachmentURLGenerator;
 use App\Services\Attachments\ReadableAttachmentRestrictor;
 use App\Services\ElementTypeNameGenerator;
 use App\Services\EntityURLGenerator;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORM\SearchCriteriaProvider;
-use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
 use Omines\DataTablesBundle\Column\NumberColumn;
 use Omines\DataTablesBundle\Column\TextColumn;
 use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableTypeInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class AttachmentDataTable implements DataTableTypeInterface
 {
-    public function __construct(private TranslatorInterface $translator, private EntityURLGenerator $entityURLGenerator, private AttachmentManager $attachmentHelper, private AttachmentURLGenerator $attachmentURLGenerator, private ElementTypeNameGenerator $elementTypeNameGenerator, private ReadableAttachmentRestrictor $readableAttachmentRestrictor)
+    public function __construct(private TranslatorInterface $translator, private EntityURLGenerator $entityURLGenerator, private AttachmentManager $attachmentHelper, private AttachmentURLGenerator $attachmentURLGenerator, private ElementTypeNameGenerator $elementTypeNameGenerator, private ReadableAttachmentRestrictor $readableAttachmentRestrictor, private Security $security)
     {
     }
 
@@ -71,6 +73,7 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
             'className' => 'no-colvis',
             'data' => function (Attachment $context): string {
                 if ($context->isPicture()
+                    && $this->isFileViewable($context)
                     && $this->attachmentHelper->isInternalFileExisting($context)) {
 
                     $title = htmlspecialchars($context->getName());
@@ -128,7 +131,7 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
             'propertyPath' => 'filename',
             'orderField' => 'NATSORT(attachment.original_filename)',
             'data' => function (Attachment $context, $value) {
-                if ($this->attachmentHelper->isInternalFileExisting($context)) {
+                if ($this->attachmentHelper->isInternalFileExisting($context) && $this->isFileViewable($context)) {
                     return sprintf(
                         '<a href="%s" target="_blank" data-no-ajax>%s</a>',
                         $this->entityURLGenerator->viewURL($context),
@@ -221,7 +224,7 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
             'propertyPath' => 'builtin',
         ]);
 
-        $dataTable->createAdapter(ORMAdapter::class, [
+        $dataTable->createAdapter(FetchResultsAtOnceORMAdapter::class, [
             'entity' => Attachment::class,
             'query' => function (QueryBuilder $builder): void {
                 $this->getQuery($builder);
@@ -232,7 +235,36 @@ final readonly class AttachmentDataTable implements DataTableTypeInterface
                 },
                 new SearchCriteriaProvider(),
             ],
+            'post_query' => $this->preloadElements(...),
         ]);
+    }
+
+    /**
+     * Private files can only be opened by users with the permission for it.
+     */
+    private function isFileViewable(Attachment $attachment): bool
+    {
+        return !$attachment->isSecure() || $this->security->isGranted('show_private', $attachment);
+    }
+
+    /**
+     * Loads the elements of all given attachments with one query per element type, instead of one query per attachment.
+     * They can not be joined, as the association is only defined in the subclasses of Attachment.
+     * @param Attachment[] $attachments
+     */
+    private function preloadElements(EntityManagerInterface $entityManager, array $attachments): void
+    {
+        $ids = [];
+        foreach ($attachments as $attachment) {
+            if ($attachment->getElement() !== null) {
+                $ids[$attachment->getElementClass()][] = $attachment->getElement()->getID();
+            }
+        }
+
+        foreach ($ids as $class => $class_ids) {
+            //The loaded entities are assigned to the attachments by doctrine
+            $entityManager->getRepository($class)->findBy(['id' => array_values(array_unique($class_ids))]);
+        }
     }
 
     private function getQuery(QueryBuilder $builder): void

@@ -7,7 +7,7 @@
     <div class="accordion-item">
         <div class="accordion-header">
             <button class="accordion-button collapsed py-2" data-bs-toggle="collapse" data-bs-target="#entityInfo">
-                {% if entity.masterPictureAttachment is not null and attachment_manager.isFileExisting(entity.masterPictureAttachment) %}
+                {% if entity.masterPictureAttachment is not null and attachment_manager.isFileExisting(entity.masterPictureAttachment) and (not entity.masterPictureAttachment.secure or is_granted("show_private", entity.masterPictureAttachment)) %}
                     <img class="hoverpic ms-0 me-1 d-inline" {{ stimulus_controller('elements/hoverpic') }} data-thumbnail="{{ entity_url(entity.masterPictureAttachment, 'file_view') }}" src="{{ attachment_thumbnail(entity.masterPictureAttachment, 'thumbnail_sm') }}">
                 {% else %}
                     {{ helper.entity_icon(entity, "me-1") }}

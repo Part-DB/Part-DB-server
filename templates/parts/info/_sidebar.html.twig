@@ -49,7 +49,7 @@
         <h6>
             <span class="badge {{ part.partCustomState.badgeClass }}" title="{{ type_label("part_custom_state") }}"><i class="fas fa-tools fa-fw"></i> {{ part.partCustomState.name }}</span>
 
-            {% if part.partCustomState is not null and part.partCustomState.masterPictureAttachment and attachment_manager.fileExisting(part.partCustomState.masterPictureAttachment) %}
+            {% if part.partCustomState is not null and part.partCustomState.masterPictureAttachment and attachment_manager.fileExisting(part.partCustomState.masterPictureAttachment) and (not part.partCustomState.masterPictureAttachment.secure or is_granted("show_private", part.partCustomState.masterPictureAttachment)) %}
                 <br/>
                 <img class="img-fluid img-thumbnail thumbnail-sm" src="{{ attachment_thumbnail(part.partCustomState.masterPictureAttachment, 'thumbnail_md') }}" alt="{% trans %}attachment.preview.alt{% endtrans %}" />
             {% endif %}

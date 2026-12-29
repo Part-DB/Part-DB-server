@@ -183,7 +183,7 @@
 
 {% macro entity_preview_sm(entity) %}
     {# @var entity \App\Entity\Contracts\HasMasterAttachmentInterface #}
-    {% if entity.masterPictureAttachment and entity.masterPictureAttachment.picture and attachment_manager.fileExisting(entity.masterPictureAttachment) %}
+    {% if entity.masterPictureAttachment and entity.masterPictureAttachment.picture and attachment_manager.fileExisting(entity.masterPictureAttachment) and (not entity.masterPictureAttachment.secure or is_granted("show_private", entity.masterPictureAttachment)) %}
         <a href="{{ entity_url(entity.masterPictureAttachment, 'file_view')  }}" target="_blank" title="{{ entity.masterPictureAttachment.name}}">
             <img src="{{ attachment_thumbnail(entity.masterPictureAttachment, 'thumbnail_sm') }}" style="height: 50px;">
         </a>
@@ -192,7 +192,7 @@
 
 {% macro entity_preview_xs(entity) %}
     {# @var entity \App\Entity\Contracts\HasMasterAttachmentInterface #}
-    {% if entity.masterPictureAttachment and entity.masterPictureAttachment.picture and attachment_manager.fileExisting(entity.masterPictureAttachment) %}
+    {% if entity.masterPictureAttachment and entity.masterPictureAttachment.picture and attachment_manager.fileExisting(entity.masterPictureAttachment) and (not entity.masterPictureAttachment.secure or is_granted("show_private", entity.masterPictureAttachment)) %}
         <img src="{{ attachment_thumbnail(entity.masterPictureAttachment, 'thumbnail_xs') }}" class="entity-image-xs">
     {% endif %}
 {% endmacro %}

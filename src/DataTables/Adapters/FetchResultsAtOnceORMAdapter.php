@@ -30,6 +30,7 @@ use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapter;
 use Omines\DataTablesBundle\Adapter\Doctrine\ORMAdapterEvents;
 use Omines\DataTablesBundle\Column\AbstractColumn;
 use Omines\DataTablesBundle\DataTable;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * This class is very similar to the original ORMAdapter, but instead of getting each line one by one, it gets all the results at once,
@@ -37,6 +38,23 @@ use Omines\DataTablesBundle\DataTable;
  */
 class FetchResultsAtOnceORMAdapter extends ORMAdapter
 {
+    private ?\Closure $post_query = null;
+
+    protected function configureOptions(OptionsResolver $resolver): void
+    {
+        parent::configureOptions($resolver);
+
+        //Add the possibility of a closure, which is called with the entity manager and the fetched entities
+        $resolver->setDefault('post_query', null);
+        $resolver->setAllowedTypes('post_query', ['null', \Closure::class]);
+    }
+
+    public function configure(array $options): void
+    {
+        parent::configure($options);
+        $this->post_query = $options['post_query'] ?? null;
+    }
+
     protected function getResults(AdapterQuery $query): \Traversable
     {
         /** @var QueryBuilder $builder */
@@ -44,15 +62,18 @@ class FetchResultsAtOnceORMAdapter extends ORMAdapter
         $state = $query->getState();
 
         // Apply definitive view state for current 'page' of the table
+        $sort_direction = \SortDirection::Ascending;
         foreach ($state->getOrderBy() as [$column, $direction]) {
             /** @var AbstractColumn $column */
             if ($column->isOrderable()) {
-                $builder->addOrderBy(
-                    $column->getOrderField(),
-                    strtolower($direction) === DataTable::SORT_DESCENDING ? \SortDirection::Descending : \SortDirection::Ascending
-                );
+                $sort_direction = strtolower($direction) === DataTable::SORT_DESCENDING ? \SortDirection::Descending : \SortDirection::Ascending;
+                $builder->addOrderBy($column->getOrderField(), $sort_direction);
             }
         }
+
+        //Rows with equal values would have no defined order, so that they could be skipped or repeated between two pages.
+        $builder->addOrderBy($query->get('rootAlias').'.'.$this->metadata->getSingleIdentifierFieldName(), $sort_direction);
+
         if (null !== $state->getLength()) {
             $builder
                 ->setFirstResult($state->getStart())
@@ -64,7 +85,14 @@ class FetchResultsAtOnceORMAdapter extends ORMAdapter
         $event = new ORMAdapterQueryEvent($q);
         $state->getDataTable()->getEventDispatcher()->dispatch($event, ORMAdapterEvents::PRE_QUERY);
 
-        foreach ($q->getResult() as $item) {
+        $results = $q->getResult();
+
+        //Allow to load additional data for the fetched entities
+        if ($this->post_query !== null && $results !== []) {
+            $this->post_query->__invoke($this->manager, $results);
+        }
+
+        foreach ($results as $item) {
             yield $item;
         }
     }

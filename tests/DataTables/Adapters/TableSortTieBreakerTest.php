@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace App\Validator\Constraints;
 namespace App\Tests\DataTables\Adapters;
 
+use App\DataTables\AttachmentDataTable;
 use App\DataTables\PartsDataTable;
 use App\DataTables\PlannedBuildsDataTable;
 use App\DataTables\ProjectBomEntriesDataTable;
@@ -38,7 +39,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
 #[Group('DB')]
-final class TwoStepORMAdapterTest extends KernelTestCase
+final class TableSortTieBreakerTest extends KernelTestCase
 {
     public static function sortProvider(): \Iterator
     {
@@ -47,6 +48,7 @@ final class TwoStepORMAdapterTest extends KernelTestCase
         //The name is used for parts without an SI value, so the ID must come after it
         yield 'SI value' => [PartsDataTable::class, 'si_value', 'asc', '/NATSORT\(part\.name\) ASC, part\.id ASC$/'];
         yield 'BOM entries' => [ProjectBomEntriesDataTable::class, 'name', 'asc', '/ASC, bom_entry\.id ASC$/'];
+        yield 'attachments' => [AttachmentDataTable::class, 'name', 'desc', '/NATSORT\(attachment\.name\) DESC, attachment\.id DESC$/'];
         yield 'planned builds' => [PlannedBuildsDataTable::class, 'addedDate', 'desc', '/DESC, planned_build\.id DESC$/'];
     }
 
