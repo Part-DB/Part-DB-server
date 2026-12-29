@@ -121,6 +121,24 @@ class GetPartPreviewImageProcessorTest extends WebTestCase
         self::assertSame(base64_encode(self::PNG_BYTES), $result->content[0]->data);
     }
 
+    public function testRefersToAttachmentContentForSVG(): void
+    {
+        $attachment = new PartAttachment();
+        $attachment->setName('own.svg');
+        $attachment->setAttachmentType($this->attachmentType);
+        $attachment->setElement($this->part);
+        $attachment->setInternalPath($this->createInternalPicture('own.svg'));
+        $this->em->persist($attachment);
+        $this->part->setMasterPictureAttachment($attachment);
+        $this->em->flush();
+
+        $result = $this->processor->process(new ElementByIdInput(id: $this->part->getID()), $this->getOperation());
+
+        self::assertFalse($result->isError);
+        self::assertInstanceOf(TextContent::class, $result->content[0]);
+        self::assertStringContainsString('attachment id '.$attachment->getID(), $result->content[0]->text);
+    }
+
     public function testFallsBackToFootprintPictureWhenPartHasNone(): void
     {
         $footprint = $this->em->getRepository(Footprint::class)->findOneBy([]);

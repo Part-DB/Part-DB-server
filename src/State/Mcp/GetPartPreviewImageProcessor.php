@@ -89,6 +89,12 @@ final readonly class GetPartPreviewImageProcessor implements ProcessorInterface
 
         if ($attachment->hasInternal() && $this->attachmentManager->isInternalFileExisting($attachment)) {
             $path = $this->attachmentManager->toAbsoluteInternalFilePath($attachment);
+            if (null !== $path && $attachment->getExtension() === 'svg') {
+                //Most AI models do not support SVG files as images
+                return CallToolResult::success([
+                    new TextContent(sprintf('The preview picture of part with id %d is an SVG file, which can not be returned as image. Use get_attachment_content with the attachment id %d to get its source.', $data->id, $attachment->getID())),
+                ]);
+            }
             if (null !== $path) {
                 return CallToolResult::success([ImageContent::fromFile($path)]);
             }

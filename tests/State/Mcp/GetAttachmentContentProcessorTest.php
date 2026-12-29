@@ -139,6 +139,15 @@ class GetAttachmentContentProcessorTest extends WebTestCase
         self::assertSame(base64_encode($png), $result->content[1]->data);
     }
 
+    public function testSVGIsReturnedAsFileInsteadOfImage(): void
+    {
+        $attachment = $this->createInternalAttachment('symbol.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+        $result = $this->processor->process(new ElementByIdInput(id: $attachment->getID()), $this->getOperation());
+
+        self::assertInstanceOf(EmbeddedResource::class, $result->content[1]);
+    }
+
     public function testBinaryNonPictureFileIsReturnedAsBlobResource(): void
     {
         $attachment = $this->createInternalAttachment('data.bin', "\x00\x01\x02\xFF");

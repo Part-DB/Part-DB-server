@@ -105,7 +105,8 @@ class GetAttachmentContentProcessor implements ProcessorInterface
 
         $uri = sprintf('attachment://%d/%s', $attachment->getID(), $attachment->getFilename());
 
-        $fileContent = $attachment->isPicture()
+        //SVG files are text, and not supported as images by most AI models
+        $fileContent = $attachment->isPicture() && $attachment->getExtension() !== 'svg'
             ? ImageContent::fromFile($path)
             : EmbeddedResource::fromFile($uri, $path);
 
