@@ -136,7 +136,8 @@ class SamlUserFactory implements SamlUserFactoryInterface, EventSubscriberInterf
             if ($saml_role === '*') {
                 continue;
             }
-            if (in_array($saml_role, $roles, true)) {
+            //PHP converts numeric array keys to integers
+            if (in_array((string) $saml_role, $roles, true)) {
                 return (int) $group_id;
             }
         }

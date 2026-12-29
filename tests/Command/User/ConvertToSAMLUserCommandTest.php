@@ -65,4 +65,24 @@ final class ConvertToSAMLUserCommandTest extends KernelTestCase
         $this->assertTrue($user->isSamlUser());
         $this->assertSame(SamlUserFactory::SAML_PASSWORD_PLACEHOLDER, $user->getPassword());
     }
+
+    public function testPasswordChangeIsNotNeededAfterwards(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(User::class)->findOneBy(['name' => 'user'])->setNeedPwChange(true);
+        $em->flush();
+        self::ensureKernelShutdown();
+
+        $this->assertFalse($this->convert(['yes', 'yes'])->isNeedPwChange());
+    }
+
+    public function testPasswordOfLocalUserIsNotRemoved(): void
+    {
+        $tester = new CommandTester((new Application(self::bootKernel()))->find('partdb:users:convert-to-saml-user'));
+        $tester->setInputs(['yes', 'yes']);
+
+        $this->assertSame(1, $tester->execute(['user' => 'user', '--to-local' => true]));
+        $user = self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $this->assertNotSame(SamlUserFactory::SAML_PASSWORD_PLACEHOLDER, $user->getPassword());
+    }
 }

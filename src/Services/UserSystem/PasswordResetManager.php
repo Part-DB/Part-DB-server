@@ -58,6 +58,11 @@ class PasswordResetManager
             return;
         }
 
+        //These users can not log in with a password, so a new one would be useless
+        if ($user->isSamlUser() || $user->isDisabled()) {
+            return;
+        }
+
         $unencrypted_token = md5(random_bytes(32));
         $user->setPwResetToken($this->passwordEncoder->hash($unencrypted_token));
 
@@ -116,6 +121,11 @@ class PasswordResetManager
             return false;
         }
 
+        //The user could be changed, after the mail was sent
+        if ($user->isSamlUser() || $user->isDisabled()) {
+            return false;
+        }
+
         //Check if token is expired yet
         if ($user->getPwResetExpires() < new \DateTimeImmutable()) {
             return false;
@@ -128,6 +138,8 @@ class PasswordResetManager
 
         //When everything was valid, apply the new password
         $user->setPassword($this->userPasswordEncoder->hashPassword($user, $new_password));
+        //The user has just chosen a new password
+        $user->setNeedPwChange(false);
 
         //Remove token
         $user->setPwResetToken(null);

@@ -81,6 +81,11 @@ final class PasswordChangeNeededSubscriber implements EventSubscriberInterface
             return;
         }
 
+        //The password and the 2FA methods of SAML users are managed by the identity provider, they can not change them here
+        if ($user->isSamlUser()) {
+            return;
+        }
+
         //If the user is impersonated, we don't need to redirect him
         if ($this->security->isGranted('IS_IMPERSONATOR')) {
             return;

@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\UserSystem;
 
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Entity\UserSystem\User;
 use App\Services\UserSystem\PasswordResetManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,5 +57,46 @@ final class PasswordResetManagerTest extends KernelTestCase
         self::getContainer()->get(PasswordResetManager::class)->request('user');
 
         $this->assertNotNull($savedToken);
+    }
+
+    public static function usersWithoutPasswordProvider(): \Iterator
+    {
+        yield 'SAML user' => [true, false];
+        yield 'disabled user' => [false, true];
+    }
+
+    #[DataProvider('usersWithoutPasswordProvider')]
+    public function testUsersWhoCanNotUseAPassword(bool $saml, bool $disabled): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $manager = self::getContainer()->get(PasswordResetManager::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->setSamlUser($saml)->setDisabled($disabled);
+        $em->flush();
+
+        $manager->request('user');
+        $this->assertNull($user->getPwResetToken());
+        $this->assertCount(0, self::getMailerMessages());
+
+        //The user was changed after the mail was sent
+        $this->setToken($user);
+        $this->assertFalse($manager->setNewPassword('user', 'token', 'new password'));
+    }
+
+    public function testPasswordDoesNotHaveToBeChangedAgain(): void
+    {
+        $user = self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'user']);
+        $user->setNeedPwChange(true);
+        $this->setToken($user);
+
+        $this->assertTrue(self::getContainer()->get(PasswordResetManager::class)->setNewPassword('user', 'token', 'new password'));
+        $this->assertFalse($user->isNeedPwChange());
+    }
+
+    private function setToken(User $user): void
+    {
+        $hasher = self::getContainer()->get(PasswordHasherFactoryInterface::class)->getPasswordHasher(User::class);
+        $user->setPwResetToken($hasher->hash('token'))->setPwResetExpires(new \DateTimeImmutable('+1 hour'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 }

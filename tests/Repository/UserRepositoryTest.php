@@ -99,4 +99,18 @@ final class UserRepositoryTest extends WebTestCase
         $this->assertTrue($em->contains($user));
         $this->assertFalse($user->getPermissions()->getPermissionValue('parts', 'read'));
     }
+
+    public function testUsersWithSameEmailAreFoundByNameOnly(): void
+    {
+        $this->repo->findByUsername('noread')->setEmail('user@invalid.invalid');
+        self::getContainer()->get('doctrine')->getManager()->flush();
+
+        $this->assertNull($this->repo->findByEmailOrName('user@invalid.invalid'));
+        $this->assertSame('user', $this->repo->findByEmailOrName('user')?->getUsername());
+
+        //The name of a user has priority over the email of another one
+        $this->repo->findByUsername('noread')->setEmail('admin');
+        self::getContainer()->get('doctrine')->getManager()->flush();
+        $this->assertSame('admin', $this->repo->findByEmailOrName('admin')?->getUsername());
+    }
 }

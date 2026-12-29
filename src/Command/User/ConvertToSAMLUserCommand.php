@@ -79,6 +79,12 @@ class ConvertToSAMLUserCommand extends Command
 
         $io->info('User found: '.$user->getFullName(true) . ': '.$user->getEmail().' [ID: ' . $user->getID() . ']');
 
+        if ($user->isSamlUser() !== $to_local) {
+            $io->error(sprintf('This user already is a %s user. Nothing was changed.', $to_local ? 'local' : 'SAML'));
+
+            return Command::FAILURE;
+        }
+
         if ($to_local) {
             return $this->toLocal($user, $io);
         }
@@ -115,6 +121,8 @@ class ConvertToSAMLUserCommand extends Command
         }
 
         $user->setSamlUser(true);
+        //SAML users can not change their password in Part-DB
+        $user->setNeedPwChange(false);
         $user->setPassword(SamlUserFactory::SAML_PASSWORD_PLACEHOLDER);
 
         $this->entityManager->flush();

@@ -88,4 +88,11 @@ final class SamlUserFactoryTest extends WebTestCase
         $this->assertSame(4, $this->service->mapSAMLRolesToLocalGroupID(['entry1', 'entry2'], $mapping));
         $this->assertSame(4, $this->service->mapSAMLRolesToLocalGroupID([], $mapping));
     }
+
+    public function testNumericRolesAreMapped(): void
+    {
+        $mapping = json_decode('{"1001": 2, "*": 3}', true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(2, $this->service->mapSAMLRolesToLocalGroupID(['1001'], $mapping));
+        $this->assertSame(3, $this->service->mapSAMLRolesToLocalGroupID(['1002'], $mapping));
+    }
 }
