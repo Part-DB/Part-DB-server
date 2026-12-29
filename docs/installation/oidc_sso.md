@@ -61,8 +61,9 @@ Afterward, a button to log in via SSO is shown on the login page of Part-DB.
 
 ### User information
 
-On the first login, a new user is created in Part-DB. The following claims from the userinfo endpoint of the provider are
-used to fill out the user information, and are updated on every login. They are normally provided, if the scopes `profile`
+On the first login, a new user is created in Part-DB. The following claims from the userinfo endpoint or the ID token
+of the provider are used to fill out the user information, and are updated on every login. If a claim is contained in
+both, the value from the userinfo endpoint is used. They are normally provided, if the scopes `profile`
 and `email` are requested (which is the default, see `OIDC_SCOPES`):
 
 | Claim                                             | Part-DB user field                                            |
@@ -89,18 +90,48 @@ OIDC_ROLE_MAPPING='{"admin": 1, "editor": 3, "*": 2}'
 The first matching role is used, so the order is important. `*` matches all users which have no other matching role.
 
 The roles have to be contained in the claim configured by `OIDC_ROLES_CLAIM` (`groups` by default), either as a list or as
-a single string. The claim must be on the top level of the response of the userinfo endpoint. Some providers require an
+a single string. The claim must be on the top level of the ID token or the response of the userinfo endpoint. Some providers require an
 additional scope for it, which you can add to `OIDC_SCOPES` (e.g. `OIDC_SCOPES="openid profile email groups"`).
 
 In Keycloak, you have to add a mapper to the `partdb-dedicated` client scope. Choose `Group Membership` (and disable
-`Full group path`) or `User Client Role`/`User Realm Role`, set `Token Claim Name` to `groups` and enable `Add to userinfo`.
-
-{: .important }
-> Microsoft Entra ID does not return groups or the `preferred_username` via its userinfo endpoint. You have to use another
-> claim as username there, and the groups of the users have to be assigned manually in Part-DB.
+`Full group path`) or `User Client Role`/`User Realm Role`, set `Token Claim Name` to `groups` and enable `Add to userinfo`
+or `Add to ID token`.
 
 By default, the group is updated on every login. Set `OIDC_UPDATE_GROUP_ON_LOGIN` to `0`, if the group should only be
 assigned on the first login.
+
+## Microsoft Entra ID
+
+Create a new app registration in the Entra admin center, with accounts from your own organization only (single tenant):
+
+* Add a platform of type `Web`, with the redirect URIs `https://partdb.yourdomain.invalid/oidc/callback` and
+  `https://partdb.yourdomain.invalid/` (the second one is required for the logout)
+* Create a client secret under `Certificates & secrets`, and copy its value (not its ID). It expires after some time and
+  has to be renewed then.
+
+```
+OIDC_ENABLED=1
+OIDC_ISSUER="https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0"
+OIDC_CLIENT_ID="<Application (client) ID>"
+OIDC_CLIENT_SECRET="<Value of the client secret>"
+```
+
+The tenant ID is required in the issuer, `common` or `organizations` do not work. The username in Part-DB is the
+`preferred_username`, which normally is the user principal name (e.g. `user@yourdomain.invalid`).
+
+By default, all users of your tenant can log in to Part-DB. To restrict this, enable `Assignment required` in the
+properties of the corresponding enterprise application, and assign the allowed users or groups to it.
+
+To map users to Part-DB groups, there are two possibilities:
+
+* **App roles** (recommended): Create app roles in the app registration, and assign them to users or groups in the
+  enterprise application. Set `OIDC_ROLES_CLAIM="roles"`, and use the values of the roles in the mapping, e.g.
+  `OIDC_ROLE_MAPPING='{"admin": 1, "*": 2}'`.
+* **Groups**: Add a groups claim to the ID token under `Token configuration`. The claim contains the object IDs of the
+  groups by default, so you have to use them in the mapping, e.g.
+  `OIDC_ROLE_MAPPING='{"9f3c1a52-0000-0000-0000-000000000000": 1, "*": 2}'`. Choose `Groups assigned to the application`
+  if possible: Entra ID leaves out the groups completely if a user is in more than 200 of them, and Part-DB then
+  handles the user as if they had no group.
 
 ## Use OIDC login for existing users
 

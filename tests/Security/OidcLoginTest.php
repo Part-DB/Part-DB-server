@@ -50,6 +50,9 @@ final class OidcLoginTest extends WebTestCase
 
     private string $nonce = '';
     private array $claims = [];
+    /** @var array<string, mixed> Claims which are only contained in the ID token */
+    private array $idTokenClaims = [];
+    private ?string $userInfoSubject = 'subject';
     private ?int $authTime = null;
 
     protected function setUp(): void
@@ -98,13 +101,14 @@ final class OidcLoginTest extends WebTestCase
                 'jwks_uri' => $this->issuer.'/jwks',
                 'end_session_endpoint' => $this->issuer.'/logout',
             ],
+            //Like Entra ID, do not specify the optional "alg" of the key
             '/jwks' => ['keys' => [[
-                'kty' => 'RSA', 'use' => 'sig', 'alg' => 'RS256', 'kid' => 'test',
+                'kty' => 'RSA', 'use' => 'sig', 'kid' => 'test',
                 'n' => self::base64Url(openssl_pkey_get_details($this->key)['rsa']['n']),
                 'e' => self::base64Url(openssl_pkey_get_details($this->key)['rsa']['e']),
             ]]],
             '/token' => ['access_token' => 'access', 'token_type' => 'Bearer', 'expires_in' => 300, 'id_token' => $this->idToken()],
-            '/userinfo' => ['sub' => 'subject'] + $this->claims,
+            '/userinfo' => array_filter(['sub' => $this->userInfoSubject]) + $this->claims,
         });
     }
 
@@ -115,7 +119,7 @@ final class OidcLoginTest extends WebTestCase
 
     private function idToken(): string
     {
-        $payload = ['iss' => $this->issuer, 'sub' => 'subject', 'aud' => 'partdb', 'iat' => time(), 'exp' => time() + 300, 'nonce' => $this->nonce];
+        $payload = ['iss' => $this->issuer, 'sub' => 'subject', 'aud' => 'partdb', 'iat' => time(), 'exp' => time() + 300, 'nonce' => $this->nonce] + $this->idTokenClaims;
         if ($this->authTime !== null) {
             $payload['auth_time'] = $this->authTime;
         }
@@ -129,7 +133,11 @@ final class OidcLoginTest extends WebTestCase
     private function login(string $username, array $claims = []): void
     {
         $this->claims = ['preferred_username' => $username] + $claims;
+        $this->startAndFinishLogin();
+    }
 
+    private function startAndFinishLogin(): void
+    {
         $this->client->request('GET', '/oidc/start');
         $params = $this->assertRedirectsToProvider('/auth');
         self::assertSame('http://localhost/oidc/callback', $params['redirect_uri']);
@@ -185,6 +193,36 @@ final class OidcLoginTest extends WebTestCase
         self::assertSame($user->getID(), $updated?->getID());
         self::assertSame('second@example.org', $updated->getEmail());
         self::assertSame(2, $updated->getGroup()?->getID());
+    }
+
+    /**
+     * Microsoft Entra ID returns the username and groups only in the ID token
+     */
+    public function testClaimsFromIdToken(): void
+    {
+        $this->claims = ['email' => 'userinfo@example.org', 'given_name' => 'First'];
+        $this->idTokenClaims = ['preferred_username' => 'user@tenant.example', 'groups' => ['admin'], 'email' => 'token@example.org'];
+        $this->startAndFinishLogin();
+        self::assertResponseRedirects('http://localhost/');
+
+        $user = $this->findUser('user@tenant.example');
+        self::assertTrue($user?->isSamlUser());
+        self::assertSame('First', $user->getFirstName());
+        self::assertSame(1, $user->getGroup()?->getID());
+        //The userinfo endpoint takes precedence
+        self::assertSame('userinfo@example.org', $user->getEmail());
+    }
+
+    public function testMismatchingSubjectIsRejected(): void
+    {
+        $this->idTokenClaims = ['preferred_username' => 'oidc_login_test'];
+        //A missing subject must not be taken from the ID token
+        foreach (['other', null] as $subject) {
+            $this->userInfoSubject = $subject;
+            $this->startAndFinishLogin();
+            self::assertResponseRedirects('http://localhost/en/login');
+            self::assertNull($this->findUser('oidc_login_test'));
+        }
     }
 
     public function testGroupIsKeptIfUpdateIsDisabled(): void
