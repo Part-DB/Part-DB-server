@@ -27,6 +27,7 @@ use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\AttachmentType;
 use App\Entity\Attachments\AttachmentUpload;
 use App\Exceptions\AttachmentDownloadException;
+use App\Exceptions\AttachmentUploadException;
 use App\Services\EntitySystem\EntityConfigRegistry;
 use App\Services\InfoProviderSystem\UploadedDocumentStorage;
 use App\Settings\SystemSettings\AttachmentsSettings;
@@ -41,6 +42,7 @@ use RuntimeException;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Mime\MimeTypesInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -52,6 +54,15 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 class AttachmentSubmitHandler
 {
     private ?int $max_upload_size_bytes = null;
+
+    /** The maximum length of the original filename (length of the database column) */
+    private const MAX_ORIGINAL_FILENAME_LENGTH = 255;
+
+    /** The maximum length of the attachment name in the filename on disk, as most filesystems only allow 255 bytes */
+    private const MAX_NAME_PART_LENGTH = 100;
+
+    /** The maximum length of the extension in the filename on disk */
+    private const MAX_EXTENSION_LENGTH = 20;
 
     protected const BLACKLISTED_EXTENSIONS = ['php', 'phtml', 'php2', 'php3', 'ph3', 'php4', 'ph4', 'php5', 'ph5', 'php6', 'php7', 'php8', 'phtm', 'pht', 'phpt', 'pgif', 'inc', 'sh',
         'asp', 'cgi', 'py', 'pl', 'rb', 'lua', 'cfm', 'cfml', 'cfc', 'exe', 'aspx', 'js', 'mjs', 'jsp', 'css', 'jar', 'war', 'ear', 'class',
@@ -68,6 +79,7 @@ class AttachmentSubmitHandler
         protected readonly SVGSanitizer $SVGSanitizer,
         private readonly UploadedDocumentStorage $uploadedDocumentStorage,
         private readonly EntityConfigRegistry $entityConfigRegistry,
+        private readonly AttachmentReverseSearch $attachmentReverseSearch,
         #[Autowire(env: "bool:ALLOW_ATTACHMENT_DOWNLOADS_FROM_LOCALNETWORK")]
         private readonly bool $allow_local_network_downloads = false,
     )
@@ -128,13 +140,13 @@ class AttachmentSubmitHandler
      */
     public function generateAttachmentFilename(Attachment $attachment, string $extension): string
     {
-        $extension = $this->normalizeExtension($extension);
+        $extension = substr($this->normalizeExtension($extension), 0, self::MAX_EXTENSION_LENGTH);
 
         //Use the (sanatized) attachment name as a filename part
-        $safeName = transliterator_transliterate(
+        $safeName = substr((string) transliterator_transliterate(
             'Any-Latin; Latin-ASCII; [^A-Za-z0-9_] remove; Lower()',
             $attachment->getName()
-        );
+        ), 0, self::MAX_NAME_PART_LENGTH);
 
         // Generate a 12-character URL-safe random string, which should avoid collisions and prevent from guessing file paths.
         $random = str_replace(['+', '/', '='], ['0', '1', '2'], base64_encode(random_bytes(9)));
@@ -176,6 +188,9 @@ class AttachmentSubmitHandler
      * @param AttachmentUpload|null  $upload     The upload options DTO. If it is null, it will be tried to get from the attachment option
      *
      * @return Attachment The attachment with the new filename (same instance as passed $attachment)
+     *
+     * @throws AttachmentDownloadException If the file could not be downloaded
+     * @throws AttachmentUploadException   If the given data can not be used as file
      */
     public function handleUpload(Attachment $attachment, ?AttachmentUpload $upload): Attachment
     {
@@ -191,14 +206,18 @@ class AttachmentSubmitHandler
         //If no file was uploaded, but we have base64 encoded data, create a file from it
         if (!$file && $upload->data !== null) {
             if (strlen($upload->data) > $this->getMaximumUserConfiguredUploadSize() * 4 / 3) { //Base64 encoding increases the size of the data by 4/3, so we have to check for that
-                throw new RuntimeException(
+                throw new AttachmentUploadException(
                     sprintf(
                         'The given base64 data is too big! Maximum size is %.1f MB!',
                         $this->getMaximumUserConfiguredUploadSize() / 1000 / 1000
                     ));
             }
 
-            $file = new UploadedBase64EncodedFile(new Base64EncodedFile($upload->data), $upload->filename ?? 'base64');
+            try {
+                $file = new UploadedBase64EncodedFile(new Base64EncodedFile($upload->data), $upload->filename ?? 'base64');
+            } catch (FileException $exception) {
+                throw new AttachmentUploadException('The given base64 data is invalid: '.$exception->getMessage(), previous: $exception);
+            }
         }
 
         //If a file uploaded to create a part from is referenced, load it now (it is not loaded earlier, as it can be big)
@@ -214,7 +233,7 @@ class AttachmentSubmitHandler
             //Check the file size, to avoid uploading too big files.
             //The file is not necessarily validated as it can also come from an Base64 source
             if ($file->getSize() > $this->getMaximumUserConfiguredUploadSize()) {
-                throw new RuntimeException(
+                throw new AttachmentUploadException(
                     sprintf(
                         'The uploaded file is too big! Maximum size is %.1f MB!',
                         $this->getMaximumUserConfiguredUploadSize() / 1000 / 1000
@@ -280,8 +299,7 @@ class AttachmentSubmitHandler
                 .DIRECTORY_SEPARATOR.$this->generateAttachmentFilename($attachment, 'txt');
 
             //Move file to new directory
-            $fs = new Filesystem();
-            $fs->rename($old_path, $new_path);
+            $this->moveOrCopyFile($attachment, $old_path, $new_path);
 
             //Update the attachment
             $attachment->setInternalPath($this->pathResolver->realPathToPlaceholder($new_path));
@@ -329,16 +347,35 @@ class AttachmentSubmitHandler
             .DIRECTORY_SEPARATOR.$this->generateAttachmentFilename($attachment, $ext);
 
         //Move file to new directory
-        $fs = new Filesystem();
-        //Ensure that the new path exists
-        $fs->mkdir(dirname($new_path));
-        $fs->rename($old_path, $new_path);
+        $this->moveOrCopyFile($attachment, $old_path, $new_path);
 
         //Save info to attachment entity
         $new_path = $this->pathResolver->realPathToPlaceholder($new_path);
         $attachment->setInternalPath($new_path);
 
         return $attachment;
+    }
+
+    /**
+     * Moves the file of the given attachment to the new path. If other attachments (e.g. of a cloned part) use the same
+     * file, it is copied instead, as they would lose their file otherwise.
+     */
+    private function moveOrCopyFile(Attachment $attachment, string $old_path, string $new_path): void
+    {
+        $other_users = array_filter(
+            $this->attachmentReverseSearch->findAttachmentsByFile(new \SplFileInfo($old_path)),
+            static fn (Attachment $other): bool => $other !== $attachment
+        );
+
+        $fs = new Filesystem();
+        //Ensure that the new path exists
+        $fs->mkdir(dirname($new_path));
+
+        if ($other_users === []) {
+            $fs->rename($old_path, $new_path);
+        } else {
+            $fs->copy($old_path, $new_path);
+        }
     }
 
     /**
@@ -352,7 +389,7 @@ class AttachmentSubmitHandler
     {
         //Check if we are allowed to download files
         if (!$this->settings->allowDownloads) {
-            throw new RuntimeException('Download of attachments is not allowed!');
+            throw new AttachmentDownloadException('Download of attachments is not allowed!');
         }
 
         $url = $attachment->getExternalPath();
@@ -437,11 +474,11 @@ class AttachmentSubmitHandler
 
             //If we don't know filename yet, try to determine it out of url
             if ('' === $filename) {
-                $filename = basename((string) parse_url((string) $url, PHP_URL_PATH));
+                $filename = self::getFilenameFromURL((string) $url);
             }
 
             //Set original file
-            $attachment->setFilename($filename);
+            $attachment->setFilename(self::limitFilenameLength($filename));
 
             //Check if we have an extension given
             $pathinfo = pathinfo($filename);
@@ -495,6 +532,25 @@ class AttachmentSubmitHandler
             $filename = $parameters['filename'];
         }
 
+        return self::sanitizeFilename($filename);
+    }
+
+    /**
+     * Determines the (decoded) filename from the path of the given URL.
+     * Returns an empty string, if the URL contains no usable filename.
+     */
+    public static function getFilenameFromURL(string $url): string
+    {
+        $path = parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) ? self::sanitizeFilename(rawurldecode(basename($path))) : '';
+    }
+
+    /**
+     * Removes everything from an external filename, which can not be part of a filename.
+     */
+    private static function sanitizeFilename(string $filename): string
+    {
         //Some servers send non UTF-8 bytes, which could not be saved in the database
         if (!mb_check_encoding($filename, 'UTF-8')) {
             $filename = mb_convert_encoding($filename, 'UTF-8', 'ISO-8859-1');
@@ -504,6 +560,21 @@ class AttachmentSubmitHandler
         $filename = (string) preg_replace(['#^.*[/\\\\]#s', '#[\x00-\x1F\x7F]#'], '', $filename);
 
         return in_array($filename, ['.', '..'], true) ? '' : $filename;
+    }
+
+    /**
+     * Shortens the filename to the length, which can be stored in the database. The extension is kept.
+     */
+    private static function limitFilenameLength(string $filename): string
+    {
+        if (mb_strlen($filename) <= self::MAX_ORIGINAL_FILENAME_LENGTH) {
+            return $filename;
+        }
+
+        $extension = pathinfo($filename, PATHINFO_EXTENSION);
+        $suffix = $extension !== '' && mb_strlen($extension) <= self::MAX_EXTENSION_LENGTH ? '.'.$extension : '';
+
+        return mb_substr($filename, 0, self::MAX_ORIGINAL_FILENAME_LENGTH - mb_strlen($suffix)).$suffix;
     }
 
     /**
@@ -547,7 +618,7 @@ class AttachmentSubmitHandler
         //reset any external paths the attachment might have had
         $attachment->setExternalPath(null);
         //And save original filename
-        $attachment->setFilename($file->getClientOriginalName());
+        $attachment->setFilename(self::limitFilenameLength($file->getClientOriginalName()));
 
         return $attachment;
     }

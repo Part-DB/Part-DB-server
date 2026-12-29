@@ -27,6 +27,7 @@ use App\Entity\Attachments\PartAttachment;
 use App\Entity\Parts\Part;
 use App\Exceptions\AttachmentDownloadException;
 use App\Services\Attachments\AttachmentPathResolver;
+use App\Services\Attachments\AttachmentReverseSearch;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Services\Attachments\FileTypeFilterTools;
 use App\Services\Attachments\SVGSanitizer;
@@ -78,6 +79,7 @@ final class AttachmentSubmitHandlerDownloadTest extends KernelTestCase
             $container->get(SVGSanitizer::class),
             $container->get(UploadedDocumentStorage::class),
             $container->get(EntityConfigRegistry::class),
+            $container->get(AttachmentReverseSearch::class),
             //The mock client does not resolve hosts, so the private network check must not wrap it
             true,
         );
@@ -178,5 +180,33 @@ final class AttachmentSubmitHandlerDownloadTest extends KernelTestCase
 
         $this->assertSame($expected, $attachment->getFilename());
         $this->assertStringEndsWith('.pdf', (string) $attachment->getInternalPath());
+    }
+
+    public static function urlFilenameProvider(): \Iterator
+    {
+        yield 'encoded' => ['https://example.com/My%20Data%C3%A4.pdf?a=b', 'My Dataä.pdf'];
+        yield 'encoded directory' => ['https://example.com/a%2F..%2Fb.pdf', 'b.pdf'];
+        yield 'too long for the database' => ['https://example.com/'.str_repeat('l', 400).'.pdf', str_repeat('l', 251).'.pdf'];
+        yield 'too long without extension' => ['https://example.com/'.str_repeat('l', 400), str_repeat('l', 255)];
+    }
+
+    #[DataProvider('urlFilenameProvider')]
+    public function testFilenameFromURL(string $url, string $expected): void
+    {
+        $attachment = $this->createAttachment();
+        $attachment->setExternalPath($url);
+        $this->createHandler(new MockHttpClient(new MockResponse('%PDF-1.4 content')))
+            ->handleUpload($attachment, new AttachmentUpload(file: null, downloadUrl: true));
+
+        self::assertSame($expected, $attachment->getFilename());
+    }
+
+    public function testDisabledDownloadsThrowDownloadException(): void
+    {
+        $handler = $this->createHandler(new MockHttpClient());
+        static::getContainer()->get(AttachmentsSettings::class)->allowDownloads = false;
+
+        $this->expectException(AttachmentDownloadException::class);
+        $handler->handleUpload($this->createAttachment(), new AttachmentUpload(file: null, downloadUrl: true));
     }
 }

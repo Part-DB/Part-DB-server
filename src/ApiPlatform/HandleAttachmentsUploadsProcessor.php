@@ -27,10 +27,13 @@ use ApiPlatform\Metadata\DeleteOperationInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Attachments\Attachment;
+use App\Exceptions\AttachmentDownloadException;
+use App\Exceptions\AttachmentUploadException;
 use App\Services\Attachments\AttachmentSubmitHandler;
 use App\Services\Attachments\FileTypeFilterTools;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -81,7 +84,15 @@ final readonly class HandleAttachmentsUploadsProcessor implements ProcessorInter
                     'The attachment type does not allow this file type. The filename must match the filter "%s".', $filter));
             }
 
-            $this->attachmentSubmitHandler->handleUpload($data, $upload);
+            try {
+                $this->attachmentSubmitHandler->handleUpload($data, $upload);
+            } catch (AttachmentDownloadException|AttachmentUploadException $exception) {
+                //If the file could not be stored, it is a problem of the server and not of the request
+                if ($exception->getPrevious() instanceof IOExceptionInterface) {
+                    throw $exception;
+                }
+                throw new UnprocessableEntityHttpException($exception->getMessage(), $exception);
+            }
         }
 
         return $this->persistProcessor->process($data, $operation, $uriVariables, $context);

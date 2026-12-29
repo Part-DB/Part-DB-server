@@ -23,6 +23,10 @@ declare(strict_types=1);
 
 namespace App\Tests\ApiPlatform;
 
+use App\Exceptions\AttachmentDownloadException;
+use App\Exceptions\AttachmentUploadException;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\State\ProcessorInterface;
 use App\ApiPlatform\HandleAttachmentsUploadsProcessor;
@@ -98,5 +102,27 @@ final class HandleAttachmentsUploadsProcessorTest extends TestCase
     {
         $processor = $this->createProcessor(canShowPrivate: false, expectUpload: true);
         $processor->process($this->createAttachment($secure, $requestedPrivate), new Patch());
+    }
+
+    public static function uploadErrorProvider(): \Iterator
+    {
+        yield 'invalid data' => [new AttachmentUploadException('Invalid'), UnprocessableEntityHttpException::class];
+        yield 'failed download' => [new AttachmentDownloadException('Status code: 404'), UnprocessableEntityHttpException::class];
+        yield 'file can not be stored' => [new AttachmentDownloadException('Storage error', previous: new IOException('Disk full')), AttachmentDownloadException::class];
+    }
+
+    /**
+     * @param class-string<\Throwable> $expected
+     */
+    #[DataProvider('uploadErrorProvider')]
+    public function testUploadErrorsAreReported(\Throwable $exception, string $expected): void
+    {
+        $submitHandler = self::createStub(AttachmentSubmitHandler::class);
+        $submitHandler->method('handleUpload')->willThrowException($exception);
+        $processor = new HandleAttachmentsUploadsProcessor(self::createStub(ProcessorInterface::class), self::createStub(ProcessorInterface::class),
+            $submitHandler, self::createStub(FileTypeFilterTools::class), self::createStub(Security::class));
+
+        $this->expectException($expected);
+        $processor->process($this->createAttachment(false, null), new Patch());
     }
 }

@@ -139,8 +139,9 @@ class AttachmentFormType extends AbstractType
             if (!$file instanceof UploadedFile) {
                 //When no file was uploaded, but a URL was entered, try to determine the attachment name from the URL
                 if ((trim($attachment->getName()) === '') && ($attachment->getURL() !== null && $attachment->getURL() !== '')) {
-                    $name = basename(parse_url($attachment->getURL(), PHP_URL_PATH));
-                    $attachment->setName($name);
+                    $name = AttachmentSubmitHandler::getFilenameFromURL($attachment->getURL());
+                    //Not every URL has a path with a filename (e.g. https://example.com)
+                    $attachment->setName($name !== '' ? $name : (string) $attachment->getHost());
                 }
 
                 return;

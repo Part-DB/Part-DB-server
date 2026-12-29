@@ -27,6 +27,7 @@ use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentUpload;
 use App\Exceptions\AttachmentDownloadException;
 use App\Services\Attachments\AttachmentSubmitHandler;
+use App\Settings\SystemSettings\AttachmentsSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -39,7 +40,7 @@ use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 class DownloadAttachmentsCommand extends Command
 {
     public function __construct(private readonly AttachmentSubmitHandler $attachmentSubmitHandler,
-        private readonly EntityManagerInterface $entityManager)
+        private readonly EntityManagerInterface $entityManager, private readonly AttachmentsSettings $settings)
     {
         parent::__construct();
     }
@@ -53,6 +54,11 @@ class DownloadAttachmentsCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+
+        if (!$this->settings->allowDownloads) {
+            $io->error('The download of attachments is disabled in the settings. Enable it there to use this command.');
+            return Command::FAILURE;
+        }
 
         $qb = $this->entityManager->createQueryBuilder();
         $qb->select('attachment')
