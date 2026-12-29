@@ -24,6 +24,7 @@ namespace App\Tests\Services\System;
 
 use App\Services\System\BackupManager;
 use App\Services\System\CommandRunHelper;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
@@ -168,6 +169,30 @@ final class BackupManagerTest extends KernelTestCase
                 $this->createBackup($dir, [$file => 'content']);
                 self::assertSame($contains_attachments, $manager->getBackupDetails('test.zip')['contains_attachments'] ?? null, $file);
             }
+        });
+    }
+
+    public function testRestoringAttachmentsDoesNotReplaceTheDatabase(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            (new Filesystem())->dumpFile($dir.'/uploads/app.db', 'current');
+            $this->createBackup($dir, [
+                'uploads/app.db' => 'old',
+                'uploads/oauth_private.key' => 'key',
+                'uploads/part/1/datasheet.pdf' => 'pdf',
+            ]);
+
+            $connection = self::createStub(Connection::class);
+            $connection->method('getParams')->willReturn(['path' => $dir.'/uploads/app.db']);
+            $entityManager = self::createStub(EntityManagerInterface::class);
+            $entityManager->method('getConnection')->willReturn($connection);
+
+            $result = $this->createManager($dir, $entityManager)->restoreBackup('test.zip', false, false, true);
+
+            self::assertNull($result['error']);
+            self::assertStringEqualsFile($dir.'/uploads/app.db', 'current');
+            self::assertStringEqualsFile($dir.'/uploads/oauth_private.key', 'key');
+            self::assertStringEqualsFile($dir.'/uploads/part/1/datasheet.pdf', 'pdf');
         });
     }
 

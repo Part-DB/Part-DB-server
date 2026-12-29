@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Services\System\SQLiteDatabaseFile;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Spatie\DbDumper\Databases\PostgreSql;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -24,6 +25,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\ExecutableFinder;
 
 #[AsCommand('partdb:backup', 'Backup the files and the database of Part-DB')]
@@ -59,6 +61,9 @@ class BackupCommand extends Command
     {
         try {
             return $this->createBackup($input, $output);
+        } catch (ZipException|\RuntimeException $e) { //E.g. if a file is not readable
+            (new SymfonyStyle($input, $output))->error('The backup could not be created: '.$e->getMessage());
+            return Command::FAILURE;
         } finally {
             foreach ($this->temporary_files as $file) {
                 if (is_file($file)) {
@@ -100,6 +105,13 @@ class BackupCommand extends Command
             && file_exists($output_filepath)
             && !$io->confirm('The file '.realpath($output_filepath).' already exists. Do you want to overwrite it?', false)) {
             $io->error('Backup aborted!');
+            return Command::FAILURE;
+        }
+
+        $output_dir = dirname((string) $output_filepath);
+        if (!is_dir($output_dir) || !is_writable($output_dir)) {
+            $io->error(sprintf('The folder "%s" does not exist or is not writable!', $output_dir));
+
             return Command::FAILURE;
         }
 
@@ -189,11 +201,7 @@ class BackupCommand extends Command
     {
         $this->configureDumper($connectionParams, $dumper);
 
-        $tmp_file = tempnam(sys_get_temp_dir(), 'partdb_sql_dump');
-        if ($tmp_file === false) {
-            throw new \RuntimeException('Could not create a temporary file for the database dump!');
-        }
-        $this->temporary_files[] = $tmp_file;
+        $tmp_file = $this->createTemporaryFile();
 
         $dumper->dumpToFile($tmp_file);
         $zip->addFile($tmp_file, 'database.sql');
@@ -236,7 +244,16 @@ class BackupCommand extends Command
             }
         } elseif ($platform instanceof SQLitePlatform) {
             $io->note('SQLite database detected. Copy DB file to ZIP...');
-            $zip->addFile($params['path'], 'var/app.db');
+            try {
+                $tmp_file = $this->createTemporaryFile();
+                //Copying the file directly gives a corrupt database, if something is written to it at the same time
+                $connection->executeStatement('VACUUM INTO '.$connection->quote($tmp_file));
+            } catch (\Exception $e) {
+                $io->error('Could not copy database: '.$e->getMessage());
+
+                return false;
+            }
+            $zip->addFile($tmp_file, 'var/app.db');
         } else {
             $io->error('Unknown database platform. Could not backup database!');
 
@@ -244,6 +261,20 @@ class BackupCommand extends Command
         }
 
         return true;
+    }
+
+    /**
+     * Creates an empty temporary file, which is deleted after the backup.
+     */
+    private function createTemporaryFile(): string
+    {
+        $tmp_file = tempnam(sys_get_temp_dir(), 'partdb_sql_dump');
+        if ($tmp_file === false) {
+            throw new \RuntimeException('Could not create a temporary file for the database dump!');
+        }
+        $this->temporary_files[] = $tmp_file;
+
+        return $tmp_file;
     }
 
     protected function backupConfig(ZipFile $zip, SymfonyStyle $io): void
@@ -260,8 +291,13 @@ class BackupCommand extends Command
 
         //Add config/parameters.yaml and config/banner.md files
         $config_dir = $this->project_dir.'/config';
-        $zip->addFile($config_dir.'/parameters.yaml', 'config/parameters.yaml');
-        $zip->addFile($config_dir.'/banner.md', 'config/banner.md');
+        foreach (['parameters.yaml', 'banner.md'] as $file) {
+            if (file_exists($config_dir.'/'.$file)) {
+                $zip->addFile($config_dir.'/'.$file, 'config/'.$file);
+            } else {
+                $io->warning('Could not find config/'.$file.'. It is not part of the backup.');
+            }
+        }
 
         //Add kicad custom footprints and symbols files (they are generated, so they do not have to exist)
         foreach (['public/kicad/footprints_custom.txt', 'public/kicad/symbols_custom.txt'] as $file) {
@@ -276,11 +312,33 @@ class BackupCommand extends Command
         $io->note('Backing up attachments files...');
 
         //Add public attachments directory
-        $attachments_dir = $this->project_dir.'/public/media/';
-        $zip->addDirRecursive($attachments_dir, 'public/media/', ZipCompressionMethod::DEFLATED);
+        //The thumbnails are generated again when needed
+        $this->addAttachmentFolder($zip, $io, 'public/media', 'cache');
 
         //Add private attachments directory
-        $attachments_dir = $this->project_dir.'/uploads/';
-        $zip->addDirRecursive($attachments_dir, 'uploads/', ZipCompressionMethod::DEFLATED);
+        //The docker container puts a backup of the database there before each migration
+        $this->addAttachmentFolder($zip, $io, 'uploads', '.automigration-backup');
+    }
+
+    /**
+     * @param  string  $folder The folder relative to the project directory
+     * @param  string  $excluded The folder inside $folder, which should not be part of the backup
+     */
+    private function addAttachmentFolder(ZipFile $zip, SymfonyStyle $io, string $folder, string $excluded): void
+    {
+        $path = $this->project_dir.'/'.$folder;
+        if (!is_dir($path)) {
+            $io->warning('Could not find the folder '.$folder.'. It is not part of the backup.');
+            return;
+        }
+
+        $finder = (new Finder())->files()->in($path)->ignoreDotFiles(false)->ignoreVCS(false)
+            ->notPath('#^'.preg_quote($excluded, '#').'/#')
+            //The database is backed up separately
+            ->filter(fn (\SplFileInfo $file): bool => !SQLiteDatabaseFile::matches($this->entityManager->getConnection(), $file->getPathname()));
+
+        foreach ($finder as $file) {
+            $zip->addFile($file->getPathname(), $folder.'/'.str_replace('\\', '/', $file->getRelativePathname()), ZipCompressionMethod::DEFLATED);
+        }
     }
 }

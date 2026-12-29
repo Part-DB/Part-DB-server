@@ -31,6 +31,8 @@ use Psr\Log\LoggerInterface;
 use Shivas\VersioningBundle\Service\VersionManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -556,7 +558,12 @@ readonly class BackupManager
         // Restore uploads
         $uploads = $tempDir . '/uploads';
         if (is_dir($uploads)) {
-            $this->filesystem->mirror($uploads, $this->projectDir . '/uploads', null, ['override' => true]);
+            $target = $this->projectDir . '/uploads';
+            //Older backups can contain a copy of the database there, which must not replace the current one
+            $files = (new Finder())->in($uploads)->ignoreDotFiles(false)->ignoreVCS(false)
+                ->filter(fn (SplFileInfo $file): bool => !SQLiteDatabaseFile::matches($this->entityManager->getConnection(),
+                    $target . '/' . $file->getRelativePathname()));
+            $this->filesystem->mirror($uploads, $target, $files, ['override' => true]);
         }
     }
 }

@@ -24,6 +24,7 @@ namespace App\Tests\Command;
 
 use App\Command\BackupCommand;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -89,16 +90,78 @@ final class BackupCommandTest extends TestCase
         self::assertSame('My:Symbol', $this->readFromBackup('public/kicad/symbols_custom.txt'));
     }
 
-    private function runCommand(array $options): CommandTester
+    public function testSQLiteBackupIsConsistentDuringWrites(): void
     {
-        $connection = self::createStub(Connection::class);
-        $connection->method('getParams')->willReturn(['host' => 'localhost', 'dbname' => 'test', 'user' => 'test', 'password' => 'test']);
-        $connection->method('getDatabasePlatform')->willReturn(new PostgreSQLPlatform());
+        $database = $this->dir.'/live.db';
+        $writer = new \PDO('sqlite:'.$database);
+        $writer->exec('CREATE TABLE example (id INTEGER PRIMARY KEY, name TEXT); CREATE INDEX name ON example (name)');
+        $writer->exec('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 5000) INSERT INTO example SELECT x, hex(randomblob(200)) FROM c');
+        //These rows are only in the separate WAL file, and the last change is not committed yet
+        $writer->exec('PRAGMA journal_mode = WAL');
+        $writer->exec("INSERT INTO example VALUES (5001, 'new')");
+        $writer->exec('BEGIN');
+        $writer->exec('DELETE FROM example WHERE id < 100');
+
+        self::assertSame(Command::SUCCESS, $this->runCommand(['--database' => true], $database)->getStatusCode());
+
+        file_put_contents($this->dir.'/restored.db', $this->readFromBackup('var/app.db'));
+        $restored = new \PDO('sqlite:'.$this->dir.'/restored.db');
+        self::assertSame('ok', $restored->query('PRAGMA integrity_check')->fetchColumn());
+        self::assertSame(5001, (int) $restored->query('SELECT COUNT(*) FROM example')->fetchColumn());
+        self::assertSame([], $this->getDumps());
+    }
+
+    public function testBackupOnlyContainsNeededFiles(): void
+    {
+        $fs = new Filesystem();
+        $needed = ['public/media/part/1/image.png', 'public/media/part/cache/image.png', 'public/media/.htaccess', 'uploads/part/1/datasheet.pdf', 'uploads/oauth_private.key'];
+        foreach ([...$needed, 'public/media/cache/thumb/image.png', 'uploads/.automigration-backup/old.zip'] as $file) {
+            $fs->dumpFile($this->dir.'/'.$file, 'content');
+        }
+        $database = $this->dir.'/uploads/app.db';
+        (new \PDO('sqlite:'.$database))->exec('CREATE TABLE example (id INTEGER)');
+
+        self::assertSame(Command::SUCCESS, $this->runCommand(['--full' => true], $database)->getStatusCode());
+
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($this->dir.'/backup.zip'));
+        $files = array_map($zip->getNameIndex(...), range(0, $zip->numFiles - 1));
+        $zip->close();
+        self::assertEqualsCanonicalizing([...$needed, 'config/parameters.yaml', 'config/banner.md', 'var/app.db'], $files);
+    }
+
+    public function testMissingFilesAndFoldersDoNotPreventTheBackup(): void
+    {
+        unlink($this->dir.'/config/banner.md');
+        $tester = $this->runCommand(['--config' => true, '--attachments' => true]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode());
+        self::assertStringContainsString('config/banner.md', $tester->getDisplay());
+        self::assertSame('parameters: []', $this->readFromBackup('config/parameters.yaml'));
+    }
+
+    public function testMissingTargetFolderIsReported(): void
+    {
+        $tester = $this->runCommand(['output' => $this->dir.'/missing/backup.zip', '--config' => true]);
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('does not exist', $tester->getDisplay());
+    }
+
+    private function runCommand(array $options, ?string $sqlite_path = null): CommandTester
+    {
+        if ($sqlite_path !== null) {
+            $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $sqlite_path]);
+        } else {
+            $connection = self::createStub(Connection::class);
+            $connection->method('getParams')->willReturn(['host' => 'localhost', 'dbname' => 'test', 'user' => 'test', 'password' => 'test']);
+            $connection->method('getDatabasePlatform')->willReturn(new PostgreSQLPlatform());
+        }
         $em = self::createStub(EntityManagerInterface::class);
         $em->method('getConnection')->willReturn($connection);
 
         $tester = new CommandTester(new BackupCommand($this->dir, $em));
-        $tester->execute(['output' => $this->dir.'/backup.zip'] + $options);
+        $tester->execute($options + ['output' => $this->dir.'/backup.zip']);
 
         return $tester;
     }
