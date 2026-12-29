@@ -23,8 +23,19 @@ declare(strict_types=1);
 
 namespace App\Repository\UserSystem;
 
+use App\Entity\UserSystem\ApiToken;
 use Doctrine\ORM\EntityRepository;
 
+/**
+ * @extends EntityRepository<ApiToken>
+ */
 class ApiTokenRepository extends EntityRepository
 {
+    /**
+     * Finds the API token entity belonging to the given plain text token.
+     */
+    public function findByPlainToken(#[\SensitiveParameter] string $plain_token): ?ApiToken
+    {
+        return $this->findOneBy(['token_hash' => ApiToken::hashToken($plain_token)]);
+    }
 }

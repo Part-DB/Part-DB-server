@@ -107,7 +107,7 @@ final class SuppliersEndpointTest extends CrudEndpointTestCase
         $em->persist($token);
         $em->flush();
 
-        $client->request('GET', '/api/suppliers/1/children', ['headers' => ['authorization' => 'Token '.$token->getToken()]]);
+        $client->request('GET', '/api/suppliers/1/children', ['headers' => ['authorization' => 'Token '.$token->getPlainToken()]]);
         self::assertResponseStatusCodeSame($status);
     }
 }

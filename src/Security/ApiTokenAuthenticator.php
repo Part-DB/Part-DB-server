@@ -64,7 +64,7 @@ readonly class ApiTokenAuthenticator implements AuthenticatorInterface
     private function getTokenFromString(#[\SensitiveParameter] string $accessToken): ApiToken
     {
         $repo = $this->entityManager->getRepository(ApiToken::class);
-        $token = $repo->findOneBy(['token' => $accessToken]);
+        $token = $repo->findByPlainToken($accessToken);
 
         if (!$token instanceof ApiToken) {
             throw new BadCredentialsException();

@@ -83,8 +83,25 @@ class ApiToken implements TimeStampableInterface
     #[Year2038BugWorkaround]
     private ?\DateTimeImmutable $valid_until;
 
-    #[ORM\Column(length: 68, unique: true)]
-    private string $token;
+    /**
+     * @var string The SHA-256 hash (as hex string) of the token. The token has 256 bits of entropy, so a fast unsalted hash is sufficient.
+     */
+    #[ORM\Column(type: Types::STRING, length: 64, unique: true)]
+    private string $token_hash;
+
+    #[ORM\Column(type: Types::STRING, length: 3, enumType: ApiTokenType::class)]
+    private ApiTokenType $token_type;
+
+    /**
+     * @var string The last 4 characters of the token, so that users can identify it
+     */
+    #[ORM\Column(type: Types::STRING, length: 4)]
+    private string $last_token_chars;
+
+    /**
+     * @var string|null The plain text token. This is never persisted, and therefore only available on newly created tokens.
+     */
+    private ?string $plain_token = null;
 
     #[ORM\Column(type: Types::SMALLINT, enumType: ApiTokenLevel::class)]
     #[Groups('token:read')]
@@ -97,15 +114,31 @@ class ApiToken implements TimeStampableInterface
     public function __construct(ApiTokenType $tokenType = ApiTokenType::PERSONAL_ACCESS_TOKEN)
     {
         // Generate a rondom token on creation. The tokenType is 3 characters long (plus underscore), so the token is 68 characters long.
-        $this->token = $tokenType->getTokenPrefix() . bin2hex(random_bytes(32));
+        $this->setPlainToken($tokenType->getTokenPrefix() . bin2hex(random_bytes(32)));
 
         //By default, tokens are valid for 1 year.
         $this->valid_until = new \DateTimeImmutable('+1 year');
     }
 
+    /**
+     * Returns the hash under which the given plain text token is stored in the database.
+     */
+    public static function hashToken(#[\SensitiveParameter] string $plain_token): string
+    {
+        return hash('sha256', $plain_token);
+    }
+
+    private function setPlainToken(#[\SensitiveParameter] string $plain_token): void
+    {
+        $this->plain_token = $plain_token;
+        $this->token_hash = self::hashToken($plain_token);
+        $this->token_type = ApiTokenType::getTypeFromToken($plain_token);
+        $this->last_token_chars = substr($plain_token, -4);
+    }
+
     public function getTokenType(): ApiTokenType
     {
-        return ApiTokenType::getTypeFromToken($this->token);
+        return $this->token_type;
     }
 
     public function getUser(): ?User
@@ -139,9 +172,13 @@ class ApiToken implements TimeStampableInterface
         return $this;
     }
 
-    public function getToken(): string
+    /**
+     * Returns the plain text token. Only its hash is stored, so this is only available on the object which was used to
+     * create the token, and null if the token was loaded from the database.
+     */
+    public function getPlainToken(): ?string
     {
-        return $this->token;
+        return $this->plain_token;
     }
 
     public function getId(): int
@@ -195,7 +232,7 @@ class ApiToken implements TimeStampableInterface
      */
     public function getLastTokenChars(): string
     {
-        return substr($this->token, -4);
+        return $this->last_token_chars;
     }
 
 }

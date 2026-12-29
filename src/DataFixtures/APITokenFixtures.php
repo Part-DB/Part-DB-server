@@ -84,10 +84,8 @@ class APITokenFixtures extends Fixture implements DependentFixtureInterface
 
     private function setTokenSecret(ApiToken $token, string $secret): void
     {
-        //Access private property
-        $reflection = new \ReflectionClass($token);
-        $property = $reflection->getProperty('token');
-        $property->setValue($token, $secret);
+        //Tokens are always randomly generated, so the method to set a fixed one is private
+        (new \ReflectionMethod($token, 'setPlainToken'))->invoke($token, $secret);
     }
 
     public function getDependencies(): array

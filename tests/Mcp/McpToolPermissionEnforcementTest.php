@@ -70,8 +70,7 @@ final class McpToolPermissionEnforcementTest extends WebTestCase
         $token->setName('mcp only');
         $token->setUser($user);
         $token->setLevel(ApiTokenLevel::FULL);
-        $property = (new \ReflectionClass($token))->getProperty('token');
-        $property->setValue($token, self::TOKEN_MCP_ONLY);
+        (new \ReflectionMethod($token, 'setPlainToken'))->invoke($token, self::TOKEN_MCP_ONLY);
         $em->persist($token);
         $em->flush();
     }

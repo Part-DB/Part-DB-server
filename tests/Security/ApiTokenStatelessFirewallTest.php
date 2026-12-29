@@ -95,7 +95,7 @@ final class ApiTokenStatelessFirewallTest extends WebTestCase
     {
         $client = self::createClient();
         $doctrine = self::getContainer()->get('doctrine');
-        $token = $doctrine->getRepository(ApiToken::class)->findOneBy(['token' => $tokenSecret]);
+        $token = $doctrine->getRepository(ApiToken::class)->findByPlainToken($tokenSecret);
         $token->getUser()->setNeedPwChange($passwordChange);
         $token->getUser()->getGroup()->setEnforce2FA($tfa);
         $doctrine->getManager()->flush();

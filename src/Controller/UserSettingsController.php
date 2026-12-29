@@ -473,7 +473,7 @@ class UserSettingsController extends AbstractController
             $entityManager->persist($token);
             $entityManager->flush();
 
-            $secret = $token->getToken();
+            $secret = $token->getPlainToken();
         }
 
         return $this->render('users/api_token_create.html.twig', [

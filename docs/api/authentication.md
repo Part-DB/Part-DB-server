@@ -35,6 +35,9 @@ tokens as you want and also delete them again.
 When deleting a token, it is immediately invalidated and can not be used anymore, which means that the application can
 not access the API anymore with this token.
 
+Part-DB stores only a hash of the token in the database. Therefore, the token is only shown once directly after you have
+created it. If you lose it, delete the token and create a new one.
+
 ### Token permissions and scopes
 
 API tokens are ultimately limited by the permissions of the user, which belongs to the token. That means that the token

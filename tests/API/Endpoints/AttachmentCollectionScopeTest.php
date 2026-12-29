@@ -68,7 +68,7 @@ final class AttachmentCollectionScopeTest extends AuthenticatedApiTestCase
         $em->flush();
 
         //The restricted user must not see the user attachment, but the part attachment
-        $content = $client->request('GET', '/api/attachments?itemsPerPage=100', ['headers' => ['authorization' => 'Token '.$token->getToken()]])->getContent();
+        $content = $client->request('GET', '/api/attachments?itemsPerPage=100', ['headers' => ['authorization' => 'Token '.$token->getPlainToken()]])->getContent();
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('visible_part_attachment', $content);
         self::assertStringNotContainsString('private_user_attachment', $content);
