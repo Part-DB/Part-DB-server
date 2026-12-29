@@ -263,8 +263,8 @@ export default class extends Controller {
                 }
                 //On SMD resistors the tolerance is expressed by the marking system: 1% (or tighter)
                 //uses the 4-digit code, looser tolerances use the 3-digit code. Fall back to 3-digit
-                //if the 4-digit code can't represent the value.
-                const wants4 = options.tolerance != null && options.tolerance <= 1;
+                //if the 4-digit code can't represent the value (and the other way round).
+                const wants4 = (options.tolerance != null && options.tolerance <= 1) || this.ohmsToSmdCode(value) === null;
                 this.smdMarking = wants4 && this.ohmsTo4Digit(value) ? "code4" : "code3";
                 this.smdOhms = value;
                 this.smdTolerance = options.tolerance;
@@ -278,8 +278,9 @@ export default class extends Controller {
                 if (options.leadLength) {
                     this.resistorLead = options.leadLength;
                 }
-                const desiredBands = (options.tolerance != null && options.tolerance <= 2) ? 5 : 4;
-                const colors = this.selectBandsFor(value / 1e-6, options.tolerance ?? 10, desiredBands) ? this.selectedColors() : [];
+                const microhenries = value / 1e-6;
+                const desiredBands = this.desiredBandCount(microhenries, options.tolerance);
+                const colors = this.selectBandsFor(microhenries, options.tolerance, desiredBands) ? this.selectedColorsFor(options.tolerance) : [];
                 this.drawInductor(colors, value, options.bodyColor, null, null, {tolerance: options.tolerance, voltage: options.voltage});
                 return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
             }
@@ -311,16 +312,18 @@ export default class extends Controller {
                 this.resistorLead = options.leadLength;
             }
             //Band count follows real convention: 6 bands when a temp coefficient is given,
-            //5 bands for tight tolerance (≤2 %), otherwise 4 bands.
-            const desiredBands = options.ppm ? 6 : ((options.tolerance != null && options.tolerance <= 2) ? 5 : 4);
-            if (!this.selectBandsFor(value, options.tolerance ?? 5, desiredBands)) {
+            //5 bands for tight tolerance (≤2 %) or values with three digits, otherwise 4 bands.
+            const desiredBands = options.ppm ? 6 : this.desiredBandCount(value, options.tolerance);
+            if (!this.selectBandsFor(value, options.tolerance, desiredBands)) {
                 this.drawUnbandedResistor(value, options.tolerance ?? null);
                 return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
             }
             if (options.ppm && this.hasBandSelectsTarget) {
                 this.applyTempBand(options.ppm);
             }
-            this.updateResistor();
+            //Do not use the tolerance of the band selects, as it is not the one of the part if it is unknown (or has no color)
+            this.drawResistor(this.selectedColorsFor(options.tolerance),
+                {...this.computeResistance(), tolerance: options.tolerance ?? null});
             return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
         } catch (e) {
             console.error("value_calc: generateSvg failed", e);
@@ -621,6 +624,27 @@ export default class extends Controller {
         return {value: parseInt(digits, 10) * multiplier, tolerance, temp};
     }
 
+    /** The selected colors, with null instead of the tolerance band, if the tolerance is unknown or has no color (like 20%) */
+    selectedColorsFor(tolerance) {
+        const roles = this.bandRoles();
+        const hasColor = this.colorForTolerance(tolerance ?? null) !== undefined && (tolerance ?? null) !== null;
+        return this.selectedColors().map((color, i) => (roles[i] === "tolerance" && !hasColor) ? null : color);
+    }
+
+    /** Four color bands can only show two digits, and are not used for tight tolerances. */
+    desiredBandCount(value, tolerance) {
+        return ((tolerance ?? null) !== null && tolerance <= 2) || !this.fitsDigits(value, 2) ? 5 : 4;
+    }
+
+    /** Whether the value can be expressed exactly with the given number of significant digits. */
+    fitsDigits(value, digits) {
+        if (!(value > 0)) {
+            return true;
+        }
+        const scale = Math.pow(10, Math.floor(Math.log10(value)) - digits + 1);
+        return Math.abs(Math.round(value / scale) * scale - value) < value * 1e-6;
+    }
+
     computeResistance() {
         const r = this.computeBandValue(this.bandSelectsTarget, this.bandCount);
         return r === null ? null : {ohms: r.value, tolerance: r.tolerance, temp: r.temp};
@@ -911,6 +935,9 @@ export default class extends Controller {
 
         let bands = "";
         colors.forEach((name, i) => {
+            if (name === null) {
+                return; // no tolerance band
+            }
             const c = RESISTOR_COLORS[name];
             // Put the last band (tolerance/temp) towards the right end
             let x = bodyX + leftPad + i * step;
@@ -990,6 +1017,9 @@ export default class extends Controller {
         const step = usable / (n - 1);
         let bands = "";
         colors.forEach((name, i) => {
+            if (name === null) {
+                return; // no tolerance band
+            }
             const c = RESISTOR_COLORS[name];
             let x = bodyX + leftPad + i * step;
             if (i === n - 1) {
@@ -1869,13 +1899,14 @@ export default class extends Controller {
             code4: this.ohmsTo4Digit(this.smdOhms),
             eia96: this.ohmsToEia96(this.smdOhms),
         };
-        const mark = this.smdMarking || "code3";
-        const marking = codes[mark] || codes.code3 || this.formatOhms(this.smdOhms);
+        //Not every code can represent every value
+        const printed = [this.smdMarking || "code3", "code3", "code4"].find((key) => codes[key]);
+        const marking = codes[printed] ?? this.formatOhms(this.smdOhms);
         if (this.hasSmdResultTarget) {
             this.smdResultTarget.textContent = this.formatOhms(this.smdOhms);
         }
         this.drawSmd(this.smdSvgTarget, marking, {tolerance: this.smdTolerance, voltage: this.smdVoltage});
-        this.highlightSmdMarking();
+        this.highlightSmdMarking(printed);
     }
 
     /** Chooses which code is printed on the drawn chip. */
@@ -1885,13 +1916,12 @@ export default class extends Controller {
     }
 
     /** Outlines the field whose code is currently drawn on the chip. */
-    highlightSmdMarking() {
+    highlightSmdMarking(active) {
         const map = {
             code3: this.hasSmdCode3Target ? this.smdCode3Target : null,
             code4: this.hasSmdCode4Target ? this.smdCode4Target : null,
             eia96: this.hasSmdEia96Target ? this.smdEia96Target : null,
         };
-        const active = this.smdMarking || "code3";
         for (const [key, t] of Object.entries(map)) {
             if (t) {
                 t.classList.toggle("border-primary", key === active);
@@ -1991,7 +2021,8 @@ export default class extends Controller {
     /**
      * Converts a resistance in ohms into the printed SMD marking: R-notation below
      * 10 Ω (4.7 -> 4R7, 0.47 -> R47) and the 3-digit EIA code from 10 Ω upwards.
-     * Returns null when the value is out of the representable range.
+     * Returns null when the value is out of the representable range, or has more than two significant digits
+     * (4.99 kΩ would be printed as the code of 5 kΩ).
      */
     ohmsToSmdCode(ohms) {
         if (!(ohms >= 0)) {
@@ -2007,6 +2038,9 @@ export default class extends Controller {
                 s += ".0";
             }
             return s.startsWith("0.") ? "R" + s.slice(2) : s.replace(".", "R");
+        }
+        if (!this.fitsDigits(ohms, 2)) {
+            return null;
         }
         // Two significant figures + power-of-ten multiplier digit
         let exp = Math.floor(Math.log10(ohms)) - 1;

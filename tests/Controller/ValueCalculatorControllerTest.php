@@ -111,6 +111,21 @@ final class ValueCalculatorControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testBulkGenerateOffersCommonToleranceOfInductors(): void
+    {
+        $client = $this->loginAdmin();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $part = $em->find(Part::class, 1);
+        self::assertNotNull($part);
+        $part->setName('Inductor 100µH 20%');
+        $part->setMasterPictureAttachment(null);
+        $em->flush();
+
+        $crawler = $client->request('GET', '/en/tools/bulk_generate_images?ids=1');
+        self::assertResponseIsSuccessful();
+        self::assertSame('20', $crawler->filter('[data-row-tolerance] option[selected]')->attr('value'));
+    }
+
     public function testBulkGenerateOverwriteMode(): void
     {
         $client = $this->loginAdmin();
