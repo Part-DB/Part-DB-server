@@ -65,7 +65,14 @@ export default class PartDBLabelEditing extends Plugin {
             },
             model: ( viewElement, { writer: modelWriter } ) => {
                 // Extract the "name" from "{name}".
-                const name = viewElement.getChild( 0 ).data;
+                const text = viewElement.childCount === 1 ? viewElement.getChild( 0 ) : null;
+
+                // Empty or formatted placeholders (e.g. from the source editing mode) are kept as normal HTML
+                if ( !text?.is( '$text' ) ) {
+                    return null;
+                }
+
+                const name = text.data;
 
                 return modelWriter.createElement( 'partdb_label', { name } );
             }

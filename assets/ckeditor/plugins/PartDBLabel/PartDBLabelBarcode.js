@@ -130,16 +130,22 @@ export default class PartDBLabelBarcode extends Plugin {
         const params = getParameters(editor);
         const is1D = params ? calculateGeometry(editor, params).barcodeType === '1D' : false;
 
-        //The commands must be executed one after another (and not inside one model.change() block), as CKEditor only
-        //refreshes their enabled state (which depends on the selection) after a change block is finished.
+        //Insert the image directly at the start / end of the content, and not at a selection inside the first / last block:
+        //If this block is an image or similar, it would be replaced, and the barcode would become part of tables or lists.
         model.change(writer => {
             const root = model.document.getRoot();
             const block = is1D ? root.getChild(root.childCount - 1) : root.getChild(0);
-            //Put the selection at the start of the first / end of the last block, so the image is inserted before / after it
-            writer.setSelection(writer.createPositionAt(block, is1D ? 'end' : 0));
-        });
 
-        editor.execute('insertImage', {source: {src: BARCODE_IMAGE_SRC, alt: 'Barcode'}, imageType: 'imageBlock'});
-        editor.execute('imageStyle', {value: is1D ? 'alignBlockLeft' : 'alignLeft'});
+            const image = editor.plugins.get('ImageUtils').insertImage(
+                {src: BARCODE_IMAGE_SRC, alt: 'Barcode', imageStyle: is1D ? 'alignBlockLeft' : 'alignLeft'},
+                writer.createPositionAt(root, is1D ? 'end' : 0),
+                'imageBlock'
+            );
+
+            //The barcode takes the place of an empty line
+            if (image && block?.is('element', 'paragraph') && block.isEmpty) {
+                writer.remove(block);
+            }
+        });
     }
 }

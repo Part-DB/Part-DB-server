@@ -103,7 +103,6 @@ export default class PartDBLabelHtmlEmbed extends Plugin {
         const t = editor.t;
         const dialog = editor.plugins.get(Dialog);
         const source = new HtmlSourceView(editor.locale);
-        let saved = false;
 
         dialog.show({
             id: 'partdbHtmlEmbed',
@@ -122,7 +121,6 @@ export default class PartDBLabelHtmlEmbed extends Plugin {
                     class: 'ck-button-action',
                     withText: true,
                     onExecute: () => {
-                        saved = true;
                         this._save(modelElement, source.value);
                         dialog.hide();
                     },
@@ -133,8 +131,8 @@ export default class PartDBLabelHtmlEmbed extends Plugin {
                 source.focus();
             },
             onHide: () => {
-                //A new snippet (inserted via the toolbar) which was not saved is removed again, instead of leaving an empty snippet
-                if (!saved && !modelElement.getAttribute('value') && modelElement.root.rootName !== '$graveyard') {
+                //Do not leave an empty snippet, if a new one (inserted via the toolbar) was not saved, or if its source was removed
+                if (!(modelElement.getAttribute('value') ?? '').trim() && modelElement.root.rootName !== '$graveyard') {
                     editor.model.change(writer => writer.remove(modelElement));
                 }
                 editor.editing.view.focus();

@@ -26,16 +26,19 @@ export default class PartDBLabelCommand extends Command {
 
         editor.model.change( writer => {
             // Create a <placeholder> elment with the "name" attribute (and all the selection attributes)...
+            const attributes = [ ...selection.getAttributes() ].filter( ( [ key ] ) => key !== 'name' );
             const placeholder = writer.createElement( 'partdb_label', {
-                ...Object.fromEntries( selection.getAttributes() ),
+                ...Object.fromEntries( attributes ),
                 name: value
             } );
 
             // ... and insert it into the document.
             editor.model.insertContent( placeholder );
 
-            // Put the selection on the inserted element.
-            writer.setSelection( placeholder, 'on' );
+            // Put the caret behind the inserted element, otherwise it would be replaced by the next typed character or
+            // placeholder. Keep the formatting for the text typed afterward.
+            writer.setSelection( placeholder, 'after' );
+            writer.setSelectionAttribute( attributes );
         } );
     }
 
