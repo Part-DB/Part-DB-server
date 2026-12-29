@@ -54,7 +54,7 @@ readonly class AuthenticationEntryPoint implements AuthenticationEntryPointInter
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
         //Check if the request is an API request
-        if ($this->isJSONRequest($request)) {
+        if (self::isJSONRequest($request)) {
             //If it is, we return a 401 response with a JSON body
             return new JsonResponse([
                 'title' => 'Unauthorized',
@@ -87,7 +87,7 @@ readonly class AuthenticationEntryPoint implements AuthenticationEntryPointInter
         return ['WWW-Authenticate' => sprintf('Bearer resource_metadata="%s", scope="%s"', $resourceMetadataUrl, $scope)];
     }
 
-    private function isJSONRequest(Request $request): bool
+    public static function isJSONRequest(Request $request): bool
     {
         //If either the content type or accept header is a json type, we assume it is an API request
         $contentType = $request->headers->get('Content-Type');

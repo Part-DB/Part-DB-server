@@ -40,6 +40,15 @@
         </ul>
         <div class="tab-content mt-3 mb-3" id="tfa-tabs-content">
             <div class="tab-pane fade show active" id="tfa-google" role="tabpanel" aria-labelledby="google-tab">
+                {# The secret changes on every page load, so the identity must be confirmed before the setup is started #}
+                {% if not tfa_google.enabled and not google_form.vars.disabled and not is_granted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER') %}
+                    {% do google_form.setRendered() %}
+                    <div class="{{ offset_label }}">
+                        <h6>{% trans %}tfa_google.disabled_message{% endtrans %}</h6>
+                        <p>{% trans %}tfa_google.confirm_identity_hint{% endtrans %}</p>
+                        <a href="{{ path('user_confirm_identity') }}" class="btn btn-primary" id="tfa-confirm-identity">{% trans %}login.confirm_identity.title{% endtrans %}</a>
+                    </div>
+                {% else %}
                 {% set google_form_attr = {}  %}
                 {% if tfa_google.enabled %}
                     {% set google_form_attr = { 'data-delete-form': true, 'data-controller': 'elements--delete-btn', 'data-action': 'submit->elements--delete-btn#submit',
@@ -89,6 +98,7 @@
                 {% endif %}
                 {{ form_row(google_form.submit) }}
                 {{ form_end(google_form) }}
+                {% endif %}
             </div>
             <div class="tab-pane fade" id="tfa-backup" role="tabpanel" aria-labelledby="backup-tab">
                 {% if user.backupCodes is empty %}

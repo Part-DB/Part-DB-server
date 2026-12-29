@@ -1,10 +1,10 @@
 {% extends "main_card.html.twig" %}
 
-{% block title %}{% trans %}login.title{% endtrans %}{% endblock %}
+{% block title %}{{ (re_authentication ? 'login.confirm_identity.title' : 'login.title')|trans }}{% endblock %}
 
 {% block card_title %}<h5>
     <i class="fa fa-sign-in-alt fa-fw" aria-hidden="true"></i>
-    {% trans %}login.card_title{% endtrans %}
+    {{ (re_authentication ? 'login.confirm_identity.title' : 'login.card_title')|trans }}
     </h5>
 {% endblock %}
 
@@ -21,7 +21,12 @@
 
 {% block card_content %}
 
-    {% if saml_enabled %}
+    {% if re_authentication %}
+        <p class="{{ offset_label }} {{ col_input }}" id="confirm-identity-hint">{% trans %}login.confirm_identity.hint{% endtrans %}</p>
+    {% endif %}
+
+    {# SAML users are sent to their identity provider directly to confirm their identity #}
+    {% if saml_enabled and not re_authentication %}
         <div class="{{ offset_label }} {{ col_input }}">
             <a class="btn btn-secondary" href="{{ path('saml_login') }}" data-turbo="false"><i class="fa-solid fa-house-user"></i> {% trans %}login.sso_saml_login{% endtrans %}</a>
 

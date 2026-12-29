@@ -37,12 +37,20 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * IS_AUTHENTICATED_FULLY is also fulfilled by requests authenticated with an API or OAuth token, so it must not be
  * used to protect things like account security settings.
  *
+ * IS_AUTHENTICATED_RECENTLY_IN_BROWSER additionally requires that the user has proven their identity recently ("sudo mode").
+ * Otherwise, they are asked to do it again, see App\Security\ReAuthenticationEntryPoint.
+ * IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER is the same with a shorter period, for single actions with a high impact. Do not
+ * use it for forms, which take a while to fill out, as the input is lost if the period ends in the meantime.
+ * The periods are configured by (very_)recent_authentication_lifetime in config/packages/security.yaml.
+ *
  * @extends Voter<string, mixed>
  * @see \App\Tests\Security\Voter\BrowserLoginVoterTest
  */
 final class BrowserLoginVoter extends Voter
 {
     public const ATTRIBUTE = 'IS_AUTHENTICATED_FULLY_IN_BROWSER';
+    public const ATTRIBUTE_RECENTLY = 'IS_AUTHENTICATED_RECENTLY_IN_BROWSER';
+    public const ATTRIBUTE_VERY_RECENTLY = 'IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER';
 
     public function __construct(
         #[Autowire(service: 'security.authentication.trust_resolver')]
@@ -52,17 +60,21 @@ final class BrowserLoginVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return $attribute === self::ATTRIBUTE;
+        return in_array($attribute, [self::ATTRIBUTE, self::ATTRIBUTE_RECENTLY, self::ATTRIBUTE_VERY_RECENTLY], true);
     }
 
     public function supportsAttribute(string $attribute): bool
     {
-        return $attribute === self::ATTRIBUTE;
+        return in_array($attribute, [self::ATTRIBUTE, self::ATTRIBUTE_RECENTLY, self::ATTRIBUTE_VERY_RECENTLY], true);
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         if (!$this->trustResolver->isFullFledged($token)) {
+            //Remembered users are already known, so they only have to confirm their identity
+            if ($this->trustResolver->isRememberMe($token)) {
+                $vote?->requestReAuthentication($attribute);
+            }
             return false;
         }
 
@@ -73,6 +85,18 @@ final class BrowserLoginVoter extends Voter
 
         if ($token instanceof ApiTokenAuthenticatedToken || $token instanceof OAuth2Token) {
             $vote?->addReason('This action requires an interactive login in the browser, API tokens are not allowed.');
+            return false;
+        }
+
+        $sufficient = match ($attribute) {
+            self::ATTRIBUTE_RECENTLY => $this->trustResolver->isAuthenticatedRecently($token),
+            self::ATTRIBUTE_VERY_RECENTLY => $this->trustResolver->isAuthenticatedVeryRecently($token),
+            default => true,
+        };
+
+        if (!$sufficient) {
+            $vote?->addReason('The user has to confirm their identity again.');
+            $vote?->requestReAuthentication($attribute);
             return false;
         }
 

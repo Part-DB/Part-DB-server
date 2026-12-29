@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Entity\UserSystem\User;
 use App\Services\System\BackupManager;
 use App\Services\System\InstallationTypeDetector;
 use App\Services\System\UpdateChecker;
@@ -38,7 +37,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
@@ -59,7 +57,6 @@ class UpdateManagerController extends AbstractController
         private readonly VersionManagerInterface $versionManager,
         private readonly BackupManager $backupManager,
         private readonly InstallationTypeDetector $installationTypeDetector,
-        private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly WatchtowerClient $watchtowerClient,
         #[Autowire(env: 'bool:DISABLE_WEB_UPDATES')]
         private readonly bool $webUpdatesDisabled = false,
@@ -228,7 +225,7 @@ class UpdateManagerController extends AbstractController
     #[IsCsrfTokenValid('update_manager_start', '_token')]
     public function startUpdate(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfWebUpdatesDisabled();
 
@@ -372,7 +369,7 @@ class UpdateManagerController extends AbstractController
     #[IsCsrfTokenValid('update_manager_delete', '_token')]
     public function deleteBackup(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
 
         $filename = $request->request->get('filename');
@@ -407,23 +404,15 @@ class UpdateManagerController extends AbstractController
 
     /**
      * Download a backup file.
-     * Requires password confirmation as backups contain sensitive data (password hashes, secrets, etc.).
+     * Requires a very recent login, as backups contain sensitive data (password hashes, secrets, etc.).
      */
     #[Route('/backup/download', name: 'admin_update_manager_backup_download', methods: ['POST'])]
     #[IsCsrfTokenValid('update_manager_download', '_token')]
     public function downloadBackup(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupDownloadDisabled();
-
-        // Verify password. SAML users do not have a password in Part-DB
-        $password = $request->request->getString('password');
-        $user = $this->getUser();
-        if (!$user instanceof User || (!$user->isSamlUser() && !$this->passwordHasher->isPasswordValid($user, $password))) {
-            $this->addFlash('error', 'update_manager.backup.download.invalid_password');
-            return $this->redirectToRoute('admin_update_manager');
-        }
 
         $filename = $request->request->get('filename', '');
         $details = $this->backupManager->getBackupDetails($filename);
@@ -444,7 +433,7 @@ class UpdateManagerController extends AbstractController
     #[IsCsrfTokenValid('update_manager_restore', '_token')]
     public function restore(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfBackupRestoreDisabled();
 
@@ -495,7 +484,7 @@ class UpdateManagerController extends AbstractController
     #[IsCsrfTokenValid('update_manager_start_docker', '_token')]
     public function startDockerUpdate(Request $request): Response
     {
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
         $this->denyAccessUnlessGranted('@system.manage_updates');
         $this->denyIfWebUpdatesDisabled();
 

@@ -1,3 +1,8 @@
 services:
     App\Services\LabelSystem\LabelExampleElementsGenerator:
         public: true
+
+    # Logins in tests count as recent, if nothing else is specified
+    App\Tests\Security\RecentLoginTrustResolver:
+        decorates: security.authentication.trust_resolver
+        arguments: ['@.inner']

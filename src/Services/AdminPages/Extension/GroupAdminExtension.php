@@ -27,6 +27,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use App\Validator\Constraints\NoLockout;
 use App\Entity\UserSystem\Group;
 use App\Services\AdminPages\AbstractAdminPageExtension;
+use App\Security\RecentLoginChecker;
 use App\Services\UserSystem\PermissionPresetsHelper;
 use App\Services\UserSystem\PermissionSchemaUpdater;
 use Doctrine\ORM\EntityManagerInterface;
@@ -52,6 +53,7 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
         private readonly PermissionSchemaUpdater $permissionSchemaUpdater,
         private readonly EntityManagerInterface $em,
         private readonly ValidatorInterface $validator,
+        private readonly RecentLoginChecker $recentLoginChecker,
     ) {
     }
 
@@ -61,7 +63,7 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
             throw new \InvalidArgumentException('Expected ' . Group::class . ', got ' . $entity::class . '.');
         }
 
-        $this->requireFullAuth();
+        $this->recentLoginChecker->denyUnlessRecentLogin();
         $this->permissionSchemaUpdater->groupUpgradeSchemaRecursively($entity);
 
         if ($request->request->has('permission_preset')) {
@@ -99,7 +101,7 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
 
     public function beforeNew(Request $request): ?Response
     {
-        $this->requireFullAuth();
+        $this->recentLoginChecker->denyUnlessRecentLogin();
 
         return null;
     }
@@ -119,7 +121,7 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
 
     public function beforeDelete(object $entity, Request $request): ?Response
     {
-        $this->requireFullAuth();
+        $this->recentLoginChecker->denyUnlessRecentLogin();
 
         return null;
     }
@@ -139,12 +141,5 @@ final class GroupAdminExtension extends AbstractAdminPageExtension
         }
 
         return true;
-    }
-
-    private function requireFullAuth(): void
-    {
-        if (!$this->authChecker->isGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER')) {
-            throw new AccessDeniedException('Full authentication required.');
-        }
     }
 }

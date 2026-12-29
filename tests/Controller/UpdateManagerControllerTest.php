@@ -270,7 +270,6 @@ final class UpdateManagerControllerTest extends WebTestCase
         $client->request('POST', '/en/system/update-manager/backup/download', [
             '_token' => $this->createCsrfToken($client, 'update_manager_download'),
             'filename' => 'test.zip',
-            'password' => 'test',
         ]);
 
         $this->assertResponseStatusCodeSame(403);
@@ -294,7 +293,6 @@ final class UpdateManagerControllerTest extends WebTestCase
         $client->request('POST', '/en/system/update-manager/backup/download', [
             '_token' => $this->createCsrfToken($client, 'update_manager_download'),
             'filename' => 'test.zip',
-            'password' => 'test',
         ]);
 
         // Should deny access (401 with HTTP Basic auth in test env)
@@ -437,35 +435,40 @@ final class UpdateManagerControllerTest extends WebTestCase
         });
     }
 
-    public function testSAMLUsersCanDownloadBackupsWithoutPassword(): void
+    public function testDownloadingAndRestoringBackupsRequiresVeryRecentLogin(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'partdb_backup');
         $backupManager = $this->createStub(BackupManager::class);
         $backupManager->method('getBackupDetails')->willReturn(['path' => $file, 'file' => 'backup.zip']);
+        $backupManager->method('getBackups')->willReturn([['path' => $file, 'file' => 'backup.zip', 'date' => time(), 'size' => 100]]);
 
         try {
             $this->withEnabledFeature('DISABLE_BACKUP_DOWNLOAD', function () use ($backupManager): void {
                 $client = static::createClient();
                 $client->disableReboot();
                 self::getContainer()->set(BackupManager::class, $backupManager);
-                $this->loginAsAdmin($client);
-                $request = [
-                    '_token' => $this->createCsrfToken($client, 'update_manager_download'),
+                $admin = self::getContainer()->get('doctrine')->getRepository(User::class)->findOneBy(['name' => 'admin']);
+
+                //This is recent, but not very recent
+                $client->loginUser($admin, 'main', ['auth_proofs' => ['pwd' => time() - 1800]]);
+                $crawler = $client->request('GET', '/en/system/update-manager');
+                self::assertResponseIsSuccessful();
+                $client->submit($crawler->filter('form[action$="/backup/download"]')->form());
+                self::assertResponseRedirects('/en/login');
+                $client->request('POST', '/en/system/update-manager/restore', [
+                    '_token' => $this->createCsrfToken($client, 'update_manager_restore'),
                     'filename' => 'backup.zip',
-                    'password' => 'wrong',
-                ];
+                ], server: ['HTTP_REFERER' => 'http://localhost/en/system/update-manager']);
+                self::assertResponseRedirects('/en/login');
 
-                $client->request('POST', '/en/system/update-manager/backup/download', $request);
-                self::assertResponseRedirects('/en/system/update-manager');
+                //The user returns to the update manager after the confirmation
+                $crawler = $client->followRedirect();
+                $client->submit($crawler->filter('form:has(input[name="_password"])')->form(['_password' => 'test']));
+                self::assertResponseRedirects('http://localhost/en/system/update-manager');
 
-                $entityManager = self::getContainer()->get('doctrine')->getManager();
-                $entityManager->getRepository(User::class)->findOneBy(['name' => 'admin'])->setSamlUser(true);
-                $entityManager->flush();
-
-                //The change logs the user out
-                $this->loginAsAdmin($client);
-                $request['_token'] = $this->createCsrfToken($client, 'update_manager_download');
-                $client->request('POST', '/en/system/update-manager/backup/download', $request);
+                $client->loginUser($admin, 'main', ['auth_proofs' => ['pwd' => time() - 600]]);
+                $crawler = $client->request('GET', '/en/system/update-manager');
+                $client->submit($crawler->filter('form[action$="/backup/download"]')->form());
                 self::assertResponseIsSuccessful();
                 self::assertStringContainsString('backup.zip', (string) $client->getResponse()->headers->get('Content-Disposition'));
             });

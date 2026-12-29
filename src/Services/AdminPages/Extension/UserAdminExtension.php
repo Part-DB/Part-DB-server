@@ -28,6 +28,7 @@ use App\Entity\UserSystem\User;
 use App\Events\SecurityEvent;
 use App\Events\SecurityEvents;
 use App\Services\AdminPages\AbstractAdminPageExtension;
+use App\Security\RecentLoginChecker;
 use App\Services\UserSystem\PermissionPresetsHelper;
 use App\Services\UserSystem\PermissionSchemaUpdater;
 use Doctrine\ORM\EntityManagerInterface;
@@ -61,6 +62,7 @@ final class UserAdminExtension extends AbstractAdminPageExtension
         private readonly EntityManagerInterface $em,
         private readonly ValidatorInterface $validator,
         private readonly Security $security,
+        private readonly RecentLoginChecker $recentLoginChecker,
     ) {
     }
 
@@ -70,7 +72,7 @@ final class UserAdminExtension extends AbstractAdminPageExtension
             throw new \InvalidArgumentException('Expected ' . User::class . ', got ' . $entity::class . '.');
         }
 
-        $this->requireFullAuth();
+        $this->recentLoginChecker->denyUnlessRecentLogin();
         $this->permissionSchemaUpdater->userUpgradeSchemaRecursively($entity);
 
         // Handle 2FA reset
@@ -78,6 +80,7 @@ final class UserAdminExtension extends AbstractAdminPageExtension
             if (!$this->authChecker->isGranted('set_password', $entity)) {
                 throw new AccessDeniedException();
             }
+            $this->recentLoginChecker->denyUnlessRecentLogin(veryRecent: true);
             if ($this->csrfTokenManager->isTokenValid(new CsrfToken('reset_2fa'.$entity->getID(), (string) $request->request->get('_token')))) {
                 $entity->setGoogleAuthenticatorSecret(null);
                 $entity->setBackupCodes([]);
@@ -140,7 +143,7 @@ final class UserAdminExtension extends AbstractAdminPageExtension
 
     public function beforeNew(Request $request): ?Response
     {
-        $this->requireFullAuth();
+        $this->recentLoginChecker->denyUnlessRecentLogin();
 
         return null;
     }
@@ -164,7 +167,7 @@ final class UserAdminExtension extends AbstractAdminPageExtension
             throw new \InvalidArgumentException('Expected ' . User::class . ', got ' . $entity::class . '.');
         }
 
-        $this->requireFullAuth();
+        $this->recentLoginChecker->denyUnlessRecentLogin();
 
         if (User::ID_ANONYMOUS === $entity->getID()) {
             throw new \LogicException('You can not delete the anonymous user! It is needed for permission checking without a logged in user');
@@ -233,12 +236,5 @@ final class UserAdminExtension extends AbstractAdminPageExtension
         }
 
         return true;
-    }
-
-    private function requireFullAuth(): void
-    {
-        if (!$this->authChecker->isGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER')) {
-            throw new AccessDeniedException('Full authentication required.');
-        }
     }
 }

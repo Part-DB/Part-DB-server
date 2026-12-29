@@ -595,21 +595,11 @@ WATCHTOWER_API_TOKEN=your-secret-token</code></pre>
                                                                         <div class="modal-body">
                                                                             <div class="alert alert-warning">
                                                                                 <i class="fas fa-exclamation-triangle me-1"></i>
-                                                                                {% trans %}update_manager.backup.download.security_warning{% endtrans %}
+                                                                                {% trans %}update_manager.backup.download.sensitive_data_warning{% endtrans %}
                                                                             </div>
                                                                             <p class="text-muted small mb-3">{{ backup.file }}</p>
                                                                             <input type="hidden" name="_token" value="{{ csrf_token('update_manager_download') }}">
                                                                             <input type="hidden" name="filename" value="{{ backup.file }}">
-                                                                            <input type="hidden" name="username" autocomplete="username">
-                                                                            {% if not app.user.samlUser|default(false) %}{# SAML users have no password in Part-DB #}
-                                                                                <div class="mb-3">
-                                                                                    <label for="downloadPassword-{{ loop.index }}" class="form-label">
-                                                                                        {% trans %}update_manager.backup.download.password_label{% endtrans %}
-                                                                                    </label>
-                                                                                    <input type="password" class="form-control" id="downloadPassword-{{ loop.index }}"
-                                                                                           name="password" required autocomplete="current-password">
-                                                                                </div>
-                                                                            {% endif %}
                                                                         </div>
                                                                         <div class="modal-footer">
                                                                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">

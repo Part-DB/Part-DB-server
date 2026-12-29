@@ -77,8 +77,8 @@ class UserSettingsController extends AbstractController
     {
         $user = $this->getUser();
 
-        //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        //This is security relevant, so the user must have confirmed their identity recently
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER');
 
         if (!$user instanceof User) {
             throw new RuntimeException('This controller only works only for Part-DB User objects!');
@@ -109,8 +109,8 @@ class UserSettingsController extends AbstractController
 
         $user = $this->getUser();
 
-        //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        //This is security relevant, so the user must have confirmed their identity recently
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER');
 
         if (!$user instanceof User) {
             throw new RuntimeException('This controller only works only for Part-DB User objects!');
@@ -201,6 +201,17 @@ class UserSettingsController extends AbstractController
 
         $security_event = new SecurityEvent($user);
         $this->eventDispatcher->dispatch($security_event, SecurityEvents::TRUSTED_DEVICE_RESET);
+
+        return $this->redirectToRoute('user_settings');
+    }
+
+    /**
+     * Asks the user to confirm their identity (if they have not done it recently) and returns to the user settings.
+     */
+    #[Route(path: '/confirm_identity', name: 'user_confirm_identity', methods: ['GET'])]
+    public function confirmIdentity(): RedirectResponse
+    {
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
 
         return $this->redirectToRoute('user_settings');
     }
@@ -331,6 +342,14 @@ class UserSettingsController extends AbstractController
         $google_form = $this->createForm(TFAGoogleSettingsType::class, $user, [
             'disabled' => $this->demo_mode || $user->isSamlUser(),
         ]);
+        //Check this before the forms are handled, as they change the user
+        if ($request->request->has($google_form->getName())) {
+            //The same form is used to enable and to disable the authenticator app
+            $this->denyAccessUnlessGranted($user->isGoogleAuthenticatorEnabled() ? 'IS_AUTHENTICATED_VERY_RECENTLY_IN_BROWSER' : 'IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
+        }
+        if ($request->request->has('backup_codes')) {
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
+        }
         $google_enabled = $user->isGoogleAuthenticatorEnabled();
         if (!$google_enabled && !$google_form->isSubmitted()) {
             $user->setGoogleAuthenticatorSecret($googleAuthenticator->generateSecret());
@@ -415,8 +434,8 @@ class UserSettingsController extends AbstractController
     public function addApiToken(Request $request, EntityManagerInterface $entityManager): Response
     {
         $this->denyAccessUnlessGranted('@api.manage_tokens');
-        //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        //This is security relevant, so the user must have confirmed their identity recently
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
 
         $token = new ApiToken();
         if (!$this->getUser() instanceof User) {

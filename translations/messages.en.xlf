@@ -13583,22 +13583,10 @@ Buerklin-API Authentication server:
         <target>Download backup</target>
       </segment>
     </unit>
-    <unit id="wxtmrnP" name="update_manager.backup.download.password_label">
+    <unit id="_v4N4Jf" name="update_manager.backup.download.sensitive_data_warning">
       <segment state="translated">
-        <source>update_manager.backup.download.password_label</source>
-        <target>Confirm your password to download</target>
-      </segment>
-    </unit>
-    <unit id="MIlTTgL" name="update_manager.backup.download.security_warning">
-      <segment state="translated">
-        <source>update_manager.backup.download.security_warning</source>
-        <target>Backups contain sensitive data including password hashes and secrets. Please confirm your password to proceed with the download.</target>
-      </segment>
-    </unit>
-    <unit id="kZPHBRt" name="update_manager.backup.download.invalid_password">
-      <segment state="translated">
-        <source>update_manager.backup.download.invalid_password</source>
-        <target>Invalid password. Backup download denied.</target>
+        <source>update_manager.backup.download.sensitive_data_warning</source>
+        <target>Backups contain sensitive data including password hashes and secrets. Store the downloaded file in a safe place.</target>
       </segment>
     </unit>
     <unit id="AZOjnE0" name="update_manager.backup.docker_warning">
@@ -18129,6 +18117,36 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>update_manager.docker.error.trigger_failed</source>
         <target>The update could not be triggered via Watchtower. See the logs for details.</target>
+      </segment>
+    </unit>
+    <unit id="bbyjPGN" name="login.confirm_identity.title">
+      <segment state="translated">
+        <source>login.confirm_identity.title</source>
+        <target>Confirm your identity</target>
+      </segment>
+    </unit>
+    <unit id="aENiLDn" name="login.confirm_identity.btn">
+      <segment state="translated">
+        <source>login.confirm_identity.btn</source>
+        <target>Confirm</target>
+      </segment>
+    </unit>
+    <unit id="yuZbkhN" name="login.confirm_identity.hint">
+      <segment state="translated">
+        <source>login.confirm_identity.hint</source>
+        <target>You are about to access a sensitive area. As your last login was some time ago, please confirm your identity to continue.</target>
+      </segment>
+    </unit>
+    <unit id="LR4s3M9" name="login.confirm_identity.repeat_action">
+      <segment state="translated">
+        <source>login.confirm_identity.repeat_action</source>
+        <target>The action was not carried out, as you have to confirm your identity first. Please repeat the action afterward.</target>
+      </segment>
+    </unit>
+    <unit id="Ecii7Lp" name="tfa_google.confirm_identity_hint">
+      <segment state="translated">
+        <source>tfa_google.confirm_identity_hint</source>
+        <target>As your last login was some time ago, you have to confirm your identity before you can set up the authenticator app.</target>
       </segment>
     </unit>
   </file>

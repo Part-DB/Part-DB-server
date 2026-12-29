@@ -71,9 +71,17 @@ class SecurityController extends AbstractController
         //target again, if the login fails (otherwise the parameter would be lost after a wrong password)
         $targetPath = $this->getValidTargetPath($request);
 
+        //A logged-in user might be here to confirm their identity for a sensitive action (see ReAuthenticationEntryPoint)
+        $reAuthAttribute = $authenticationUtils->getReAuthenticationAttribute();
+        $user = $this->getUser();
+        $reAuthentication = $reAuthAttribute !== null && $user !== null && !$this->isGranted($reAuthAttribute);
+
         $form = $this->createForm(LoginFormType::class, [
             '_username' => $lastUsername,
+            //The login replaces the remember me cookie, so keep the choice of the user
+            '_remember_me' => $reAuthentication && $request->cookies->has('REMEMBERME'),
         ], [
+            're_authentication' => $reAuthentication,
             'target_path' => $targetPath,
             'failure_path' => $targetPath !== null ? $this->generateUrl('login', ['_target_path' => $targetPath]) : null,
         ]);
@@ -83,6 +91,7 @@ class SecurityController extends AbstractController
             'last_username' => $lastUsername,
             'target_path' => $targetPath,
             'error' => $error,
+            're_authentication' => $reAuthentication,
         ]);
     }
 

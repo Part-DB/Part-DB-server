@@ -40,7 +40,9 @@ class LoginFormType extends AbstractType
             ->add('_username', TextType::class, [
                 'label' => t('login.username.label'),
                 'attr' => [
-                    'autofocus' => 'autofocus',
+                    //If the user only confirms their identity, the username is already known
+                    'autofocus' => !$options['re_authentication'],
+                    'readonly' => $options['re_authentication'],
                     'autocomplete' => 'username',
                     'placeholder' => t('login.username.placeholder'),
                 ]
@@ -48,6 +50,7 @@ class LoginFormType extends AbstractType
             ->add('_password', PasswordType::class, [
                 'label' => t('login.password.label'),
                 'attr' => [
+                    'autofocus' => $options['re_authentication'],
                     'autocomplete' => 'current-password',
                     'placeholder' => t('login.password.placeholder'),
                 ]
@@ -57,7 +60,7 @@ class LoginFormType extends AbstractType
                 'required' => false,
             ])
             ->add('submit', \Symfony\Component\Form\Extension\Core\Type\SubmitType::class, [
-                'label' => t('login.btn'),
+                'label' => $options['re_authentication'] ? t('login.confirm_identity.btn') : t('login.btn'),
             ])
         ;
 
@@ -88,10 +91,13 @@ class LoginFormType extends AbstractType
             ],
             'target_path' => null,
             'failure_path' => null,
+            //True, if a logged-in user has to confirm their identity
+            're_authentication' => false,
         ]);
 
         $resolver->setAllowedTypes('target_path', ['null', 'string']);
         $resolver->setAllowedTypes('failure_path', ['null', 'string']);
+        $resolver->setAllowedTypes('re_authentication', 'bool');
     }
 
     public function getBlockPrefix(): string

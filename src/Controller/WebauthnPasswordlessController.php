@@ -73,7 +73,7 @@ final class WebauthnPasswordlessController extends AbstractController
      * Allows an existing key to be used for passwordless logins, after the user has proven that it is suitable for this.
      */
     #[Route(path: '/passwordless/enable', name: 'webauthn_passwordless_enable', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER')] //When user change its settings, he should be logged in fully.
+    #[IsGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER')] //The key replaces the password, so the user has to confirm their identity
     #[IsCsrfTokenValid('webauthn_passwordless', '_token')]
     public function enable(Request $request): Response
     {

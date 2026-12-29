@@ -56,8 +56,8 @@ class WebauthnKeyRegistrationController extends AbstractController
     #[Route(path: '/webauthn/register', name: 'webauthn_register')]
     public function register(Request $request, TFAWebauthnRegistrationHelper $registrationHelper, EntityManagerInterface $em): Response
     {
-        //When user change its settings, he should be logged  in fully.
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY_IN_BROWSER');
+        //This is security relevant, so the user must have confirmed their identity recently
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_RECENTLY_IN_BROWSER');
 
         if ($this->demo_mode) {
             throw new RuntimeException('You can not do 2FA things in demo mode');
