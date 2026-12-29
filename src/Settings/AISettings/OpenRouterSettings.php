@@ -30,7 +30,7 @@ use Jbtronics\SettingsBundle\Metadata\EnvVarMode;
 use Jbtronics\SettingsBundle\Settings\Settings;
 use Jbtronics\SettingsBundle\Settings\SettingsParameter;
 use Jbtronics\SettingsBundle\Settings\SettingsTrait;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Translation\TranslatableMessage as TM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -47,8 +47,8 @@ class OpenRouterSettings implements AIPlatformSettingsInterface
 
     #[SettingsParameter(label: new TM("settings.ai.timeout"),
         description: new TM("settings.ai.timeout.help"),
-        formType: NumberType::class,
-        formOptions: ["scale" => 0, "attr" => ["min" => 1]],
+        formType: IntegerType::class,
+        formOptions: ["attr" => ["min" => 1]],
         envVar: "int:AI_OPENROUTER_TIMEOUT", envVarMode: EnvVarMode::OVERWRITE)]
     #[Assert\Range(min: 1, max: AISettings::TIMEOUT_LIMIT)]
     public int $timeout = 90;

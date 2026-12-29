@@ -31,7 +31,7 @@ use Jbtronics\SettingsBundle\Settings\SettingsParameter;
 use Jbtronics\SettingsBundle\Settings\SettingsTrait;
 use Symfony\Component\Form\Extension\Core\Type\CountryType;
 use Symfony\Component\Form\Extension\Core\Type\CurrencyType;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Translation\TranslatableMessage as TM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -67,7 +67,7 @@ class OctopartSettings
     public string $country = "DE";
 
     #[SettingsParameter(label: new TM("settings.ips.octopart.searchLimit"), description: new TM("settings.ips.octopart.searchLimit.help"),
-        formType: NumberType::class, formOptions: ["attr" => ["min" => 1, "max" => 100]],
+        formType: IntegerType::class, formOptions: ["attr" => ["min" => 1, "max" => 100]],
         envVar: "int:PROVIDER_OCTOPART_SEARCH_LIMIT", envVarMode: EnvVarMode::OVERWRITE)]
     #[Assert\Range(min: 1, max: 100)]
     public int $searchLimit = 10;

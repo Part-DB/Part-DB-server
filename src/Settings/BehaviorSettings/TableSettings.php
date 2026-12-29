@@ -39,6 +39,11 @@ class TableSettings
 {
     use SettingsTrait;
 
+    /** The columns, which are shown by default, if nothing else is configured */
+    private const array PARTS_DEFAULT_COLUMNS = [PartTableColumns::NAME, PartTableColumns::DESCRIPTION,
+        PartTableColumns::CATEGORY, PartTableColumns::FOOTPRINT, PartTableColumns::MANUFACTURER,
+        PartTableColumns::LOCATION, PartTableColumns::AMOUNT, PartTableColumns::CUSTOM_PART_STATE];
+
     #[SettingsParameter(
         label: new TM("settings.behavior.table.default_page_size"),
         description: new TM("settings.behavior.table.default_page_size.help"),
@@ -66,9 +71,7 @@ class TableSettings
     #[Assert\NotBlank()]
     #[Assert\Unique()]
     #[Assert\All([new Assert\Type(PartTableColumns::class)])]
-    public array $partsDefaultColumns = [PartTableColumns::NAME, PartTableColumns::DESCRIPTION,
-        PartTableColumns::CATEGORY, PartTableColumns::FOOTPRINT, PartTableColumns::MANUFACTURER,
-        PartTableColumns::LOCATION, PartTableColumns::AMOUNT, PartTableColumns::CUSTOM_PART_STATE];
+    public array $partsDefaultColumns = self::PARTS_DEFAULT_COLUMNS;
 
     #[SettingsParameter(label: new TM("settings.behavior.table.preview_image_min_width"),
         formOptions: ['attr' => ['min' => 1, 'max' => 100]],
@@ -85,20 +88,33 @@ class TableSettings
     #[Assert\GreaterThanOrEqual(propertyPath: 'previewImageMinWidth')]
     public int $previewImageMaxWidth = 35;
 
+    /**
+     * Parses the comma separated list of column names from the TABLE_PARTS_DEFAULT_COLUMNS env variable.
+     * These settings are needed on every page, so an invalid entry must not throw an exception: It is just skipped.
+     * @return PartTableColumns[]
+     */
     public static function mapPartsDefaultColumnsEnv(string $columns): array
     {
-        $exploded = explode(',', $columns);
         $ret = [];
-        foreach ($exploded as $column) {
-            $enum = PartTableColumns::tryFrom($column);
-            if (!$enum) {
-                throw new \InvalidArgumentException("Invalid column '$column' in TABLE_PARTS_DEFAULT_COLUMNS");
+        foreach (explode(',', $columns) as $column) {
+            $column = trim($column);
+            if ($column === '') {
+                continue;
             }
 
-            $ret[] = $enum;
+            $enum = PartTableColumns::tryFrom($column);
+            if ($enum === null) {
+                //There is no logger available in this static context
+                error_log("Invalid column '$column' in TABLE_PARTS_DEFAULT_COLUMNS. The column is skipped.");
+                continue;
+            }
+
+            if (!in_array($enum, $ret, true)) {
+                $ret[] = $enum;
+            }
         }
 
-        return $ret;
+        return $ret === [] ? self::PARTS_DEFAULT_COLUMNS : $ret;
     }
 
 }

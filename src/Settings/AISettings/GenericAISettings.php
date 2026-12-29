@@ -31,7 +31,7 @@ use Jbtronics\SettingsBundle\Settings\Settings;
 use Jbtronics\SettingsBundle\Settings\SettingsParameter;
 use Jbtronics\SettingsBundle\Settings\SettingsTrait;
 use Symfony\AI\Platform\Bridge\Generic\Factory;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Translation\StaticMessage;
@@ -78,8 +78,8 @@ class GenericAISettings implements AIPlatformSettingsInterface
 
     #[SettingsParameter(label: new TM("settings.ai.timeout"),
         description: new TM("settings.ai.timeout.help"),
-        formType: NumberType::class,
-        formOptions: ["scale" => 0, "attr" => ["min" => 1]],
+        formType: IntegerType::class,
+        formOptions: ["attr" => ["min" => 1]],
         envVar: "int:AI_GENERIC_TIMEOUT", envVarMode: EnvVarMode::OVERWRITE)]
     #[Assert\Range(min: 1, max: AISettings::TIMEOUT_LIMIT)]
     public int $timeout = 90;

@@ -26,6 +26,7 @@ use App\Entity\OAuthToken;
 use App\Entity\UserSystem\User;
 use App\Settings\InfoProviderSystem\DigikeySettings;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 #[Group('slow')]
@@ -78,6 +79,29 @@ final class SettingsControllerTest extends WebTestCase
         $options = $crawler->filter('select[name$="[language]"] option')->each(fn($node) => $node->attr('value'));
         $this->assertSame(DigikeySettings::SUPPORTED_LANGUAGES, $options);
         $this->assertSelectorTextContains('select[name$="[language]"] option[value="zhs"]', 'Chinese (Simplified)');
+    }
+
+    #[TestWith(['pololu', 'requestDelay'])]
+    #[TestWith(['octopart', 'searchLimit'])]
+    #[TestWith(['trustedparts', 'searchLimit'])]
+    #[TestWith(['adafruit', 'requestDelay'])]
+    #[TestWith(['bambulab', 'requestDelay'])]
+    #[TestWith(['sparkfun', 'requestDelay'])]
+    public function testIntegerProviderSettingsRejectDecimals(string $provider, string $field): void
+    {
+        $client = static::createClient();
+        $this->loginAsAdmin($client);
+
+        $crawler = $client->request('GET', '/en/tools/info_providers/provider/'.$provider.'/settings');
+        $this->assertResponseIsSuccessful();
+
+        //The value must not be cut off to 2 silently
+        $form = $crawler->filter('form[name="form"]')->form();
+        $form['form['.$field.']'] = '2.5';
+        $client->submit($form);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('.invalid-feedback', 'This value is not a valid integer.');
     }
 
     public function testProviderSettingsPageShowsOAuthConnectButtonWithoutToken(): void

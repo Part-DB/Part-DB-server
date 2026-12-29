@@ -75,13 +75,28 @@ class HistorySettings
     )]
     public array $enforceComments = [];
 
+    /**
+     * Parses the comma separated list of event types from the ENFORCE_CHANGE_COMMENTS_FOR env variable.
+     * @return EventCommentType[]
+     */
     public static function mapEnforceComments(string $value): array
     {
-        if (trim($value) === '') {
-            return [];
+        $ret = [];
+        foreach (explode(',', $value) as $type) {
+            $type = trim($type);
+            if ($type === '') {
+                continue;
+            }
+
+            //Do not skip unknown types silently, as the comments would not be enforced then, without anybody noticing it
+            $enum = EventCommentType::tryFrom($type)
+                ?? throw new \InvalidArgumentException("Invalid value '$type' in ENFORCE_CHANGE_COMMENTS_FOR");
+
+            if (!in_array($enum, $ret, true)) {
+                $ret[] = $enum;
+            }
         }
 
-        $explode = explode(',', $value);
-        return array_map(static fn(string $type) => EventCommentType::from($type), $explode);
+        return $ret;
     }
 }

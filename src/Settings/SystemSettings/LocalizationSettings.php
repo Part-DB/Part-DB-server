@@ -44,6 +44,8 @@ class LocalizationSettings
 {
     use SettingsTrait;
 
+    private const string DEFAULT_BASE_CURRENCY = 'EUR';
+
     #[Assert\Locale()]
     #[Assert\NotBlank()]
     #[SettingsParameter(label: new TM("settings.system.localization.locale"), formType: LocaleSelectType::class,
@@ -61,9 +63,9 @@ class LocalizationSettings
     #[SettingsParameter(label: new TM("settings.system.localization.base_currency"),
         description: new TM("settings.system.localization.base_currency_description"),
         formType: CurrencyType::class, formOptions: ['preferred_choices' => ['EUR', 'USD', 'GBP', "JPY", "CNY"], 'help_html' => true],
-        envVar: "string:BASE_CURRENCY", envVarMode: EnvVarMode::OVERWRITE
+        envVar: "string:BASE_CURRENCY", envVarMode: EnvVarMode::OVERWRITE, envVarMapper: [self::class, 'mapBaseCurrencyEnv']
     )]
-    public string $baseCurrency = 'EUR';
+    public string $baseCurrency = self::DEFAULT_BASE_CURRENCY;
 
     #[SettingsParameter(type: ArrayType::class,
         label: new TM("settings.system.localization.language_menu_entries"),
@@ -84,4 +86,14 @@ class LocalizationSettings
      * Null means that the VAT state should be indetermine by default.
      */
     public ?bool $pricesIncludeTaxByDefault = null;
+
+    /**
+     * The currency codes are always uppercase, and an empty value means that nothing is configured.
+     */
+    public static function mapBaseCurrencyEnv(string $value): string
+    {
+        $value = strtoupper(trim($value));
+
+        return $value === '' ? self::DEFAULT_BASE_CURRENCY : $value;
+    }
 }

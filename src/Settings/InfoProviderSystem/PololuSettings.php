@@ -28,7 +28,7 @@ use Jbtronics\SettingsBundle\Metadata\EnvVarMode;
 use Jbtronics\SettingsBundle\Settings\Settings;
 use Jbtronics\SettingsBundle\Settings\SettingsParameter;
 use Jbtronics\SettingsBundle\Settings\SettingsTrait;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Translation\TranslatableMessage as TM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -44,7 +44,7 @@ class PololuSettings
 
     /** @var int The minimum time in seconds between two page requests to pololu.com */
     #[SettingsParameter(label: new TM("settings.ips.pololu.requestDelay"), description: new TM("settings.ips.pololu.requestDelay.help"),
-        formType: NumberType::class, formOptions: ["attr" => ["min" => 0, "max" => 30]],
+        formType: IntegerType::class, formOptions: ["attr" => ["min" => 0, "max" => 30]],
         envVar: "int:PROVIDER_POLOLU_REQUEST_DELAY", envVarMode: EnvVarMode::OVERWRITE)]
     #[Assert\Range(min: 0, max: 30)]
     public int $requestDelay = 1;
