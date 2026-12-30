@@ -24,6 +24,19 @@ It is recommended to install Part-DB on a 64-bit system, as the 32-bit version o
 > updates and tags as `partdborg/part-db-apache`, so existing installations do not have to be changed. To switch to the
 > new name, just replace the image name in your `docker-compose.yaml`.
 
+## Available images
+
+Part-DB is available as two different docker images, which contain the same Part-DB version and use the same tags
+(e.g. `latest`, `3` or `master`):
+
+| Image                       | Web server                                                    | Notes                                                                   |
+|-----------------------------|---------------------------------------------------------------|-------------------------------------------------------------------------|
+| `partdborg/part-db-apache`  | Apache with PHP-FPM                                           | The image used in the examples on this page                             |
+| `partdborg/part-db`         | [FrankenPHP](https://frankenphp.dev/) (based on Caddy)        | Much faster, as Part-DB is kept in memory, and can provide HTTPS itself |
+
+The images use different paths inside the container, so you can not just replace the image name to switch between them.
+See [FrankenPHP based image](#frankenphp-based-image) for how to use the FrankenPHP image.
+
 ## `docker compose`
 
 `docker compose` configures the needed images and automatically creates the needed containers and volumes.
@@ -301,6 +314,106 @@ services:
 > `WATCHTOWER_LABEL_ENABLE=true` ensures Watchtower only manages containers with the `com.centurylinklabs.watchtower.enable=true` label, preventing it from updating other containers on the same host.
 
 Once configured, the Update Manager page will show the Watchtower connection status and provide an **Update via Watchtower** button when a new version is available. Clicking it triggers Watchtower to pull the latest image and recreate the Part-DB container automatically.
+
+## FrankenPHP based image
+
+The `partdborg/part-db` image uses [FrankenPHP](https://frankenphp.dev/) instead of Apache and PHP-FPM, and is **much
+faster** than the Apache based image. With PHP-FPM, Part-DB has to be started again for every single request: the framework
+is booted and all needed services are created, before the actual work begins. FrankenPHP runs in worker mode instead, where
+Part-DB is started only once and then stays in memory to handle many requests. This removes the startup time from every
+request, so that pages, tables and API requests respond noticeably quicker.
+
+How much you gain depends on your system and the page. Time spent on database queries stays the same, so pages which are
+slow because of a very large database or a slow database server benefit less.
+
+Follow the [`docker compose` steps](#docker-compose) from above, but use the following `docker-compose.yaml`:
+
+```yaml
+services:
+  partdb:
+    container_name: partdb
+    # By default Part-DB will be running under Port 8080, you can change it here
+    ports:
+      - '8080:80'
+    volumes:
+      # The paths inside the container are different from the ones of the Apache based image!
+      - ./uploads:/app/uploads
+      - ./public_media:/app/public/media
+      - ./db:/app/var/db
+    restart: unless-stopped
+    image: partdborg/part-db:latest
+    environment:
+      # Serve Part-DB via HTTP on port 80 for all host names. See below for how to use HTTPS.
+      - SERVER_NAME=:80
+      # Put SQLite database in our mapped folder. You can configure some other kind of database here too.
+      - DATABASE_URL=sqlite:///%kernel.project_dir%/var/db/app.db
+      # In docker env logs will be redirected to stderr
+      - APP_ENV=docker
+      # Secret key used to sign cookies and CSRF tokens. MUST be changed to a unique random value before going live!
+      # Generate one with: openssl rand -hex 32
+      - APP_SECRET=CHANGE_ME
+
+      # Database migrations are executed automatically on startup. Uncomment this, if you want to run them yourself
+      # - DB_AUTOMIGRATE=false
+
+      # All other environment variables from the examples above can be used here too
+```
+
+{: .important }
+> Your data must be mapped to the folders below `/app`. If you use the `/var/www/html` paths of the Apache based image,
+> your data is not saved in the mapped folders, and is lost when the container is recreated.
+
+### Differences to the Apache based image
+
+* **Paths**: Part-DB is located in `/app` instead of `/var/www/html`.
+* **Database migrations**: The database is created and migrated automatically when the container starts, so you can skip
+  the `doctrine:migrations:migrate` steps on installation and updates. Before existing databases are migrated, a backup is
+  written to `uploads/.automigration-backup/`. If the backup fails, the migration is not executed and the container
+  stops. Set `DB_AUTOMIGRATE=false` to disable the automatic migration.
+* **Initial password**: The password of the `admin` user is printed to the container log on the first start. You can show it
+  with `docker compose logs partdb`.
+* **Console commands**: Part-DB runs as root inside this container, so run the console commands without the
+  `--user=www-data` option: `docker exec -it partdb php bin/console [command]`
+
+### HTTPS
+
+If you set `SERVER_NAME` to a domain name, the image provides HTTPS and requests a certificate from Let's Encrypt
+automatically. For this the domain must point to your server, and the ports 80 and 443 must be reachable from the
+internet:
+
+```yaml
+services:
+  partdb:
+    # ... your existing options ...
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      # ... your existing volumes ...
+
+      # The certificates are stored here
+      - ./caddy_data:/data
+      - ./caddy_config:/config
+    environment:
+      # ... your existing environment variables ...
+      - SERVER_NAME=part-db.example.invalid
+      - DEFAULT_URI=https://part-db.example.invalid/
+```
+
+If you do not set `SERVER_NAME`, it defaults to `localhost` and uses a self-signed certificate, so Part-DB is only
+reachable via `https://localhost`. If you use a [reverse proxy]({% link installation/reverse-proxy.md %}) which handles
+HTTPS, keep `SERVER_NAME=:80`.
+
+### Switch from the Apache based image
+
+1. Make a backup of your database and data folders.
+2. Stop the container with `docker compose down`.
+3. Change the image to `partdborg/part-db`, replace `/var/www/html` with `/app` in all volumes and add `SERVER_NAME=:80` to
+   the environment variables.
+4. If `DATABASE_URL` contains an absolute path below `/var/www/html`, adjust it too. Paths using `%kernel.project_dir%` can
+   stay unchanged.
+5. Start the container with `docker compose up -d`. Pending database migrations are executed automatically.
 
 ## Direct use of docker image
 
