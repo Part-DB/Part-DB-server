@@ -102,6 +102,11 @@ if [ "$DB_AUTOMIGRATE" = "true" ]; then
 
         # Check if there are any migration files
         sudo -E -u www-data php bin/console doctrine:migrations:migrate --no-interaction
+
+        # Only keep the 10 newest backups. This is only reached, if the migration was successful
+        find /var/www/html/uploads/.automigration-backup/ -maxdepth 1 -type f -name 'backup-????-??-??_??-??-??.zip' | sort -r | tail -n +11 | while IFS= read -r file; do
+            rm -f -- "$file"
+        done
     fi
 
 fi

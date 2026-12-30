@@ -46,7 +46,6 @@ See [FrankenPHP based image](#frankenphp-based-image) for how to use the Franken
 3. Create a file named `docker-compose.yaml` with the following content:
 
 ```yaml
-version: '3.3'
 services:
   partdb:
     container_name: partdb
@@ -71,7 +70,7 @@ services:
 
       # Uncomment this, if you want to use the automatic database migration feature. With this you have you do not have to
       # run the doctrine:migrations:migrate commands on installation or upgrade. A database backup is written to the uploads/
-      # folder (under .automigration-backup), so you can restore it, if the migration fails.
+      # folder (under .automigration-backup), so you can restore it, if the migration fails. Only the 10 newest backups are kept.
       # This feature is currently experimental, so use it at your own risk!
       # - DB_AUTOMIGRATE=true
 
@@ -160,7 +159,6 @@ If you want to use a database server instead of SQLite, MariaDB is recommended o
 > Generate a random string for APP_SECRET.
 
 ```yaml
-version: '3.3'
 services:
   partdb:
     container_name: partdb
@@ -189,7 +187,7 @@ services:
       
       # Uncomment this, if you want to use the automatic database migration feature. With this you do not have to
       # run the doctrine:migrations:migrate commands on installation or upgrade. A database backup is written to the uploads/
-      # folder (under .automigration-backup), so you can restore it, if the migration fails.
+      # folder (under .automigration-backup), so you can restore it, if the migration fails. Only the 10 newest backups are kept.
       # This feature is currently experimental, so use it at your own risk!
       # - DB_AUTOMIGRATE=true
 
@@ -374,7 +372,7 @@ services:
 * **Paths**: Part-DB is located in `/app` instead of `/var/www/html`.
 * **Database migrations**: The database is created and migrated automatically when the container starts, so you can skip
   the `doctrine:migrations:migrate` steps on installation and updates. Before existing databases are migrated, a backup is
-  written to `uploads/.automigration-backup/`. If the backup fails, the migration is not executed and the container
+  written to `uploads/.automigration-backup/` (only the 10 newest backups are kept). If the backup fails, the migration is not executed and the container
   stops. Set `DB_AUTOMIGRATE=false` to disable the automatic migration.
 * **Initial password**: The password of the `admin` user is printed to the container log on the first start. You can show it
   with `docker compose logs partdb`.

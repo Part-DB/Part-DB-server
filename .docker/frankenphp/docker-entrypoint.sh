@@ -103,6 +103,11 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 				php bin/console partdb:backup -n --database "uploads/.automigration-backup/backup-$(date +%Y-%m-%d_%H-%M-%S).zip"
 
 				php bin/console doctrine:migrations:migrate --no-interaction
+
+				# Only keep the 10 newest backups. This is only reached, if the migration was successful
+				find uploads/.automigration-backup/ -maxdepth 1 -type f -name 'backup-????-??-??_??-??-??.zip' | sort -r | tail -n +11 | while IFS= read -r file; do
+					rm -f -- "$file"
+				done
 			fi
 		fi
 	fi
