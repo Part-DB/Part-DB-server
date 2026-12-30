@@ -19,6 +19,11 @@ where docker is available (especially recommended for Windows and macOS).
 It is recommended to install Part-DB on a 64-bit system, as the 32-bit version of PHP is affected by the
 [Year 2038 problem](https://en.wikipedia.org/wiki/Year_2038_problem) and can not handle dates after 2038 correctly.
 
+{: .info }
+> The docker image was previously only available as `jbtronics/part-db1`. This name still works and receives the same
+> updates and tags as `partdborg/part-db-apache`, so existing installations do not have to be changed. To switch to the
+> new name, just replace the image name in your `docker-compose.yaml`.
+
 ## `docker compose`
 
 `docker compose` configures the needed images and automatically creates the needed containers and volumes.
@@ -41,7 +46,7 @@ services:
       - ./public_media:/var/www/html/public/media
       - ./db:/var/www/html/var/db
     restart: unless-stopped
-    image: jbtronics/part-db1:latest
+    image: partdborg/part-db-apache:latest
     environment:
       # Put SQLite database in our mapped folder. You can configure some other kind of database here too.
       - DATABASE_URL=sqlite:///%kernel.project_dir%/var/db/app.db
@@ -153,7 +158,7 @@ services:
       - ./public_media:/var/www/html/public/media
       - ./db:/var/www/html/var/db
     restart: unless-stopped
-    image: jbtronics/part-db1:latest
+    image: partdborg/part-db-apache:latest
     depends_on:
       - database
     environment:
@@ -265,7 +270,7 @@ To enable this feature, add a Watchtower service to your `docker-compose.yaml` a
 services:
   partdb:
     container_name: partdb
-    image: jbtronics/part-db1:latest
+    image: partdborg/part-db-apache:latest
     labels:
       - com.centurylinklabs.watchtower.enable=true
     environment:
@@ -299,7 +304,7 @@ Once configured, the Update Manager page will show the Watchtower connection sta
 
 ## Direct use of docker image
 
-You can use the `jbtronics/part-db1:master` image directly. You have to expose port 80 to a host port and configure
+You can use the `partdborg/part-db-apache:master` image directly. You have to expose port 80 to a host port and configure
 volumes for `/var/www/html/uploads` and `/var/www/html/public/media`.
 
 If you want to use SQLite database (which is default), you have to configure Part-DB to put the database file in a

@@ -8,7 +8,7 @@
 ![Docker Build Status](https://github.com/Part-DB/Part-DB-symfony/workflows/Docker%20Image%20Build/badge.svg)
 [![Crowdin](https://badges.crowdin.net/e/8325196085d4bee8c04b75f7c915452a/localized.svg)](https://part-db.crowdin.com/part-db)
 
-**[Documentation](https://docs.part-db.de/)** | **[Demo](https://demo.part-db.de/)** | **[Docker Image](https://hub.docker.com/r/jbtronics/part-db1)**
+**[Documentation](https://docs.part-db.de/)** | **[Demo](https://demo.part-db.de/)** | **[Docker Image](https://hub.docker.com/r/partdborg/part-db-apache)**
 
 # Part-DB
 
@@ -88,7 +88,7 @@ Part-DB is also used by small companies and universities for managing their inve
 If you want to upgrade your legacy (< 1.0.0) version of Part-DB to this version, please
 read [this](https://docs.part-db.de/upgrade_legacy.html) first.
 
-*Hint:* A docker image is available under [jbtronics/part-db1](https://hub.docker.com/r/jbtronics/part-db1). How to set
+*Hint:* A docker image is available under [partdborg/part-db-apache](https://hub.docker.com/r/partdborg/part-db-apache). How to set
 up Part-DB via docker is described [here](https://docs.part-db.de/installation/installation_docker.html).
 
 **Below you find a very rough outline of the installation process, see [here](https://docs.part-db.de/installation/)
