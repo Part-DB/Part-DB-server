@@ -123,6 +123,20 @@ final class PartFilterCountTest extends KernelTestCase
         self::assertFalse($this->isPartFound($between(3, null)));
     }
 
+    public function testNotEqual(): void
+    {
+        $counts = ['lotCount' => 2, 'attachmentsCount' => 3, 'orderdetailsCount' => 0, 'parametersCount' => 0];
+        foreach ($counts as $property => $count) {
+            $notEqual = static fn (int $value): callable => static function (PartFilter $filter) use ($property, $value): void {
+                $filter->{$property}->setOperator('!=');
+                $filter->{$property}->setValue1($value);
+            };
+
+            self::assertFalse($this->isPartFound($notEqual($count)), $property);
+            self::assertTrue($this->isPartFound($notEqual($count + 1)), $property);
+        }
+    }
+
     public function testRangeWithoutSecondValueCanBeRestored(): void
     {
         $filter = self::getContainer()->get(PartFilter::class);

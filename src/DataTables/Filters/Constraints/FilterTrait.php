@@ -78,6 +78,12 @@ trait FilterTrait
      */
     protected function addSimpleAndConstraint(QueryBuilder $queryBuilder, string $property, string $parameterIdentifier, string $comparison_operator, mixed $value, bool $include_null = false): void
     {
+        //The DQL parser only knows <> after a subquery and does not support IS NULL on subqueries. The null check is not
+        //needed there, as the subqueries used as property (counts and sums) are never null.
+        if ($comparison_operator === '!=' && preg_match('/\(\s*SELECT\s/', $property) === 1) {
+            $comparison_operator = '<>';
+        }
+
         if ($comparison_operator === 'IN' || $comparison_operator === 'NOT IN') {
             $expression = sprintf("%s %s (:%s)", $property, $comparison_operator, $parameterIdentifier);
         } elseif (is_float($value)) {
