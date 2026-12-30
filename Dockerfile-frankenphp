@@ -5,9 +5,9 @@ ARG PHP_VERSION=8.6
 # pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
 ARG POSTGRES_CLIENT_VERSION=18
 
-# Node.js build stage for building frontend assets
-# Use native platform for build stage as it's platform-independent
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS node-builder
+# Build stage for the composer dependencies, which are used to build the frontend and are copied into the final image.
+# Use native platform for the build stages, as their results are platform-independent (emulating other platforms is slow)
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS vendor-builder
 ARG TARGETARCH
 WORKDIR /app
 
@@ -32,12 +32,15 @@ RUN --mount=type=cache,id=apt-cache-node-$TARGETARCH,target=/var/cache/apt \
         unzip \
         git
 
-# Copy composer files and install dependencies (needed for Symfony UX assets)
+# Copy composer files and install dependencies (the PHP extensions are only installed in the final image)
 COPY composer.json composer.lock symfony.lock ./
 
 # Use BuildKit cache for Composer downloads
 RUN --mount=type=cache,id=composer-cache,target=/root/.cache/composer \
     composer install --no-scripts --no-autoloader --no-dev --prefer-dist --ignore-platform-reqs
+
+# Build stage for the frontend assets, the autoloader and everything else that requires the source code
+FROM vendor-builder AS node-builder
 
 # Copy package files and install node dependencies (some of them are located in vendor/).
 # This is done before the source code is copied, so that this layer can be reused if only the source code changed
@@ -58,14 +61,17 @@ COPY public ./public
 COPY assets ./assets
 COPY webpack.config.mjs ./
 
-# Generate autoloader
-RUN composer dump-autoload
+# Generate the optimized autoloader, which is also used in the final image
+RUN composer dump-autoload --classmap-authoritative --no-dev
 
 # Create required directories for cache warmup
 RUN mkdir -p var/cache var/log uploads public/media
 
 # Dump translations, which we need for cache warmup
 RUN php bin/console cache:warmup -n --env=prod 2>&1
+
+# Copy the assets of the bundles to public/bundles
+RUN php bin/console assets:install public -n --env=prod
 
 # Build the assets
 RUN yarn build
@@ -148,23 +154,18 @@ WORKDIR /app
 RUN mkdir -p /var/www /data /config && chown -R www-data:www-data /app /var/www /data /config
 USER www-data
 
-# prevent the reinstallation of vendors at every changes in the source code
-# (without --link, as this could reset the owner of /app)
-COPY --chown=www-data:www-data composer.* symfony.* ./
-RUN set -eux; \
-	composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
+RUN mkdir -p vendor var/cache var/log uploads public/media
 
-# copy sources
-COPY --chown=www-data:www-data . ./
+# Copy the composer dependencies before the source code, so that this layer only changes if the dependencies changed
+COPY --from=vendor-builder --chown=www-data:www-data /app/vendor ./vendor
 
-# Install composer and yarn dependencies for Part-DB
-RUN set -eux; \
-	mkdir -p var/cache var/log uploads public/media; \
-	composer dump-autoload --classmap-authoritative --no-dev; \
-	composer run-script --no-dev post-install-cmd; \
-	chmod +x bin/console; sync;
+COPY --chown=www-data:www-data . .
 
-# Copy built frontend assets from node-builder stage
+# Copy everything that was generated from the source code: the autoloader, the assets of the bundles and the frontend.
+# No cache is created here, as it must contain the configuration of the user, and is therefore built on the first start
+COPY --from=node-builder --chown=www-data:www-data /app/vendor/composer ./vendor/composer
+COPY --from=node-builder --chown=www-data:www-data /app/vendor/autoload.php /app/vendor/autoload_runtime.php ./vendor/
+COPY --from=node-builder --chown=www-data:www-data /app/public/bundles ./public/bundles
 COPY --from=node-builder --chown=www-data:www-data /app/public/build ./public/build
 
 # Use docker env to output logs to stdout
