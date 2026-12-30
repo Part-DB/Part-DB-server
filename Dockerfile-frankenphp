@@ -134,6 +134,7 @@ RUN set -eux; \
 COPY --link .docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 COPY --link .docker/frankenphp/conf.d/app.ini $PHP_INI_DIR/conf.d/
 COPY --chmod=755 .docker/frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+COPY --chmod=755 .docker/healthcheck.sh /usr/local/bin/partdb-healthcheck
 COPY --link .docker/frankenphp/Caddyfile /etc/caddy/Caddyfile
 COPY --link .docker/frankenphp/conf.d/app.prod.ini $PHP_INI_DIR/conf.d/
 COPY --link .docker/frankenphp/worker.Caddyfile /etc/caddy/worker.Caddyfile
@@ -183,7 +184,7 @@ CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
 
 VOLUME ["/app/uploads", "/app/public/media"]
 
-HEALTHCHECK --start-period=60s CMD curl -f http://localhost:2019/metrics || exit 1
+HEALTHCHECK --interval=60s --timeout=15s --start-period=300s CMD curl -fsS -o /dev/null http://localhost:2019/metrics && partdb-healthcheck
 
 # See https://caddyserver.com/docs/conventions#file-locations for details
 ENV XDG_CONFIG_HOME=/config

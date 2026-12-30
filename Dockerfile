@@ -200,6 +200,7 @@ memory_limit=512M
 EOF
 
 COPY ./.docker/symfony.conf /etc/apache2/sites-available/symfony.conf
+COPY --chmod=755 ./.docker/healthcheck.sh /usr/local/bin/partdb-healthcheck
 COPY ./.docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 
 # ---
@@ -266,4 +267,7 @@ CMD ["/usr/local/bin/apache2-foreground"]
 STOPSIGNAL SIGWINCH
 
 EXPOSE 80
+
+HEALTHCHECK --interval=60s --timeout=15s --start-period=300s CMD partdb-healthcheck
+
 VOLUME ["/var/www/html/uploads", "/var/www/html/public/media"]
