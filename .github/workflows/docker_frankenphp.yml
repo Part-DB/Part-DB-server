@@ -63,7 +63,7 @@ jobs:
             org.opencontainers.image.url=https://github.com/Part-DB/Part-DB-server
             org.opencontainers.image.source=https://github.com/Part-DB/Part-DB-server
             org.opencontainers.image.authors=Jan Böhmer
-            org.opencontainers.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
           # Disable automatic 'latest' tag in build jobs - it will be created in merge job
           flavor: |
             latest=false

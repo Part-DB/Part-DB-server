@@ -12,7 +12,7 @@ ARG TARGETARCH
 WORKDIR /app
 
 # Install composer and minimal PHP for running Symfony commands
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Use BuildKit cache mounts for apt in builder stage
 # The PHP version of Debian is too old for Part-DB, so we have to use the sury repository here too
@@ -64,7 +64,7 @@ COPY package.json yarn.lock ./
 # Use BuildKit cache for yarn/npm
 RUN --mount=type=cache,id=yarn-cache,target=/root/.cache/yarn \
     --mount=type=cache,id=npm-cache,target=/root/.npm \
-    yarn install --network-timeout 600000
+    yarn install --frozen-lockfile --network-timeout 600000
 
 # Build the assets
 RUN yarn build
@@ -124,7 +124,7 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
     && rm -rvf /var/www/html/*
 
 # Install composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENV APACHE_CONFDIR=/etc/apache2
 ENV APACHE_ENVVARS=$APACHE_CONFDIR/envvars
