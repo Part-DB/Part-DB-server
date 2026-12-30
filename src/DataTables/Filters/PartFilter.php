@@ -158,13 +158,14 @@ class PartFilter implements NormalizableFilterInterface
         $this->lastModified = new DateTimeConstraint('part.lastModified');
 
         $this->minAmount = new NumberConstraint('part.minamount');
-        $this->amountSum = (new NumberConstraint('(
+        //Rounded, so that floating point noise of the sum (e.g. 0.1 + 0.2 is not exactly 0.3) does not matter
+        $this->amountSum = (new NumberConstraint('ROUND_AMOUNT((
                     SELECT COALESCE(SUM(__partLot.amount), 0.0)
                     FROM ' . PartLot::class . ' __partLot
                     WHERE __partLot.part = part.id
                     AND __partLot.instock_unknown = false
                     AND (__partLot.expiration_date IS NULL OR __partLot.expiration_date > CURRENT_DATE())
-                )', identifier: "amountSumWhere"));
+                ))', identifier: "amountSumWhere"));
         $this->lotCount = self::createCountConstraint('lotCount', PartLot::class, 'part');
         $this->lessThanDesired = new LessThanDesiredConstraint();
 

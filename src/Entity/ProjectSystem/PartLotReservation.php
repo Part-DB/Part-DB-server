@@ -25,6 +25,7 @@ namespace App\Entity\ProjectSystem;
 use App\Entity\Base\AbstractDBElement;
 use App\Entity\Parts\PartLot;
 use App\Repository\PartLotReservationRepository;
+use App\Helpers\AmountHelper;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -70,7 +71,7 @@ class PartLotReservation extends AbstractDBElement
         $this->plannedBuild = $plannedBuild;
         $this->bomEntry = $bomEntry;
         $this->partLot = $partLot;
-        $this->amount = $amount;
+        $this->amount = AmountHelper::round($amount);
     }
 
     public function getPlannedBuild(): PlannedBuild
@@ -95,7 +96,7 @@ class PartLotReservation extends AbstractDBElement
 
     public function setAmount(float $amount): self
     {
-        $this->amount = $amount;
+        $this->amount = AmountHelper::round($amount);
         return $this;
     }
 }

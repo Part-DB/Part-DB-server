@@ -50,6 +50,8 @@ doctrine:
                 array_position: App\Doctrine\Functions\ArrayPosition
                 ilike: App\Doctrine\Functions\ILike
                 si_value_sort: App\Doctrine\Functions\SiValueSort
+            numeric_functions:
+                round_amount: App\Doctrine\Functions\RoundAmount
 
 when@test:
     doctrine:

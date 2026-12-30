@@ -27,6 +27,7 @@ use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Validator\Constraints\ProjectSystem\ValidProjectBuildRequest;
+use App\Helpers\AmountHelper;
 
 /**
  * @see \App\Tests\Helpers\Projects\ProjectBuildRequestTest
@@ -48,12 +49,6 @@ final class ProjectBuildRequest
     private bool $add_build_to_builds_part = false;
 
     private bool $dont_check_quantity = false;
-
-    /**
-     * The number of decimal places to which calculated amounts are rounded, to get rid of floating point inaccuracies
-     * (e.g. 0.26 * 11 = 2.8600000000000003), which would otherwise make the build form impossible to submit.
-     */
-    private const AMOUNT_PRECISION = 10;
 
     /**
      * @param  Project  $project  The project that should be build
@@ -93,7 +88,7 @@ final class ProjectBuildRequest
                 $id = $lot->getID() ?? throw new \RuntimeException("Part lot needs to have an ID!");
 
                 $this->withdraw_amounts[$id] = min($remaining_amount, $lot->getWithdrawableAmount());
-                $remaining_amount = round($remaining_amount - max(0, $this->withdraw_amounts[$id]), self::AMOUNT_PRECISION);
+                $remaining_amount = AmountHelper::round($remaining_amount - max(0, $this->withdraw_amounts[$id]));
             }
         }
     }
@@ -212,7 +207,7 @@ final class ProjectBuildRequest
             throw new \InvalidArgumentException('The given lot must have an ID!');
         }
 
-        $this->withdraw_amounts[$lot_id] = $amount;
+        $this->withdraw_amounts[$lot_id] = AmountHelper::round($amount);
 
         return $this;
     }
@@ -229,11 +224,7 @@ final class ProjectBuildRequest
             $sum += $this->getLotWithdrawAmount($lot);
         }
 
-        if ($entry->getPart() && !$entry->getPart()->useFloatAmount()) {
-            return round($sum);
-        }
-
-        return round($sum, self::AMOUNT_PRECISION);
+        return AmountHelper::roundForPart($sum, $entry->getPart());
     }
 
     /**
@@ -259,7 +250,8 @@ final class ProjectBuildRequest
     {
         $this->ensureBOMEntryValid($entry);
 
-        return round($entry->getQuantity() * $this->number_of_builds, self::AMOUNT_PRECISION);
+        //Rounded, as noise (e.g. 0.26 * 11 = 2.8600000000000003) would make the build form impossible to submit
+        return AmountHelper::round($entry->getQuantity() * $this->number_of_builds);
     }
 
     /**
@@ -322,7 +314,7 @@ final class ProjectBuildRequest
             }
         }
 
-        return round($needed, self::AMOUNT_PRECISION);
+        return AmountHelper::round($needed);
     }
 
     /**

@@ -61,6 +61,7 @@ use App\Validator\Constraints\ValidPartLot;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use App\EntityListeners\TreeCacheInvalidationListener;
+use App\Helpers\AmountHelper;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -163,12 +164,6 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[DiscriminatorMapType('part_lot', class: AbstractDBElement::class)]
 class PartLot extends AbstractDBElement implements TimeStampableInterface, NamedElementInterface
 {
-    /**
-     * The number of decimal places that reserved and available amounts are rounded to, to get rid of floating point
-     * noise. Amounts are never entered with that many decimals (same precision as ProjectBuildRequest).
-     */
-    public const AMOUNT_PRECISION = 10;
-
     use TimestampTrait;
 
     /**
@@ -415,11 +410,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
 
     public function getAmount(): float
     {
-        if ($this->part instanceof Part && !$this->part->useFloatAmount()) {
-            return round($this->amount);
-        }
-
-        return $this->amount;
+        return AmountHelper::roundForPart($this->amount, $this->part);
     }
 
     /**
@@ -436,7 +427,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
             $new_amount = 0.0;
         }
 
-        $this->amount = $new_amount;
+        $this->amount = AmountHelper::round($new_amount);
 
         return $this;
     }
@@ -464,7 +455,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     /**
      * Returns the amount of this lot that is currently reserved for planned builds (sum of all reservations).
      * For integer-quantities parts this value is rounded to the next integer, just like getAmount(). Otherwise it is
-     * rounded to AMOUNT_PRECISION decimals, to get rid of floating point noise (e.g. 0.1 + 0.2 = 0.30000000000000004).
+     * rounded like all amounts, to get rid of floating point noise (e.g. 0.1 + 0.2 = 0.30000000000000004).
      */
     #[Groups(['simple', 'extended', 'full', 'part_lot:read'])]
     #[SerializedName('reserved_amount')]
@@ -475,11 +466,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
             $sum += $reservation->getAmount();
         }
 
-        if ($this->part instanceof Part && !$this->part->useFloatAmount()) {
-            return round($sum);
-        }
-
-        return round($sum, self::AMOUNT_PRECISION);
+        return AmountHelper::roundForPart($sum, $this->part);
     }
 
     /**
@@ -494,7 +481,7 @@ class PartLot extends AbstractDBElement implements TimeStampableInterface, Named
     {
         //Rounded, so that floating point noise (e.g. 0.3 - 0.1 = 0.19999999999999998) does not make the amount that is
         //shown (and prefilled in forms) unavailable, or a fully reserved lot look over-committed
-        return round($this->getAmount() - $this->getReservedAmount(), self::AMOUNT_PRECISION);
+        return AmountHelper::round($this->getAmount() - $this->getReservedAmount());
     }
 
     /**

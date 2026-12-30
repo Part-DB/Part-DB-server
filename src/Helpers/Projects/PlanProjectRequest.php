@@ -28,6 +28,7 @@ use App\Entity\Parts\PartLot;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
 use App\Validator\Constraints\ProjectSystem\ValidPlanProjectRequest;
+use App\Helpers\AmountHelper;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -47,8 +48,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ValidPlanProjectRequest]
 final class PlanProjectRequest
 {
-    private const AMOUNT_PRECISION = 10;
-
     /**
      * The maximum number of builds that can be planned at once (it is stored in a 32 bit integer column).
      */
@@ -102,7 +101,7 @@ final class PlanProjectRequest
 
                 //An over-reserved lot (e.g. after a stocktake) has a negative available amount, so clamp it to zero
                 $this->reservation_amounts[$id] = min($remaining_amount, $lot->getWithdrawableAmount());
-                $remaining_amount = round($remaining_amount - $this->reservation_amounts[$id], self::AMOUNT_PRECISION);
+                $remaining_amount = AmountHelper::round($remaining_amount - $this->reservation_amounts[$id]);
             }
         }
     }
@@ -183,11 +182,7 @@ final class PlanProjectRequest
         //lot, as PartLot::getReservedAmount() rounds every lot separately (rounding only the sum would allow to
         //reserve more than the BOM entry needs).
         $part = $this->findPartOfLot($lot_id, $lot instanceof PartLot ? $lot : null);
-        if ($part instanceof Part && !$part->useFloatAmount()) {
-            $amount = round($amount);
-        }
-
-        $this->reservation_amounts[$lot_id] = $amount;
+        $this->reservation_amounts[$lot_id] = AmountHelper::roundForPart($amount, $part);
 
         return $this;
     }
@@ -255,7 +250,7 @@ final class PlanProjectRequest
             $sum += $this->getLotReservationAmount($lot);
         }
 
-        return round($sum, self::AMOUNT_PRECISION);
+        return AmountHelper::round($sum);
     }
 
     /**
@@ -296,11 +291,7 @@ final class PlanProjectRequest
 
         $amount = $entry->getQuantity() * $this->number_of_builds;
 
-        if ($entry->getPart() instanceof Part && !$entry->getPart()->useFloatAmount()) {
-            return round($amount);
-        }
-
-        return $amount;
+        return AmountHelper::roundForPart($amount, $entry->getPart());
     }
 
     /**
@@ -313,7 +304,7 @@ final class PlanProjectRequest
             $sum += $this->getNeededAmountForBOMEntry($entry);
         }
 
-        return round($sum, self::AMOUNT_PRECISION);
+        return AmountHelper::round($sum);
     }
 
     /**
@@ -340,8 +331,8 @@ final class PlanProjectRequest
                 $take = $entry_index < $last ? min($amount, $remaining_needs[$entry_index]) : $amount;
                 if ($take > 0) {
                     $result[] = ['bomEntry' => $entries[$entry_index], 'lot' => $lot, 'amount' => $take];
-                    $remaining_needs[$entry_index] = round($remaining_needs[$entry_index] - $take, self::AMOUNT_PRECISION);
-                    $amount = round($amount - $take, self::AMOUNT_PRECISION);
+                    $remaining_needs[$entry_index] = AmountHelper::round($remaining_needs[$entry_index] - $take);
+                    $amount = AmountHelper::round($amount - $take);
                 }
                 if ($amount > 0) {
                     $entry_index++;

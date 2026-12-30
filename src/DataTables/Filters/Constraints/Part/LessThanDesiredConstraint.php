@@ -30,7 +30,7 @@ class LessThanDesiredConstraint extends BooleanConstraint
 {
     /**
      * Differences smaller than this are only floating point noise of the sum (e.g. 0.7 + 0.1 is less than 0.8).
-     * This is half of the last decimal of PartLot::AMOUNT_PRECISION, to get the same result as Part::isNotEnoughInstock()
+     * This is half of the last decimal of AmountHelper::PRECISION, to get the same result as Part::isNotEnoughInstock()
      */
     private const TOLERANCE = '0.00000000005';
 

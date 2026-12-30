@@ -41,6 +41,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Validator\Constraints\Year2038BugWorkaround;
+use App\Helpers\AmountHelper;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -230,12 +231,8 @@ class PlannedBuild extends AbstractNamedDBElement
     {
         $amount = $entry->getQuantity() * $this->numberOfBuilds;
 
-        if ($entry->getPart() && !$entry->getPart()->useFloatAmount()) {
-            return round($amount);
-        }
-
-        //Rounded at the stock precision, so floating point noise (e.g. 0.1 * 3 = 0.30000000000000004) is not missing
-        return round($amount, PartLot::AMOUNT_PRECISION);
+        //Rounded, so floating point noise (e.g. 0.1 * 3 = 0.30000000000000004) is not missing
+        return AmountHelper::roundForPart($amount, $entry->getPart());
     }
 
     /**
@@ -253,6 +250,6 @@ class PlannedBuild extends AbstractNamedDBElement
         }
 
         //Like the stock amounts, so that e.g. 0.7 + 0.2 (= 0.8999999999999999) covers a need of 0.9
-        return round($sum, PartLot::AMOUNT_PRECISION);
+        return AmountHelper::round($sum);
     }
 }

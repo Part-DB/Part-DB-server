@@ -31,6 +31,7 @@ use App\Exceptions\StockConflictException;
 use App\Helpers\Projects\ProjectBuildRequest;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Services\Parts\PricedetailHelper;
+use App\Helpers\AmountHelper;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -40,11 +41,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ProjectBuildHelper
 {
-    /**
-     * The precision amounts are rounded to, to get rid of floating point noise (same as ProjectBuildRequest).
-     */
-    private const AMOUNT_PRECISION = 10;
-
     public function __construct(
         private PartLotWithdrawAddHelper $withdraw_add_helper,
         private PricedetailHelper $pricedetailHelper,
@@ -64,7 +60,7 @@ final readonly class ProjectBuildHelper
             $part = $bom_entry->getPart();
             if ($part instanceof Part) {
                 $key = spl_object_id($part);
-                $quantities[$key] = round(($quantities[$key] ?? 0.0) + $bom_entry->getQuantity(), self::AMOUNT_PRECISION);
+                $quantities[$key] = AmountHelper::round(($quantities[$key] ?? 0.0) + $bom_entry->getQuantity());
             }
         }
 
@@ -80,7 +76,7 @@ final readonly class ProjectBuildHelper
             throw new \RuntimeException('The quantity of the BOM entry must be greater than 0!');
         }
 
-        return (int) floor(round($part->getAvailableAmountSum() / $quantity, self::AMOUNT_PRECISION));
+        return (int) floor(AmountHelper::round($part->getAvailableAmountSum() / $quantity));
     }
 
     /**
@@ -189,7 +185,7 @@ final readonly class ProjectBuildHelper
 
             $amount_sum = $part->getAvailableAmountSum();
 
-            if ($amount_sum < round($quantities[spl_object_id($part)] * $number_of_builds, self::AMOUNT_PRECISION)) {
+            if ($amount_sum < AmountHelper::round($quantities[spl_object_id($part)] * $number_of_builds)) {
                 $non_buildable_entries[] = $bomEntry;
             }
         }
@@ -321,7 +317,7 @@ final readonly class ProjectBuildHelper
         }
 
         //Only whole projects can be built, but only the used share of them is part of the price
-        $amount = round($amount, self::AMOUNT_PRECISION);
+        $amount = AmountHelper::round($amount);
         $builds = max(1, (int) ceil($amount));
         $total = $this->calculateTotalBuildPriceRecursive($sub_project, $builds, $currency, $parent_projects);
         if ($total === null || $amount === (float) $builds) {

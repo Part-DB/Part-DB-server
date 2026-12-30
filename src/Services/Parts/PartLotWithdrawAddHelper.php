@@ -12,6 +12,7 @@ use App\Exceptions\StockConflictException;
 use App\Services\LogSystem\EventCommentHelper;
 use App\Services\LogSystem\EventLogger;
 use App\Services\Misc\TransactionHelper;
+use App\Helpers\AmountHelper;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -152,9 +153,9 @@ final readonly class PartLotWithdrawAddHelper
                 $amount, $partLot->getAvailableAmount(), $partLot->getAmount(), $partLot->getReservedAmount()));
         }
 
-        //Subtract the amount from the part lot (rounded, so that floating point noise does not accumulate)
+        //Subtract the amount from the part lot (setAmount() removes the floating point noise)
         $oldAmount = $partLot->getAmount();
-        $partLot->setAmount(round($oldAmount - $amount, PartLot::AMOUNT_PRECISION));
+        $partLot->setAmount($oldAmount - $amount);
 
         $event = PartStockChangedLogEntry::withdraw($partLot, $oldAmount, $partLot->getAmount(), $part->getAmountSum() , $comment, $action_timestamp);
         $this->eventLogger->log($event);
@@ -196,7 +197,7 @@ final readonly class PartLotWithdrawAddHelper
         }
 
         $oldAmount = $partLot->getAmount();
-        $partLot->setAmount(round($oldAmount + $amount, PartLot::AMOUNT_PRECISION));
+        $partLot->setAmount($oldAmount + $amount);
 
         $event = PartStockChangedLogEntry::add($partLot, $oldAmount, $partLot->getAmount(), $part->getAmountSum() , $comment, $action_timestamp);
         $this->eventLogger->log($event);
@@ -210,18 +211,16 @@ final readonly class PartLotWithdrawAddHelper
     }
 
     /**
-     * Rounds the amount to whole pieces, if the part is counted that way.
+     * Rounds the amount to whole pieces if the part is counted that way, otherwise only floating point noise is removed.
      * @throws \InvalidArgumentException If nothing remains after rounding. This would do nothing, but still be logged as a stock change
      */
     private function roundAmount(Part $part, float $amount): float
     {
-        if ($part->useFloatAmount()) {
-            return $amount;
-        }
-
-        $amount = round($amount);
+        $amount = AmountHelper::roundForPart($amount, $part);
         if ($amount <= 0) {
-            throw new \InvalidArgumentException('Amount must be at least one piece, as this part is counted in whole pieces');
+            throw new \InvalidArgumentException($part->useFloatAmount()
+                ? 'Amount is too small'
+                : 'Amount must be at least one piece, as this part is counted in whole pieces');
         }
 
         return $amount;
@@ -286,10 +285,10 @@ final readonly class PartLotWithdrawAddHelper
 
         $oldOriginAmount = $origin->getAmount();
 
-        //Subtract the amount from the part lot (rounded, so that floating point noise does not accumulate)
-        $origin->setAmount(round($origin->getAmount() - $amount, PartLot::AMOUNT_PRECISION));
+        //Subtract the amount from the part lot (setAmount() removes the floating point noise)
+        $origin->setAmount($origin->getAmount() - $amount);
         //And add it to the target
-        $target->setAmount(round($target->getAmount() + $amount, PartLot::AMOUNT_PRECISION));
+        $target->setAmount($target->getAmount() + $amount);
 
         $event = PartStockChangedLogEntry::move($origin, $oldOriginAmount, $origin->getAmount(), $part->getAmountSum() , $comment, $target, $action_timestamp);
         if ($undone_move !== null) {
@@ -326,9 +325,7 @@ final readonly class PartLotWithdrawAddHelper
         $part = $lot->getPart();
 
         //Check whether we have to round the amount
-        if (!$part->useFloatAmount()) {
-            $actualAmount = round($actualAmount);
-        }
+        $actualAmount = AmountHelper::roundForPart($actualAmount, $part);
 
         $oldAmount = $lot->getAmount();
         //Clear any unknown status when doing a stocktake, as we now have a known amount

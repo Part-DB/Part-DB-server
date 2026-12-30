@@ -47,6 +47,7 @@ use App\Entity\Parts\Part;
 use App\Entity\PriceInformations\Currency;
 use App\Validator\Constraints\BigDecimal\BigDecimalPositive;
 use App\Validator\Constraints\Selectable;
+use App\Helpers\AmountHelper;
 use Brick\Math\BigDecimal;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -183,7 +184,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
 
     public function setQuantity(float $quantity): self
     {
-        $this->quantity = $quantity;
+        $this->quantity = AmountHelper::round($quantity);
         return $this;
     }
 

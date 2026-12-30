@@ -36,6 +36,7 @@ use App\Services\Misc\TransactionHelper;
 use App\Services\Parts\PartLotWithdrawAddHelper;
 use App\Exceptions\PlanningStockConflictException;
 use App\Exceptions\StockConflictException;
+use App\Helpers\AmountHelper;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -46,11 +47,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ProjectPlanningHelper
 {
-    /**
-     * The precision amounts are rounded to, to get rid of floating point noise (same as ProjectBuildRequest).
-     */
-    private const AMOUNT_PRECISION = 10;
-
     public function __construct(
         private PartLotWithdrawAddHelper $withdrawAddHelper,
         private EntityManagerInterface $entityManager,
@@ -75,7 +71,7 @@ final readonly class ProjectPlanningHelper
         }
 
         //Rounded first, so that floating point noise (e.g. 0.3 / 0.1 = 2.9999999999999996) does not cost a build
-        return (int) floor(round($part->getAvailableAmountSum() / $projectBOMEntry->getQuantity(), self::AMOUNT_PRECISION));
+        return (int) floor(AmountHelper::round($part->getAvailableAmountSum() / $projectBOMEntry->getQuantity()));
     }
 
     /**
@@ -94,7 +90,7 @@ final readonly class ProjectPlanningHelper
 
             $key = spl_object_id($part);
             $result[$key] ??= ['part' => $part, 'quantity' => 0.0, 'entries' => []];
-            $result[$key]['quantity'] = round($result[$key]['quantity'] + $bomEntry->getQuantity(), self::AMOUNT_PRECISION);
+            $result[$key]['quantity'] = AmountHelper::round($result[$key]['quantity'] + $bomEntry->getQuantity());
             $result[$key]['entries'][] = $bomEntry;
         }
 
@@ -119,7 +115,7 @@ final readonly class ProjectPlanningHelper
                 throw new \RuntimeException('The quantity of the BOM entry must be greater than 0!');
             }
             $maximum_plannable_count = min($maximum_plannable_count,
-                (int) floor(round($part->getAvailableAmountSum() / $quantity, self::AMOUNT_PRECISION)));
+                (int) floor(AmountHelper::round($part->getAvailableAmountSum() / $quantity)));
         }
 
         return $maximum_plannable_count;
@@ -153,11 +149,11 @@ final readonly class ProjectPlanningHelper
             $needed = 0.0;
             foreach ($entries as $entry) {
                 $amount = $entry->getQuantity() * $number_of_builds;
-                $needed += $part->useFloatAmount() ? $amount : round($amount);
+                $needed += AmountHelper::roundForPart($amount, $part);
             }
-            $needed = round($needed, self::AMOUNT_PRECISION);
+            $needed = AmountHelper::round($needed);
 
-            if (round($part->getAvailableAmountSum(), self::AMOUNT_PRECISION) < $needed) {
+            if ($part->getAvailableAmountSum() < $needed) {
                 $non_plannable[] = ['part' => $part, 'needed' => $needed, 'entries' => $entries];
             }
         }
@@ -229,10 +225,9 @@ final readonly class ProjectPlanningHelper
             }
         }
         $part = $lot->getPart();
-        $reserved_by_others = $part instanceof Part && !$part->useFloatAmount()
-            ? round($reserved_by_others) : round($reserved_by_others, self::AMOUNT_PRECISION);
+        $reserved_by_others = AmountHelper::roundForPart($reserved_by_others, $part);
 
-        return max(0.0, round($lot->getAmount() - $reserved_by_others - $promisedToOtherPlans, self::AMOUNT_PRECISION));
+        return max(0.0, AmountHelper::round($lot->getAmount() - $reserved_by_others - $promisedToOtherPlans));
     }
 
     /**
@@ -606,12 +601,9 @@ final readonly class ProjectPlanningHelper
         }
 
         foreach ($requested as $id => ['lot' => $lot, 'amount' => $amount]) {
-            $already_reserved = $reserved[$id] ?? 0.0;
-            if ($lot->getPart() instanceof Part && !$lot->getPart()->useFloatAmount()) {
-                $already_reserved = round($already_reserved);
-            }
+            $already_reserved = AmountHelper::roundForPart($reserved[$id] ?? 0.0, $lot->getPart());
 
-            if ($amount > $lot->getAmount() - $already_reserved + 1e-9) {
+            if ($amount > AmountHelper::round($lot->getAmount() - $already_reserved)) {
                 throw new PlanningStockConflictException(sprintf('The part lot "%s" does not have enough available stock anymore!', $lot->getName()));
             }
         }
@@ -721,26 +713,26 @@ final readonly class ProjectPlanningHelper
                 }
 
                 $key = spl_object_id($lot);
-                $usable_left = round($this->getUsableAmountOnLot($plannedBuild, $lot, $promisedToOtherPlans[$key] ?? 0.0)
-                    - ($taken[$key] ?? 0.0), self::AMOUNT_PRECISION);
+                $usable_left = AmountHelper::round($this->getUsableAmountOnLot($plannedBuild, $lot, $promisedToOtherPlans[$key] ?? 0.0)
+                    - ($taken[$key] ?? 0.0));
                 $take = min($remaining, $max, $usable_left);
                 if (!$part->useFloatAmount()) {
                     //Parts counted in whole pieces can only be withdrawn in whole pieces (withdraw() rounds the amount,
                     //so a fraction would count as provided without being consumed). Saved reservations can still be
                     //fractional, if the unit of the part was changed after planning: then they are used only in whole
                     //pieces, and the rest is taken from the other stock of the part.
-                    $take = floor(round($take, self::AMOUNT_PRECISION));
+                    $take = floor(AmountHelper::round($take));
                 }
                 if ($take <= 0) {
                     continue;
                 }
 
-                $taken[$key] = round(($taken[$key] ?? 0.0) + $take, self::AMOUNT_PRECISION);
-                $amounts[$key] = round(($amounts[$key] ?? 0.0) + $take, self::AMOUNT_PRECISION);
+                $taken[$key] = AmountHelper::round(($taken[$key] ?? 0.0) + $take);
+                $amounts[$key] = AmountHelper::round(($amounts[$key] ?? 0.0) + $take);
                 $used_lots[$key] = $lot;
                 $all_used_lots[$key] = $lot;
                 //Round at the stock precision, so that floating point noise (e.g. 0.8 - 0.7 - 0.1) does not count as missing
-                $remaining = round($remaining - $take, self::AMOUNT_PRECISION);
+                $remaining = AmountHelper::round($remaining - $take);
             }
 
             $lots = [];
@@ -765,8 +757,8 @@ final readonly class ProjectPlanningHelper
                 $lots[spl_object_id($reservation->getPartLot())] = $reservation->getPartLot();
             }
             foreach ($lots as $key => $lot) {
-                $promisedToOtherPlans[$key] = round(($promisedToOtherPlans[$key] ?? 0.0) + ($taken[$key] ?? 0.0)
-                    - $this->getReservedAmountOnLot($plannedBuild, $lot), self::AMOUNT_PRECISION);
+                $promisedToOtherPlans[$key] = AmountHelper::round(($promisedToOtherPlans[$key] ?? 0.0) + ($taken[$key] ?? 0.0)
+                    - $this->getReservedAmountOnLot($plannedBuild, $lot));
             }
         }
 
@@ -985,7 +977,7 @@ final readonly class ProjectPlanningHelper
             foreach ($allocation['lots'] as $used) {
                 $key = spl_object_id($used['lot']);
                 $per_lot[$key] ??= ['lot' => $used['lot'], 'amount' => 0.0];
-                $per_lot[$key]['amount'] = round($per_lot[$key]['amount'] + $used['amount'], self::AMOUNT_PRECISION);
+                $per_lot[$key]['amount'] = AmountHelper::round($per_lot[$key]['amount'] + $used['amount']);
             }
         }
         foreach ($per_lot as ['lot' => $lot, 'amount' => $amount]) {
