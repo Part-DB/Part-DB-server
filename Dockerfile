@@ -30,8 +30,7 @@ RUN --mount=type=cache,id=apt-cache-node-$TARGETARCH,target=/var/cache/apt \
         php${PHP_VERSION}-xml \
         php${PHP_VERSION}-mbstring \
         unzip \
-        git \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+        git
 
 # Copy composer files and install dependencies (needed for Symfony UX assets)
 COPY composer.json composer.lock symfony.lock ./
@@ -69,9 +68,6 @@ RUN php bin/console cache:warmup -n --env=prod 2>&1
 
 # Build the assets
 RUN yarn build
-
-# Clean up
-RUN yarn cache clean && rm -rf node_modules/
 
 # Base stage for PHP
 FROM ${BASE_IMAGE} AS base
@@ -119,7 +115,7 @@ RUN --mount=type=cache,id=apt-cache-$TARGETARCH,target=/var/cache/apt \
          echo "postgresql-client-${POSTGRES_CLIENT_VERSION} not available for this architecture, falling back to distro postgresql-client"; \
          apt-get -y install postgresql-client; \
        fi \
-    && apt-get -y autoremove && apt-get clean autoclean && rm -rf /var/lib/apt/lists/* \
+    && apt-get -y autoremove \
     && mkdir -p /var/www/html \
     && chown -R www-data:www-data /var/www/html \
     && rm -rvf /var/www/html/*
