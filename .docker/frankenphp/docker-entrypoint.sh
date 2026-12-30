@@ -70,8 +70,22 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 			echo "The database is now ready and reachable"
 		fi
 
-		if [ "$( find ./migrations -iname '*.php' -print -quit )" ]; then
-			php bin/console doctrine:migrations:migrate --no-interaction
+		# Run the migrations automatically, unless it is disabled via the env variable DB_AUTOMIGRATE.
+		# In contrast to the Apache based image this is enabled by default, as this image always migrated on startup
+		if [ "${DB_AUTOMIGRATE:-true}" = "true" ]; then
+			# The command returns a non-zero exit code, if there are migrations to execute
+			if php bin/console doctrine:migrations:up-to-date --no-interaction; then
+				echo "Database is up to date, no migrations necessary."
+			else
+				echo "Migrations available..."
+				echo "Do backup of database..."
+
+				# The container is not started if the backup fails, so that we never migrate without a backup
+				mkdir -p uploads/.automigration-backup/
+				php bin/console partdb:backup -n --database "uploads/.automigration-backup/backup-$(date +%Y-%m-%d_%H-%M-%S).zip"
+
+				php bin/console doctrine:migrations:migrate --no-interaction
+			fi
 		fi
 	fi
 
