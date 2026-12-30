@@ -40,6 +40,14 @@ COPY composer.json composer.lock symfony.lock ./
 RUN --mount=type=cache,id=composer-cache,target=/root/.cache/composer \
     composer install --no-scripts --no-autoloader --no-dev --prefer-dist --ignore-platform-reqs
 
+# Copy package files and install node dependencies (some of them are located in vendor/).
+# This is done before the source code is copied, so that this layer can be reused if only the source code changed
+COPY package.json yarn.lock ./
+# Use BuildKit cache for yarn/npm
+RUN --mount=type=cache,id=yarn-cache,target=/root/.cache/yarn \
+    --mount=type=cache,id=npm-cache,target=/root/.npm \
+    yarn install --frozen-lockfile --network-timeout 600000
+
 # Copy all application files needed for cache warmup and webpack build
 COPY .env* ./
 COPY bin ./bin
@@ -58,13 +66,6 @@ RUN mkdir -p var/cache var/log uploads public/media
 
 # Dump translations, which we need for cache warmup
 RUN php bin/console cache:warmup -n --env=prod 2>&1
-
-# Copy package files and install node dependencies
-COPY package.json yarn.lock ./
-# Use BuildKit cache for yarn/npm
-RUN --mount=type=cache,id=yarn-cache,target=/root/.cache/yarn \
-    --mount=type=cache,id=npm-cache,target=/root/.npm \
-    yarn install --frozen-lockfile --network-timeout 600000
 
 # Build the assets
 RUN yarn build
@@ -209,7 +210,6 @@ ARG PHP_VERSION
 # Set working dir
 WORKDIR /var/www/html
 COPY --from=apache-config / /
-COPY --chown=www-data:www-data . .
 
 # Setup apache2
 RUN a2dissite 000-default.conf && \
@@ -219,12 +219,19 @@ RUN a2dissite 000-default.conf && \
     a2enconf docker-php && \
     a2enmod rewrite headers filter deflate brotli
 
-# Install composer and yarn dependencies for Part-DB
 USER www-data
+
+# Install the composer dependencies before the source code is copied, so that they are not reinstalled on every source change
+COPY --chown=www-data:www-data composer.json composer.lock symfony.lock ./
 # Use BuildKit cache for Composer when running as www-data by setting COMPOSER_CACHE_DIR
-RUN --mount=type=cache,id=composer-cache,target=/tmp/.composer-cache \
-    COMPOSER_CACHE_DIR=/tmp/.composer-cache composer install -a --no-dev && \
-    composer clear-cache
+RUN --mount=type=cache,id=composer-cache-www-data,target=/tmp/.composer-cache,uid=33,gid=33 \
+    COMPOSER_CACHE_DIR=/tmp/.composer-cache composer install --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
+
+COPY --chown=www-data:www-data . .
+
+# Create the autoloader and run the scripts, which require the source code
+RUN composer dump-autoload --classmap-authoritative --no-dev && \
+    composer run-script --no-dev post-install-cmd
 
 # Copy built frontend assets from node-builder stage
 COPY --from=node-builder --chown=www-data:www-data /app/public/build ./public/build

@@ -40,6 +40,15 @@ COPY composer.json composer.lock symfony.lock ./
 RUN --mount=type=cache,id=composer-cache,target=/root/.cache/composer \
     composer install --no-scripts --no-autoloader --no-dev --prefer-dist --ignore-platform-reqs
 
+# Copy package files and install node dependencies (some of them are located in vendor/).
+# This is done before the source code is copied, so that this layer can be reused if only the source code changed
+COPY package.json yarn.lock ./
+
+# Use BuildKit cache for yarn/npm
+RUN --mount=type=cache,id=yarn-cache,target=/root/.cache/yarn \
+    --mount=type=cache,id=npm-cache,target=/root/.npm \
+    yarn install --frozen-lockfile --network-timeout 600000
+
 # Copy all application files needed for cache warmup and webpack build
 COPY .env* ./
 COPY bin ./bin
@@ -58,15 +67,6 @@ RUN mkdir -p var/cache var/log uploads public/media
 
 # Dump translations, which we need for cache warmup
 RUN php bin/console cache:warmup -n --env=prod 2>&1
-
-# Copy package files and install node dependencies
-COPY package.json yarn.lock ./
-
-# Use BuildKit cache for yarn/npm
-RUN --mount=type=cache,id=yarn-cache,target=/root/.cache/yarn \
-    --mount=type=cache,id=npm-cache,target=/root/.npm \
-    yarn install --frozen-lockfile --network-timeout 600000
-
 
 # Build the assets
 RUN yarn build
