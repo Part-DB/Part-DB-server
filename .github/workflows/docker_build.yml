@@ -139,8 +139,10 @@ jobs:
         id: docker_meta
         uses: docker/metadata-action@v6
         with:
+          # jbtronics/part-db1 is the old name of the image, which is kept for backwards compatibility
           images: |
             jbtronics/part-db1
+            partdborg/part-db-apache
           tags: |
             type=edge,branch=master
             type=ref,event=branch
@@ -169,3 +171,4 @@ jobs:
         name: Inspect image
         run: |
           docker buildx imagetools inspect jbtronics/part-db1:${{ steps.docker_meta.outputs.version }}
+          docker buildx imagetools inspect partdborg/part-db-apache:${{ steps.docker_meta.outputs.version }}
