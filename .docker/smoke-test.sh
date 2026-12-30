@@ -41,6 +41,9 @@ ASSET="$(grep -oE '/build/[^"]+\.js' <<< "$PAGE" | head -n 1 || true)"
 [ -n "$ASSET" ] || fail "the login page does not reference any JavaScript"
 curl -fsS --max-time 30 -o /dev/null "${URL}${ASSET}" || fail "the asset ${ASSET} is not available"
 
+# Everything must be executed as www-data, so root must not have created any files in the data folder
+[ -z "$(docker exec "$NAME" find uploads ! -user www-data)" ] || fail "the uploads folder contains files not owned by www-data"
+
 # A container which ignores the stop signal is killed by docker after the timeout (exit code 137)
 docker stop "$NAME" > /dev/null
 EXIT_CODE="$(docker inspect -f '{{.State.ExitCode}}' "$NAME")"

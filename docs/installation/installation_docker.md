@@ -378,8 +378,9 @@ services:
   stops. Set `DB_AUTOMIGRATE=false` to disable the automatic migration.
 * **Initial password**: The password of the `admin` user is printed to the container log on the first start. You can show it
   with `docker compose logs partdb`.
-* **Console commands**: Part-DB runs as root inside this container, so run the console commands without the
-  `--user=www-data` option: `docker exec -it partdb php bin/console [command]`
+* **File permissions**: Part-DB runs as `www-data` (UID 33), like in the Apache based image. The container changes the owner of
+  the mounted folders on startup. If this is not possible (e.g. on some network shares), you have to ensure that this
+  user can write to them.
 
 ### HTTPS
 

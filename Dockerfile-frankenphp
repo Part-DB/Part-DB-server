@@ -148,28 +148,34 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 # Create workdir and set permissions if directory does not exists
 WORKDIR /app
 
+# Part-DB runs as www-data (see docker-entrypoint.sh). /var/www is its home directory, which is used by composer
+RUN mkdir -p /var/www /data /config && chown -R www-data:www-data /app /var/www /data /config
+USER www-data
+
 # prevent the reinstallation of vendors at every changes in the source code
-COPY --link composer.* symfony.* ./
+# (without --link, as this could reset the owner of /app)
+COPY --chown=www-data:www-data composer.* symfony.* ./
 RUN set -eux; \
 	composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scripts --no-progress
 
 # copy sources
-COPY --link . ./
+COPY --chown=www-data:www-data . ./
 
 # Install composer and yarn dependencies for Part-DB
 RUN set -eux; \
-	mkdir -p var/cache var/log; \
+	mkdir -p var/cache var/log uploads public/media; \
 	composer dump-autoload --classmap-authoritative --no-dev; \
 	composer run-script --no-dev post-install-cmd; \
 	chmod +x bin/console; sync;
 
 # Copy built frontend assets from node-builder stage
-COPY --from=node-builder /app/public/build ./public/build
+COPY --from=node-builder --chown=www-data:www-data /app/public/build ./public/build
 
 # Use docker env to output logs to stdout
 ENV APP_ENV=docker
 ENV DATABASE_URL="sqlite:///%kernel.project_dir%/uploads/app.db"
 
+# The entrypoint needs root to fix the owner of mounted folders, and switches to www-data afterwards
 USER root
 
 ENTRYPOINT ["docker-entrypoint"]

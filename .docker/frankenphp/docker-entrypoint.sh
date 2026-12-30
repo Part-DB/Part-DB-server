@@ -2,6 +2,24 @@
 set -e
 
 if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
+	# The container is started as root to fix the owner of the data folders, everything else is executed as www-data
+	if [ "$(id -u)" = '0' ]; then
+		# Older versions of this image ran as root, so existing volumes can contain files owned by root
+		for dir in var uploads public/media public/kicad /data /config; do
+			[ -d "$dir" ] || continue
+			# Only touch files with a wrong owner. Some filesystems (e.g. network shares) do not support changing the owner,
+			# which is no problem as long as www-data can write there
+			find "$dir" ! -user www-data -exec chown -h www-data:www-data {} + 2>/dev/null || true
+			if ! setpriv --reuid=www-data --regid=www-data --init-groups test -w "$dir"; then
+				echo "WARNING: The folder $(realpath "$dir") is not writable for the user www-data (UID $(id -u www-data)), and its owner could not be changed. Please fix the permissions of the mounted folder!" >&2
+			fi
+		done
+
+		# Restart this script as www-data. HOME is not changed by setpriv, but is needed by composer
+		export HOME=/var/www
+		exec setpriv --reuid=www-data --regid=www-data --init-groups "$0" "$@"
+	fi
+
 	# Install the project the first time PHP is started
 	# After the installation, the following block can be deleted
 	if [ ! -f composer.json ]; then
