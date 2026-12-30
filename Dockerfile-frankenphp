@@ -178,7 +178,7 @@ CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
 # https://httpd.apache.org/docs/2.4/stopping.html#gracefulstop
 STOPSIGNAL SIGWINCH
 
-VOLUME ["/var/www/html/uploads", "/var/www/html/public/media"]
+VOLUME ["/app/uploads", "/app/public/media"]
 
 HEALTHCHECK --start-period=60s CMD curl -f http://localhost:2019/metrics || exit 1
 
