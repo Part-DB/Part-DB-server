@@ -9,3 +9,8 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # Update all actions in a single pull request
+    groups:
+      github-actions:
+        patterns:
+          - "*"

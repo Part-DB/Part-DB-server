@@ -10,6 +10,8 @@ on:
     branches:
       - '**'
       - '!l10n_**'
+      # Dependabot has no access to the secrets required to push the images
+      - '!dependabot/**'
     tags:
       - 'v*.*.*'
       - 'v*.*.*-**'
@@ -72,7 +74,7 @@ jobs:
         # Needed to run 32-bit ARM (armv7) binaries on the aarch64 runner
         name: Set up QEMU
         if: matrix.platform == 'linux/arm/v7'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
         with:
           platforms: arm
       -
