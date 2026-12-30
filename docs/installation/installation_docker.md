@@ -148,13 +148,15 @@ and watch for the password output
 The docker image uses a SQLite database and all data (database, uploads, and other media) is put into folders relative to
 the `docker-compose.yml`.
 
-### MySQL
+### MariaDB
 
-If you want to use MySQL as a database, you can use the following `docker-compose.yaml`, and follow the steps from above:
+If you want to use a database server instead of SQLite, MariaDB is recommended over MySQL, as it supports
+[natural sorting]({% link installation/choosing_database.md %}#natural-sorting) natively (so that e.g. `R2` is sorted before
+`R10`). You can use the following `docker-compose.yaml`, and follow the steps from above:
 
 {: .warning }
-> You have to replace the values for MYSQL_ROOT_PASSWORD and MYSQL_PASSWORD with your own passwords!!
-> You have to change MYSQL_PASSWORD in the database section and for the DATABASE_URL in the partdb section.
+> You have to replace the values for MARIADB_ROOT_PASSWORD and MARIADB_PASSWORD with your own passwords!!
+> You have to change MARIADB_PASSWORD in the database section and for the DATABASE_URL in the partdb section.
 > Generate a random string for APP_SECRET.
 
 ```yaml
@@ -175,7 +177,7 @@ services:
     depends_on:
       - database
     environment:
-      # Replace SECRET_USER_PASSWORD with the value of MYSQL_PASSWORD from below
+      # Replace SECRET_USER_PASSWORD with the value of MARIADB_PASSWORD from below
       - DATABASE_URL=mysql://partdb:SECRET_USER_PASSWORD@database:3306/partdb
 
       # Secret key used to sign cookies. MUST be changed to a unique random value before going live!
@@ -209,22 +211,26 @@ services:
 
   database:
     container_name: partdb_database
-    image: mysql:8.0
+    image: mariadb:11.8
     restart: unless-stopped
-    command: --default-authentication-plugin=mysql_native_password --log-bin-trust-function-creators=1
     environment:
       # Change this Password
-      MYSQL_ROOT_PASSWORD: SECRET_ROOT_PASSWORD
-      MYSQL_DATABASE: partdb
-      MYSQL_USER: partdb
-      MYSQL_PASSWORD: SECRET_USER_PASSWORD
-    # Uncomment the following line if you need to access, your MySQL database from outside of docker (e.g. for debugging), normally you should leave that disabled
+      MARIADB_ROOT_PASSWORD: SECRET_ROOT_PASSWORD
+      MARIADB_DATABASE: partdb
+      MARIADB_USER: partdb
+      MARIADB_PASSWORD: SECRET_USER_PASSWORD
+    # Uncomment the following line if you need to access your MariaDB database from outside of docker (e.g. for debugging), normally you should leave that disabled
     #ports:
     #  - '4306:3306'
     volumes:
-      - ./mysql:/var/lib/mysql
+      - ./mariadb:/var/lib/mysql
 
 ```
+
+{: .warning }
+> If you already use the `mysql:8.0` image from an older version of this guide, do **not** just replace the image name.
+> MariaDB can not use the data folder of MySQL 8.0, so you have to export your database and import it into a new, empty
+> MariaDB container. MySQL still works with Part-DB, but MySQL 8.0 does not receive security updates anymore since April 2026.
 
 ### Installing additional composer packages
 
