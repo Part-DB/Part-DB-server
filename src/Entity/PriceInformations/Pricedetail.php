@@ -325,7 +325,8 @@ class Pricedetail extends AbstractDBElement implements TimeStampableInterface, U
     {
         $tmp = $new_price->toScale(self::PRICE_PRECISION, RoundingMode::HalfUp);
         //Only change the object, if the value changes, so that doctrine does not detect it as changed.
-        if ((string) $tmp !== (string) $this->price) {
+        //Compare the values and not the strings, as SQLite returns prices without trailing zeros (0.1 instead of 0.10000)
+        if (!$tmp->isEqualTo($this->price)) {
             $this->price = $tmp;
         }
 

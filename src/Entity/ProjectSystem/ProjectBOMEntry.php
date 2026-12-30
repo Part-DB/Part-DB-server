@@ -265,6 +265,11 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
      */
     public function setPrice(?BigDecimal $price): void
     {
+        //Only change the object, if the value changes, so that doctrine does not detect it as changed.
+        if ($price !== null && $this->price !== null && $price->isEqualTo($this->price)) {
+            return;
+        }
+
         $this->price = $price;
     }
 

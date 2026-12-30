@@ -265,10 +265,13 @@ class Supplier extends AbstractCompany
     {
         if (!$shipping_costs instanceof BigDecimal) {
             $this->shipping_costs = null;
+
+            return $this;
         }
 
         //Only change the object, if the value changes, so that doctrine does not detect it as changed.
-        if ((string) $shipping_costs !== (string) $this->shipping_costs) {
+        //Compare the values and not the strings, as SQLite returns numbers without trailing zeros (0.1 instead of 0.10000)
+        if ($this->shipping_costs === null || !$shipping_costs->isEqualTo($this->shipping_costs)) {
             $this->shipping_costs = $shipping_costs;
         }
 

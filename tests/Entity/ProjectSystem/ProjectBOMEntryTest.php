@@ -7,6 +7,7 @@ namespace App\Tests\Entity\ProjectSystem;
 use App\Entity\Parts\Part;
 use App\Entity\ProjectSystem\Project;
 use App\Entity\ProjectSystem\ProjectBOMEntry;
+use Brick\Math\BigDecimal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -44,5 +45,27 @@ final class ProjectBOMEntryTest extends KernelTestCase
         $projects[0]->addBomEntry($valid_entry);
         $messages = array_map(static fn ($violation): string => $violation->getMessageTemplate(), iterator_to_array($validator->validate($valid_entry)));
         $this->assertNotContains('project.bom_entry.circular_builds_part', $messages);
+    }
+
+    public function testSetPriceKeepsObjectIfValueIsUnchanged(): void
+    {
+        $entry = new ProjectBOMEntry();
+        //SQLite returns numbers without trailing zeros
+        $loaded = BigDecimal::of('0.1');
+        $entry->setPrice($loaded);
+
+        //Doctrine compares objects by identity, so the object must stay the same, if the value does not change
+        $entry->setPrice(BigDecimal::of('0.10000'));
+        $this->assertSame($loaded, $entry->getPrice());
+
+        $entry->setPrice(BigDecimal::of('0.2'));
+        $this->assertSame('0.2', (string) $entry->getPrice());
+
+        $entry->setPrice(null);
+        $this->assertNull($entry->getPrice());
+
+        //A price of zero is not the same as no price
+        $entry->setPrice(BigDecimal::zero());
+        $this->assertSame('0', (string) $entry->getPrice());
     }
 }
