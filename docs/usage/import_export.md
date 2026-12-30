@@ -33,6 +33,7 @@ find in the "Tools" sidebar panel.
 > valid.
 > You will not be able to check the data before it is written to the database, so you should review the data before
 > using the import tool.
+> To diff a new CSV or Excel parts list against a previous export locally in your browser before importing, see [Spreadsheet Compare](https://quorumproof.com/tools/spreadsheet-compare/).
 
 You can upload the file that should be imported here and choose various options on how the data should be treated:
 
