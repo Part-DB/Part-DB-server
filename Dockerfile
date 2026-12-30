@@ -153,6 +153,7 @@ ARG PHP_VERSION
 COPY <<EOF /etc/php/${PHP_VERSION}/fpm/pool.d/zz-docker.conf
 [global]
 error_log = /proc/1/fd/1
+log_limit = 8096
 
 [www]
 access.log = /proc/1/fd/1
@@ -180,8 +181,9 @@ EOF
 COPY <<EOF /etc/php/${PHP_VERSION}/fpm/conf.d/symfony-recommended.ini
 opcache.memory_consumption=256
 opcache.max_accelerated_files=20000
-opcache.validate_timestamp=0
-# Configure Realpath cache for performance
+; Do not disable opcache.validate_timestamps here: PHP-FPM would keep using the old container after "cache:clear" was run
+; via the console (e.g. after parameters.yaml was changed), until the docker container is restarted
+; Configure Realpath cache for performance
 realpath_cache_size=4096K
 realpath_cache_ttl=600
 EOF
@@ -191,9 +193,9 @@ COPY <<EOF /etc/php/${PHP_VERSION}/fpm/conf.d/partdb.ini
 upload_max_filesize=256M
 post_max_size=300M
 max_input_vars=8000
+memory_limit=512M
 ;opcache.preload_user=www-data
 ;opcache.preload=/var/www/html/config/preload.php
-log_limit=8096
 EOF
 
 COPY ./.docker/symfony.conf /etc/apache2/sites-available/symfony.conf
