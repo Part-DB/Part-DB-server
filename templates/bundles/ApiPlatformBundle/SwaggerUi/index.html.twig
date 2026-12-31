@@ -1,0 +1,28 @@
+{# Allows to log in via the OAuth2 server of Part-DB in the interactive API documentation, see App\Services\OAuth\ApiDocsOAuthClient #}
+{% extends '@!ApiPlatform/SwaggerUi/index.html.twig' %}
+
+{% set oauth_client_id = api_docs_oauth_client(absolute_url(asset(constant('App\\Services\\OAuth\\ApiDocsOAuthClient::REDIRECT_PATH'), assetPackage))) %}
+
+{# Do not offer a login, which can not work #}
+{% if oauth_client_id is null and swagger_data.spec.components.securitySchemes.oauth2 is defined %}
+    {% set components = swagger_data.spec.components %}
+    {% set components = components|merge({securitySchemes: components.securitySchemes|filter((scheme, name) => name != 'oauth2')}) %}
+    {% set swagger_data = swagger_data|merge({spec: swagger_data.spec|merge({
+        components: components,
+        security: swagger_data.spec.security|filter(requirement => requirement.oauth2 is not defined),
+    })}) %}
+{% endif %}
+
+{% block javascript %}
+    {{ parent() }}
+    {% if oauth_client_id is not null %}
+        <script{% if cspNonce is not null %} nonce="{{ cspNonce }}"{% endif %}>
+            //window.swaggerUI is set by the onload handler of API Platform, which was registered before this one
+            window.addEventListener('load', () => window.swaggerUI?.initOAuth({
+                clientId: {{ oauth_client_id|json_encode|raw }},
+                scopes: ['read_only'],
+                usePkceWithAuthorizationCodeGrant: true,
+            }));
+        </script>
+    {% endif %}
+{% endblock %}

@@ -119,6 +119,21 @@ grants it no access by itself (a user still has to explicitly log in and consent
 is issued), this is considered safe to expose publicly. Registered clients — whether self-registered or created by
 an admin — still show up on the `/tools/oauth_clients` admin page and can be deleted there at any time.
 
+## Interactive API documentation
+
+You can use the OAuth2 server to try out the API in the [interactive documentation]({% link api/intro.md %}#interactive-documentation)
+without creating an API token: click "Authorize" there, select the scope (read-only by default) in the `oauth2` section, and approve
+the access. The access token is valid for one hour and only kept until you close or reload the page.
+
+The client for this (`partdb-api-docs`) is created automatically when it is needed for the first time. To disable this login, set the
+client to inactive on the `/tools/oauth_clients` page. If you delete it, it is created again.
+
+The login is only offered if:
+
+* you open the documentation via the address configured as `DEFAULT_URI`,
+* this address uses `https://` (or is a loopback address like `http://localhost`), and
+* you have the permission to manage API tokens.
+
 ## Discovery
 
 Clients that support it can auto-configure themselves using the standard discovery metadata endpoints (only

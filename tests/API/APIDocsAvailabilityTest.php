@@ -63,6 +63,53 @@ final class APIDocsAvailabilityTest extends WebTestCase
         yield ['/api/docs.jsonld'];
     }
 
+    /**
+     * @return array{array<string, mixed>, bool} The OpenAPI documentation contained in the page, and if the login is configured
+     */
+    private function getInteractiveDocumentation(string $host): array
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $crawler = $client->request('GET', '/api/docs', server: ['HTTP_ACCEPT' => 'text/html', 'HTTP_HOST' => $host, 'HTTPS' => 'on']);
+        self::assertResponseIsSuccessful();
+
+        return [
+            json_decode($crawler->filter('#swagger-data')->text(), true, flags: JSON_THROW_ON_ERROR)['spec'],
+            str_contains((string) $client->getResponse()->getContent(), 'clientId: "partdb-api-docs"'),
+        ];
+    }
+
+    public function testOAuthLoginOfInteractiveDocumentation(): void
+    {
+        //The host of the DEFAULT_URI
+        [$spec, $configured] = $this->getInteractiveDocumentation('partdb.changeme.invalid');
+        self::assertTrue($configured);
+        self::assertSame(['access_token', 'oauth2'], array_keys($spec['components']['securitySchemes']));
+        self::assertSame([['access_token' => []], ['oauth2' => []]], $spec['security']);
+
+        //The login would not work with other hosts
+        [$spec, $configured] = $this->getInteractiveDocumentation('other.invalid');
+        self::assertFalse($configured);
+        self::assertSame(['access_token'], array_keys($spec['components']['securitySchemes']));
+        self::assertSame([['access_token' => []]], $spec['security']);
+    }
+
+    public function testOAuthIsNotDocumentedIfTheServerIsDisabled(): void
+    {
+        $previous = [$_SERVER['OAUTH_SERVER_ENABLED'] ?? null, $_ENV['OAUTH_SERVER_ENABLED'] ?? null];
+        $_SERVER['OAUTH_SERVER_ENABLED'] = $_ENV['OAUTH_SERVER_ENABLED'] = '0';
+
+        try {
+            [$spec, $configured] = $this->getInteractiveDocumentation('partdb.changeme.invalid');
+            self::assertFalse($configured);
+            self::assertSame(['access_token'], array_keys($spec['components']['securitySchemes']));
+            self::assertSame([['access_token' => []]], $spec['security']);
+        } finally {
+            [$_SERVER['OAUTH_SERVER_ENABLED'], $_ENV['OAUTH_SERVER_ENABLED']] = $previous;
+        }
+    }
+
     public function testAssociationsInPartsAreDocumentedInShortForm(): void
     {
         self::ensureKernelShutdown();

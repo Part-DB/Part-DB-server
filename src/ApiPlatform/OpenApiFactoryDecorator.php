@@ -30,6 +30,7 @@ use ApiPlatform\OpenApi\Model\OAuthFlows;
 use ApiPlatform\OpenApi\Model\SecurityScheme;
 use ApiPlatform\OpenApi\OpenApi;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 #[AsDecorator('api_platform.openapi.factory')]
@@ -38,6 +39,8 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
     public function __construct(
         private OpenApiFactoryInterface $decorated,
         private UrlGeneratorInterface $urlGenerator,
+        #[Autowire('%partdb.oauth_server.enabled%')]
+        private bool $oauthServerEnabled,
     ) {
     }
 
@@ -51,6 +54,10 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
             name: 'Authorization',
             scheme: 'bearer',
         );
+
+        if (!$this->oauthServerEnabled) {
+            return $openApi;
+        }
 
         // Advertises the OAuth2 authorization code (+ PKCE) flow (see config/packages/league_oauth2_server.yaml
         // and docs/api/authentication.md) so API clients (and MCP clients doing OpenAPI-based discovery) can
@@ -80,6 +87,7 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
             ),
         );
 
-        return $openApi;
+        // Without this, clients would not send the access token to the endpoints
+        return $openApi->withSecurity([...$openApi->getSecurity(), ['oauth2' => []]]);
     }
 }

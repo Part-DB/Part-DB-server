@@ -100,7 +100,8 @@ so `https://your-part-db.local/api/docs.jsonld`).
 Part-DB provides an interactive documentation for the API, which is available under `/api/docs` (
 so `https://your-part-db.local/api/docs`).
 You can pass your API token in the form on the top of the page, to authenticate yourself, and then you can try out the
-API directly in the browser.
+API directly in the browser. If the OAuth2 server is enabled, you can also
+[log in without creating a token]({% link api/oauth.md %}#interactive-api-documentation) there.
 This is a great way to test the API and see how it works, without having to write any code.
 
 ## Pagination
