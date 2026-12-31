@@ -397,5 +397,11 @@
         <target>Die zu entnehmende Menge darf nicht größer als die verfügbare Menge dieses Bestands sein!</target>
       </segment>
     </unit>
+    <unit id="4PPNTM1" name="validator.number_must_be_finite">
+      <segment state="translated">
+        <source>validator.number_must_be_finite</source>
+        <target>Diese Zahl ist zu groß.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

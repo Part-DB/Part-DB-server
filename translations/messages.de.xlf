@@ -17394,5 +17394,827 @@ Buerklin-API-Authentication-Server:
         <target>Operator</target>
       </segment>
     </unit>
+    <unit id="9KzArxu" name="login.sso_conflict">
+      <segment state="translated">
+        <source>login.sso_conflict</source>
+        <target>Der Login per SSO ist nicht möglich, da SAML und OIDC gleichzeitig aktiviert sind. Der Administrator muss eines von beiden deaktivieren.</target>
+      </segment>
+    </unit>
+    <unit id="wBsSNiG" name="part.withdraw.no_target_lot">
+      <segment state="translated">
+        <source>part.withdraw.no_target_lot</source>
+        <target>Es wurde kein [Part_lot] als Ziel ausgewählt. Falls keiner ausgewählt werden kann, sind möglicherweise die [[Storage_location]] voll.</target>
+      </segment>
+    </unit>
+    <unit id="vZKqZUG" name="label_generator.targets_not_found">
+      <segment state="translated">
+        <source>label_generator.targets_not_found</source>
+        <target>Es existieren keine Elemente mit den folgenden IDs, daher wurden für diese keine Labels erstellt: %ids%</target>
+      </segment>
+    </unit>
+    <unit id="bEJ53y4" name="part.merge.flash.same_part">
+      <segment state="translated">
+        <source>part.merge.flash.same_part</source>
+        <target>Ein [Part] kann nicht mit sich selbst zusammengeführt werden.</target>
+      </segment>
+    </unit>
+    <unit id="DC2vt16" name="part.merge.flash.both_are_build_parts">
+      <segment state="translated">
+        <source>part.merge.flash.both_are_build_parts</source>
+        <target>Diese [[Part]] können nicht zusammengeführt werden, da beide die gebauten Exemplare von einem [Project] repräsentieren. Ein [Part] kann nur die gebauten Exemplare von einem einzigen [Project] repräsentieren.</target>
+      </segment>
+    </unit>
+    <unit id="cVx5N0f" name="part.merge.flash.build_part_used_in_own_project">
+      <segment state="translated">
+        <source>part.merge.flash.build_part_used_in_own_project</source>
+        <target>Diese [[Part]] können nicht zusammengeführt werden, da eines davon die gebauten Exemplare von einem [Project] repräsentiert, welches das andere in seiner BOM verwendet.</target>
+      </segment>
+    </unit>
+    <unit id="LOgqVk9" name="parts.table.action_handler.error.target_not_selectable">
+      <segment state="translated">
+        <source>parts.table.action_handler.error.target_not_selectable</source>
+        <target>Das Element "%target%" ist als nicht auswählbar markiert und kann hier nicht verwendet werden.</target>
+      </segment>
+    </unit>
+    <unit id="cFtPKEV" name="parts.table.action_handler.error.target_not_found">
+      <segment state="translated">
+        <source>parts.table.action_handler.error.target_not_found</source>
+        <target>Es wurde kein Ziel ausgewählt, oder das ausgewählte Element existiert nicht mehr.</target>
+      </segment>
+    </unit>
+    <unit id="CkcYkfA" name="info_providers.search.error.provider_failed">
+      <segment state="translated">
+        <source>info_providers.search.error.provider_failed</source>
+        <target>Die Suche mit der Informationsquelle "%provider%" ist fehlgeschlagen:</target>
+      </segment>
+    </unit>
+    <unit id="_v4N4Jf" name="update_manager.backup.download.sensitive_data_warning">
+      <segment state="translated">
+        <source>update_manager.backup.download.sensitive_data_warning</source>
+        <target>Backups enthalten sensible Daten, darunter Passwort-Hashes und Secrets. Bewahren Sie die heruntergeladene Datei an einem sicheren Ort auf.</target>
+      </segment>
+    </unit>
+    <unit id="vi4WPKf" name="label_scanner.provider_not_active">
+      <segment state="translated">
+        <source>label_scanner.provider_not_active</source>
+        <target>Das Bauteil kann nicht aus diesem Barcode erstellt werden, da die Informationsquelle "%provider%" nicht aktiv ist.</target>
+      </segment>
+    </unit>
+    <unit id="XkHFxbX" name="label_scanner.provider_error">
+      <segment state="translated">
+        <source>label_scanner.provider_error</source>
+        <target>Die Informationen zu diesem Barcode konnten nicht von der Informationsquelle abgerufen werden. Bitte versuchen Sie es später erneut.</target>
+      </segment>
+    </unit>
+    <unit id="Z9b_Pki" name="label_scanner.gtin.kind">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind</source>
+        <target>Art</target>
+      </segment>
+    </unit>
+    <unit id="oLxxktg" name="label_scanner.gtin.kind.book">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.book</source>
+        <target>Buch (ISBN)</target>
+      </segment>
+    </unit>
+    <unit id="2zMIqAi" name="label_scanner.gtin.kind.sheet_music">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.sheet_music</source>
+        <target>Noten (ISMN)</target>
+      </segment>
+    </unit>
+    <unit id="8drnwWk" name="label_scanner.gtin.kind.periodical">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.periodical</source>
+        <target>Zeitschrift (ISSN)</target>
+      </segment>
+    </unit>
+    <unit id="yYYEq3M" name="label_scanner.gtin.kind.internal">
+      <segment state="translated">
+        <source>label_scanner.gtin.kind.internal</source>
+        <target>Interner Code (nur innerhalb eines Geschäfts, Unternehmens oder einer Region eindeutig)</target>
+      </segment>
+    </unit>
+    <unit id="kpTAOzN" name="label_scanner.gtin.packaging">
+      <segment state="translated">
+        <source>label_scanner.gtin.packaging</source>
+        <target>Verpackung</target>
+      </segment>
+    </unit>
+    <unit id="UUy1a0b" name="label_scanner.gtin.packaging.outer_pack">
+      <segment state="translated">
+        <source>label_scanner.gtin.packaging.outer_pack</source>
+        <target>Umverpackung</target>
+      </segment>
+    </unit>
+    <unit id="f9bRl3U" name="label_scanner.gtin.packaging.variable_measure">
+      <segment state="translated">
+        <source>label_scanner.gtin.packaging.variable_measure</source>
+        <target>Variable Menge (z. B. nach Gewicht oder Länge verkauft)</target>
+      </segment>
+    </unit>
+    <unit id="laUWKFO" name="label_scanner.gtin.contained">
+      <segment state="translated">
+        <source>label_scanner.gtin.contained</source>
+        <target>GTIN des enthaltenen Artikels</target>
+      </segment>
+    </unit>
+    <unit id="o7dwfRQ" name="webauthn_login.btn">
+      <segment state="translated">
+        <source>webauthn_login.btn</source>
+        <target>Mit Sicherheitsschlüssel oder Passkey einloggen</target>
+      </segment>
+    </unit>
+    <unit id="HeZPBnp" name="webauthn_passwordless.register.label">
+      <segment state="translated">
+        <source>webauthn_passwordless.register.label</source>
+        <target>Diesen Schlüssel zum Login ohne Passwort verwenden</target>
+      </segment>
+    </unit>
+    <unit id="UHdU4uE" name="webauthn_passwordless.register.help">
+      <segment state="translated">
+        <source>webauthn_passwordless.register.help</source>
+        <target>Der Schlüssel ersetzt Benutzername, Passwort und zweiten Faktor. Er muss Passkeys unterstützen und durch eine PIN, einen Fingerabdruck oder Ähnliches geschützt sein. Ohne diese Option wird der Schlüssel nur als zweiter Faktor verwendet.</target>
+      </segment>
+    </unit>
+    <unit id="SDsyH8p" name="webauthn_passwordless.table">
+      <segment state="translated">
+        <source>webauthn_passwordless.table</source>
+        <target>Passwortloser Login</target>
+      </segment>
+    </unit>
+    <unit id="zMEJinp" name="webauthn_passwordless.enable.btn">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.btn</source>
+        <target>Passwortlosen Login für einen vorhandenen Schlüssel erlauben</target>
+      </segment>
+    </unit>
+    <unit id="io8NTFs" name="webauthn_passwordless.enable.help">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.help</source>
+        <target>Sie müssen den Schlüssel einmal verwenden, um zu prüfen, ob er dies unterstützt. Wenn Ihr Browser den Schlüssel nicht anbietet, wurde er nicht als Passkey gespeichert: Löschen Sie ihn und registrieren Sie ihn erneut mit aktiviertem passwortlosen Login.</target>
+      </segment>
+    </unit>
+    <unit id="qFDdBiX" name="webauthn_passwordless.enable.success">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.success</source>
+        <target>Der Schlüssel kann jetzt zum Login ohne Passwort verwendet werden.</target>
+      </segment>
+    </unit>
+    <unit id="mC5cFbE" name="webauthn_passwordless.enable.error">
+      <segment state="translated">
+        <source>webauthn_passwordless.enable.error</source>
+        <target>Der passwortlose Login konnte nicht aktiviert werden. Stellen Sie sicher, dass Sie einen Schlüssel dieses Accounts verwenden, der durch eine PIN, einen Fingerabdruck oder Ähnliches geschützt ist.</target>
+      </segment>
+    </unit>
+    <unit id="f1KusTN" name="webauthn_passwordless.disable.btn">
+      <segment state="translated">
+        <source>webauthn_passwordless.disable.btn</source>
+        <target>Deaktivieren</target>
+      </segment>
+    </unit>
+    <unit id="IUDW5g6" name="webauthn_passwordless.disable.success">
+      <segment state="translated">
+        <source>webauthn_passwordless.disable.success</source>
+        <target>Der Schlüssel kann jetzt nur noch als zweiter Faktor verwendet werden.</target>
+      </segment>
+    </unit>
+    <unit id="f8.4bxa" name="log.type.security.passwordless_enabled">
+      <segment state="translated">
+        <source>log.type.security.passwordless_enabled</source>
+        <target>Passwortloser Login für einen Sicherheitsschlüssel aktiviert</target>
+      </segment>
+    </unit>
+    <unit id="Bz4OgX_" name="log.type.security.passwordless_disabled">
+      <segment state="translated">
+        <source>log.type.security.passwordless_disabled</source>
+        <target>Passwortloser Login für einen Sicherheitsschlüssel deaktiviert</target>
+      </segment>
+    </unit>
+    <unit id="vx6CtA." name="settings.system.security">
+      <segment state="translated">
+        <source>settings.system.security</source>
+        <target>Sicherheit</target>
+      </segment>
+    </unit>
+    <unit id="lV5N4YJ" name="settings.system.security.passwordlessLogin">
+      <segment state="translated">
+        <source>settings.system.security.passwordlessLogin</source>
+        <target>Login ohne Passwort erlauben</target>
+      </segment>
+    </unit>
+    <unit id="BSFFIcn" name="settings.system.security.passwordlessLogin.description">
+      <segment state="translated">
+        <source>settings.system.security.passwordlessLogin.description</source>
+        <target>Benutzer können ihre Sicherheitsschlüssel und Passkeys so freischalten, dass diese anstelle von Benutzername, Passwort und zweitem Faktor verwendet werden können. Wenn Sie dies wieder deaktivieren, können diese Schlüssel nur noch als zweiter Faktor verwendet werden, werden aber wieder aktiv, wenn Sie es später erneut erlauben. Stellen Sie vor dem Deaktivieren sicher, dass die betroffenen Benutzer ihr Passwort noch kennen.</target>
+      </segment>
+    </unit>
+    <unit id="yBv.2PZ" name="webauthn_passwordless.not_allowed">
+      <segment state="translated">
+        <source>webauthn_passwordless.not_allowed</source>
+        <target>Der passwortlose Login ist derzeit vom Administrator nicht erlaubt. Alle Schlüssel können nur als zweiter Faktor verwendet werden.</target>
+      </segment>
+    </unit>
+    <unit id="A7NFMnA" name="tfa_u2f.add_key.2fa_hint">
+      <segment state="translated">
+        <source>tfa_u2f.add_key.2fa_hint</source>
+        <target>Nach dem Hinzufügen eines Schlüssels ist auch beim Login mit Ihrem Passwort ein zweiter Faktor erforderlich. Sie erhalten Backupcodes, die Sie verwenden können, falls Sie den Schlüssel verlieren.</target>
+      </segment>
+    </unit>
+    <unit id="CGxwedj" name="tfa_u2f.single_key_hint">
+      <segment state="translated">
+        <source>tfa_u2f.single_key_hint</source>
+        <target>Ihr einziger zweiter Faktor ist ein einzelner Sicherheitsschlüssel. Registrieren Sie einen weiteren Schlüssel oder richten Sie eine Authenticator App ein und bewahren Sie Ihre Backupcodes an einem sicheren Ort auf, damit Sie bei Verlust des Schlüssels nicht den Zugriff auf Ihren Account verlieren.</target>
+      </segment>
+    </unit>
+    <unit id="OlQzP93" name="tfa_u2f.backup_code.label">
+      <segment state="translated">
+        <source>tfa_u2f.backup_code.label</source>
+        <target>Sie haben keinen Zugriff auf Ihren Schlüssel? Verwenden Sie stattdessen einen Backupcode:</target>
+      </segment>
+    </unit>
+    <unit id="_jUNszU" name="tfa_backup.created_hint">
+      <segment state="translated">
+        <source>tfa_backup.created_hint</source>
+        <target>Für Ihren Account wurden Backupcodes erstellt. Sie benötigen einen davon zum Einloggen, falls Sie Ihren Sicherheitsschlüssel verlieren. Speichern oder drucken Sie sie jetzt!</target>
+      </segment>
+    </unit>
+    <unit id="vlifV8f" name="log.undo.stock_move_not_possible">
+      <segment state="translated">
+        <source>log.undo.stock_move_not_possible</source>
+        <target>Diese Änderung wurde durch eine Bestandsverschiebung verursacht, die nicht rückgängig gemacht werden kann: Der Bestand wurde bereits verwendet, ein an der Verschiebung beteiligter [Part_lot] existiert nicht mehr oder dessen Lagerort ist voll.</target>
+      </segment>
+    </unit>
+    <unit id="MWALDvL" name="log.undo.stock_move_already_undone">
+      <segment state="translated">
+        <source>log.undo.stock_move_already_undone</source>
+        <target>Der Bestand wurde bereits zurückverschoben, da diese Bestandsverschiebung schon einmal rückgängig gemacht wurde.</target>
+      </segment>
+    </unit>
+    <unit id="6v4rdQ7" name="log.undo.shortened_data">
+      <segment state="translated">
+        <source>log.undo.shortened_data</source>
+        <target>Einige lange Texte konnten nicht vollständig wiederhergestellt werden, da das Log nur eine gekürzte Version davon enthält.</target>
+      </segment>
+    </unit>
+    <unit id="jUU2KVK" name="log.undo.stock_kept">
+      <segment state="translated">
+        <source>log.undo.stock_kept</source>
+        <target>Die Menge der [[Part_lot]] wurde nicht zurückgesetzt, da seitdem Bestand von dort oder dorthin verschoben wurde.</target>
+      </segment>
+    </unit>
+    <unit id="082htau" name="log.undo.file_kept">
+      <segment state="translated">
+        <source>log.undo.file_kept</source>
+        <target>Die alte Datei eines Anhangs existiert nicht mehr. Daher behält der Anhang seine aktuelle Datei.</target>
+      </segment>
+    </unit>
+    <unit id="sEQDthH" name="log.undo.preview.title_undo">
+      <segment state="translated">
+        <source>log.undo.preview.title_undo</source>
+        <target>Änderung rückgängig machen</target>
+      </segment>
+    </unit>
+    <unit id="VF2G9sL" name="log.undo.preview.title_revert">
+      <segment state="translated">
+        <source>log.undo.preview.title_revert</source>
+        <target>Auf früheren Stand zurücksetzen</target>
+      </segment>
+    </unit>
+    <unit id="udXwyyr" name="log.undo.preview.description_undo">
+      <segment state="translated">
+        <source>log.undo.preview.description_undo</source>
+        <target>Die folgenden Änderungen werden vorgenommen, um diesen Logeintrag rückgängig zu machen:</target>
+      </segment>
+    </unit>
+    <unit id="zXWtlN3" name="log.undo.preview.description_revert">
+      <segment state="translated">
+        <source>log.undo.preview.description_revert</source>
+        <target>Die folgenden Änderungen werden vorgenommen, um den Stand dieses Logeintrags wiederherzustellen:</target>
+      </segment>
+    </unit>
+    <unit id="wgro_GS" name="log.undo.preview.conflicts">
+      <segment state="translated">
+        <source>log.undo.preview.conflicts</source>
+        <target>Einige der Felder wurden nach dieser Änderung erneut geändert. Durch das Rückgängigmachen werden diese neueren Änderungen überschrieben.</target>
+      </segment>
+    </unit>
+    <unit id="Mpp4tnC" name="log.undo.preview.conflict">
+      <segment state="translated">
+        <source>log.undo.preview.conflict</source>
+        <target>Seitdem erneut geändert</target>
+      </segment>
+    </unit>
+    <unit id="FCZymz7" name="log.undo.preview.no_changes">
+      <segment state="translated">
+        <source>log.undo.preview.no_changes</source>
+        <target>Es gibt nichts zu ändern. Das Element hat bereits diesen Stand.</target>
+      </segment>
+    </unit>
+    <unit id="vdttNan" name="log.undo.preview.undeleted">
+      <segment state="translated">
+        <source>log.undo.preview.undeleted</source>
+        <target>Elemente, die wiederhergestellt werden</target>
+      </segment>
+    </unit>
+    <unit id="P0Uh6T7" name="log.undo.preview.removed">
+      <segment state="translated">
+        <source>log.undo.preview.removed</source>
+        <target>Elemente, die gelöscht werden</target>
+      </segment>
+    </unit>
+    <unit id="pkXRYda" name="log.undo.preview.current">
+      <segment state="translated">
+        <source>log.undo.preview.current</source>
+        <target>Aktueller Wert</target>
+      </segment>
+    </unit>
+    <unit id="rFUkdh4" name="log.undo.preview.after">
+      <segment state="translated">
+        <source>log.undo.preview.after</source>
+        <target>Wert danach</target>
+      </segment>
+    </unit>
+    <unit id="9GMHZDi" name="log.undo.preview.confirm_undo">
+      <segment state="translated">
+        <source>log.undo.preview.confirm_undo</source>
+        <target>Änderung rückgängig machen</target>
+      </segment>
+    </unit>
+    <unit id="juxtTj1" name="log.undo.preview.confirm_revert">
+      <segment state="translated">
+        <source>log.undo.preview.confirm_revert</source>
+        <target>Zurücksetzen</target>
+      </segment>
+    </unit>
+    <unit id="pktsMnF" name="log.undo.preview.cancel">
+      <segment state="translated">
+        <source>log.undo.preview.cancel</source>
+        <target>Abbrechen</target>
+      </segment>
+    </unit>
+    <unit id="OLm.vBO" name="log.undo.elements_skipped">
+      <segment state="translated">
+        <source>log.undo.elements_skipped</source>
+        <target>Einige Elemente können nicht wiederhergestellt werden, da ein anderes Element, das sie benötigen, nicht mehr existiert (z. B. das andere Bauteil einer Bauteileverknüpfung oder der Lieferant einer Bestellinformation). Stellen Sie zuerst dieses Element wieder her, falls Sie sie benötigen.</target>
+      </segment>
+    </unit>
+    <unit id="yWAYHCp" name="log.undo.preview.skipped">
+      <segment state="translated">
+        <source>log.undo.preview.skipped</source>
+        <target>Änderungen, die nicht rückgängig gemacht werden</target>
+      </segment>
+    </unit>
+    <unit id="cx.eRp8" name="log.undo.request.title">
+      <segment state="translated">
+        <source>log.undo.request.title</source>
+        <target>Alle Änderungen einer Anfrage rückgängig machen</target>
+      </segment>
+    </unit>
+    <unit id="fXCOXJy" name="log.undo.request.button">
+      <segment state="translated">
+        <source>log.undo.request.button</source>
+        <target>Alle Änderungen dieser Anfrage rückgängig machen</target>
+      </segment>
+    </unit>
+    <unit id="D1WdTaf" name="log.undo.request.description">
+      <segment state="translated">
+        <source>log.undo.request.description</source>
+        <target>Die folgenden Änderungen werden vorgenommen, um alles rückgängig zu machen, was durch die Anfrage vom %time% geändert wurde:</target>
+      </segment>
+    </unit>
+    <unit id="0cDb.Yk" name="log.undo.request.success">
+      <segment state="translated">
+        <source>log.undo.request.success</source>
+        <target>Alle aufgeführten Änderungen der Anfrage wurden rückgängig gemacht.</target>
+      </segment>
+    </unit>
+    <unit id="O_JODHG" name="log.undo.request.preview_outdated">
+      <segment state="translated">
+        <source>log.undo.request.preview_outdated</source>
+        <target>In der Zwischenzeit wurde etwas geändert. Bitte überprüfen Sie die Änderungen erneut.</target>
+      </segment>
+    </unit>
+    <unit id="c1AUIFD" name="log.undo.request.not_supported">
+      <segment state="translated">
+        <source>log.undo.request.not_supported</source>
+        <target>Die Änderungen dieses Logeintrags können nicht gemeinsam rückgängig gemacht werden. Dies ist bei Konsolenbefehlen und alten Logeinträgen nicht möglich.</target>
+      </segment>
+    </unit>
+    <unit id="OrgkfU0" name="log.undo.request.contains_build">
+      <segment state="translated">
+        <source>log.undo.request.contains_build</source>
+        <target>Diese Anfrage hat einen geplanten Bau oder dessen Reservierungen geändert und kann daher nicht rückgängig gemacht werden.</target>
+      </segment>
+    </unit>
+    <unit id="F2ww4.Z" name="log.undo.request.too_many_changes">
+      <segment state="translated">
+        <source>log.undo.request.too_many_changes</source>
+        <target>Diese Anfrage hat zu viele Änderungen vorgenommen, um sie gemeinsam rückgängig zu machen.</target>
+      </segment>
+    </unit>
+    <unit id="sILN9lO" name="log.undo.request.no_permission">
+      <segment state="translated">
+        <source>log.undo.request.no_permission</source>
+        <target>Sie sind nicht berechtigt, alle Änderungen dieser Anfrage rückgängig zu machen, daher wurde nichts geändert.</target>
+      </segment>
+    </unit>
+    <unit id="Z.S_Tzm" name="log.undo.request.skipped.already_restored">
+      <segment state="translated">
+        <source>log.undo.request.skipped.already_restored</source>
+        <target>Es existiert bereits wieder.</target>
+      </segment>
+    </unit>
+    <unit id="Y1uPRf." name="log.undo.request.skipped.no_data">
+      <segment state="translated">
+        <source>log.undo.request.skipped.no_data</source>
+        <target>Das Log enthält die alten Daten nicht.</target>
+      </segment>
+    </unit>
+    <unit id="KdQlGiy" name="log.undo.request.skipped.deleted_later">
+      <segment state="translated">
+        <source>log.undo.request.skipped.deleted_later</source>
+        <target>Es wurde durch eine spätere Änderung gelöscht.</target>
+      </segment>
+    </unit>
+    <unit id="Jxn8pTt" name="log.undo.request.skipped.missing_element">
+      <segment state="translated">
+        <source>log.undo.request.skipped.missing_element</source>
+        <target>Ein anderes Element, das es benötigt, existiert nicht mehr.</target>
+      </segment>
+    </unit>
+    <unit id="iHYb5Sz" name="log.undo.request.skipped.stock">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock</source>
+        <target>Der Bestand kann nicht zurückverschoben werden.</target>
+      </segment>
+    </unit>
+    <unit id="NAJbuKC" name="log.undo.request.skipped.stock_already_undone">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock_already_undone</source>
+        <target>Der Bestand wurde bereits zurückverschoben.</target>
+      </segment>
+    </unit>
+    <unit id="DM7I2xV" name="log.undo.request.skipped.stock_kept">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock_kept</source>
+        <target>Es enthält noch Bestand, der nicht zurückverschoben werden konnte.</target>
+      </segment>
+    </unit>
+    <unit id="JFc8GfC" name="log.undo.request.skipped.stock_reserved">
+      <segment state="translated">
+        <source>log.undo.request.skipped.stock_reserved</source>
+        <target>Für geplante Bauten ist mehr Bestand reserviert, als vorher vorhanden war.</target>
+      </segment>
+    </unit>
+    <unit id="72d2K2q" name="log.undo.request.skipped.file_missing">
+      <segment state="translated">
+        <source>log.undo.request.skipped.file_missing</source>
+        <target>Die alte Datei existiert nicht mehr. Daher wird die aktuelle Datei beibehalten.</target>
+      </segment>
+    </unit>
+    <unit id="Ux7.3hx" name="log.undo.request.skipped.name_in_use">
+      <segment state="translated">
+        <source>log.undo.request.skipped.name_in_use</source>
+        <target>Es existiert inzwischen ein anderes Element mit demselben Namen (oder derselben IPN).</target>
+      </segment>
+    </unit>
+    <unit id="f4IVDyC" name="log.undo.request.skipped.protected_user">
+      <segment state="translated">
+        <source>log.undo.request.skipped.protected_user</source>
+        <target>Ihr eigener Benutzeraccount und der anonyme Benutzer können nicht gelöscht werden.</target>
+      </segment>
+    </unit>
+    <unit id="njNWB.b" name="log.undo.request.skipped.changed_later">
+      <segment state="translated">
+        <source>log.undo.request.skipped.changed_later</source>
+        <target>Es wurde später erneut geändert, daher werden die neueren Werte beibehalten.</target>
+      </segment>
+    </unit>
+    <unit id="cMqZnSh" name="log.undo.request.skipped.element_changed_later">
+      <segment state="translated">
+        <source>log.undo.request.skipped.element_changed_later</source>
+        <target>Es wurde nach dem Erstellen geändert und wird daher nicht gelöscht.</target>
+      </segment>
+    </unit>
+    <unit id="WD6NZ2e" name="log.undo.request.skipped.in_use">
+      <segment state="translated">
+        <source>log.undo.request.skipped.in_use</source>
+        <target>Es wird von anderen Elementen verwendet und wird daher nicht gelöscht.</target>
+      </segment>
+    </unit>
+    <unit id="ul1cxN7" name="log.undo.request.skipped.owner_kept">
+      <segment state="translated">
+        <source>log.undo.request.skipped.owner_kept</source>
+        <target>Es gehört zu einem Element, das nicht gelöscht wird.</target>
+      </segment>
+    </unit>
+    <unit id="Ma7b.1x" name="log.type.login_failed">
+      <segment state="translated">
+        <source>log.type.login_failed</source>
+        <target>Login fehlgeschlagen</target>
+      </segment>
+    </unit>
+    <unit id="OQr_GXG" name="log.type.config_changed">
+      <segment state="translated">
+        <source>log.type.config_changed</source>
+        <target>Einstellungen geändert</target>
+      </segment>
+    </unit>
+    <unit id="dkTNUe0" name="log.login_failed.reason">
+      <segment state="translated">
+        <source>log.login_failed.reason</source>
+        <target>Grund</target>
+      </segment>
+    </unit>
+    <unit id="gOU7hU3" name="log.login_failed.reason.password">
+      <segment state="translated">
+        <source>log.login_failed.reason.password</source>
+        <target>Falscher Benutzername oder falsches Passwort</target>
+      </segment>
+    </unit>
+    <unit id="wQQt24H" name="log.login_failed.reason.two_factor">
+      <segment state="translated">
+        <source>log.login_failed.reason.two_factor</source>
+        <target>Falscher Zwei-Faktor-Code</target>
+      </segment>
+    </unit>
+    <unit id="khvy9dV" name="log.login_failed.reason.security_key">
+      <segment state="translated">
+        <source>log.login_failed.reason.security_key</source>
+        <target>Sicherheitsschlüssel wurde abgelehnt</target>
+      </segment>
+    </unit>
+    <unit id="5kFe1Cy" name="log.login_failed.reason.sso">
+      <segment state="translated">
+        <source>log.login_failed.reason.sso</source>
+        <target>Single Sign-on fehlgeschlagen</target>
+      </segment>
+    </unit>
+    <unit id="74hIJui" name="log.login_failed.reason.api_token">
+      <segment state="translated">
+        <source>log.login_failed.reason.api_token</source>
+        <target>Unbekannter API-Token</target>
+      </segment>
+    </unit>
+    <unit id="Bx6dDcX" name="log.login_failed.reason.account">
+      <segment state="translated">
+        <source>log.login_failed.reason.account</source>
+        <target>Der Account darf sich nicht einloggen</target>
+      </segment>
+    </unit>
+    <unit id="4osO1Ft" name="log.login_failed.reason.throttled">
+      <segment state="translated">
+        <source>log.login_failed.reason.throttled</source>
+        <target>Zu viele vorherige fehlgeschlagene Logins</target>
+      </segment>
+    </unit>
+    <unit id="GcxzJhj" name="log.login_failed.limit_reached">
+      <segment state="translated">
+        <source>log.login_failed.limit_reached</source>
+        <target>Es gab viele fehlgeschlagene Logins, daher werden weitere für einige Zeit nicht protokolliert.</target>
+      </segment>
+    </unit>
+    <unit id="p_FR1bg" name="log.config_changed.settings">
+      <segment state="translated">
+        <source>log.config_changed.settings</source>
+        <target>Einstellungsgruppe</target>
+      </segment>
+    </unit>
+    <unit id="SSdjkxl" name="log.config_changed.secrets_hint">
+      <segment state="translated">
+        <source>log.config_changed.secrets_hint</source>
+        <target>Die Werte von API-Schlüsseln und anderen Secrets werden nicht im Log gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="5egScNA" name="log.undo.preview.errors">
+      <segment state="translated">
+        <source>log.undo.preview.errors</source>
+        <target>Dies kann aufgrund der folgenden Probleme nicht rückgängig gemacht oder zurückgesetzt werden:</target>
+      </segment>
+    </unit>
+    <unit id="SckKBH7" name="log.undo.preview.warnings">
+      <segment state="translated">
+        <source>log.undo.preview.warnings</source>
+        <target>Die wiederhergestellten Werte verletzen die folgenden Regeln. Sie können sie trotzdem wiederherstellen, müssen sie aber eventuell korrigieren, bevor Sie die Elemente wieder bearbeiten können:</target>
+      </segment>
+    </unit>
+    <unit id="l8J9CJn" name="log.undo.preview.lockout">
+      <segment state="translated">
+        <source>log.undo.preview.lockout</source>
+        <target>Sie würden Ihre eigene Berechtigung verlieren, die Berechtigungen von Benutzern zu bearbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="CXdNLOU" name="log.undo.invalid_state">
+      <segment state="translated">
+        <source>log.undo.invalid_state</source>
+        <target>Diese Änderung kann nicht rückgängig gemacht oder zurückgesetzt werden, da dadurch Duplikate entstehen oder Sie sich aussperren würden. Öffnen Sie die Vorschau für Details.</target>
+      </segment>
+    </unit>
+    <unit id="rY6OIAL" name="part.info.timetravel_current_projects">
+      <segment state="translated">
+        <source>part.info.timetravel_current_projects</source>
+        <target>Viele [[Project]] verwenden dieses [Part], daher zeigt diese Liste deren aktuellen Stand und nicht den zum ausgewählten Zeitpunkt.</target>
+      </segment>
+    </unit>
+    <unit id="q9.Kfc1" name="info_providers.bulk_import.quick_apply.success">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply.success</source>
+        <target>Daten der Informationsquelle auf "%name%" angewendet</target>
+      </segment>
+    </unit>
+    <unit id="K4g8VZN" name="info_providers.bulk_import.quick_apply_all.no_permission">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply_all.no_permission</source>
+        <target>Keine Berechtigung zum Bearbeiten von "%name%"</target>
+      </segment>
+    </unit>
+    <unit id="21bigeH" name="info_providers.bulk_import.quick_apply_all.part_failed">
+      <segment state="translated">
+        <source>info_providers.bulk_import.quick_apply_all.part_failed</source>
+        <target>Fehlgeschlagen für "%name%": %error%</target>
+      </segment>
+    </unit>
+    <unit id="Wit0cxt" name="tfa_u2f.add_key.success">
+      <segment state="translated">
+        <source>tfa_u2f.add_key.success</source>
+        <target>Der Sicherheitsschlüssel wurde erfolgreich registriert.</target>
+      </segment>
+    </unit>
+    <unit id="Z3kVA37" name="tfa_u2f.add_key.name_placeholder">
+      <segment state="translated">
+        <source>tfa_u2f.add_key.name_placeholder</source>
+        <target>Name des Schlüssels (z. B. "Blauer USB-Schlüssel")</target>
+      </segment>
+    </unit>
+    <unit id="tem7Iqp" name="tfa_u2f.use_key">
+      <segment state="translated">
+        <source>tfa_u2f.use_key</source>
+        <target>Sicherheitsschlüssel verwenden</target>
+      </segment>
+    </unit>
+    <unit id="lJKjKrJ" name="update_manager.error.installation_type_not_supported">
+      <segment state="translated">
+        <source>update_manager.error.installation_type_not_supported</source>
+        <target>Der Installationstyp "%type%" unterstützt keine automatischen Updates.</target>
+      </segment>
+    </unit>
+    <unit id="0wxzjnB" name="update_manager.error.locked">
+      <segment state="translated">
+        <source>update_manager.error.locked</source>
+        <target>Ein Update oder eine Wiederherstellung läuft bereits (gestartet am %date%).</target>
+      </segment>
+    </unit>
+    <unit id="c513jdF" name="update_manager.error.already_running">
+      <segment state="translated">
+        <source>update_manager.error.already_running</source>
+        <target>Ein Update oder eine Wiederherstellung läuft bereits.</target>
+      </segment>
+    </unit>
+    <unit id="Deu20Fz" name="update_manager.error.git_missing">
+      <segment state="translated">
+        <source>update_manager.error.git_missing</source>
+        <target>Git wurde nicht gefunden. Bitte stellen Sie sicher, dass Git installiert und im PATH enthalten ist.</target>
+      </segment>
+    </unit>
+    <unit id="8CtxtaN" name="update_manager.error.local_changes">
+      <segment state="translated">
+        <source>update_manager.error.local_changes</source>
+        <target>Es gibt nicht committete lokale Änderungen. Bitte führen Sie vor dem Update einen Commit oder Stash durch.</target>
+      </segment>
+    </unit>
+    <unit id="ILJBTQe" name="update_manager.error.composer_missing">
+      <segment state="translated">
+        <source>update_manager.error.composer_missing</source>
+        <target>Composer wurde nicht gefunden. Bitte stellen Sie sicher, dass Composer installiert und im PATH enthalten ist.</target>
+      </segment>
+    </unit>
+    <unit id="jv0FcRb" name="update_manager.error.php_missing">
+      <segment state="translated">
+        <source>update_manager.error.php_missing</source>
+        <target>Das PHP-Kommandozeilenprogramm wurde nicht gefunden. Bitte stellen Sie sicher, dass es installiert und im PATH enthalten ist.</target>
+      </segment>
+    </unit>
+    <unit id="gFYVTHU" name="update_manager.error.yarn_missing">
+      <segment state="translated">
+        <source>update_manager.error.yarn_missing</source>
+        <target>Yarn wurde nicht gefunden. Bitte stellen Sie sicher, dass Yarn installiert und im PATH enthalten ist, da es zum Bauen des Frontends benötigt wird.</target>
+      </segment>
+    </unit>
+    <unit id="4IAENQs" name="update_manager.error.not_writable">
+      <segment state="translated">
+        <source>update_manager.error.not_writable</source>
+        <target>Das Verzeichnis "%dir%" ist nicht beschreibbar.</target>
+      </segment>
+    </unit>
+    <unit id="RQDK.jz" name="update_manager.error.start_failed">
+      <segment state="translated">
+        <source>update_manager.error.start_failed</source>
+        <target>Der Updateprozess konnte nicht gestartet werden. Details finden Sie in der Datei %log% auf dem Server.</target>
+      </segment>
+    </unit>
+    <unit id="p1SN17a" name="update_manager.error.no_target_version">
+      <segment state="translated">
+        <source>update_manager.error.no_target_version</source>
+        <target>Die Version, auf die aktualisiert werden soll, konnte nicht ermittelt werden.</target>
+      </segment>
+    </unit>
+    <unit id="BAHK7j4" name="update_manager.error.unknown_version">
+      <segment state="translated">
+        <source>update_manager.error.unknown_version</source>
+        <target>%version% ist keine bekannte Version von Part-DB.</target>
+      </segment>
+    </unit>
+    <unit id="J4wel0d" name="update_manager.backup.create_error">
+      <segment state="translated">
+        <source>update_manager.backup.create_error</source>
+        <target>Das Backup konnte nicht erstellt werden: %error%</target>
+      </segment>
+    </unit>
+    <unit id="N05Xx97" name="update_manager.backup.not_found">
+      <segment state="translated">
+        <source>update_manager.backup.not_found</source>
+        <target>Die Backup-Datei wurde nicht gefunden.</target>
+      </segment>
+    </unit>
+    <unit id="tyFGwF6" name="update_manager.backup.restored">
+      <segment state="translated">
+        <source>update_manager.backup.restored</source>
+        <target>Das Backup wurde erfolgreich wiederhergestellt.</target>
+      </segment>
+    </unit>
+    <unit id="shX6E5L" name="update_manager.backup.restore_error">
+      <segment state="translated">
+        <source>update_manager.backup.restore_error</source>
+        <target>Das Backup konnte nicht wiederhergestellt werden: %error%</target>
+      </segment>
+    </unit>
+    <unit id="Q.F9sdq" name="update_manager.docker.error.not_configured">
+      <segment state="translated">
+        <source>update_manager.docker.error.not_configured</source>
+        <target>Watchtower ist nicht konfiguriert. Bitte setzen Sie WATCHTOWER_API_URL und WATCHTOWER_API_TOKEN.</target>
+      </segment>
+    </unit>
+    <unit id="k4Y.in2" name="update_manager.docker.error.not_reachable">
+      <segment state="translated">
+        <source>update_manager.docker.error.not_reachable</source>
+        <target>Watchtower ist nicht erreichbar. Bitte prüfen Sie, ob der Watchtower-Container läuft und erreichbar ist.</target>
+      </segment>
+    </unit>
+    <unit id="a_k2nqB" name="update_manager.docker.error.trigger_failed">
+      <segment state="translated">
+        <source>update_manager.docker.error.trigger_failed</source>
+        <target>Das Update konnte nicht über Watchtower ausgelöst werden. Details finden Sie in den Logs.</target>
+      </segment>
+    </unit>
+    <unit id="bbyjPGN" name="login.confirm_identity.title">
+      <segment state="translated">
+        <source>login.confirm_identity.title</source>
+        <target>Bestätigen Sie Ihre Identität</target>
+      </segment>
+    </unit>
+    <unit id="aENiLDn" name="login.confirm_identity.btn">
+      <segment state="translated">
+        <source>login.confirm_identity.btn</source>
+        <target>Bestätigen</target>
+      </segment>
+    </unit>
+    <unit id="yuZbkhN" name="login.confirm_identity.hint">
+      <segment state="translated">
+        <source>login.confirm_identity.hint</source>
+        <target>Sie sind dabei, auf einen sensiblen Bereich zuzugreifen. Da Ihr letzter Login schon einige Zeit zurückliegt, bestätigen Sie bitte Ihre Identität, um fortzufahren.</target>
+      </segment>
+    </unit>
+    <unit id="LR4s3M9" name="login.confirm_identity.repeat_action">
+      <segment state="translated">
+        <source>login.confirm_identity.repeat_action</source>
+        <target>Die Aktion wurde nicht ausgeführt, da Sie zuerst Ihre Identität bestätigen müssen. Bitte wiederholen Sie die Aktion danach.</target>
+      </segment>
+    </unit>
+    <unit id="Ecii7Lp" name="tfa_google.confirm_identity_hint">
+      <segment state="translated">
+        <source>tfa_google.confirm_identity_hint</source>
+        <target>Da Ihr letzter Login schon einige Zeit zurückliegt, müssen Sie Ihre Identität bestätigen, bevor Sie die Authenticator App einrichten können.</target>
+      </segment>
+    </unit>
+    <unit id="uq8xcqe" name="api.docs.oauth_unavailable.title">
+      <segment state="translated">
+        <source>api.docs.oauth_unavailable.title</source>
+        <target>OAuth-Login nicht verfügbar:</target>
+      </segment>
+    </unit>
+    <unit id="FABPay." name="api.docs.oauth_unavailable.wrong_address">
+      <segment state="translated">
+        <source>api.docs.oauth_unavailable.wrong_address</source>
+        <target>Um sich einzuloggen, ohne einen API-Token zu erstellen, öffnen Sie diese Seite über die als DEFAULT_URI konfigurierte Adresse: %url%</target>
+      </segment>
+    </unit>
+    <unit id="JajNDO8" name="api.docs.oauth_unavailable.insecure">
+      <segment state="translated">
+        <source>api.docs.oauth_unavailable.insecure</source>
+        <target>Um sich einzuloggen, ohne einen API-Token zu erstellen, muss die als DEFAULT_URI konfigurierte Adresse HTTPS verwenden.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

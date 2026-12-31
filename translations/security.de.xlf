@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
-  <file id="security.en">
+  <file id="security.de">
     <unit id="GrLNa9P" name="user.login_error.user_disabled">
       <segment state="translated">
         <source>user.login_error.user_disabled</source>
@@ -17,6 +17,24 @@
       <segment state="translated">
         <source>saml.error.cannot_login_saml_user_locally</source>
         <target>Sie können sich nicht mittels lokaler Authentifizierung als SSO-Benutzer einloggen! Benutzen Sie stattdessen den SSO Login.</target>
+      </segment>
+    </unit>
+    <unit id="Z_hB6bu" name="webauthn_login.error.failed">
+      <segment state="translated">
+        <source>webauthn_login.error.failed</source>
+        <target>Der Login mit dem Sicherheitsschlüssel ist fehlgeschlagen! Versuchen Sie es erneut oder verwenden Sie stattdessen Ihr Passwort.</target>
+      </segment>
+    </unit>
+    <unit id="YjFwkBj" name="webauthn_login.error.not_enabled">
+      <segment state="translated">
+        <source>webauthn_login.error.not_enabled</source>
+        <target>Dieser Sicherheitsschlüssel kann nur als zweiter Faktor verwendet werden. Loggen Sie sich mit Ihrem Passwort ein und erlauben Sie in Ihren Benutzereinstellungen den passwortlosen Login für diesen Schlüssel.</target>
+      </segment>
+    </unit>
+    <unit id="Hw6vWBU" name="webauthn_login.error.not_allowed">
+      <segment state="translated">
+        <source>webauthn_login.error.not_allowed</source>
+        <target>Der Login ohne Passwort ist auf dieser Instanz nicht erlaubt. Verwenden Sie stattdessen Ihr Passwort.</target>
       </segment>
     </unit>
   </file>
