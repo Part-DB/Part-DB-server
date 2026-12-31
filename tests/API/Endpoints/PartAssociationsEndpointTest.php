@@ -23,6 +23,11 @@ declare(strict_types=1);
 
 namespace App\Tests\API\Endpoints;
 
+use App\Entity\Parts\AssociationType;
+use App\Entity\Parts\Part;
+use App\Entity\Parts\PartAssociation;
+use Doctrine\ORM\EntityManagerInterface;
+
 use App\Tests\API\Endpoints\CrudEndpointTestCase;
 
 final class PartAssociationsEndpointTest extends CrudEndpointTestCase
@@ -39,6 +44,28 @@ final class PartAssociationsEndpointTest extends CrudEndpointTestCase
         self::assertJsonContains([
             'hydra:totalItems' => 0,
         ]);
+    }
+
+    public function testAssociationsAreDescribedInParts(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        [$first, $second, $third] = array_map(static fn(int $id): ?Part => $em->find(Part::class, $id), [1, 2, 3]);
+        $first->addAssociatedPartsAsOwner((new PartAssociation())->setOther($second)->setType(AssociationType::SUPERSEDES));
+        $second->addAssociatedPartsAsOwner((new PartAssociation())->setOther($third)->setType(AssociationType::COMPATIBLE));
+        $em->flush();
+        self::ensureKernelShutdown();
+
+        $data = self::createAuthenticatedClient()->request('GET', '/api/parts/2')->toArray();
+
+        //Only the other part is contained, without any details (like its own associations)
+        self::assertCount(1, $data['associated_parts_as_owner']);
+        self::assertSame('compatible', $data['associated_parts_as_owner'][0]['type']);
+        self::assertArrayNotHasKey('owner', $data['associated_parts_as_owner'][0]);
+        self::assertEquals(['@id' => '/api/parts/3', '@type' => 'Part', 'name' => $third->getName(), 'id' => 3], $data['associated_parts_as_owner'][0]['other']);
+        self::assertCount(1, $data['associated_parts_as_other']);
+        self::assertSame('supersedes', $data['associated_parts_as_other'][0]['type']);
+        self::assertArrayNotHasKey('other', $data['associated_parts_as_other'][0]);
+        self::assertEquals(['@id' => '/api/parts/1', '@type' => 'Part', 'name' => $first->getName(), 'id' => 1], $data['associated_parts_as_other'][0]['owner']);
     }
 
     public function testLifeCycle(): void

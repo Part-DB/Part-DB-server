@@ -32,6 +32,9 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 /**
  * Adds the type of part associations to the API. The serializer omits it, as "type" is also the name of the
  * discriminator property of AbstractDBElement, and part associations have no value for this.
+ *
+ * Associations contained in a part only describe the other part briefly. Otherwise, all details of the other part would be
+ * returned too, including its associations with further parts and so on.
  */
 final class PartAssociationNormalizer implements NormalizerInterface, NormalizerAwareInterface
 {
@@ -46,12 +49,27 @@ final class PartAssociationNormalizer implements NormalizerInterface, Normalizer
             throw new \InvalidArgumentException('This normalizer only supports PartAssociation objects!');
         }
 
+        $embedded = in_array('part:read', (array) ($context[AbstractNormalizer::GROUPS] ?? []), true);
+        if ($embedded) {
+            $context[AbstractNormalizer::GROUPS] = ['part_assoc:read', 'api:basic:read'];
+            unset($context['cache_key']);
+        }
+
         $previous = $this->current;
         $this->current = $data;
         try {
             $result = $this->normalizer->normalize($data, $format, $context);
         } finally {
             $this->current = $previous;
+        }
+
+        //The part containing the association is only returned as IRI, to prevent a circular reference
+        if ($embedded && is_array($result)) {
+            foreach (['owner', 'other'] as $side) {
+                if (is_string($result[$side] ?? null)) {
+                    unset($result[$side]);
+                }
+            }
         }
 
         //Respect the properties filter. The result can also be just an IRI

@@ -40,6 +40,7 @@ use ApiPlatform\Serializer\Filter\PropertyFilter;
 use App\ApiPlatform\Filter\EntityFilter;
 use App\ApiPlatform\Filter\LikeFilter;
 use App\ApiPlatform\Filter\MultiSortFilter;
+use App\ApiPlatform\OrderdetailPropertyNameConverter;
 use App\Validator\Constraints\UniqueObjectCollection;
 use Doctrine\DBAL\Types\Types;
 use App\Entity\Base\AbstractDBElement;
@@ -57,6 +58,7 @@ use SortDirection;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Attribute\DiscriminatorMapType;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Constraints\Length;
 
@@ -89,12 +91,13 @@ use Symfony\Component\Validator\Constraints\Length;
     normalizationContext: ['groups' => ['orderdetail:read', 'orderdetail:read:standalone',  'api:basic:read', 'pricedetail:read'], 'openapi_definition_name' => 'Standalone-Read'],
     denormalizationContext: ['groups' => ['orderdetail:write', 'api:basic:write'], 'openapi_definition_name' => 'Standalone-Write'],
 )]
-#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter(nameConverter: new OrderdetailPropertyNameConverter()))]
 #[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['part', 'supplier'])]
-#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['supplierpartnr', 'supplier_product_url'])]
+#[QueryParameter(key: 'supplier_part_number', property: 'supplierpartnr', filter: new LikeFilter())]
+#[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['supplier_product_url'])]
 #[QueryParameter(key: ':property', filter: new ExactFilter(), properties: ['obsolete'], castToArray: false, castToNativeType: true, schema: ['type' => 'boolean'])]
 #[QueryParameter(key: ':property', filter: new DateFilter(), properties: ['available_amount_updated_at', 'lastModified', 'addedDate'], filterContext: DateFilterInterface::EXCLUDE_NULL)]
-#[QueryParameter(key: 'order', filter: new MultiSortFilter(), properties: ['supplierpartnr', 'id', 'addedDate', 'lastModified'])]
+#[QueryParameter(key: 'order', filter: new MultiSortFilter(['supplier_part_number' => 'supplierpartnr']), properties: ['supplier_part_number', 'id', 'addedDate', 'lastModified'])]
 #[DiscriminatorMapType('orderdetail', class: AbstractDBElement::class)]
 class Orderdetail extends AbstractDBElement implements TimeStampableInterface, NamedElementInterface
 {
@@ -115,6 +118,8 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
      * @var string The order number of the part at the supplier
      */
     #[Groups(['extended', 'full', 'import', 'orderdetail:read', 'orderdetail:write'])]
+    #[SerializedName('supplier_part_number')]
+    #[SerializedName('supplierpartnr', groups: ['extended', 'full', 'import'])] //Keep the format of the exported files
     #[ORM\Column(type: Types::STRING)]
     #[Length(max: 255)]
     protected string $supplierpartnr = '';
@@ -184,6 +189,8 @@ class Orderdetail extends AbstractDBElement implements TimeStampableInterface, N
      */
     #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
     #[Groups(['extended', 'full', 'import', 'orderdetail:read', 'orderdetail:write'])]
+    #[SerializedName('prices_include_vat')]
+    #[SerializedName('prices_includes_vat', groups: ['extended', 'full', 'import'])] //Keep the format of the exported files
     protected ?bool $prices_includes_vat = null;
 
     public function __construct()

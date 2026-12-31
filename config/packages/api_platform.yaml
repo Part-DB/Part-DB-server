@@ -21,8 +21,8 @@ api_platform:
         type: header
 
   defaults:
-    # TODO: Change this to true later. In the moment it is false, because we use the session in somewhere
-    stateless: false
+    # All API endpoints (except the documentation) require a token, and ignore the login in the browser (see ApiTokenRequestMatcher)
+    stateless: true
     cache_headers:
         vary: ['Content-Type', 'Authorization', 'Origin']
     extra_properties:

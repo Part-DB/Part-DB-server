@@ -108,6 +108,24 @@ final class ProjectBOMEntriesEndpointTest extends CrudEndpointTestCase
         }
     }
 
+    public function testCurrencyOfThePrice(): void
+    {
+        $id = $this->getIdOfCreatedElement($this->_testPostItem([
+            'project' => '/api/projects/1',
+            'name' => 'Assembly',
+            'quantity' => 1,
+            'price' => '1.5',
+            'price_currency' => '/api/currencies/1',
+        ]));
+
+        $data = self::createAuthenticatedClient()->request('GET', $this->getItemPath($id))->toArray();
+        self::assertSame('/api/currencies/1', $data['price_currency']['@id']);
+
+        $this->_testPatchItem($id, ['price_currency' => null]);
+        $data = self::createAuthenticatedClient()->request('GET', $this->getItemPath($id))->toArray();
+        self::assertNull($data['price_currency'] ?? null);
+    }
+
     public function testGetBomOfProject(): void
     {
         $response = self::createAuthenticatedClient()->request('GET', '/api/projects/1/bom');

@@ -114,7 +114,9 @@ class PartAssociation extends AbstractDBElement implements TimeStampableInterfac
     #[ORM\ManyToOne(targetEntity: Part::class, inversedBy: 'associated_parts_as_owner')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     #[Assert\NotNull]
-    #[Groups(['part_assoc:read:standalone', 'part_assoc:write'])]
+    #[Groups(['part_assoc:read', 'part_assoc:write'])]
+    //Do not join the part, as this would continue with its associations and so on, when reading a single part via the API
+    #[ApiProperty(fetchEager: false)]
     protected ?Part $owner = null;
 
     /**
@@ -126,6 +128,8 @@ class PartAssociation extends AbstractDBElement implements TimeStampableInterfac
     #[Assert\Expression("this.getOwner() !== this.getOther()",
         message: 'validator.part_association.part_cannot_be_associated_with_itself')]
     #[Groups(['part_assoc:read', 'part_assoc:write'])]
+    //Do not join the part, as this would continue with its associations and so on, when reading a single part via the API
+    #[ApiProperty(fetchEager: false)]
     protected ?Part $other = null;
 
     /**

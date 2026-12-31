@@ -42,6 +42,13 @@ final class MultiSortFilter implements FilterInterface, OpenApiParameterFilterIn
 {
     use BackwardCompatibleFilterDescriptionTrait;
 
+    /**
+     * @param array<string, string> $aliases The names of the entity properties, for the ones which have another name in the API
+     */
+    public function __construct(private readonly array $aliases = [])
+    {
+    }
+
     public function apply(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
         $parameter = $context['parameter'];
@@ -63,7 +70,7 @@ final class MultiSortFilter implements FilterInterface, OpenApiParameterFilterIn
                 default => throw new InvalidArgumentException(sprintf('The sort direction of "%s" must be asc or desc.', $property)),
             };
             if (in_array($property, $parameter->getProperties() ?? [], true) && $direction !== null) {
-                $queryBuilder->addOrderBy($queryBuilder->getRootAliases()[0].'.'.$property, $direction);
+                $queryBuilder->addOrderBy($queryBuilder->getRootAliases()[0].'.'.($this->aliases[$property] ?? $property), $direction);
                 $sorted[$property] = $direction;
             }
         }

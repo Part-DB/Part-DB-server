@@ -53,8 +53,8 @@ readonly class AuthenticationEntryPoint implements AuthenticationEntryPointInter
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        //Check if the request is an API request
-        if (self::isJSONRequest($request)) {
+        //Check if the request is an API request. Stateless routes only accept tokens, so logging in would not help there
+        if (self::isJSONRequest($request) || $request->attributes->get('_stateless') === true) {
             //If it is, we return a 401 response with a JSON body
             return new JsonResponse([
                 'title' => 'Unauthorized',

@@ -32,6 +32,9 @@ use Symfony\Component\HttpFoundation\RequestMatcherInterface;
  *
  * Requests with an Authorization header, which none of our authenticators is responsible for (e.g. added by a reverse
  * proxy), must not match, as they still have to use the normal browser login of the "main" firewall.
+ *
+ * All requests to routes declared as stateless (the endpoints of the REST API) match too, even without a token. So the
+ * login in the browser is ignored there, and other websites can not use it to access the API.
  */
 final readonly class ApiTokenRequestMatcher implements RequestMatcherInterface
 {
@@ -43,7 +46,8 @@ final readonly class ApiTokenRequestMatcher implements RequestMatcherInterface
 
     public function matches(Request $request): bool
     {
-        return $this->apiTokenAuthenticator->supports($request) === true
+        return $request->attributes->get('_stateless') === true
+            || $this->apiTokenAuthenticator->supports($request) === true
             || $this->oauthBearerAuthenticator->supports($request);
     }
 }

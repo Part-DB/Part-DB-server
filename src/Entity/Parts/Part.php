@@ -42,6 +42,7 @@ use App\ApiPlatform\Filter\MultiSortFilter;
 use App\ApiPlatform\Filter\NumericFilter;
 use App\ApiPlatform\Filter\PartStoragelocationFilter;
 use App\ApiPlatform\Filter\TagFilter;
+use App\ApiPlatform\OrderdetailPropertyNameConverter;
 use App\Entity\Attachments\Attachment;
 use App\Entity\Attachments\AttachmentContainingDBElement;
 use App\Entity\Attachments\PartAttachment;
@@ -127,7 +128,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                 'pricedetail:read',
                 'parameter:read',
                 'attachment:read',
-                'eda_info:read'
+                'eda_info:read',
+                'part_assoc:read'
             ],
             'openapi_definition_name' => 'Standalone-Read',
         ], security: 'is_granted("read", object)'),
@@ -162,7 +164,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Get detailed information about a specific part by its database ID',
             annotations: ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts.read")',
@@ -188,7 +190,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Create a new part in the inventory. Only "name" is required; every other field is optional and, if omitted, the part is created with its normal default value for that field. Supports nested stock lots, parameters, orderdetails (with price breaks), associated parts, EDA info, and linking the part to the external info provider (providerKey/providerId/providerUrl) it was sourced from in a single call. Attachments can not be set here - use add_part_attachment after creating the part.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts.create")',
@@ -202,7 +204,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Update an existing part by its database ID. Only the fields you actually provide are changed; any field you omit is left completely untouched, including nested collections (partLots, parameters, orderdetails, associatedPartsAsOwner) - for a given collection, provide an item\'s "id" to update it (fields you omit stay unchanged), omit "id" to create a new one, and omit a previously-existing item entirely to remove it. To change a lot\'s stock amount use the withdraw_part_stock/add_part_stock/stocktake_part_lot tools instead - "amount" may only be set here when creating a brand-new lot. providerKey/providerId can be used to link or unlink the part to an external info provider (set both to link, both to null to unlink - they must be changed together).',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts.edit")',
@@ -226,7 +228,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Withdraw (remove) a given amount of stock from a part lot by its database ID, e.g. because parts were used up. Returns the updated part.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts_stock.withdraw")',
@@ -239,7 +241,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Add an attachment (picture, datasheet, ...) to a part by its database ID, either from a URL or from base64-encoded file data. A URL attachment just links to the file unless download is true, in which case Part-DB downloads and stores a local copy (only if downloads are enabled in the server settings). attachmentTypeId is required; use list_attachment_types to find one. If the attachment is a picture and the part has no main picture yet, it becomes the main picture; pass setAsMainPicture: true to make it the main picture anyway. Returns the updated part, including the new attachment\'s ID.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts.edit")',
@@ -252,7 +254,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Add a given amount of stock to a part lot by its database ID, e.g. because new parts arrived. Returns the updated part.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts_stock.add")',
@@ -265,7 +267,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Move a given amount of stock from a part lot to another lot of the same part (e.g. because it was moved to another storage location), both given by their database ID. The target lot must already exist. Returns the updated part.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => false, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts_stock.move")',
@@ -278,7 +280,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
             description: 'Set a part lot\'s stock to a known actual amount (a "stocktake"/inventory count), clearing its unknown-instock flag if set. Returns the updated part.',
             annotations: ['readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true, 'openWorldHint' => false],
             normalizationContext: [
-                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read'],
+                'groups' => ['part:read', 'provider_reference:read', 'api:basic:read', 'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read', 'eda_info:read', 'part_assoc:read'],
                 'item_uri_template' => '/api/parts/{id}',
             ],
             security: 'is_granted("@parts_stock.stocktake")',
@@ -288,7 +290,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
         ),
     ],
 )]
-#[QueryParameter(key: 'properties', filter: new PropertyFilter())]
+#[QueryParameter(key: 'properties', filter: new PropertyFilter(nameConverter: new OrderdetailPropertyNameConverter()))]
 #[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['category', 'footprint', 'manufacturer', 'partUnit', 'partCustomState'])]
 #[QueryParameter(key: 'storage_location', filter: PartStoragelocationFilter::class)]
 #[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name', 'comment', 'description', 'ipn', 'gtin', 'manufacturer_product_number'])]

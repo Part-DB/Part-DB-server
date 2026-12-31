@@ -155,6 +155,7 @@ class ProjectBOMEntry extends AbstractDBElement implements UniqueValidatableInte
     #[ORM\ManyToOne(targetEntity: Currency::class)]
     #[ORM\JoinColumn]
     #[Selectable(groups: ['Default', 'project_bom'])]
+    #[Groups(['bom_entry:read', 'bom_entry:write', 'mcp_project_details:read'])]
     protected ?Currency $price_currency = null;
 
     /**

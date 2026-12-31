@@ -65,8 +65,33 @@ final class OrderdetailsEndpointTest extends CrudEndpointTestCase
         $id = $this->getIdOfCreatedElement($response);
 
         $this->_testPatchItem($id, [
-            'supplierpartnr' => 'API test',
+            'supplier_part_number' => 'API test',
+            'prices_include_vat' => true,
         ]);
+    }
+
+    public function testRenamedPropertiesCanBeFilteredSortedAndSelected(): void
+    {
+        $this->_testPostItem(['supplier' => '/api/suppliers/1', 'part' => '/api/parts/2', 'supplier_part_number' => 'ZZ-1', 'prices_include_vat' => false]);
+        $client = self::createAuthenticatedClient();
+
+        $data = $client->request('GET', '/api/orderdetails?supplier_part_number=ZZ%25&properties[]=supplier_part_number&properties[]=prices_include_vat')->toArray();
+        self::assertCount(1, $data['hydra:member']);
+        self::assertSame('ZZ-1', $data['hydra:member'][0]['supplier_part_number']);
+        self::assertFalse($data['hydra:member'][0]['prices_include_vat']);
+        self::assertArrayNotHasKey('supplier', $data['hydra:member'][0]);
+
+        $data = $client->request('GET', '/api/orderdetails?order[supplier_part_number]=desc')->toArray();
+        self::assertSame('ZZ-1', $data['hydra:member'][0]['supplier_part_number']);
+
+        $data = $client->request('GET', '/api/parts/2?properties[orderdetails][]=supplier_part_number')->toArray();
+        self::assertSame('ZZ-1', $data['orderdetails'][0]['supplier_part_number']);
+
+        $client->request('POST', '/api/orderdetails', ['json' => [
+            'supplier' => '/api/suppliers/1', 'part' => '/api/parts/2', 'supplier_part_number' => str_repeat('x', 256),
+        ]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertJsonContains(['violations' => [['propertyPath' => 'supplier_part_number']]]);
     }
 
     public function testDeleteItem(): void

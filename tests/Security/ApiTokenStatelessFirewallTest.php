@@ -134,8 +134,53 @@ final class ApiTokenStatelessFirewallTest extends WebTestCase
         $this->requestWithToken($client, '/api/parts', 'tcp_wrong');
         self::assertResponseStatusCodeSame(401);
 
-        $client->request('GET', '/api/users', server: ['HTTP_ACCEPT' => 'application/json']);
+        $client->request('GET', '/en/parts');
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * Otherwise other websites could access the API with the login of the browser.
+     */
+    #[DataProvider('loginProvider')]
+    public function testEndpointsRequireAToken(bool $loggedIn, string $method, string $url, string $accept): void
+    {
+        $client = $loggedIn ? $this->createLoggedInClient() : self::createClient();
+        if ($loggedIn) {
+            //loginUser() also authenticates the first request without the session, so only the following ones use the cookie
+            $client->request('GET', '/en/user/settings');
+            self::assertResponseIsSuccessful();
+        }
+        $client->request($method, $url, server: ['HTTP_ACCEPT' => $accept, 'CONTENT_TYPE' => 'application/json'], content: '{"name": "test"}');
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertResponseHeaderSame('Content-Type', 'application/json');
+        self::assertSame([], $client->getResponse()->headers->getCookies());
+    }
+
+    public static function loginProvider(): \Iterator
+    {
+        foreach (['logged in' => true, 'not logged in' => false] as $name => $loggedIn) {
+            yield $name.', JSON' => [$loggedIn, 'GET', '/api/parts', 'application/json'];
+            yield $name.', opened in browser' => [$loggedIn, 'GET', '/api/parts', 'text/html,application/xhtml+xml,*/*;q=0.8'];
+            yield $name.', by suffix' => [$loggedIn, 'GET', '/api/parts/1.json', 'text/html,application/xhtml+xml,*/*;q=0.8'];
+            yield $name.', write' => [$loggedIn, 'POST', '/api/categories', 'application/json'];
+        }
+    }
+
+    #[DataProvider('documentationProvider')]
+    public function testDocumentationIsAvailableWithTheBrowserLogin(string $url, string $accept): void
+    {
+        $client = $this->createLoggedInClient();
+        $client->request('GET', '/en/user/settings');
+        $client->request('GET', $url, server: ['HTTP_ACCEPT' => $accept]);
+        self::assertResponseIsSuccessful();
+    }
+
+    public static function documentationProvider(): \Iterator
+    {
+        yield 'interactive' => ['/api', 'text/html'];
+        yield 'interactive docs' => ['/api/docs', 'text/html'];
+        yield 'OpenAPI' => ['/api/docs.json', '*/*'];
     }
 
     /**

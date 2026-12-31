@@ -62,7 +62,8 @@ For most entities, there are endpoints like this:
   header (`Content-Type: application/merge-patch+json`) for this to work.
 
 A full (interactive) list of endpoints can be displayed when visiting the `/api/` path in your browser, when you are
-logged in with a user, which is allowed to access the API.
+logged in with a user, which is allowed to access the API. Only this documentation is available with the login in your browser,
+all other endpoints require a token. To open them in the browser, use the [interactive documentation](#interactive-documentation).
 There is also a link to this page, on the user settings page in the API token section.
 This documentation also lists all available fields for each entity type and the allowed operations.
 
@@ -76,7 +77,7 @@ by setting `Accept: application/ld+json` header to the API requests.
 
 To get plain JSON without any metadata or links, use the `Accept: application/json` header.
 
-Without an `Accept` header (e.g. when you call the endpoint in a browser), the API will return an HTML page with the
+Without an `Accept` header, the API will return an HTML page with the
 documentation, so be sure to include the desired `Accept` header in your API requests.
 If you can not control the `Accept` header, you can add a `.json` or `.jsonld` suffix to the URL to enforce a JSON or
 JSON-LD response (e.g. `/api/parts.jsonld`).

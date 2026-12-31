@@ -63,6 +63,22 @@ final class APIDocsAvailabilityTest extends WebTestCase
         yield ['/api/docs.jsonld'];
     }
 
+    public function testAssociationsInPartsAreDocumentedInShortForm(): void
+    {
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['name' => 'admin']));
+        $client->request('GET', '/api/docs.json');
+        $schemas = json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['components']['schemas'];
+
+        $ref = $schemas['Part-Standalone-Read']['properties']['associated_parts_as_owner']['items']['$ref'];
+        $association = $schemas[substr($ref, strlen('#/components/schemas/'))];
+        foreach (['owner', 'other'] as $side) {
+            self::assertSame(['id', 'name'], array_keys($association['properties'][$side]['properties']));
+            self::assertNotContains($side, $association['required'] ?? []);
+        }
+    }
+
     /**
      * The schemas of resources embedded in other resources (e.g. parameters in parts) must not overwrite the schemas
      * of the resources' own endpoints, which contain additional fields like the owning element.

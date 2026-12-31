@@ -32,10 +32,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 final class PartTagsNormalizerTest extends KernelTestCase
 {
-    /**
-     * Parts contained in other parts must be converted too, although the normalizer is already running for the outer part.
-     */
-    public function testEmbeddedPartsAndAssociations(): void
+    public function testTagsAndAssociationsOfParts(): void
     {
         self::bootKernel();
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -55,7 +52,9 @@ final class PartTagsNormalizerTest extends KernelTestCase
 
         self::assertSame(['a', 'b'], $data['tags']);
         self::assertSame('supersedes', $data['associated_parts_as_owner'][0]['type']);
-        self::assertSame(['Part2', 'test'], $data['associated_parts_as_owner'][0]['other']['tags']);
+        //Associated parts are only described briefly
+        self::assertSame('Part 2', $data['associated_parts_as_owner'][0]['other']['name']);
+        self::assertArrayNotHasKey('tags', $data['associated_parts_as_owner'][0]['other']);
     }
 
     public function testExportKeepsText(): void

@@ -28,6 +28,7 @@ use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ApiPlatform\Metadata\Util\TypeHelper;
 use App\Entity\Base\AbstractDBElement;
+use App\Entity\Parts\PartAssociation;
 use App\Serializer\APIPlatform\LinkedResourceDenormalizer;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 use Symfony\Component\TypeInfo\Type;
@@ -37,6 +38,7 @@ use Symfony\Component\TypeInfo\Type\ObjectType;
 /**
  * Documents that linked elements (e.g. the footprint of a part) must be passed as IRI, when writing an element.
  * Otherwise, the documentation would contain them as nested objects, which are rejected by the LinkedResourceDenormalizer.
+ * It also documents the short form of the parts in associations, see PartAssociationNormalizer.
  * This only changes the schemas of the documentation, and not how requests are handled.
  *
  * The priority must be between the ones of API Platform's factories, which determine if a property is written as nested
@@ -55,6 +57,15 @@ final readonly class LinkedResourcePropertyMetadataFactory implements PropertyMe
     {
         $metadata = $this->decorated->create($resourceClass, $property, $options);
         $type = $metadata->getNativeType();
+
+        if ($resourceClass === PartAssociation::class && in_array($property, ['owner', 'other'], true)
+            && in_array('part:read', (array) ($options['serializer_groups'] ?? []), true)) {
+            return $metadata->withRequired(false)->withSchema([
+                'type' => 'object',
+                'description' => 'The associated part. Omitted, if it is the part containing this association.',
+                'properties' => ['id' => ['type' => 'integer'], 'name' => ['type' => 'string']],
+            ]);
+        }
 
         if (($options['schema_type'] ?? null) !== Schema::TYPE_INPUT || $type === null
             || in_array($property, LinkedResourceDenormalizer::OWNED_ATTRIBUTES, true)) {

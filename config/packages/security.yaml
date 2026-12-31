@@ -29,6 +29,7 @@ security:
 
         # All requests with an API token or OAuth2 access token (no matter to which URL). They must not use the session:
         # every request is authenticated by its token only, so storing the login in a session would be useless.
+        # The endpoints of the REST API always use it, so that they can not be accessed with the login of the browser.
         api_token:
             request_matcher: App\Security\ApiTokenRequestMatcher
             stateless: true

@@ -48,7 +48,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
         'info_provider_write:read',
         'part:read', 'api:basic:read', 'provider_reference:read',
         'part_lot:read', 'orderdetail:read', 'pricedetail:read', 'parameter:read', 'attachment:read',
-        'eda_info:read',
+        'eda_info:read', 'part_assoc:read',
     //A unique name, so that the schemas nested in it do not replace the ones of their own endpoints
     ], 'openapi_definition_name' => 'InfoProvider-Read'],
     operations: [

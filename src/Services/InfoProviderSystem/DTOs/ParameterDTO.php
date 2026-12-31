@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem\DTOs;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 /**
  * This DTO represents a parameter of a part (similar to the AbstractParameter entity).
  * This could be a voltage, a current, a temperature or similar.
@@ -33,6 +35,7 @@ readonly class ParameterDTO
     public function __construct(
         public string $name,
         public ?string $value_text = null,
+        #[SerializedName('value_typical')]
         public ?float $value_typ = null,
         public ?float $value_min = null,
         public ?float $value_max = null,
