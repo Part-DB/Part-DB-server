@@ -47,7 +47,7 @@ class EDAPartInfo
     private ?string $value = null;
 
     /** @var bool|null Visibility of this part to EDA software in trinary logic. True=Visible, False=Invisible, Null=Auto */
-    #[Column(name: 'invisible', type: Types::BOOLEAN, nullable: true)] //TODO: Rename column to visibility
+    #[Column(type: Types::BOOLEAN, nullable: true)]
     #[Groups(['full', 'eda_info:read', 'eda_info:write', 'import'])]
     private ?bool $visibility = null;
 

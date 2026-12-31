@@ -677,7 +677,6 @@ class OEMSecretsProvider implements InfoProviderInterface
                             minimum_discount_amount: (float)$priceDetail['unit_break'],
                             price: (string)$priceDetail['unit_price'],
                             currency_iso_code: $this->settings->currency,
-                            includes_tax: false,
                             price_related_quantity: 1.0
                         );
                         $foundPreferredCurrency = true;
@@ -700,7 +699,6 @@ class OEMSecretsProvider implements InfoProviderInterface
                             minimum_discount_amount: (float)$priceDetail['unit_break'],
                             price: (string)$priceDetail['unit_price'],
                             currency_iso_code: $sourceCurrency,
-                            includes_tax: false,
                             price_related_quantity: 1.0
                         );
                     }
@@ -820,7 +818,8 @@ class OEMSecretsProvider implements InfoProviderInterface
                 distributor_name: $distributor_name,
                 order_number: $order_number,
                 prices: $priceDTOs,
-                product_url: $this->unwrapURL($product['buy_now_url'] ?? null)
+                product_url: $this->unwrapURL($product['buy_now_url'] ?? null),
+                prices_include_vat: false,
             );
         }
         return null; // Return null if no valid distributor exists

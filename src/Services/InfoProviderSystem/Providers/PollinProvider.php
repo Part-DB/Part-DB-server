@@ -157,7 +157,7 @@ class PollinProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
 
 
         //Parse purchase info
-        $purchaseInfo = new PurchaseInfoDTO('Pollin', $orderId, $this->parsePrices($dom), $productPageUrl);
+        $purchaseInfo = new PurchaseInfoDTO('Pollin', $orderId, $this->parsePrices($dom), $productPageUrl, prices_include_vat: true);
 
         return new PartDetailDTO(
             provider_key: self::PROVIDER_KEY,

@@ -343,7 +343,6 @@ class BuerklinProvider implements BatchInfoProviderInterface, URLHandlerInfoProv
                 minimum_discount_amount: (float) ($price['minQuantity'] ?? 1),
                 price: $valStr,
                 currency_iso_code: (string) ($price['currencyIso'] ?? $this->settings->currency ?? 'EUR'),
-                includes_tax: false
             );
         }, $prices);
 
@@ -353,6 +352,7 @@ class BuerklinProvider implements BatchInfoProviderInterface, URLHandlerInfoProv
                 order_number: $sku,
                 prices: $priceDTOs,
                 product_url: $url,
+                prices_include_vat: false,
             )
         ];
     }

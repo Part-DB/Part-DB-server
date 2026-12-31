@@ -266,7 +266,6 @@ readonly class ConradProvider implements InfoProviderInterface, URLHandlerInfoPr
                 minimum_discount_amount: max($priceScale['scaleFrom'], $minOrderAmount),
                 price: (string)$priceScale['pricePerUnit'],
                 currency_iso_code: $currency,
-                includes_tax: $includesVat
             );
         }
         if (empty($prices)) { //Fallback if no price scales are defined
@@ -274,7 +273,6 @@ readonly class ConradProvider implements InfoProviderInterface, URLHandlerInfoPr
                 minimum_discount_amount: $minOrderAmount,
                 price: (string)$price,
                 currency_iso_code: $currency,
-                includes_tax: $includesVat
             );
         }
 
@@ -282,7 +280,8 @@ readonly class ConradProvider implements InfoProviderInterface, URLHandlerInfoPr
             distributor_name: self::DISTRIBUTOR_NAME,
             order_number: $productId,
             prices: $prices,
-            product_url: $this->getProductUrl($productId)
+            product_url: $this->getProductUrl($productId),
+            prices_include_vat: $includesVat,
         );
     }
 

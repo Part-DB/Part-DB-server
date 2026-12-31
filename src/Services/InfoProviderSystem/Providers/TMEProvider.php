@@ -222,7 +222,6 @@ class TMEProvider implements InfoProviderInterface, URLHandlerInfoProviderInterf
                 minimum_discount_amount: $price['amount'],
                 price: (string) $price['price'],
                 currency_iso_code: $currency,
-                includes_tax: $include_tax,
             );
         }
 
@@ -233,6 +232,7 @@ class TMEProvider implements InfoProviderInterface, URLHandlerInfoProviderInterf
             order_number:  $vendor_order_number,
             prices:  $prices,
             product_url: $productURL,
+            prices_include_vat: $include_tax,
             available_amount: $available_amount !== null ? (float) $available_amount : null,
         );
     }

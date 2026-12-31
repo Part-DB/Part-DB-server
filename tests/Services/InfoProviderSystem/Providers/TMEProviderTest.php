@@ -475,7 +475,7 @@ final class TMEProviderTest extends TestCase
         $this->assertSame(100.0, $vendorInfo->prices[0]->minimum_discount_amount);
         $this->assertSame('0.01077', $vendorInfo->prices[0]->price);
         $this->assertSame('EUR', $vendorInfo->prices[0]->currency_iso_code);
-        $this->assertFalse($vendorInfo->prices[0]->includes_tax);
+        $this->assertFalse($vendorInfo->prices_include_vat);
         $this->assertSame(12345.0, $vendorInfo->available_amount);
 
         $this->assertCount(5, $result->parameters);
@@ -525,7 +525,7 @@ final class TMEProviderTest extends TestCase
         $this->assertSame(1.0, $vendorInfo->prices[0]->minimum_discount_amount);
         $this->assertSame('0.589', $vendorInfo->prices[0]->price);
         $this->assertSame('EUR', $vendorInfo->prices[0]->currency_iso_code);
-        $this->assertFalse($vendorInfo->prices[0]->includes_tax);
+        $this->assertFalse($vendorInfo->prices_include_vat);
         // No stock_quantity is included in the mock response -> available_amount must be null (unknown stock)
         $this->assertNull($vendorInfo->available_amount);
 

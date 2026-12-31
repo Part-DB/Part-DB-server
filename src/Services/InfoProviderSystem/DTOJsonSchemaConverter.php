@@ -254,7 +254,8 @@ final class DTOJsonSchemaConverter
                     order_number: self::textOrNull($v['order_number'] ?? null) ?? 'Unknown',
                     prices: $prices,
                     product_url: self::textOrNull($v['product_url'] ?? null) ?? $productUrl,
-                    prices_include_vat: $v['prices_include_vat'] ?? null,
+                    //Assume that prices include VAT, if nothing else is stated
+                    prices_include_vat: $v['prices_include_vat'] ?? ($prices === [] ? null : true),
                 );
             }
         }

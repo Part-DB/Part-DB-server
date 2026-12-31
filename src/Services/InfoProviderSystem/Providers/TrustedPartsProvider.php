@@ -359,7 +359,6 @@ class TrustedPartsProvider implements BatchInfoProviderInterface
                         minimum_discount_amount: (float) $price['Quantity'],
                         price: $this->formatPrice((float) $price['Amount']),
                         currency_iso_code: $currency,
-                        includes_tax: false,
                     );
                 }
 

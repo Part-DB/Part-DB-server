@@ -215,6 +215,7 @@ class GenericWebProvider implements InfoProviderInterface
                 order_number: $product->sku?->toString() ?? $product->identifier?->toString() ?? 'Unknown',
                 prices: $prices,
                 product_url: $offer->url?->toString() ?? $url,
+                prices_include_vat: true,
             )];
         }
 
@@ -464,6 +465,7 @@ class GenericWebProvider implements InfoProviderInterface
             order_number: 'Unknown',
             prices: $prices,
             product_url: $canonicalURL,
+            prices_include_vat: true,
         )];
 
         return new PartDetailDTO(

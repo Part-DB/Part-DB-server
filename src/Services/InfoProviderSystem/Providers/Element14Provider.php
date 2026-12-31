@@ -185,7 +185,6 @@ class Element14Provider implements InfoProviderInterface, URLHandlerInfoProvider
                 minimum_discount_amount: $price['from'],
                 price: (string) $price['cost'],
                 currency_iso_code: $this->getUsedCurrency(),
-                includes_tax: false,
             );
         }
 
@@ -194,7 +193,8 @@ class Element14Provider implements InfoProviderInterface, URLHandlerInfoProvider
                 distributor_name: self::DISTRIBUTOR_NAME,
                 order_number: $sku,
                 prices: $price_dtos,
-                product_url: $product_url
+                product_url: $product_url,
+                prices_include_vat: false,
             )
         ];
     }

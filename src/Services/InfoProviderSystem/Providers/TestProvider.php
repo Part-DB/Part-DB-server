@@ -89,7 +89,7 @@ class TestProvider implements InfoProviderInterface
                 new FileDTO('https://invalid.invalid/invalid.png', 'Image')
             ],
             vendor_infos: $id === self::ID_WITH_PURCHASE_INFO ? [
-                new PurchaseInfoDTO('Test Distributor', 'ORDER-1', [new PriceDTO(1, '1.23', 'JPY')]),
+                new PurchaseInfoDTO('Test Distributor', 'ORDER-1', [new PriceDTO(1, '1.23', 'JPY')], prices_include_vat: true),
             ] : null,
         );
     }

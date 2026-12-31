@@ -73,7 +73,6 @@ final class DTOtoEntityConverterTest extends WebTestCase
             minimum_discount_amount: 5,
             price: "10.0",
             currency_iso_code: 'CNY',
-            includes_tax: true,
             price_related_quantity: 10.0,
         );
 

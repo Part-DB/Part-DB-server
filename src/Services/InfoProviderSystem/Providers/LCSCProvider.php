@@ -275,7 +275,6 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
                 minimum_discount_amount: $price['ladder'],
                 price: $price['productPrice'],
                 currency_iso_code: $this->getUsedCurrency($price['currencySymbol']),
-                includes_tax: false,
             );
         }
 
@@ -285,6 +284,7 @@ class LCSCProvider implements BatchInfoProviderInterface, URLHandlerInfoProvider
                 order_number: $sku,
                 prices: $price_dtos,
                 product_url: $url,
+                prices_include_vat: false,
             )
         ];
     }

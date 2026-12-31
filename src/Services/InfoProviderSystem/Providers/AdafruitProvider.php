@@ -387,7 +387,6 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
                 minimum_discount_amount: $minQty,
                 price: (string) $discount['discounted_price'],
                 currency_iso_code: self::CURRENCY,
-                includes_tax: false,
             );
         }
 
@@ -399,7 +398,6 @@ class AdafruitProvider implements InfoProviderInterface, URLHandlerInfoProviderI
                     minimum_discount_amount: 1.0,
                     price: (string) $price,
                     currency_iso_code: self::CURRENCY,
-                    includes_tax: false,
                 );
             }
         }

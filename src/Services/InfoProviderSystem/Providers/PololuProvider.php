@@ -200,6 +200,7 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
             order_number: $id,
             prices: $this->parsePrices($dom),
             product_url: $productPageUrl,
+            prices_include_vat: false,
             available_amount: $stock->count() > 0 && is_numeric($stock->attr('data-available-stock')) ? (float) $stock->attr('data-available-stock') : null,
         );
 
@@ -308,7 +309,6 @@ class PololuProvider implements InfoProviderInterface, URLHandlerInfoProviderInt
                 minimum_discount_amount: (float) $amount,
                 price: end($matches[0]),
                 currency_iso_code: self::CURRENCY,
-                includes_tax: false,
             );
         });
 

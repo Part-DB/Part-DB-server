@@ -171,11 +171,11 @@ class CanopyProvider implements InfoProviderInterface
     {
         $priceDtos = [];
         if ($price !== null) {
-            $priceDtos[] = new PriceDTO(minimum_discount_amount: 1, price: (string) $price['value'], currency_iso_code: $price['currency'], includes_tax: true);
+            $priceDtos[] = new PriceDTO(minimum_discount_amount: 1, price: (string) $price['value'], currency_iso_code: $price['currency']);
         }
 
 
-        return new PurchaseInfoDTO(self::DISTRIBUTOR_NAME, order_number: $asin, prices: $priceDtos, product_url: $this->productPageFromASIN($asin));
+        return new PurchaseInfoDTO(self::DISTRIBUTOR_NAME, order_number: $asin, prices: $priceDtos, product_url: $this->productPageFromASIN($asin), prices_include_vat: true);
     }
 
     public function getDetails(string $id, array $options = []): PartDetailDTO

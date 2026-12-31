@@ -295,7 +295,7 @@ class DigikeyProvider implements InfoProviderInterface
 
         return [
             new PurchaseInfoDTO(distributor_name: self::VENDOR_NAME, order_number: $order_number, prices: $prices,
-                product_url: $product_url, available_amount: $available_amount)
+                product_url: $product_url, prices_include_vat: true, available_amount: $available_amount)
         ];
     }
 

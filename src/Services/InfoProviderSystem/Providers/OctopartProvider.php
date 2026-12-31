@@ -292,6 +292,7 @@ class OctopartProvider implements InfoProviderInterface
                     order_number: $offer['sku'],
                     prices: $prices,
                     product_url: $offer['clickUrl'],
+                    prices_include_vat: true,
                 );
             }
         }

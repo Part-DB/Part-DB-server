@@ -172,9 +172,10 @@ class ReicheltProvider implements InfoProviderInterface
             distributor_name: self::DISTRIBUTOR_NAME,
             order_number: $json[0]['article_artnr'],
             prices: array_merge(
-                [new PriceDTO(1.0, $priceString, $currency, $this->settings->includeVAT)]
+                [new PriceDTO(1.0, $priceString, $currency)]
             , $this->parseBatchPrices($dom, $currency)),
-            product_url: $productPage
+            product_url: $productPage,
+            prices_include_vat: $this->settings->includeVAT,
         );
 
         //Create part object
@@ -233,7 +234,7 @@ class ReicheltProvider implements InfoProviderInterface
             //Strip any non-numeric characters
             $priceString = preg_replace('/[^0-9.]/', '', $priceString);
 
-            $prices[] = new PriceDTO($minAmount, $priceString, $currency, $this->settings->includeVAT);
+            $prices[] = new PriceDTO($minAmount, $priceString, $currency);
         });
 
         return $prices;

@@ -214,7 +214,7 @@ class SparkFunProvider implements InfoProviderInterface, URLHandlerInfoProviderI
             datasheets: $this->uniqueFiles($datasheets),
             images: $this->getImages($product),
             parameters: $this->featuresToParameters($features),
-            vendor_infos: [new PurchaseInfoDTO(self::DISTRIBUTOR_NAME, $sku, $this->getPrices($product), $productUrl)],
+            vendor_infos: [new PurchaseInfoDTO(self::DISTRIBUTOR_NAME, $sku, $this->getPrices($product), $productUrl, prices_include_vat: false)],
             mass: isset($product['weight']) && $product['weight'] > 0 ? round($product['weight'] * self::GRAMS_PER_POUND, 2) : null,
         );
     }
@@ -316,7 +316,7 @@ class SparkFunProvider implements InfoProviderInterface, URLHandlerInfoProviderI
 
         $price = $product['price_range']['minimum_price']['final_price'] ?? null;
         if (isset($price['value'])) {
-            $prices[] = new PriceDTO(1.0, (string) $price['value'], $price['currency'] ?? 'USD', includes_tax: false);
+            $prices[] = new PriceDTO(1.0, (string) $price['value'], $price['currency'] ?? 'USD');
         }
 
         //Quantity discounts
@@ -326,7 +326,7 @@ class SparkFunProvider implements InfoProviderInterface, URLHandlerInfoProviderI
             }
 
             $prices[] = new PriceDTO((float) $tier['quantity'], (string) $tier['final_price']['value'],
-                $tier['final_price']['currency'] ?? 'USD', includes_tax: false);
+                $tier['final_price']['currency'] ?? 'USD');
         }
 
         return $prices;

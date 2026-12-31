@@ -577,7 +577,6 @@ class BambuLabProvider implements InfoProviderInterface, URLHandlerInfoProviderI
                 minimum_discount_amount: 1,
                 price: number_format($price, 2, '.', ''),
                 currency_iso_code: $region->getCurrency(),
-                includes_tax: $region->pricesIncludeVAT(),
             );
         }
 
