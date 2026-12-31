@@ -36,7 +36,6 @@ final class NatsortTest extends AbstractDoctrineFunctionTestCase
         parent::setUp();
 
         Natsort::allowSlowNaturalSort(false);
-        $this->setStaticProperty(Natsort::class, 'supportsNaturalSort', null);
     }
 
     public function testNatsortUsesPostgresCollation(): void
@@ -49,12 +48,12 @@ final class NatsortTest extends AbstractDoctrineFunctionTestCase
         $this->assertSame('part_name COLLATE numeric', $sql);
     }
 
-    public function testNatsortUsesMariaDbNativeFunctionOnSupportedVersion(): void
+    public function testNatsortUsesMariaDbNativeFunction(): void
     {
         $function = new Natsort('NATSORT');
         $this->setObjectProperty($function, 'field', $this->createNode('part_name'));
 
-        $sql = $function->getSql($this->createSqlWalker(new MariaDBPlatform(), '10.11.2-MariaDB'));
+        $sql = $function->getSql($this->createSqlWalker(new MariaDBPlatform()));
 
         $this->assertSame('NATURAL_SORT_KEY(part_name)', $sql);
     }
@@ -64,7 +63,7 @@ final class NatsortTest extends AbstractDoctrineFunctionTestCase
         $function = new Natsort('NATSORT');
         $this->setObjectProperty($function, 'field', $this->createNode('part_name'));
 
-        $sql = $function->getSql($this->createSqlWalker(new MariaDBPlatform(), '10.6.10-MariaDB'));
+        $sql = $function->getSql($this->createSqlWalker(new MySQLPlatform()));
 
         $this->assertSame('part_name', $sql);
     }

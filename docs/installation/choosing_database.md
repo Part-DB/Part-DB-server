@@ -49,13 +49,16 @@ So you should choose the database type for your use case (and possible future us
 
 ### MySQL/MariaDB
 
-**If possible, it is recommended to use MariaDB 10.7+ (instead of MySQL), as it supports natural sorting of columns natively.**
+Part-DB requires at least **MariaDB 10.11** or **MySQL 8.0** (8.4 or newer is recommended, as MySQL 8.0 does not receive security
+updates anymore).
+
+**If possible, it is recommended to use MariaDB (instead of MySQL), as it supports natural sorting of columns natively.**
 
 #### Pros
 
 * **Performance**: Compared to SQLite, MySQL/MariaDB will probably perform better, especially in large databases with many
   users and high activity.
-* **Natural Sorting**: MariaDB 10.7+ supports natural sorting of columns. On other databases it has to be emulated, which is pretty
+* **Natural Sorting**: MariaDB supports natural sorting of columns. On other databases it has to be emulated, which is pretty
   slow.
 * **Native RegEx search**: MySQL supports RegEx search natively, which is faster than emulating it in PHP.
 * **Advanced features**: MySQL/MariaDB supports many advanced features, which might be utilized in future versions of Part-DB.
@@ -133,7 +136,7 @@ Here you have to replace `user`, `password` and `database` with the credentials 
 The host (here 127.0.0.1) and port should also be specified according to your MySQL/MariaDB server configuration.
 
 In the `serverVersion` parameter you can specify the version of the MySQL/MariaDB server you are using, in the way the server returns it 
-(e.g. `8.0.37` for MySQL and `10.4.14-MariaDB`). If you do not know it, you can leave the default value.
+(e.g. `8.0.37` for MySQL and `10.11.6-MariaDB`). If you do not know it, you can leave the default value.
 
 If you want to use a unix socket for the connection instead of a TCP connection, you can specify the socket path in the `unix_socket` parameter.
 ```shell
@@ -178,10 +181,10 @@ In natural sorting, it would be sorted as:
 * `DIP-16`
 * `DIP-28`
 
-Part-DB can sort names in part tables and tree views naturally. PostgreSQL and MariaDB 10.7+ support natural sorting natively,
+Part-DB can sort names in part tables and tree views naturally. PostgreSQL and MariaDB support natural sorting natively,
 and it is automatically used if available.
 
-For SQLite and MySQL < 10.7 it has to be emulated if wanted, which is pretty slow. Therefore it has to be explicitly enabled by setting the
+For SQLite and MySQL it has to be emulated if wanted, which is pretty slow. Therefore it has to be explicitly enabled by setting the
 `DATABASE_EMULATE_NATURAL_SORT` environment variable to `1`. If it is 0 the classical binary sorting is used, on these databases. The emulations
 might have some quirks and issues, so it is recommended to use a database which supports natural sorting natively, if you want to use it.
 

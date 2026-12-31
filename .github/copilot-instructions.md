@@ -6,7 +6,7 @@ Part-DB is an Open-Source inventory management system for electronic components 
 
 - **Backend**: PHP 8.2+, Symfony 7.4, Doctrine ORM
 - **Frontend**: Bootstrap 5, Hotwire Stimulus/Turbo, TypeScript, Webpack Encore
-- **Database**: MySQL 5.7+/MariaDB 10.4+/PostgreSQL 10+/SQLite
+- **Database**: MySQL 8.0+/MariaDB 10.11+/PostgreSQL 12+/SQLite
 - **Testing**: PHPUnit with DAMA Doctrine Test Bundle
 - **Code Quality**: Easy Coding Standard (ECS), PHPStan (level 5)
 

@@ -26,7 +26,7 @@ If applicable, add screenshots to help explain your problem.
 **Server Side**
 - Part-DB Version: [e.g. Part-DB 1.0 (for dev versions commit hash is useful]
 - PHP Version: [e.g. PHP 7.4.3]
-- Database Server [e.g. MySQL 5.7]
+- Database Server [e.g. MariaDB 11.8]
 
 **Desktop (please complete the following information):**
  - OS: [e.g. iOS]

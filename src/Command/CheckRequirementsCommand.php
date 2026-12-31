@@ -22,7 +22,9 @@ declare(strict_types=1);
  */
 namespace App\Command;
 
+use App\Services\Doctrine\DatabaseVersionChecker;
 use App\Services\System\AppSecretChecker;
+use Doctrine\DBAL\Exception as DBALException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -36,6 +38,7 @@ class CheckRequirementsCommand extends Command
 {
     public function __construct(protected ContainerBagInterface $params,
         private readonly AppSecretChecker $appSecretChecker,
+        private readonly DatabaseVersionChecker $databaseVersionChecker,
     )
     {
         parent::__construct();
@@ -61,6 +64,9 @@ class CheckRequirementsCommand extends Command
 
         $io->title('Checking Part-DB configuration');
         $this->checkPartDBConfig($io, $only_issues);
+
+        $io->title('Checking database');
+        $this->checkDatabase($io, $only_issues);
 
         return self::SUCCESS;
 
@@ -119,6 +125,27 @@ class CheckRequirementsCommand extends Command
             $io->warning('max_input_vars is set to '. ini_get('max_input_vars') .'. This can cause problems with large forms. Set max_input_vars to at least 5000 in your php.ini.');
         } elseif (!$only_issues) {
             $io->success('max_input_vars is set to a sufficient value.');
+        }
+    }
+
+    protected function checkDatabase(SymfonyStyle $io, bool $only_issues = false): void
+    {
+        if ($io->isVerbose()) {
+            $io->comment('Checking version of the database server...');
+        }
+
+        try {
+            $problem = $this->databaseVersionChecker->getProblem();
+        } catch (DBALException $exception) {
+            //The database might not be configured yet, when this command is executed during the installation
+            $io->warning('Could not connect to the database to check its version: '.$exception->getMessage());
+            return;
+        }
+
+        if ($problem !== null) {
+            $io->error($problem);
+        } elseif (!$only_issues) {
+            $io->success('The version of the database server is supported.');
         }
     }
 

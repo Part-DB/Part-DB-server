@@ -73,7 +73,7 @@ docker exec --user=www-data partdb php bin/console cache:clear
 * `php bin/console partdb:backup`: Backup the database and the attachments
 * `php bin/console partdb:version`: Display the current version of Part-DB and the used PHP version
 * `php bin/console partdb:check-requirements`: Check if the requirements for Part-DB are met (PHP version, PHP
-  extensions, etc.) and make suggestions what could be improved
+  extensions, database version, etc.) and make suggestions what could be improved
 * `partdb:migrations:convert-bbcode`: Migrate the old BBCode markup codes used in legacy Part-DB versions (< 1.0.0) to
   the new Markdown syntax
 * `partdb:attachments:clean-unused`: Remove all attachments which are not used by any database entry (e.g. orphaned
