@@ -241,6 +241,17 @@ final class ParameterDTOTest extends TestCase
             'm',
             'test'
         ];
+
+        //Fractions, dimensions and codes with leading zeros are not a single number and must be kept as text
+        foreach (['1/4W', '1/2', '10x10mm', '2 x 5', '0402'] as $value) {
+            yield [
+                new ParameterDTO('test', value_text: $value, symbol: 'm', group: 'test'),
+                'test',
+                $value,
+                'm',
+                'test'
+            ];
+        }
     }
 
     /**
@@ -275,6 +286,11 @@ final class ParameterDTOTest extends TestCase
 
         $this->assertSame(["-5.0", "kg"], ParameterDTO::splitIntoValueAndUnit("-5.0 kg"));
         $this->assertSame(["-5.0", "µg"], ParameterDTO::splitIntoValueAndUnit("-5.0 µg"));
+
+        $this->assertSame(['50', 'V/m'], ParameterDTO::splitIntoValueAndUnit('50 V/m'));
+        $this->assertSame(['5', 'x'], ParameterDTO::splitIntoValueAndUnit('5x'));
+        $this->assertNull(ParameterDTO::splitIntoValueAndUnit('1/4W'));
+        $this->assertNull(ParameterDTO::splitIntoValueAndUnit('10x10mm'));
 
         $this->assertNull(ParameterDTO::splitIntoValueAndUnit('kg'));
         $this->assertNull(ParameterDTO::splitIntoValueAndUnit('Test'));

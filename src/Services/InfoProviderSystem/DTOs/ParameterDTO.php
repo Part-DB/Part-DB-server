@@ -67,7 +67,8 @@ readonly class ParameterDTO
         }
 
         //If the value is just a number, we assume thats the typical value
-        if (is_float($value) || is_numeric($value)) {
+        //Codes with leading zeros (like the package size 0402) are not numbers and must be kept as text
+        if (is_float($value) || (is_numeric($value) && preg_match('/^0\d/', $value) !== 1)) {
             return new self($name, value_text: $value_text, value_typ: (float) $value, unit: $unit, symbol: $symbol,
                 group: $group);
         }
@@ -157,7 +158,8 @@ readonly class ParameterDTO
      */
     public static function splitIntoValueAndUnit(string $value): ?array
     {
-       if (preg_match('/^(?<value>-?[0-9\.]+)\s*(?<unit>[%Ωµ°℃a-z_\/]+\s?\w{0,4})$/iu', $value, $matches)) {
+       //Fractions (1/4W) and dimensions (10x10mm) are not a single value with a unit
+       if (preg_match('/^(?<value>-?[0-9\.]+)(?!\s*[x\/]\s*\d)\s*(?<unit>[%Ωµ°℃a-z_\/]+\s?\w{0,4})$/iu', $value, $matches)) {
            $value = $matches['value'];
            $unit = $matches['unit'];
 
