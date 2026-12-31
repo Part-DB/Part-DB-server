@@ -2872,9 +2872,9 @@ domhandler@^5.0.2, domhandler@^5.0.3:
     domelementtype "^2.3.0"
 
 dompurify@^3.0.3:
-  version "3.5.2"
-  resolved "https://registry.yarnpkg.com/dompurify/-/dompurify-3.5.2.tgz#073edeb7f76f6d6ad5a3a0c55acfb11efe5cf27e"
-  integrity sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==
+  version "3.5.3"
+  resolved "https://registry.yarnpkg.com/dompurify/-/dompurify-3.5.3.tgz#3ffc75bbc9da578269035abda5f5d3bfe9ae31a1"
+  integrity sha512-9BxfUHwd3IaEyVPtuPJtby9zT4rMmVY3KRJ3AloWZvEa2l1poVqHB+fknyv8ySOWDfNFXays4eEzqNP2/uesxQ==
   optionalDependencies:
     "@types/trusted-types" "^2.0.7"
 
@@ -2897,9 +2897,9 @@ domutils@^3.2.2:
     domhandler "^5.0.3"
 
 electron-to-chromium@^1.5.513:
-  version "1.5.515"
-  resolved "https://registry.yarnpkg.com/electron-to-chromium/-/electron-to-chromium-1.5.515.tgz#a8f02079137e1e184f92d3d38edfe495ce67a48c"
-  integrity sha512-WF3ablRiaduQgpJUG2CaaZE/mE9KoJJoe7vbcZ8SgxD1eo3iSEANlgo7UOl34qFxhsFjxq+/9AISR3ySEnrdqw==
+  version "1.5.517"
+  resolved "https://registry.yarnpkg.com/electron-to-chromium/-/electron-to-chromium-1.5.517.tgz#07baf337dccb7122cd03bd8a2b880550b5b6038c"
+  integrity sha512-xLabu7/GolFWpERFLb/RNIVTAsOEmMfWHcCwFnv0I5yqs9O5FMpMxrmSiceqan+qmqLP9JxM9BLVB0TCzVGAqw==
 
 emoji-regex@^8.0.0:
   version "8.0.0"
@@ -3564,9 +3564,9 @@ jszip@^3.2.0:
     setimmediate "^1.0.5"
 
 katex@^0.19.0:
-  version "0.19.4"
-  resolved "https://registry.yarnpkg.com/katex/-/katex-0.19.4.tgz#6e0b2a9c4bc086eeefcc07fb73a00dc3f0a34ddb"
-  integrity sha512-A6BFAST8DIJsneMOcyX59AYfUi7CMul1Mr37YVBLGtXNaSvhY0LBLZPffzlrLtWz2eAtV2DYrR6RkK1rvq2aXw==
+  version "0.19.6"
+  resolved "https://registry.yarnpkg.com/katex/-/katex-0.19.6.tgz#07cfa9088a92efef5bd20018c5cf027b14701bca"
+  integrity sha512-qGzJuAhb7s45cptNaUWwvDN2gPbsYpCcC5TfJDQGtPPCu4JJAAu15ajiBQUGbSODpgu1ZjDDPJoUEVtAONPdCw==
   dependencies:
     commander "^15.0.0"
 
@@ -4187,9 +4187,9 @@ node-notifier@^9.0.0:
     which "^2.0.2"
 
 node-releases@^2.0.70:
-  version "2.0.71"
-  resolved "https://registry.yarnpkg.com/node-releases/-/node-releases-2.0.71.tgz#d469bb3dff8318bf94a620c571edc5535b6db135"
-  integrity sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==
+  version "2.0.72"
+  resolved "https://registry.yarnpkg.com/node-releases/-/node-releases-2.0.72.tgz#9b9a6974ae43e2fe27ca39945cd892ea47e729a3"
+  integrity sha512-DfKVDIpTT6idibqkOHHrgDpjY30KNm2NDr1i4pTFwDxkhS4C+9ydkx0IAV9WVMYc5kBtCsNTgTc2BXPcdRELDw==
 
 nth-check@^2.0.1, nth-check@^2.1.1:
   version "2.1.1"
@@ -4940,9 +4940,9 @@ svgo@^4.0.1:
     sax "1.6.1"
 
 sweetalert2@^11.26.25:
-  version "11.27.0"
-  resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.27.0.tgz#be48c1d1b7b961009ef2ec20c1d3c1109e1a98e2"
-  integrity sha512-Lo5SaVI1xnjrh6R1SNsg4mnd/Qn/UHqlfoDSkxFF8JPribw+vdTNUNmxdPL96ASHe6lV9cLIaF3QBKnXHfjjlw==
+  version "11.27.2"
+  resolved "https://registry.yarnpkg.com/sweetalert2/-/sweetalert2-11.27.2.tgz#0c407b2ceabc4737565bd5fabb1dd02bf4109ba0"
+  integrity sha512-J8mNzdzlkjhTkPMiIUMW+CzGEfsfI7+26mf1I7ycpsbYYf6/gp3pZLhs7olZcM5RehuijlwKpbJ1N1yzs/mbCQ==
 
 tapable@^2.0.0, tapable@^2.2.1, tapable@^2.3.3, tapable@^2.3.5:
   version "2.3.6"
@@ -5056,7 +5056,7 @@ unicode-trie@^3.0.0:
   dependencies:
     fflate "^0.8.3"
 
-unified@11.0.5, unified@^11.0.0:
+unified@11.0.5:
   version "11.0.5"
   resolved "https://registry.yarnpkg.com/unified/-/unified-11.0.5.tgz#f66677610a5c0a9ee90cab2b8d4d66037026d9e1"
   integrity sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==
@@ -5069,10 +5069,23 @@ unified@11.0.5, unified@^11.0.0:
     trough "^2.0.0"
     vfile "^6.0.0"
 
+unified@^11.0.0:
+  version "11.0.6"
+  resolved "https://registry.yarnpkg.com/unified/-/unified-11.0.6.tgz#030f31fde31012cdabc2907e219c18fc997d33d7"
+  integrity sha512-lOd0yuWW8+Z9XBZBARv6Oy2ShiE6vno8aGMpDHZpoaTaaWlX1DvtkaE8y3bgxmeZQ4RBPMpN5vLNFvyO60MaaQ==
+  dependencies:
+    "@types/unist" "^3.0.0"
+    bail "^2.0.0"
+    devlop "^1.0.0"
+    extend "^3.0.0"
+    is-plain-obj "^4.0.0"
+    trough "^2.0.0"
+    vfile "^6.0.0"
+
 unist-util-is@^6.0.0:
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/unist-util-is/-/unist-util-is-6.0.1.tgz#d0a3f86f2dd0db7acd7d8c2478080b5c67f9c6a9"
-  integrity sha512-LsiILbtBETkDz8I9p1dQ0uyRUWuaQzd/cuEeS1hoRSyW5E5XGmTzlwY1OrNzzakGowI9Dr/I8HVaw4hTtnxy8g==
+  version "6.0.2"
+  resolved "https://registry.yarnpkg.com/unist-util-is/-/unist-util-is-6.0.2.tgz#b892e19f6c22635d562ba4ded1e336585b030658"
+  integrity sha512-HVCAXUlyOkFxf2ep5B0ynE6lrmMpC0KJnlmc2tbmFnDyVRJF27n9LObAN+7IBI9ku+7vgiYwBOnp0666gH5RnA==
   dependencies:
     "@types/unist" "^3.0.0"
 
@@ -5165,9 +5178,9 @@ vfile-message@^4.0.0:
     unist-util-stringify-position "^4.0.0"
 
 vfile@^6.0.0:
-  version "6.0.3"
-  resolved "https://registry.yarnpkg.com/vfile/-/vfile-6.0.3.tgz#3652ab1c496531852bf55a6bac57af981ebc38ab"
-  integrity sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==
+  version "6.0.4"
+  resolved "https://registry.yarnpkg.com/vfile/-/vfile-6.0.4.tgz#120585030a18ccae8e1c93521d7970170a0f0706"
+  integrity sha512-bNnhcuoou15B37zccgE6qQcJBYx2mD0MRz7znHDXF7OjBMwPN3Gk5O2o3l8qMDK+7ZzjqbUme53dwhNIUklcBw==
   dependencies:
     "@types/unist" "^3.0.0"
     vfile-message "^4.0.0"
