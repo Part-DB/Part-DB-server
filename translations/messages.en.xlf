@@ -11229,6 +11229,18 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>If you need exchange rates between non-euro currencies, you can input an API key from fixer.io here.</target>
       </segment>
     </unit>
+    <unit id="6ngLH9K" name="settings.misc.exchange_rate.auto_update">
+      <segment state="translated">
+        <source>settings.misc.exchange_rate.auto_update</source>
+        <target>Update exchange rates automatically</target>
+      </segment>
+    </unit>
+    <unit id="wEMmL1r" name="settings.misc.exchange_rate.auto_update.help">
+      <segment state="translated">
+        <source>settings.misc.exchange_rate.auto_update.help</source>
+        <target>Updates the exchange rates of all currencies once a day in the background. The rates are retrieved from external services.</target>
+      </segment>
+    </unit>
     <unit id="yBc_psK" name="settings.misc.ipn_suggest">
       <segment state="translated">
         <source>settings.misc.ipn_suggest</source>

@@ -6115,16 +6115,16 @@
                         "$ref": "#/$defs/nodes/web_link"
                     },
                     "lock": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/lock"
                     },
                     "semaphore": {
                         "$ref": "#/$defs/types/variable"
                     },
                     "messenger": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/messenger"
                     },
                     "scheduler": {
-                        "$ref": "#/$defs/types/variable"
+                        "$ref": "#/$defs/nodes/scheduler"
                     },
                     "http_client": {
                         "$ref": "#/$defs/nodes/http_client"
@@ -6493,7 +6493,7 @@
                     },
                     "font": {
                         "$ref": "#/$defs/types/scalar",
-                        "default": "/home/janb/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
+                        "default": "/home/janb/php/Part-DB-server/.claude/worktrees/scheduler/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf"
                     },
                     "keep_value": {
                         "$ref": "#/$defs/types/scalar",
@@ -6633,7 +6633,7 @@
                     "length": 5,
                     "width": 130,
                     "height": 50,
-                    "font": "/home/janb/php/Part-DB-server/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf",
+                    "font": "/home/janb/php/Part-DB-server/.claude/worktrees/scheduler/vendor/gregwar/captcha-bundle/DependencyInjection/../Generator/Font/captcha.ttf",
                     "keep_value": false,
                     "charset": "abcdefhjkmnprstuvwxyz23456789",
                     "as_file": false,
@@ -8623,6 +8623,89 @@
             },
             "liip_imagine": {
                 "$ref": "#/$defs/types/variable"
+            },
+            "lock": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "resources": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/variable",
+                                            "description": "Each store is a DSN, a store keyword, the id of a service holding a connection, or an array with a \"service_id\" key and an \"advisory\" key."
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "type": [
+                                            "string"
+                                        ]
+                                    }
+                                ],
+                                "description": "Defaults to a \"default\" resource using the semaphore store when it is supported, the flock store otherwise."
+                            }
+                        },
+                        "patternProperties": {
+                            "^resource$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "additionalProperties": {
+                            "$ref": "#/$defs/types/variable",
+                            "description": "Each store is a DSN, a store keyword, the id of a service holding a connection, or an array with a \"service_id\" key and an \"advisory\" key."
+                        },
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            }
+                        },
+                        "propertyNames": {
+                            "not": {
+                                "enum": [
+                                    "resources",
+                                    "resource"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "$ref": "#/$defs/types/array_null_or_true",
+                        "items": {
+                            "type": [
+                                "string"
+                            ]
+                        }
+                    },
+                    {
+                        "type": [
+                            "string",
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "resources": []
+                }
             },
             "mailer": {
                 "anyOf": [
@@ -10922,6 +11005,623 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "messenger": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "routing": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/array_null",
+                                            "items": {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            "minItems": 1
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/object_null",
+                                            "additionalProperties": {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            "minProperties": 1,
+                                            "minItems": 1
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "serializer": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "default_serializer": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": "messenger.transport.native_php_serializer",
+                                        "description": "Service id to use as the default serializer for the transports."
+                                    },
+                                    "signing_secret": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "type": [
+                                                    "string"
+                                                ]
+                                            }
+                                        ],
+                                        "description": "Secret used to sign messages, defaults to the \"kernel.secret\" parameter. List several to rotate it: the first one signs, all of them verify."
+                                    },
+                                    "symfony_serializer": {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "properties": {
+                                            "service": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": null,
+                                                "description": "Service id of the Symfony serializer behind the messenger.transport.symfony_serializer service, e.g. \"serializer.api\" for the named serializer \"api\"."
+                                            },
+                                            "format": {
+                                                "$ref": "#/$defs/types/scalar",
+                                                "default": "json",
+                                                "description": "Serialization format for the messenger.transport.symfony_serializer service (which is not the serializer used by default)."
+                                            },
+                                            "context": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/variable"
+                                                },
+                                                "description": "Context array for the messenger.transport.symfony_serializer service (which is not the serializer used by default)."
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "default": {
+                                            "service": null,
+                                            "format": "json",
+                                            "context": []
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "default_serializer": "messenger.transport.native_php_serializer",
+                                    "signing_secret": [],
+                                    "symfony_serializer": {
+                                        "service": null,
+                                        "format": "json",
+                                        "context": []
+                                    }
+                                }
+                            },
+                            "transports": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "properties": {
+                                                "dsn": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                "serializer": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Service id of a custom serializer to use."
+                                                },
+                                                "sign": {
+                                                    "$ref": "#/$defs/types/boolean",
+                                                    "default": false,
+                                                    "description": "Whether to sign every message sent to this transport with its trust level, and to refuse any message received from it that is unsigned, or signed as unverified when this is not a failure transport. Handlers with the \"sign\" option require it on the transports their messages come from."
+                                                },
+                                                "claim_check": {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "properties": {
+                                                        "cache_pool": {
+                                                            "$ref": "#/$defs/types/scalar",
+                                                            "description": "Service id of the dedicated cache pool used to store claims. Pools declared under \"framework.cache.pools\" must define a \"default_lifetime\"."
+                                                        },
+                                                        "max_size": {
+                                                            "$ref": "#/$defs/types/integer",
+                                                            "minimum": 1,
+                                                            "description": "Maximum encoded message size in bytes before using a claim check."
+                                                        }
+                                                    },
+                                                    "additionalProperties": false
+                                                },
+                                                "options": {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/variable"
+                                                    }
+                                                },
+                                                "failure_transport": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Transport name to send failed messages to (after all retries have failed)."
+                                                },
+                                                "outbox": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Name or DSN of the transport that stores the messages inside the current database transaction; consume that transport to forward them to this one. A value that is not the name of a configured transport is a DSN, used to create the \"orders.outbox\" transport for an \"orders\" transport."
+                                                },
+                                                "inbox": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null",
+                                                            "properties": {
+                                                                "enabled": {
+                                                                    "$ref": "#/$defs/types/boolean",
+                                                                    "default": false
+                                                                },
+                                                                "connection": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": null,
+                                                                    "description": "Name of the Doctrine DBAL connection of that transaction, the default connection when not set."
+                                                                },
+                                                                "table_name": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": "messenger_inbox"
+                                                                },
+                                                                "retention": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 1,
+                                                                    "default": 604800,
+                                                                    "description": "Number of seconds a record is kept, which must exceed the time the transport can take to redeliver a message."
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "boolean"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "default": {
+                                                        "enabled": false,
+                                                        "connection": null,
+                                                        "table_name": "messenger_inbox",
+                                                        "retention": 604800
+                                                    },
+                                                    "description": "Records the handled messages in a database table, in the transaction of their handlers, so that a redelivered message is not handled twice. Needs the \"identity_stamps\" option and a middleware that runs the handlers in a transaction."
+                                                },
+                                                "retry_strategy": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                            "properties": {
+                                                                "service": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": null,
+                                                                    "description": "Service id to override the retry strategy entirely."
+                                                                },
+                                                                "max_retries": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 3
+                                                                },
+                                                                "delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 1000,
+                                                                    "description": "Time in ms to delay (or the initial value when multiplier is used)."
+                                                                },
+                                                                "multiplier": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 1,
+                                                                    "default": 2,
+                                                                    "description": "If greater than 1, delay will grow exponentially for each retry: this delay = (delay * (multiple ^ retries))."
+                                                                },
+                                                                "max_delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 0,
+                                                                    "description": "Max time in ms that a retry should ever be delayed (0 = infinite)."
+                                                                },
+                                                                "jitter": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 0,
+                                                                    "maximum": 1,
+                                                                    "default": 0.1,
+                                                                    "description": "Randomness to apply to the delay (between 0 and 1)."
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "default": {
+                                                        "service": null,
+                                                        "max_retries": 3,
+                                                        "delay": 1000,
+                                                        "multiplier": 2,
+                                                        "max_delay": 0,
+                                                        "jitter": 0.1
+                                                    }
+                                                },
+                                                "cooldown_strategy": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null",
+                                                            "properties": {
+                                                                "enabled": {
+                                                                    "$ref": "#/$defs/types/boolean",
+                                                                    "default": false
+                                                                },
+                                                                "service": {
+                                                                    "$ref": "#/$defs/types/scalar",
+                                                                    "default": null,
+                                                                    "description": "Service id to override the cooldown strategy entirely."
+                                                                },
+                                                                "failure_threshold": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 1,
+                                                                    "default": 5,
+                                                                    "description": "Number of failures in a row that start a cooldown."
+                                                                },
+                                                                "delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 1000,
+                                                                    "description": "Duration in ms of the first cooldown (or the initial value when multiplier is used)."
+                                                                },
+                                                                "multiplier": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 1,
+                                                                    "default": 2,
+                                                                    "description": "If greater than 1, the cooldown will grow exponentially for each further failure in a row: this delay = (delay * (multiplier ^ (failures - failure_threshold)))."
+                                                                },
+                                                                "max_delay": {
+                                                                    "$ref": "#/$defs/types/integer",
+                                                                    "minimum": 0,
+                                                                    "default": 60000,
+                                                                    "description": "Max duration in ms of a cooldown (0 = infinite)."
+                                                                },
+                                                                "jitter": {
+                                                                    "$ref": "#/$defs/types/number",
+                                                                    "minimum": 0,
+                                                                    "maximum": 1,
+                                                                    "default": 0.1,
+                                                                    "description": "Randomness to apply to the duration (between 0 and 1)."
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "boolean"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "default": {
+                                                        "enabled": false,
+                                                        "service": null,
+                                                        "failure_threshold": 5,
+                                                        "delay": 1000,
+                                                        "multiplier": 2,
+                                                        "max_delay": 60000,
+                                                        "jitter": 0.1
+                                                    },
+                                                    "description": "Stops consuming this transport for a while after its messages fail. With the default strategy, each worker counts its own failures."
+                                                },
+                                                "rate_limiter": {
+                                                    "$ref": "#/$defs/types/scalar",
+                                                    "default": null,
+                                                    "description": "Rate limiter name to use when processing messages."
+                                                },
+                                                "priority": {
+                                                    "$ref": "#/$defs/types/integer",
+                                                    "default": 0,
+                                                    "description": "Order in which \"messenger:consume --all\" consumes this transport, higher comes first."
+                                                }
+                                            },
+                                            "patternProperties": {
+                                                "^option$": {
+                                                    "$ref": "#/$defs/types/variable"
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": [
+                                                "string"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "failure_transport": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "Transport name to send failed messages to (after all retries have failed)."
+                            },
+                            "stop_worker_on_signals": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "type": [
+                                            "integer",
+                                            "string"
+                                        ]
+                                    }
+                                ],
+                                "description": "A list of signals that should stop the worker; defaults to SIGTERM and SIGINT."
+                            },
+                            "reject_redelivered_messages": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true,
+                                "description": "Whether redeliveries should be rejected and retried through a new message instead of being handled directly. This mostly makes sense for AMQP, which redelivers messages that were neither acknowledged nor rejected. Disabling it avoids losing a message when the retry or the failure transport is unreachable, at the risk of a redelivery loop that blocks the queue."
+                            },
+                            "deduplication": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "lock_factory": {
+                                        "$ref": "#/$defs/types/scalar",
+                                        "default": null,
+                                        "description": "The service ID of the lock factory used to deduplicate messages, \"lock.factory\" when not set."
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "lock_factory": null
+                                }
+                            },
+                            "identity_stamps": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": false,
+                                "description": "Adds a message id and a causation id to dispatched messages, and a correlation id at the start of each flow."
+                            },
+                            "default_bus": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null
+                            },
+                            "buses": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null_or_true",
+                                    "properties": {
+                                        "default_middleware": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/object_null",
+                                                    "properties": {
+                                                        "enabled": {
+                                                            "$ref": "#/$defs/types/boolean",
+                                                            "default": true
+                                                        },
+                                                        "allow_no_handlers": {
+                                                            "$ref": "#/$defs/types/boolean",
+                                                            "default": false
+                                                        },
+                                                        "allow_no_senders": {
+                                                            "$ref": "#/$defs/types/boolean",
+                                                            "default": true
+                                                        }
+                                                    },
+                                                    "additionalProperties": false
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string",
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            ],
+                                            "default": {
+                                                "enabled": true,
+                                                "allow_no_handlers": false,
+                                                "allow_no_senders": true
+                                            }
+                                        },
+                                        "middleware": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/array_null_or_true",
+                                                    "items": {
+                                                        "$ref": "#/$defs/types/variable"
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/variable"
+                                                    }
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "messages": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/array_null_or_true",
+                                                    "items": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                },
+                                                {
+                                                    "type": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "The classes or interfaces of the messages the application can dispatch on this bus, any message when empty."
+                                        },
+                                        "unwrap_exceptions": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": false,
+                                            "description": "Whether the application gets the exception of the failing handler instead of a HandlerFailedException when it dispatches a message."
+                                        }
+                                    },
+                                    "patternProperties": {
+                                        "^message$": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                },
+                                                {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                            "items": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": [
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "description": "The classes or interfaces of the messages the application can dispatch on this bus, any message when empty."
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false,
+                                    "default": {
+                                        "default_middleware": {
+                                            "enabled": true,
+                                            "allow_no_handlers": false,
+                                            "allow_no_senders": true
+                                        },
+                                        "middleware": [],
+                                        "messages": [],
+                                        "unwrap_exceptions": false
+                                    }
+                                },
+                                "default": {
+                                    "messenger.bus.default": {
+                                        "default_middleware": {
+                                            "enabled": true,
+                                            "allow_no_handlers": false,
+                                            "allow_no_senders": true
+                                        },
+                                        "middleware": [],
+                                        "messages": [],
+                                        "unwrap_exceptions": false
+                                    }
+                                }
+                            }
+                        },
+                        "patternProperties": {
+                            "^transport$": {
+                                "$ref": "#/$defs/types/variable"
+                            },
+                            "^stop_worker_on_signal$": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/scalar"
+                                    },
+                                    {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "type": [
+                                                    "integer",
+                                                    "string"
+                                                ]
+                                            }
+                                        ],
+                                        "description": "A list of signals that should stop the worker; defaults to SIGTERM and SIGINT."
+                                    }
+                                ]
+                            },
+                            "^bus$": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "routing": [],
+                    "serializer": {
+                        "default_serializer": "messenger.transport.native_php_serializer",
+                        "signing_secret": [],
+                        "symfony_serializer": {
+                            "service": null,
+                            "format": "json",
+                            "context": []
+                        }
+                    },
+                    "transports": [],
+                    "failure_transport": null,
+                    "stop_worker_on_signals": [],
+                    "reject_redelivered_messages": true,
+                    "deduplication": {
+                        "lock_factory": null
+                    },
+                    "identity_stamps": false,
+                    "default_bus": null,
+                    "buses": {
+                        "messenger.bus.default": {
+                            "default_middleware": {
+                                "enabled": true,
+                                "allow_no_handlers": false,
+                                "allow_no_senders": true
+                            },
+                            "middleware": [],
+                            "messages": [],
+                            "unwrap_exceptions": false
+                        }
+                    }
+                }
             },
             "monolog": {
                 "$ref": "#/$defs/types/object_null_or_true",
@@ -14736,6 +15436,65 @@
                     }
                 },
                 "additionalProperties": false
+            },
+            "scheduler": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/types/object_null",
+                        "properties": {
+                            "enabled": {
+                                "$ref": "#/$defs/types/boolean",
+                                "default": true
+                            },
+                            "use_messenger_routing": {
+                                "$ref": "#/$defs/types/boolean_null",
+                                "default": null,
+                                "description": "Whether scheduled messages are routed to the Messenger senders configured for their class, as any other dispatched message is. A class with no sender configured still runs in the scheduler worker, and a \"transports\" option set on a task still wins."
+                            },
+                            "schedules": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/object_null_or_true",
+                                    "properties": {
+                                        "stateful": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": false,
+                                            "description": "Whether the schedule keeps its state in the \"cache.scheduler\" pool and, when locks are enabled, runs in only one worker at a time."
+                                        },
+                                        "cache_pool": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": null,
+                                            "description": "The cache pool that stores the state of the schedule, so that a restarted worker resumes where the previous one stopped."
+                                        },
+                                        "lock_factory": {
+                                            "$ref": "#/$defs/types/scalar",
+                                            "default": null,
+                                            "description": "The service ID of the lock factory used to run the schedule in only one worker at a time."
+                                        },
+                                        "process_only_last_missed_run": {
+                                            "$ref": "#/$defs/types/boolean",
+                                            "default": false,
+                                            "description": "Whether a task that missed several runs runs only once instead of once per missed run."
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "description": "Options of the schedules, keyed by schedule name, whether their tasks are declared with attributes or returned by a schedule provider."
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "type": [
+                            "boolean"
+                        ]
+                    }
+                ],
+                "default": {
+                    "enabled": true,
+                    "use_messenger_routing": null,
+                    "schedules": []
+                }
             },
             "security": {
                 "$ref": "#/$defs/types/object_null_or_true",
@@ -21591,11 +22350,17 @@
         "liip_imagine": {
             "$ref": "#/$defs/nodes/liip_imagine"
         },
+        "lock": {
+            "$ref": "#/$defs/nodes/lock"
+        },
         "mailer": {
             "$ref": "#/$defs/nodes/mailer"
         },
         "mcp": {
             "$ref": "#/$defs/nodes/mcp"
+        },
+        "messenger": {
+            "$ref": "#/$defs/nodes/messenger"
         },
         "monolog": {
             "$ref": "#/$defs/nodes/monolog"
@@ -21623,6 +22388,9 @@
         },
         "scheb_two_factor": {
             "$ref": "#/$defs/nodes/scheb_two_factor"
+        },
+        "scheduler": {
+            "$ref": "#/$defs/nodes/scheduler"
         },
         "security": {
             "$ref": "#/$defs/nodes/security"
@@ -21730,6 +22498,9 @@
                 "liip_imagine": {
                     "$ref": "#/$defs/nodes/liip_imagine"
                 },
+                "lock": {
+                    "$ref": "#/$defs/nodes/lock"
+                },
                 "mailer": {
                     "$ref": "#/$defs/nodes/mailer"
                 },
@@ -21738,6 +22509,9 @@
                 },
                 "mcp": {
                     "$ref": "#/$defs/nodes/mcp"
+                },
+                "messenger": {
+                    "$ref": "#/$defs/nodes/messenger"
                 },
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"
@@ -21766,6 +22540,9 @@
                 },
                 "scheb_two_factor": {
                     "$ref": "#/$defs/nodes/scheb_two_factor"
+                },
+                "scheduler": {
+                    "$ref": "#/$defs/nodes/scheduler"
                 },
                 "security": {
                     "$ref": "#/$defs/nodes/security"
@@ -21880,11 +22657,17 @@
                 "liip_imagine": {
                     "$ref": "#/$defs/nodes/liip_imagine"
                 },
+                "lock": {
+                    "$ref": "#/$defs/nodes/lock"
+                },
                 "mailer": {
                     "$ref": "#/$defs/nodes/mailer"
                 },
                 "mcp": {
                     "$ref": "#/$defs/nodes/mcp"
+                },
+                "messenger": {
+                    "$ref": "#/$defs/nodes/messenger"
                 },
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"
@@ -21913,6 +22696,9 @@
                 },
                 "scheb_two_factor": {
                     "$ref": "#/$defs/nodes/scheb_two_factor"
+                },
+                "scheduler": {
+                    "$ref": "#/$defs/nodes/scheduler"
                 },
                 "security": {
                     "$ref": "#/$defs/nodes/security"
@@ -22022,11 +22808,17 @@
                 "liip_imagine": {
                     "$ref": "#/$defs/nodes/liip_imagine"
                 },
+                "lock": {
+                    "$ref": "#/$defs/nodes/lock"
+                },
                 "mailer": {
                     "$ref": "#/$defs/nodes/mailer"
                 },
                 "mcp": {
                     "$ref": "#/$defs/nodes/mcp"
+                },
+                "messenger": {
+                    "$ref": "#/$defs/nodes/messenger"
                 },
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"
@@ -22054,6 +22846,9 @@
                 },
                 "scheb_two_factor": {
                     "$ref": "#/$defs/nodes/scheb_two_factor"
+                },
+                "scheduler": {
+                    "$ref": "#/$defs/nodes/scheduler"
                 },
                 "security": {
                     "$ref": "#/$defs/nodes/security"

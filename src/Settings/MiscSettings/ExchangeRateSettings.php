@@ -40,4 +40,8 @@ class ExchangeRateSettings
         envVar: "FIXER_API_KEY", envVarMode: EnvVarMode::OVERWRITE,
         )]
     public ?string $fixerApiKey = null;
+
+    #[SettingsParameter(label: new TM("settings.misc.exchange_rate.auto_update"),
+        description: new TM("settings.misc.exchange_rate.auto_update.help"))]
+    public bool $autoUpdate = false;
 }

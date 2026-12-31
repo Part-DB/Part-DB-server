@@ -1,0 +1,2 @@
+# yaml-language-server: $schema=../schema.json
+lock: '%env(resolve:LOCK_DSN)%'

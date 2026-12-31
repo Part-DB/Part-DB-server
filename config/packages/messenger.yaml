@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../schema.json
+# Messenger is only used to execute the scheduled tasks (see scheduler.yaml), whose transport is registered automatically.
+# All other messages are handled directly, as there might be no consumer running.
+messenger: ~

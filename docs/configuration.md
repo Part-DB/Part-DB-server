@@ -97,6 +97,10 @@ bundled with Part-DB. Set `DATABASE_MYSQL_SSL_VERIFY_CERT` if you want to accept
   to specify the size in kilobytes, megabytes or gigabytes. By default `100M` (100 megabytes). Please note that this is
   only the limit of Part-DB. You still need to configure the php.ini `upload_max_filesize` and `post_max_size` to allow
   bigger files to be uploaded.
+* `SCHEDULER_BROWSER_FALLBACK` (env only, default `1`): Whether due [scheduled tasks](usage/scheduled_tasks.md) are executed
+  after browser requests, if no messenger consumer or cronjob was active during the last day. Set to `0` to disable this.
+* `LOCK_DSN` (env only): Where the locks, which prevent that scheduled tasks are executed multiple times, are stored. By
+  default, they are stored in the `var/share` folder.
 * `DEFAULT_URI` (env only): The default URI base to use for the Part-DB, when no URL can be determined from the browser request.
   This should be the primary URL/Domain, which is used to access Part-DB. This value is used to create correct links in
   emails and other places, where the URL is needed. It is also used, when SAML is enabled.s If you are using a reverse

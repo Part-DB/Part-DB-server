@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../schema.json
+scheduler:
+    use_messenger_routing: true
+
+    schedules:
+        # Tasks are added with the #[AsCronTask] and #[AsPeriodicTask] attributes (see src/Scheduler).
+        # This schedule is also executed after browser requests (see ScheduledTasksBrowserFallbackSubscriber), so it must
+        # only contain short tasks. Use a different schedule for long-running tasks (e.g. backups).
+        default:
+            # Remember the last runs, and run tasks missed in the meantime only once
+            stateful: true
+            process_only_last_missed_run: true

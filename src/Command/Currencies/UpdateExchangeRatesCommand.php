@@ -25,7 +25,7 @@ namespace App\Command\Currencies;
 use App\Settings\SystemSettings\LocalizationSettings;
 use Symfony\Component\Console\Attribute\AsCommand;
 use App\Entity\PriceInformations\Currency;
-use App\Services\Tools\ExchangeRateUpdater;
+use App\Services\Tools\BulkExchangeRateUpdater;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -39,7 +39,7 @@ use function strlen;
 #[AsCommand('partdb:currencies:update-exchange-rates|partdb:update-exchange-rates|app:update-exchange-rates', 'Updates the currency exchange rates.')]
 class UpdateExchangeRatesCommand extends Command
 {
-    public function __construct(protected EntityManagerInterface $em, protected ExchangeRateUpdater $exchangeRateUpdater, private readonly LocalizationSettings $localizationSettings)
+    public function __construct(protected EntityManagerInterface $em, protected BulkExchangeRateUpdater $bulkExchangeRateUpdater, private readonly LocalizationSettings $localizationSettings)
     {
         parent::__construct();
     }
@@ -73,25 +73,19 @@ class UpdateExchangeRatesCommand extends Command
             $io->error('There are no currencies with the following ISO codes: '.implode(', ', $missing));
         }
 
-        $success_counter = 0;
+        $errors = $this->bulkExchangeRateUpdater->update($candidates);
 
-        //Iterate over each candidate and update exchange rate
         foreach ($candidates as $currency) {
-            /** @var Currency $currency */
-            try {
-                $this->exchangeRateUpdater->update($currency);
-                $io->note(sprintf('Set exchange rate of %s to %f', $currency->getIsoCode(), $currency->getExchangeRate()->toFloat()));
-                $this->em->persist($currency);
-
-                ++$success_counter;
-            } catch (\Exception $exception) { //One failing currency must not prevent the update of the others
+            $error = $errors[$currency->getIsoCode()] ?? null;
+            if ($error !== null) {
                 $io->warning(sprintf('Error updating %s:', $currency->getIsoCode()));
-                $io->warning($exception->getMessage());
+                $io->warning($error->getMessage());
+            } else {
+                $io->note(sprintf('Set exchange rate of %s to %f', $currency->getIsoCode(), $currency->getExchangeRate()->toFloat()));
             }
         }
 
-        //Save to database
-        $this->em->flush();
+        $success_counter = count($candidates) - count($errors);
 
         $message = sprintf('%d (of %d) currency exchange rates were updated.', $success_counter, count($candidates));
 
