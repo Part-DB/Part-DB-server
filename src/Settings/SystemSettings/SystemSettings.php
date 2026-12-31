@@ -49,4 +49,7 @@ class SystemSettings
 
     #[EmbeddedSettings()]
     public ?HistorySettings $history = null;
+
+    #[EmbeddedSettings()]
+    public ?ScheduledTasksSettings $scheduledTasks = null;
 }

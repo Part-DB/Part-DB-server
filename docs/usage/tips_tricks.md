@@ -105,8 +105,8 @@ $$E=mc^2$$
 Part-DB can update the currency exchange rates of all defined currencies programmatically
 by calling `php bin/console partdb:currencies:update-exchange-rates`.
 
-You can also enable the option "Update exchange rates automatically" in the system settings (Misc -> Money
-exchange rates). The exchange rates are then updated once a day in the background. See
+You can also let Part-DB update the exchange rates regularly in the background, by choosing an interval in the system
+settings (System -> Scheduled tasks). See
 [Scheduled tasks](scheduled_tasks.md) for more information.
 
 Please note that if you use a base currency, which is not the Euro, you have to configure an exchange rate API, as the

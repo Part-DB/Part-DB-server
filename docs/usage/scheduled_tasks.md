@@ -6,11 +6,13 @@ parent: Usage
 
 # Scheduled tasks
 
-Part-DB can execute some tasks regularly in the background. Currently, this is the daily update of the currency exchange
-rates, which has to be enabled in the system settings (Misc -> Money exchange rates).
+Part-DB can execute some tasks regularly in the background. Currently, this is the update of the currency exchange
+rates. You can choose how often each task is executed in the system settings (System -> Scheduled tasks). By default, all
+tasks are disabled.
 
-A daily task is executed for the first time around one day after Part-DB started to track it, not immediately after you
-enable it. Use `php bin/console debug:scheduler` to list the tasks.
+Part-DB checks once an hour whether a task is due, so a newly enabled task is executed within around one hour. A failed
+task is repeated after one day at the latest, even if you chose a longer interval. Use `php bin/console debug:scheduler`
+to list the tasks. It shows the time of the next check, not the interval from the settings.
 
 ## How the tasks are executed
 
@@ -41,6 +43,7 @@ which starts it again when it exits:
 php bin/console messenger:consume scheduler_default --time-limit=3600
 ```
 
-The time limit is important, as a running consumer does not notice changed settings and updates of Part-DB.
+The time limit is important, as a running consumer notices changed intervals, but no other changed settings and
+no updates of Part-DB.
 
 When a consumer or cronjob was active during the last 25 hours, tasks are not executed by browser requests anymore.

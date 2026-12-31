@@ -23,20 +23,24 @@ declare(strict_types=1);
 namespace App\Scheduler;
 
 use App\Entity\PriceInformations\Currency;
+use App\Services\System\ScheduledTaskTracker;
 use App\Services\Tools\BulkExchangeRateUpdater;
-use App\Settings\MiscSettings\ExchangeRateSettings;
+use App\Settings\SystemSettings\ScheduledTasksSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Scheduler\Attribute\AsPeriodicTask;
 
 /**
- * Updates the exchange rates of all currencies once a day, if this is enabled in the settings.
+ * Updates the exchange rates of all currencies in the interval chosen in the settings.
  */
-#[AsPeriodicTask(frequency: '1 day')]
+#[AsPeriodicTask(frequency: '1 hour')]
 final readonly class UpdateExchangeRatesTask
 {
+    /** The name under which the state of this task is saved */
+    public const string NAME = 'update_exchange_rates';
+
     public function __construct(
-        private ExchangeRateSettings $settings,
+        private ScheduledTaskTracker $tracker,
         private EntityManagerInterface $entityManager,
         private BulkExchangeRateUpdater $bulkExchangeRateUpdater,
         private LoggerInterface $logger,
@@ -45,11 +49,11 @@ final readonly class UpdateExchangeRatesTask
 
     public function __invoke(): void
     {
-        //This is checked here and not when building the schedule, so the schedule does not depend on the settings
-        if (!$this->settings->autoUpdate) {
-            return;
-        }
+        $this->tracker->runIfDue(self::NAME, static fn (ScheduledTasksSettings $settings) => $settings->exchangeRates, $this->updateAll(...));
+    }
 
+    private function updateAll(): void
+    {
         $currencies = $this->entityManager->getRepository(Currency::class)->findAll();
         $errors = $this->bulkExchangeRateUpdater->update($currencies);
 
@@ -65,5 +69,10 @@ final readonly class UpdateExchangeRatesTask
             'updated' => count($currencies) - count($errors),
             'total' => count($currencies),
         ]);
+
+        //Not all providers support all currencies, so this is only a failure if no currency could be updated
+        if ($errors !== [] && count($errors) === count($currencies)) {
+            throw new \RuntimeException('No exchange rate could be updated: '.reset($errors)->getMessage(), previous: reset($errors));
+        }
     }
 }

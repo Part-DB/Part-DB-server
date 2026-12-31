@@ -11229,18 +11229,6 @@ Please note, that you can not impersonate a disabled user. If you try you will g
         <target>If you need exchange rates between non-euro currencies, you can input an API key from fixer.io here.</target>
       </segment>
     </unit>
-    <unit id="6ngLH9K" name="settings.misc.exchange_rate.auto_update">
-      <segment state="translated">
-        <source>settings.misc.exchange_rate.auto_update</source>
-        <target>Update exchange rates automatically</target>
-      </segment>
-    </unit>
-    <unit id="wEMmL1r" name="settings.misc.exchange_rate.auto_update.help">
-      <segment state="translated">
-        <source>settings.misc.exchange_rate.auto_update.help</source>
-        <target>Updates the exchange rates of all currencies once a day in the background. The rates are retrieved from external services.</target>
-      </segment>
-    </unit>
     <unit id="yBc_psK" name="settings.misc.ipn_suggest">
       <segment state="translated">
         <source>settings.misc.ipn_suggest</source>
@@ -18165,6 +18153,54 @@ Buerklin-API Authentication server:
       <segment state="translated">
         <source>api.docs.oauth_unavailable.insecure</source>
         <target>To log in without creating an API token, the address configured as DEFAULT_URI has to use HTTPS.</target>
+      </segment>
+    </unit>
+    <unit id="6irKWgq" name="settings.system.scheduled_tasks">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks</source>
+        <target>Scheduled tasks</target>
+      </segment>
+    </unit>
+    <unit id="FGHNzs7" name="settings.system.scheduled_tasks.help">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.help</source>
+        <target>Tasks that Part-DB executes regularly in the background. Without a cronjob or messenger consumer, due tasks are executed after page visits, so they can be delayed if nobody uses Part-DB.</target>
+      </segment>
+    </unit>
+    <unit id="23a5p_O" name="settings.system.scheduled_tasks.exchange_rates">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.exchange_rates</source>
+        <target>Update exchange rates</target>
+      </segment>
+    </unit>
+    <unit id=".nKluz2" name="settings.system.scheduled_tasks.exchange_rates.help">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.exchange_rates.help</source>
+        <target>Updates the exchange rates of all currencies. The rates are retrieved from external services.</target>
+      </segment>
+    </unit>
+    <unit id="97slmOG" name="settings.system.scheduled_tasks.interval.disabled">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.interval.disabled</source>
+        <target>Disabled</target>
+      </segment>
+    </unit>
+    <unit id="kpHgGFO" name="settings.system.scheduled_tasks.interval.daily">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.interval.daily</source>
+        <target>Daily</target>
+      </segment>
+    </unit>
+    <unit id="AK.Q6nS" name="settings.system.scheduled_tasks.interval.weekly">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.interval.weekly</source>
+        <target>Weekly</target>
+      </segment>
+    </unit>
+    <unit id="NL5OaY_" name="settings.system.scheduled_tasks.interval.monthly">
+      <segment state="translated">
+        <source>settings.system.scheduled_tasks.interval.monthly</source>
+        <target>Every 30 days</target>
       </segment>
     </unit>
   </file>
