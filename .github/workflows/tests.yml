@@ -84,6 +84,10 @@ jobs:
       matrix:
         php-versions: ['8.4', '8.5', '8.6' ]
         db-type: [ 'mysql', 'sqlite', 'postgres' ]
+        include:
+          # Test the minimum supported version of MariaDB (see App\Services\Doctrine\DatabaseVersionChecker)
+          - php-versions: '8.4'
+            db-type: 'mariadb'
 
     env:
       # Note that we set DATABASE URL later based on our db-type matrix value
@@ -99,6 +103,10 @@ jobs:
       - name: Set Database env for MySQL
         run: echo "DATABASE_URL=mysql://root:root@127.0.0.1:3306/partdb?serverVersion=8.0.35" >> $GITHUB_ENV
         if: matrix.db-type == 'mysql'
+
+      - name: Set Database env for MariaDB
+        run: echo "DATABASE_URL=mysql://root:root@127.0.0.1:3306/partdb?serverVersion=10.11.6-MariaDB" >> $GITHUB_ENV
+        if: matrix.db-type == 'mariadb'
 
       - name: Set Database env for SQLite
         run: echo "DATABASE_URL="sqlite:///%kernel.project_dir%/var/app_test.db"" >> $GITHUB_ENV
@@ -122,6 +130,17 @@ jobs:
       - name: Start MySQL
         run: sudo systemctl start mysql.service
         if: matrix.db-type == 'mysql'
+
+      # The preinstalled MySQL client is replaced by the MariaDB one, as its mysqldump can not dump MariaDB databases
+      - name: Start MariaDB
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client
+          docker run -d --name mariadb -p 3306:3306 -e MARIADB_ROOT_PASSWORD=root \
+            --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=2s --health-retries=30 mariadb:10.11
+          timeout 90 bash -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" mariadb)" = "healthy" ]; do sleep 1; done' \
+            || { docker logs mariadb; exit 1; }
+        if: matrix.db-type == 'mariadb'
 
         # Replace the scram-sha-256 with trust for host connections, to avoid password authentication
       - name: Start PostgreSQL
@@ -162,7 +181,7 @@ jobs:
 
       - name: Create DB
         run: php bin/console --env test doctrine:database:create --if-not-exists -n
-        if: matrix.db-type == 'mysql' || matrix.db-type == 'postgres'
+        if: matrix.db-type != 'sqlite'
 
       # .env.test enables the OAuth2 server (OAUTH_SERVER_ENABLED=1), and its tests actually sign/verify
       # JWTs, so - unlike a real deployment, which works fine without this - CI needs a real keypair.
