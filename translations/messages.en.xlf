@@ -18137,5 +18137,23 @@ Buerklin-API Authentication server:
         <target>As your last login was some time ago, you have to confirm your identity before you can set up the authenticator app.</target>
       </segment>
     </unit>
+    <unit id="uq8xcqe" name="api.docs.oauth_unavailable.title">
+      <segment state="translated">
+        <source>api.docs.oauth_unavailable.title</source>
+        <target>OAuth login not available:</target>
+      </segment>
+    </unit>
+    <unit id="FABPay." name="api.docs.oauth_unavailable.wrong_address">
+      <segment state="translated">
+        <source>api.docs.oauth_unavailable.wrong_address</source>
+        <target>To log in without creating an API token, open this page via the address configured as DEFAULT_URI: %url%</target>
+      </segment>
+    </unit>
+    <unit id="JajNDO8" name="api.docs.oauth_unavailable.insecure">
+      <segment state="translated">
+        <source>api.docs.oauth_unavailable.insecure</source>
+        <target>To log in without creating an API token, the address configured as DEFAULT_URI has to use HTTPS.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

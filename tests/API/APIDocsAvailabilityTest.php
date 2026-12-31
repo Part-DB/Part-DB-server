@@ -64,7 +64,8 @@ final class APIDocsAvailabilityTest extends WebTestCase
     }
 
     /**
-     * @return array{array<string, mixed>, bool} The OpenAPI documentation contained in the page, and if the login is configured
+     * @return array{array<string, mixed>, bool, string|null} The OpenAPI documentation contained in the page, if the login is
+     *                                                         configured, and the hint why it is not available
      */
     private function getInteractiveDocumentation(string $host): array
     {
@@ -77,20 +78,23 @@ final class APIDocsAvailabilityTest extends WebTestCase
         return [
             json_decode($crawler->filter('#swagger-data')->text(), true, flags: JSON_THROW_ON_ERROR)['spec'],
             str_contains((string) $client->getResponse()->getContent(), 'clientId: "partdb-api-docs"'),
+            $crawler->filter('#oauth-unavailable-hint')->count() > 0 ? $crawler->filter('#oauth-unavailable-hint')->text() : null,
         ];
     }
 
     public function testOAuthLoginOfInteractiveDocumentation(): void
     {
         //The host of the DEFAULT_URI
-        [$spec, $configured] = $this->getInteractiveDocumentation('partdb.changeme.invalid');
+        [$spec, $configured, $hint] = $this->getInteractiveDocumentation('partdb.changeme.invalid');
         self::assertTrue($configured);
+        self::assertNull($hint);
         self::assertSame(['access_token', 'oauth2'], array_keys($spec['components']['securitySchemes']));
         self::assertSame([['access_token' => []], ['oauth2' => []]], $spec['security']);
 
         //The login would not work with other hosts
-        [$spec, $configured] = $this->getInteractiveDocumentation('other.invalid');
+        [$spec, $configured, $hint] = $this->getInteractiveDocumentation('other.invalid');
         self::assertFalse($configured);
+        self::assertStringContainsString('https://partdb.changeme.invalid/', (string) $hint);
         self::assertSame(['access_token'], array_keys($spec['components']['securitySchemes']));
         self::assertSame([['access_token' => []]], $spec['security']);
     }
@@ -101,8 +105,9 @@ final class APIDocsAvailabilityTest extends WebTestCase
         $_SERVER['OAUTH_SERVER_ENABLED'] = $_ENV['OAUTH_SERVER_ENABLED'] = '0';
 
         try {
-            [$spec, $configured] = $this->getInteractiveDocumentation('partdb.changeme.invalid');
+            [$spec, $configured, $hint] = $this->getInteractiveDocumentation('partdb.changeme.invalid');
             self::assertFalse($configured);
+            self::assertNull($hint);
             self::assertSame(['access_token'], array_keys($spec['components']['securitySchemes']));
             self::assertSame([['access_token' => []]], $spec['security']);
         } finally {

@@ -1,7 +1,8 @@
 {# Allows to log in via the OAuth2 server of Part-DB in the interactive API documentation, see App\Services\OAuth\ApiDocsOAuthClient #}
 {% extends '@!ApiPlatform/SwaggerUi/index.html.twig' %}
 
-{% set oauth_client_id = api_docs_oauth_client(absolute_url(asset(constant('App\\Services\\OAuth\\ApiDocsOAuthClient::REDIRECT_PATH'), assetPackage))) %}
+{% set oauth_redirect_uri = absolute_url(asset(constant('App\\Services\\OAuth\\ApiDocsOAuthClient::REDIRECT_PATH'), assetPackage)) %}
+{% set oauth_client_id = api_docs_oauth_client(oauth_redirect_uri) %}
 
 {# Do not offer a login, which can not work #}
 {% if oauth_client_id is null and swagger_data.spec.components.securitySchemes.oauth2 is defined %}
@@ -12,6 +13,26 @@
         security: swagger_data.spec.security|filter(requirement => requirement.oauth2 is not defined),
     })}) %}
 {% endif %}
+
+{# Explain why the login is missing, if this can be fixed by using another address #}
+{% block header %}
+    {{ parent() }}
+    {% if oauth_client_id is null %}
+        {% set oauth_required_uri = api_docs_oauth_required_uri(oauth_redirect_uri) %}
+        {% if api_docs_oauth_uri_insecure() %}
+            {% set oauth_hint = 'api.docs.oauth_unavailable.insecure'|trans %}
+        {% elseif oauth_required_uri is not null %}
+            {% set oauth_hint = 'api.docs.oauth_unavailable.wrong_address'|trans({'%url%': oauth_required_uri}) %}
+        {% endif %}
+        {% if oauth_hint is defined %}
+            <div class="swagger-ui">
+                <div class="wrapper" id="oauth-unavailable-hint">
+                    <p class="renderedMarkdown"><strong>{{ 'api.docs.oauth_unavailable.title'|trans }}</strong> {{ oauth_hint }}</p>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}
 
 {% block javascript %}
     {{ parent() }}

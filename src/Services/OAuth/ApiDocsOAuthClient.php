@@ -104,4 +104,29 @@ final readonly class ApiDocsOAuthClient
 
         return self::IDENTIFIER;
     }
+
+    /**
+     * Returns the address, under which the documentation has to be opened to be able to log in, or null if the address is not the
+     * reason why the login is not available (or if the user could not use it anyway).
+     *
+     * @param string $redirectUri The redirect URI used by the documentation
+     */
+    public function getRequiredBaseUri(string $redirectUri): ?string
+    {
+        if (!$this->oauthServerEnabled || $redirectUri === $this->defaultUri.self::REDIRECT_PATH
+            || !$this->security->isGranted('@api.manage_tokens')) {
+            return null;
+        }
+
+        return $this->defaultUri;
+    }
+
+    /**
+     * Returns true if the login is not available, because the configured DEFAULT_URI does not use HTTPS.
+     */
+    public function isDefaultUriInsecure(): bool
+    {
+        return $this->oauthServerEnabled && !$this->redirectUriValidator->isAllowed($this->defaultUri.self::REDIRECT_PATH)
+            && $this->security->isGranted('@api.manage_tokens');
+    }
 }

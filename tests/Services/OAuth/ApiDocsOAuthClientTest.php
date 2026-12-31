@@ -41,12 +41,17 @@ final class ApiDocsOAuthClientTest extends KernelTestCase
         $this->clientManager = self::getContainer()->get(ClientManagerInterface::class);
     }
 
-    private function getIdentifier(string $defaultUri = self::URI, ?string $requestUri = null, bool $enabled = true, bool $granted = true): ?string
+    private function getService(string $defaultUri = self::URI, bool $enabled = true, bool $granted = true): ApiDocsOAuthClient
     {
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturn($granted);
 
-        return (new ApiDocsOAuthClient($this->clientManager, new OAuthRedirectUriValidator(), $security, $enabled, $defaultUri))
+        return new ApiDocsOAuthClient($this->clientManager, new OAuthRedirectUriValidator(), $security, $enabled, $defaultUri);
+    }
+
+    private function getIdentifier(string $defaultUri = self::URI, ?string $requestUri = null, bool $enabled = true, bool $granted = true): ?string
+    {
+        return $this->getService($defaultUri, $enabled, $granted)
             ->getIdentifier(($requestUri ?? $defaultUri).ApiDocsOAuthClient::REDIRECT_PATH);
     }
 
@@ -74,6 +79,22 @@ final class ApiDocsOAuthClientTest extends KernelTestCase
         self::assertNull($this->getIdentifier('http://partdb.example.com/'));
 
         self::assertNull($this->clientManager->find(ApiDocsOAuthClient::IDENTIFIER));
+    }
+
+    public function testReasonsForUnavailability(): void
+    {
+        $path = ApiDocsOAuthClient::REDIRECT_PATH;
+
+        self::assertNull($this->getService()->getRequiredBaseUri(self::URI.$path));
+        self::assertSame(self::URI, $this->getService()->getRequiredBaseUri('https://other.example.com/'.$path));
+        //Another address would not help
+        self::assertNull($this->getService(enabled: false)->getRequiredBaseUri('https://other.example.com/'.$path));
+        self::assertNull($this->getService(granted: false)->getRequiredBaseUri('https://other.example.com/'.$path));
+
+        self::assertFalse($this->getService()->isDefaultUriInsecure());
+        self::assertTrue($this->getService('http://partdb.example.com/')->isDefaultUriInsecure());
+        self::assertFalse($this->getService('http://partdb.example.com/', enabled: false)->isDefaultUriInsecure());
+        self::assertFalse($this->getService('http://partdb.example.com/', granted: false)->isDefaultUriInsecure());
     }
 
     public function testRedirectUriFollowsTheDefaultUri(): void

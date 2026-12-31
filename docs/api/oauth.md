@@ -134,6 +134,11 @@ The login is only offered if:
 * this address uses `https://` (or is a loopback address like `http://localhost`), and
 * you have the permission to manage API tokens.
 
+If the login is only missing because of the address, a hint at the top of the documentation page tells you what to change.
+
+The development server of the Symfony CLI (`symfony serve`) sets `DEFAULT_URI` to its own address (by default `https://127.0.0.1:8000`)
+and overrides the value in `.env.local`. Open the documentation via this address there, and not via `localhost`.
+
 ## Discovery
 
 Clients that support it can auto-configure themselves using the standard discovery metadata endpoints (only

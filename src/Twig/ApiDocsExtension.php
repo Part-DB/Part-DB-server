@@ -40,4 +40,22 @@ final readonly class ApiDocsExtension
     {
         return $this->apiDocsOAuthClient->getIdentifier($redirectUri);
     }
+
+    /**
+     * Returns the address, under which the documentation has to be opened to be able to log in, or null if this is not the problem.
+     */
+    #[AsTwigFunction(name: 'api_docs_oauth_required_uri')]
+    public function apiDocsOAuthRequiredUri(string $redirectUri): ?string
+    {
+        return $this->apiDocsOAuthClient->getRequiredBaseUri($redirectUri);
+    }
+
+    /**
+     * Returns true if the login is not available, because the configured DEFAULT_URI does not use HTTPS.
+     */
+    #[AsTwigFunction(name: 'api_docs_oauth_uri_insecure')]
+    public function apiDocsOAuthUriInsecure(): bool
+    {
+        return $this->apiDocsOAuthClient->isDefaultUriInsecure();
+    }
 }
