@@ -1145,7 +1145,8 @@ final class PlannedBuildControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', sprintf('/en/project/%d/edit', $module->getID()));
         $token = $crawler->filter(sprintf('form[action$="/project/%d"] input[name="_token"]', $module->getID()))->attr('value');
-        $this->client->request('DELETE', sprintf('/en/project/%d', $module->getID()), ['_token' => $token]);
+        //Like the real form, so that the redirect is followed with a GET request
+        $this->client->request('POST', sprintf('/en/project/%d', $module->getID()), ['_method' => 'DELETE', '_token' => $token]);
         $this->assertTrue($this->client->getResponse()->isRedirect());
 
         //Not deleted (with the builds part), and the user is told why
