@@ -143,7 +143,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
     {
         $this->assertSame(0, $this->job->getPartCount());
 
-        // Test with actual parts - setPartIds doesn't actually add parts
+        // Test with actual parts
         $parts = [
             $this->createMockPart(1),
             $this->createMockPart(2),
@@ -183,7 +183,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
 
     public function testPartProgressTracking(): void
     {
-        // Test with actual parts - setPartIds doesn't actually add parts
+        // Test with actual parts
         $parts = [
             $this->createMockPart(1),
             $this->createMockPart(2),
@@ -212,7 +212,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
 
     public function testProgressCounts(): void
     {
-        // Test with actual parts - setPartIds doesn't actually add parts
+        // Test with actual parts
         $parts = [
             $this->createMockPart(1),
             $this->createMockPart(2),
@@ -240,7 +240,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
         $emptyJob = new BulkInfoProviderImportJob();
         $this->assertEqualsWithDelta(100.0, $emptyJob->getProgressPercentage(), PHP_FLOAT_EPSILON);
 
-        // Test with actual parts - setPartIds doesn't actually add parts
+        // Test with actual parts
         $parts = [
             $this->createMockPart(1),
             $this->createMockPart(2),
@@ -271,7 +271,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
         $emptyJob = new BulkInfoProviderImportJob();
         $this->assertTrue($emptyJob->isAllPartsCompleted());
 
-        // Test with actual parts - setPartIds doesn't actually add parts
+        // Test with actual parts
         $parts = [
             $this->createMockPart(1),
             $this->createMockPart(2),
@@ -293,7 +293,7 @@ final class BulkInfoProviderImportJobTest extends TestCase
 
     public function testDisplayNameMethods(): void
     {
-        // Test with actual parts - setPartIds doesn't actually add parts
+        // Test with actual parts
         $parts = [
             $this->createMockPart(1),
             $this->createMockPart(2),

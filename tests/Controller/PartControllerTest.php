@@ -152,7 +152,7 @@ final class PartControllerTest extends WebTestCase
         // Create a bulk job
         $job = new BulkInfoProviderImportJob();
         $job->setCreatedBy($user);
-        $job->setPartIds([$part->getId()]);
+        $job->addPart($part);
         $job->setStatus(BulkImportJobStatus::IN_PROGRESS);
         $job->setSearchResults(new BulkSearchResponseDTO([]));
 

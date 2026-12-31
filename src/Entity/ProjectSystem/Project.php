@@ -44,7 +44,7 @@ use App\Entity\Attachments\Attachment;
 use App\Mcp\DTO\ElementByIdInput;
 use App\Mcp\DTO\StructuralElementOverview;
 use App\Mcp\DTO\StructuralElementSearchInput;
-use App\Repository\Parts\DeviceRepository;
+use App\Repository\StructuralDBElementRepository;
 use App\State\Mcp\GetStructuralElementDetailsProcessor;
 use App\State\Mcp\ListStructuralElementsProcessor;
 use App\Validator\Constraints\UniqueObjectCollection;
@@ -75,7 +75,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  */
 #[EntityConfig(routeBase: 'project', icon: 'fa-archive')]
 #[AdminCrud(formClass: ProjectAdminForm::class, showAlternativeNames: false, extensionClass: ProjectAdminExtension::class)]
-#[ORM\Entity(repositoryClass: DeviceRepository::class)]
+#[ORM\Entity(repositoryClass: StructuralDBElementRepository::class)]
 #[ORM\Table(name: 'projects')]
 #[ApiResource(
     operations: [

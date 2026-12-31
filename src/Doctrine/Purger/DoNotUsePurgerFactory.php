@@ -46,7 +46,7 @@ class DoNotUsePurgerFactory implements PurgerFactory
 
             public function setEntityManager(EntityManagerInterface $em): void
             {
-                // TODO: Implement setEntityManager() method.
+                //Not needed, as this purger never purges anything
             }
         };
     }

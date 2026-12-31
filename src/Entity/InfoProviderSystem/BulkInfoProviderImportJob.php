@@ -137,17 +137,6 @@ class BulkInfoProviderImportJob extends AbstractDBElement
         return $this->jobParts->map(fn($jobPart) => $jobPart->getPart()->getId())->toArray();
     }
 
-    public function setPartIds(array $partIds): self
-    {
-        // This method is kept for backward compatibility but should be replaced with addJobPart
-        // Clear existing job parts
-        $this->jobParts->clear();
-
-        // Add new job parts (this would need the actual Part entities, not just IDs)
-        // This is a simplified implementation - in practice, you'd want to pass Part entities
-        return $this;
-    }
-
     public function addPart(Part $part): self
     {
         $jobPart = new BulkInfoProviderImportJobPart($this, $part);
