@@ -31,11 +31,19 @@ use Doctrine\DBAL\Exception;
  */
 final readonly class DatabaseVersionChecker
 {
-    /** The minimum required versions of the database servers. Keep this in sync with the README and the documentation */
+    /** The officially required versions of the database servers. Keep this in sync with the README and the documentation */
     public const MINIMUM_VERSIONS = [
         'MySQL' => '8.0',
         'MariaDB' => '10.11',
         'PostgreSQL' => '12',
+    ];
+
+    /**
+     * Older versions, which are not officially supported (and therefore not documented), but are not rejected, as they
+     * have all features Part-DB needs. MariaDB supports natural sorting since 10.7.
+     */
+    private const TOLERATED_VERSIONS = [
+        'MariaDB' => '10.7',
     ];
 
     public function __construct(private DBInfoHelper $dbInfoHelper)
@@ -78,7 +86,7 @@ final readonly class DatabaseVersionChecker
         }
 
         $minimum = self::MINIMUM_VERSIONS[$product];
-        if (version_compare($matches[1], $minimum, '>=')) {
+        if (version_compare($matches[1], self::TOLERATED_VERSIONS[$product] ?? $minimum, '>=')) {
             return null;
         }
 

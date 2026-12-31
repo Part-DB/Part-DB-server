@@ -44,6 +44,9 @@ final class DatabaseVersionCheckerTest extends TestCase
         yield ['mysql', '10.11.6-MariaDB-0+deb12u1'];
         yield ['mysql', '5.5.5-10.11.2-MariaDB'];
         yield ['mysql', '12.3.4-MariaDB'];
+        //Not officially supported, but tolerated
+        yield ['mysql', '10.7.1-MariaDB'];
+        yield ['mysql', '5.5.5-10.10.7-MariaDB'];
         yield ['postgresql', 'PostgreSQL 12.0 on x86_64-pc-linux-gnu, compiled by gcc 8.3.0, 64-bit'];
         yield ['postgresql', 'PostgreSQL 12 on x86_64-pc-linux-gnu'];
         yield ['postgresql', 'PostgreSQL 19beta1 on x86_64-pc-linux-gnu'];
