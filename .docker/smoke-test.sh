@@ -43,6 +43,11 @@ curl -fsS --max-time 30 -o /dev/null "${URL}${ASSET}" || fail "the asset ${ASSET
 
 docker exec "$NAME" partdb-healthcheck || fail "the health check of the image failed"
 
+# The brackets prevent that grep finds itself
+docker exec "$NAME" sh -c 'grep -lq "[p]artdb-scheduler" /proc/[0-9]*/cmdline 2> /dev/null' || fail "the scheduler is not running"
+docker exec --user=www-data "$NAME" php bin/console messenger:consume scheduler_default scheduler_heavy --time-limit=1 --quiet \
+    || fail "the scheduled tasks can not be executed"
+
 # Everything must be executed as www-data, so root must not have created any files in the data folder
 [ -z "$(docker exec "$NAME" find uploads ! -user www-data)" ] || fail "the uploads folder contains files not owned by www-data"
 

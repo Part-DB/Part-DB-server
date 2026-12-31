@@ -203,6 +203,7 @@ EOF
 
 COPY ./.docker/symfony.conf /etc/apache2/sites-available/symfony.conf
 COPY --chmod=755 ./.docker/healthcheck.sh /usr/local/bin/partdb-healthcheck
+COPY --chmod=755 ./.docker/partdb-scheduler.sh /usr/local/bin/partdb-scheduler
 COPY ./.docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 
 # ---

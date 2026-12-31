@@ -95,6 +95,11 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 	# Create the file watched by FrankenPHP (see worker.Caddyfile), which is rewritten to restart the workers
 	mkdir -p var/frankenphp
 	touch var/frankenphp/frankenphp_restart.trigger
+
+	# Execute scheduled tasks in the background, but only if the web server is started (and not another command)
+	if [ "$1" = 'frankenphp' ] && { [ "${SCHEDULER_CONSUMER:-1}" = "1" ] || [ "$SCHEDULER_CONSUMER" = "true" ]; }; then
+		partdb-scheduler &
+	fi
 fi
 
 exec docker-php-entrypoint "$@"

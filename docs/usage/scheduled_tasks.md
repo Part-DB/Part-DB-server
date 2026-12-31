@@ -16,7 +16,17 @@ to list the tasks. It shows the time of the next check, not the interval from th
 
 ## How the tasks are executed
 
-### Browser requests (default)
+### Docker images
+
+The official docker images execute due tasks (including heavy ones) in the background automatically, by starting the
+messenger consumer every 15 minutes. You do not have to configure anything. The following env variables are available:
+
+* `SCHEDULER_CONSUMER` (default `1`): Set to `0` to not start the consumer. Light tasks are then executed by browser requests.
+* `SCHEDULER_CONSUMER_INTERVAL` (default `900`): The time between two starts of the consumer in seconds.
+
+The options below are only relevant for other installation types.
+
+### Browser requests (default without docker)
 
 Without any further configuration, Part-DB checks at most once a minute after a request, whether a task is due, and executes
 it after the page was sent to the browser. Therefore, tasks are only executed if somebody uses Part-DB.

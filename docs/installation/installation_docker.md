@@ -438,6 +438,12 @@ The Part-DB docker image compresses responses with Brotli or gzip out of the box
 supports), so you do not have to configure anything for it. If you use a reverse proxy in front of the container, it
 does not need to compress the responses again.
 
+## Scheduled tasks
+
+Both images execute [scheduled tasks](../usage/scheduled_tasks.md), like the update of the currency exchange rates, in the
+background automatically. No additional container or cronjob is required. Set the env variable `SCHEDULER_CONSUMER=0` to
+disable this.
+
 ## Running console commands
 
 You can run the console commands described in README by

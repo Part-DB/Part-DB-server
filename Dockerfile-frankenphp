@@ -137,6 +137,7 @@ COPY --link .docker/mariadb-client.cnf /etc/mysql/conf.d/partdb-client.cnf
 COPY --link .docker/frankenphp/conf.d/app.ini $PHP_INI_DIR/conf.d/
 COPY --chmod=755 .docker/frankenphp/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 COPY --chmod=755 .docker/healthcheck.sh /usr/local/bin/partdb-healthcheck
+COPY --chmod=755 .docker/partdb-scheduler.sh /usr/local/bin/partdb-scheduler
 COPY --link .docker/frankenphp/Caddyfile /etc/caddy/Caddyfile
 COPY --link .docker/frankenphp/conf.d/app.prod.ini $PHP_INI_DIR/conf.d/
 COPY --link .docker/frankenphp/worker.Caddyfile /etc/caddy/worker.Caddyfile

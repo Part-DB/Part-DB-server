@@ -116,5 +116,14 @@ if [ "${1#-}" != "$1" ]; then
 	set -- apache2-foreground "$@"
 fi
 
+# Execute scheduled tasks in the background, but only if the web server is started (and not another command)
+case "$1" in
+	*apache2-foreground)
+		if [ "${SCHEDULER_CONSUMER:-1}" = "1" ] || [ "$SCHEDULER_CONSUMER" = "true" ]; then
+			sudo -E -u www-data partdb-scheduler &
+		fi
+		;;
+esac
+
 # Pass to the original entrypoint
 exec "$@"
