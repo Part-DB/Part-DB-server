@@ -136,6 +136,7 @@ class CheckRequirementsCommand extends Command
 
         try {
             $problem = $this->databaseVersionChecker->getProblem();
+            $warning = $this->databaseVersionChecker->getWarning();
         } catch (DBALException $exception) {
             //The database might not be configured yet, when this command is executed during the installation
             $io->warning('Could not connect to the database to check its version: '.$exception->getMessage());
@@ -144,6 +145,8 @@ class CheckRequirementsCommand extends Command
 
         if ($problem !== null) {
             $io->error($problem);
+        } elseif ($warning !== null) {
+            $io->warning($warning);
         } elseif (!$only_issues) {
             $io->success('The version of the database server is supported.');
         }

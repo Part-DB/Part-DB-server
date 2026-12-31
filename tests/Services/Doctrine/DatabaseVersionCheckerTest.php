@@ -79,8 +79,24 @@ final class DatabaseVersionCheckerTest extends TestCase
         self::assertStringContainsString($detected.'.', $problem);
     }
 
+    public function testWarningForToleratedVersions(): void
+    {
+        foreach (['10.7.1-MariaDB' => '10.7.1', '5.5.5-10.10.7-MariaDB' => '10.10.7'] as $version => $detected) {
+            $checker = $this->createChecker('mysql', $version);
+            self::assertNull($checker->getProblem());
+            self::assertStringContainsString('MariaDB '.$detected.', which is not officially supported', (string) $checker->getWarning());
+            self::assertStringContainsString('version 10.11 or newer', (string) $checker->getWarning());
+        }
+
+        //No warning for supported versions, and for rejected ones, as these are already reported as problem
+        foreach (['10.11.6-MariaDB', '8.0.35', '10.6.18-MariaDB', '5.7.44', 'unknown'] as $version) {
+            self::assertNull($this->createChecker('mysql', $version)->getWarning(), $version);
+        }
+    }
+
     public function testSQLiteIsAlwaysSupported(): void
     {
+        self::assertNull($this->createChecker('sqlite', '3.7.0')->getWarning());
         self::assertNull($this->createChecker('sqlite', '3.7.0')->getProblem());
     }
 
