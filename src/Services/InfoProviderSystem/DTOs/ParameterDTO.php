@@ -68,7 +68,7 @@ readonly class ParameterDTO
 
         //If the value is just a number, we assume thats the typical value
         //Codes with leading zeros (like the package size 0402) are not numbers and must be kept as text
-        if (is_float($value) || (is_numeric($value) && preg_match('/^0\d/', $value) !== 1)) {
+        if (is_float($value) || (is_numeric($value) && preg_match('/^\s*0\d/', $value) !== 1)) {
             return new self($name, value_text: $value_text, value_typ: (float) $value, unit: $unit, symbol: $symbol,
                 group: $group);
         }

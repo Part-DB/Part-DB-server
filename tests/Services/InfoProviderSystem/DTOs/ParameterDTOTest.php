@@ -243,7 +243,7 @@ final class ParameterDTOTest extends TestCase
         ];
 
         //Fractions, dimensions and codes with leading zeros are not a single number and must be kept as text
-        foreach (['1/4W', '1/2', '10x10mm', '2 x 5', '0402'] as $value) {
+        foreach (['1/4W', '1/2', '10x10mm', '2 x 5', '0402', ' 0402'] as $value) {
             yield [
                 new ParameterDTO('test', value_text: $value, symbol: 'm', group: 'test'),
                 'test',
