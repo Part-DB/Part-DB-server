@@ -23,16 +23,18 @@ declare(strict_types=1);
 namespace App\Tests\Services\System;
 
 use App\Entity\PriceInformations\Currency;
+use App\Scheduler\AsConfigurableTask;
 use App\Services\System\ScheduledTaskTracker;
+use App\Settings\SystemSettings\LocalizationSettings;
 use App\Settings\SystemSettings\ScheduledTaskInterval;
 use App\Settings\SystemSettings\ScheduledTasksSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Jbtronics\SettingsBundle\Manager\SettingsHydratorInterface;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use Jbtronics\SettingsBundle\Metadata\MetadataManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -48,8 +50,8 @@ final class ScheduledTaskTrackerTest extends KernelTestCase
         self::bootKernel();
         $this->clock = new MockClock('2026-01-01 12:00:00');
         $this->tracker = new ScheduledTaskTracker(self::getContainer()->get(ManagerRegistry::class),
-            self::getContainer()->get(ScheduledTasksSettings::class), self::getContainer()->get(SettingsHydratorInterface::class),
-            self::getContainer()->get(MetadataManagerInterface::class), $this->clock, new NullLogger());
+            self::getContainer()->get(SettingsManagerInterface::class), self::getContainer()->get(SettingsHydratorInterface::class),
+            self::getContainer()->get(MetadataManagerInterface::class), $this->clock);
     }
 
     public function testDisabledTaskIsNeverExecuted(): void
@@ -87,8 +89,7 @@ final class ScheduledTaskTrackerTest extends KernelTestCase
 
     public function testFailedTaskIsRepeatedAfterOneDay(): void
     {
-        $fail = static fn () => throw new \RuntimeException('Not reachable');
-        self::assertTrue($this->tracker->runIfDue('test', static fn () => ScheduledTaskInterval::MONTHLY, $fail));
+        $this->tracker->saveRun('test', $this->clock->now(), 5, 'Not reachable');
 
         $state = $this->tracker->getState('test');
         self::assertNotNull($state);
@@ -108,26 +109,20 @@ final class ScheduledTaskTrackerTest extends KernelTestCase
 
     public function testFailureWithClosedEntityManagerIsSaved(): void
     {
-        $task = static function (): void {
-            $manager = self::getContainer()->get(ManagerRegistry::class)->getManager();
-            self::assertInstanceOf(EntityManagerInterface::class, $manager);
-            $manager->close();
-            throw new \RuntimeException('Flush failed');
-        };
-        self::assertTrue($this->tracker->runIfDue('test', static fn () => ScheduledTaskInterval::DAILY, $task));
+        $manager = self::getContainer()->get(ManagerRegistry::class)->getManager();
+        self::assertInstanceOf(EntityManagerInterface::class, $manager);
+        $manager->close();
+        $this->tracker->saveRun('test', $this->clock->now(), 5, 'Flush failed');
 
         self::assertSame('Flush failed', $this->tracker->getState('test')?->getError());
     }
 
     public function testUnfinishedChangesOfFailedTaskAreNotSaved(): void
     {
-        $task = static function (): void {
-            $currency = (new Currency())->setName('Unfinished');
-            $currency->setIsoCode('XTS');
-            self::getContainer()->get(ManagerRegistry::class)->getManager()->persist($currency);
-            throw new \RuntimeException('Failed');
-        };
-        self::assertTrue($this->tracker->runIfDue('test', static fn () => ScheduledTaskInterval::DAILY, $task));
+        $currency = (new Currency())->setName('Unfinished');
+        $currency->setIsoCode('XTS');
+        self::getContainer()->get(ManagerRegistry::class)->getManager()->persist($currency);
+        $this->tracker->saveRun('test', $this->clock->now(), 5, 'Failed');
 
         self::assertNull(self::getContainer()->get(EntityManagerInterface::class)->getRepository(Currency::class)->findOneBy(['name' => 'Unfinished']));
     }
@@ -139,10 +134,22 @@ final class ScheduledTaskTrackerTest extends KernelTestCase
         self::assertTrue($this->runTask(ScheduledTaskInterval::DAILY));
     }
 
+    public function testWrongPropertyTypeIsRejected(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->tracker->isDue(new AsConfigurableTask('test', LocalizationSettings::class, 'locale'));
+    }
+
     private function runTask(ScheduledTaskInterval $interval): bool
     {
-        return $this->tracker->runIfDue('test', static fn () => $interval, function (): void {
-            ++$this->executed;
-        });
+        self::getContainer()->get(SettingsManagerInterface::class)->get(ScheduledTasksSettings::class)->exchangeRates = $interval;
+        if (!$this->tracker->isDue(new AsConfigurableTask('test', ScheduledTasksSettings::class, 'exchangeRates'))) {
+            return false;
+        }
+
+        ++$this->executed;
+        $this->tracker->saveRun('test', $this->clock->now(), 5, null);
+
+        return true;
     }
 }

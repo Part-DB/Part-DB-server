@@ -23,24 +23,18 @@ declare(strict_types=1);
 namespace App\Scheduler;
 
 use App\Entity\PriceInformations\Currency;
-use App\Services\System\ScheduledTaskTracker;
 use App\Services\Tools\BulkExchangeRateUpdater;
 use App\Settings\SystemSettings\ScheduledTasksSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Scheduler\Attribute\AsPeriodicTask;
 
 /**
  * Updates the exchange rates of all currencies in the interval chosen in the settings.
  */
-#[AsPeriodicTask(frequency: '1 hour')]
+#[AsConfigurableTask(key: 'update_exchange_rates', settings: ScheduledTasksSettings::class, property: 'exchangeRates')]
 final readonly class UpdateExchangeRatesTask
 {
-    /** The name under which the state of this task is saved */
-    public const string NAME = 'update_exchange_rates';
-
     public function __construct(
-        private ScheduledTaskTracker $tracker,
         private EntityManagerInterface $entityManager,
         private BulkExchangeRateUpdater $bulkExchangeRateUpdater,
         private LoggerInterface $logger,
@@ -48,11 +42,6 @@ final readonly class UpdateExchangeRatesTask
     }
 
     public function __invoke(): void
-    {
-        $this->tracker->runIfDue(self::NAME, static fn (ScheduledTasksSettings $settings) => $settings->exchangeRates, $this->updateAll(...));
-    }
-
-    private function updateAll(): void
     {
         $currencies = $this->entityManager->getRepository(Currency::class)->findAll();
         $errors = $this->bulkExchangeRateUpdater->update($currencies);

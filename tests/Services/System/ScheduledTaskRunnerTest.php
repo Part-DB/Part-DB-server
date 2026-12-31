@@ -30,11 +30,15 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Scheduler\Event\FailureEvent;
+use Symfony\Component\Scheduler\Event\PostRunEvent;
+use Symfony\Component\Scheduler\Event\PreRunEvent;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
@@ -50,6 +54,7 @@ final class ScheduledTaskRunnerTest extends TestCase
     private int $executed = 0;
     private int $cleared = 0;
     private bool $fail = false;
+    private EventDispatcher $eventDispatcher;
 
     protected function setUp(): void
     {
@@ -57,6 +62,7 @@ final class ScheduledTaskRunnerTest extends TestCase
         $this->cache = new ArrayAdapter();
         $this->lockFactory = new LockFactory(new InMemoryStore());
         $this->tokenStorage = new TokenStorage();
+        $this->eventDispatcher = new EventDispatcher();
     }
 
     public function testRunsOnlyDueTasks(): void
@@ -120,6 +126,39 @@ final class ScheduledTaskRunnerTest extends TestCase
         self::assertSame(1, $this->executed);
     }
 
+    public function testCancelledTaskIsNotExecuted(): void
+    {
+        $this->createRunner()->runDueTasks();
+        $this->clock->modify('+25 hours');
+
+        $this->eventDispatcher->addListener(PreRunEvent::class, static fn (PreRunEvent $event) => $event->shouldCancel(true));
+        $this->eventDispatcher->addListener(PostRunEvent::class, static fn () => self::fail('A cancelled task has no result'));
+        self::assertSame(0, $this->createRunner()->runDueTasks());
+        self::assertSame(0, $this->executed);
+    }
+
+    public function testDispatchesResultEvents(): void
+    {
+        $events = [];
+        foreach ([PreRunEvent::class, PostRunEvent::class, FailureEvent::class] as $class) {
+            $this->eventDispatcher->addListener($class, static function (object $event) use (&$events): void {
+                $events[] = $event::class;
+            });
+        }
+        $this->createRunner()->runDueTasks();
+        self::assertSame([], $events);
+
+        $this->clock->modify('+25 hours');
+        $this->createRunner()->runDueTasks();
+        self::assertSame([PreRunEvent::class, PostRunEvent::class], $events);
+
+        $events = [];
+        $this->fail = true;
+        $this->clock->modify('+25 hours');
+        $this->createRunner()->runDueTasks();
+        self::assertSame([PreRunEvent::class, FailureEvent::class], $events);
+    }
+
     private function createRunner(): ScheduledTaskRunner
     {
         $schedule = (new Schedule())
@@ -146,6 +185,6 @@ final class ScheduledTaskRunnerTest extends TestCase
         $registry->method('getManager')->willReturn($entityManager);
 
         return new ScheduledTaskRunner($schedule, $bus, $this->clock, $registry, $this->tokenStorage,
-            new RequestContextHelper(new RequestStack(), new ConsoleInfoHelper()), new NullLogger());
+            new RequestContextHelper(new RequestStack(), new ConsoleInfoHelper()), $this->eventDispatcher, new NullLogger());
     }
 }

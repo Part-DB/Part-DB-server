@@ -22,15 +22,21 @@ declare(strict_types=1);
 
 namespace App\Services\System;
 
+use App\Scheduler\AsConfigurableTask;
 use App\Services\LogSystem\RequestContextHelper;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Scheduler\Event\FailureEvent;
+use Symfony\Component\Scheduler\Event\PostRunEvent;
+use Symfony\Component\Scheduler\Event\PreRunEvent;
 use Symfony\Component\Scheduler\Generator\MessageGenerator;
 use Symfony\Component\Scheduler\Messenger\ScheduledStamp;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
@@ -39,10 +45,11 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 /**
  * Executes the due tasks of the default schedule within the current process, without a messenger consumer.
  * The state and the lock of the schedule are shared with the consumer, so no task is executed twice.
+ * Heavy tasks are part of a different schedule, and therefore never executed here.
  */
 class ScheduledTaskRunner
 {
-    public const string SCHEDULE_NAME = 'default';
+    public const string SCHEDULE_NAME = AsConfigurableTask::SCHEDULE_DEFAULT;
     public const string TRANSPORT_NAME = 'scheduler_'.self::SCHEDULE_NAME;
 
     public function __construct(
@@ -52,6 +59,7 @@ class ScheduledTaskRunner
         private readonly ManagerRegistry $managerRegistry,
         #[Autowire(service: 'security.untracked_token_storage')] private readonly TokenStorageInterface $tokenStorage,
         private readonly RequestContextHelper $requestContextHelper,
+        private readonly EventDispatcherInterface $eventDispatcher,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -70,12 +78,20 @@ class ScheduledTaskRunner
 
         try {
             foreach ($generator->getMessages() as $context => $message) {
-                ++$count;
                 $this->isolateFromRequest();
+
+                //The scheduler only dispatches its events within a messenger consumer, so this has to be done here
+                $preRunEvent = new PreRunEvent($this->scheduleProvider, $context, $message);
+                $this->eventDispatcher->dispatch($preRunEvent);
+                if ($preRunEvent->shouldCancel()) {
+                    continue;
+                }
+
+                ++$count;
 
                 try {
                     //The ReceivedStamp ensures that the message is handled directly and not sent to a transport
-                    $this->messageBus->dispatch(Envelope::wrap($message, [
+                    $envelope = $this->messageBus->dispatch(Envelope::wrap($message, [
                         new ScheduledStamp($context),
                         new ReceivedStamp(self::TRANSPORT_NAME),
                     ]));
@@ -84,7 +100,12 @@ class ScheduledTaskRunner
                         'message' => $exception->getMessage(),
                         'exception' => $exception,
                     ]);
+                    $this->eventDispatcher->dispatch(new FailureEvent($this->scheduleProvider, $context, $message, $exception));
+                    continue;
                 }
+
+                $this->eventDispatcher->dispatch(new PostRunEvent($this->scheduleProvider, $context, $message,
+                    $envelope->last(HandledStamp::class)?->getResult()));
             }
         } finally {
             //In worker mode the lock object outlives the request and would block all other processes

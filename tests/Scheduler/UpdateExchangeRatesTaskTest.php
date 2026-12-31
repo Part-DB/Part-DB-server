@@ -25,9 +25,6 @@ namespace App\Tests\Scheduler;
 use App\Entity\PriceInformations\Currency;
 use App\Scheduler\UpdateExchangeRatesTask;
 use App\Services\Tools\ExchangeRateUpdater;
-use App\Services\System\ScheduledTaskTracker;
-use App\Settings\SystemSettings\ScheduledTaskInterval;
-use App\Settings\SystemSettings\ScheduledTasksSettings;
 use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
@@ -37,13 +34,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class UpdateExchangeRatesTaskTest extends KernelTestCase
 {
     private EntityManagerInterface $entityManager;
-    private ScheduledTasksSettings $settings;
 
     protected function setUp(): void
     {
         self::bootKernel();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->settings = self::getContainer()->get(ScheduledTasksSettings::class);
 
         $updater = $this->createStub(ExchangeRateUpdater::class);
         $updater->method('update')->willReturnCallback(static function (Currency $currency): Currency {
@@ -68,23 +63,13 @@ final class UpdateExchangeRatesTaskTest extends KernelTestCase
         }
     }
 
-    public function testDoesNothingIfDisabled(): void
-    {
-        $this->settings->exchangeRates = ScheduledTaskInterval::DISABLED;
-        self::getContainer()->get(UpdateExchangeRatesTask::class)();
-
-        self::assertNull($this->getRate('USD'));
-    }
-
     public function testUpdatesAllSupportedCurrencies(): void
     {
-        $this->settings->exchangeRates = ScheduledTaskInterval::DAILY;
+        //One unsupported currency is not a failure
         self::getContainer()->get(UpdateExchangeRatesTask::class)();
 
         self::assertSame(0.5, $this->getRate('USD'));
         self::assertNull($this->getRate('CHF'));
-        //One unsupported currency is not a failure
-        self::assertTrue(self::getContainer()->get(ScheduledTaskTracker::class)->getState(UpdateExchangeRatesTask::NAME)?->isSuccessful());
     }
 
     public function testFailsIfNoCurrencyCouldBeUpdated(): void
@@ -92,11 +77,8 @@ final class UpdateExchangeRatesTaskTest extends KernelTestCase
         $this->entityManager->remove($this->entityManager->getRepository(Currency::class)->findOneBy(['iso_code' => 'USD']));
         $this->entityManager->flush();
 
-        $this->settings->exchangeRates = ScheduledTaskInterval::DAILY;
+        $this->expectExceptionMessage('Not supported');
         self::getContainer()->get(UpdateExchangeRatesTask::class)();
-
-        $state = self::getContainer()->get(ScheduledTaskTracker::class)->getState(UpdateExchangeRatesTask::NAME);
-        self::assertStringContainsString('Not supported', (string) $state?->getError());
     }
 
     private function getRate(string $isoCode): ?float

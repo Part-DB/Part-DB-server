@@ -23,20 +23,17 @@ declare(strict_types=1);
 namespace App\Services\System;
 
 use App\Entity\System\ScheduledTaskState;
+use App\Scheduler\AsConfigurableTask;
 use App\Settings\SystemSettings\ScheduledTaskInterval;
-use App\Settings\SystemSettings\ScheduledTasksSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Jbtronics\SettingsBundle\Manager\SettingsHydratorInterface;
+use Jbtronics\SettingsBundle\Manager\SettingsManagerInterface;
 use Jbtronics\SettingsBundle\Metadata\MetadataManagerInterface;
 use Psr\Clock\ClockInterface;
-use Psr\Log\LoggerInterface;
 
 /**
- * Executes scheduled tasks in the interval chosen in the settings, and remembers the result of the last run.
- *
- * The schedule itself only triggers the tasks every hour. It must not depend on the settings, as a running messenger
- * consumer builds it only once.
+ * Decides if a scheduled task is due according to the interval chosen in the settings, and remembers the result of its last run.
  */
 final readonly class ScheduledTaskTracker
 {
@@ -47,69 +44,24 @@ final readonly class ScheduledTaskTracker
 
     public function __construct(
         private ManagerRegistry $managerRegistry,
-        private ScheduledTasksSettings $settings,
+        private SettingsManagerInterface $settingsManager,
         private SettingsHydratorInterface $settingsHydrator,
         private MetadataManagerInterface $settingsMetadata,
         private ClockInterface $clock,
-        private LoggerInterface $logger,
     ) {
     }
 
     /**
-     * Executes the task, if its last run is long enough ago. Exceptions of the task are logged and saved, but not thrown.
-     * @param  string  $name The unique name of the task, under which its state is saved
-     * @param  \Closure(ScheduledTasksSettings): ScheduledTaskInterval  $interval Selects the interval of the task from the settings
-     * @param  \Closure(): void  $task
-     * @return bool True if the task was executed (even if it failed)
+     * Whether the task has to be executed now, according to the interval in the settings and its last run.
      */
-    public function runIfDue(string $name, \Closure $interval, \Closure $task): bool
+    public function isDue(AsConfigurableTask $task): bool
     {
-        if (!$this->isDue($name, $interval($this->loadSettings()))) {
-            return false;
-        }
-
-        $start = $this->clock->now();
-        $timer = hrtime(true);
-        $error = null;
-
-        try {
-            $task();
-        } catch (\Throwable $exception) {
-            $error = $exception->getMessage() !== '' ? $exception->getMessage() : $exception::class;
-            $this->logger->error('Scheduled task {task} failed: {message}', [
-                'task' => $name,
-                'message' => $error,
-                'exception' => $exception,
-            ]);
-        }
-
-        $this->saveState($name, $start, intdiv(hrtime(true) - $timer, 1_000_000), $error);
-
-        return true;
-    }
-
-    public function getState(string $name): ?ScheduledTaskState
-    {
-        return $this->managerRegistry->getManager()->find(ScheduledTaskState::class, $name);
-    }
-
-    /**
-     * The settings cache keeps its values in memory, so a running messenger consumer would not notice changed intervals.
-     */
-    private function loadSettings(): ScheduledTasksSettings
-    {
-        return $this->settingsHydrator->hydrate($this->settings,
-            $this->settingsMetadata->getSettingsMetadata(ScheduledTasksSettings::class), ignoreCache: true);
-    }
-
-    private function isDue(string $name, ScheduledTaskInterval $interval): bool
-    {
-        $seconds = $interval->getSeconds();
+        $seconds = $this->getInterval($task)->getSeconds();
         if ($seconds === null) {
             return false;
         }
 
-        $state = $this->getState($name);
+        $state = $this->getState($task->key);
         if ($state === null) {
             return true;
         }
@@ -124,7 +76,34 @@ final readonly class ScheduledTaskTracker
         return $elapsed < 0 || $elapsed >= $seconds - self::TOLERANCE;
     }
 
-    private function saveState(string $name, \DateTimeImmutable $start, int $duration, ?string $error): void
+    public function getState(string $key): ?ScheduledTaskState
+    {
+        return $this->managerRegistry->getManager()->find(ScheduledTaskState::class, $key);
+    }
+
+    /**
+     * The settings cache keeps its values in memory, so a running messenger consumer would not notice changed intervals.
+     */
+    private function getInterval(AsConfigurableTask $task): ScheduledTaskInterval
+    {
+        $settings = $this->settingsHydrator->hydrate($this->settingsManager->get($task->settings),
+            $this->settingsMetadata->getSettingsMetadata($task->settings), ignoreCache: true);
+        $interval = (new \ReflectionProperty($settings, $task->property))->getValue($settings);
+
+        if (!$interval instanceof ScheduledTaskInterval) {
+            throw new \LogicException(sprintf('The property %s::$%s must be a %s.', $task->settings, $task->property, ScheduledTaskInterval::class));
+        }
+
+        return $interval;
+    }
+
+    /**
+     * Saves the result of a run.
+     * @param  string  $key The key of the task
+     * @param  int  $duration The duration in milliseconds
+     * @param  string|null  $error Null, if the run was successful
+     */
+    public function saveRun(string $key, \DateTimeImmutable $start, int $duration, ?string $error): void
     {
         $manager = $this->managerRegistry->getManager();
         if ($error !== null) {
@@ -136,9 +115,9 @@ final readonly class ScheduledTaskTracker
             }
         }
 
-        $state = $manager->find(ScheduledTaskState::class, $name);
+        $state = $manager->find(ScheduledTaskState::class, $key);
         if ($state === null) {
-            $manager->persist(new ScheduledTaskState($name, $start, $duration, $error));
+            $manager->persist(new ScheduledTaskState($key, $start, $duration, $error));
         } else {
             $state->update($start, $duration, $error);
         }

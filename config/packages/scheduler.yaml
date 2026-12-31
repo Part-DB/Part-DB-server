@@ -3,10 +3,16 @@ scheduler:
     use_messenger_routing: true
 
     schedules:
-        # Tasks are added with the #[AsCronTask] and #[AsPeriodicTask] attributes (see src/Scheduler).
+        # Tasks are added with the #[AsConfigurableTask] attribute (see src/Scheduler).
+        # Remember the last runs, and run tasks missed in the meantime only once.
+
         # This schedule is also executed after browser requests (see ScheduledTasksBrowserFallbackSubscriber), so it must
-        # only contain short tasks. Use a different schedule for long-running tasks (e.g. backups).
+        # only contain short tasks.
         default:
-            # Remember the last runs, and run tasks missed in the meantime only once
+            stateful: true
+            process_only_last_missed_run: true
+
+        # Long-running tasks (heavy: true), which are only executed by a messenger consumer
+        heavy:
             stateful: true
             process_only_last_missed_run: true

@@ -21,6 +21,9 @@ to list the tasks. It shows the time of the next check, not the interval from th
 Without any further configuration, Part-DB checks at most once a minute after a request, whether a task is due, and executes
 it after the page was sent to the browser. Therefore, tasks are only executed if somebody uses Part-DB.
 
+Heavy tasks, which can take longer than a few seconds, are never executed this way. They require a cronjob or a permanently
+running consumer (see below). Currently, there are no such tasks.
+
 If PHP is run as Apache module (`mod_php`), the browser might show the page as loading until the task has finished. PHP-FPM
 and FrankenPHP do not have this problem. You can disable this mechanism by setting the env variable
 `SCHEDULER_BROWSER_FALLBACK` to `0`.
@@ -31,7 +34,7 @@ To be independent of browser requests, call the messenger consumer regularly. Mi
 not have to run all the time. Add this to the crontab of the webserver user (e.g. with `sudo crontab -u www-data -e`):
 
 ```
-*/15 * * * * cd /var/www/partdb && php bin/console messenger:consume scheduler_default --time-limit=10 --quiet
+*/15 * * * * cd /var/www/partdb && php bin/console messenger:consume scheduler_default scheduler_heavy --time-limit=10 --quiet
 ```
 
 ### Permanently running consumer
@@ -40,7 +43,7 @@ Alternatively, run the consumer permanently as the webserver user, using a proce
 which starts it again when it exits:
 
 ```
-php bin/console messenger:consume scheduler_default --time-limit=3600
+php bin/console messenger:consume scheduler_default scheduler_heavy --time-limit=3600
 ```
 
 The time limit is important, as a running consumer notices changed intervals, but no other changed settings and

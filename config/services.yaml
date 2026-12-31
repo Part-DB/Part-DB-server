@@ -135,6 +135,19 @@ services:
         arguments:
             $acknowledgeInsecureAlgorithm: true
 
+    ####################################################################################################################
+    # Scheduled tasks
+    ####################################################################################################################
+    app.schedule_provider.default:
+        class: App\Scheduler\ScheduleProvider
+        tags:
+            - scheduler.schedule_provider: { name: default }
+
+    app.schedule_provider.heavy:
+        class: App\Scheduler\ScheduleProvider
+        tags:
+            - scheduler.schedule_provider: { name: heavy }
+
 
 when@test: &test
     services:
