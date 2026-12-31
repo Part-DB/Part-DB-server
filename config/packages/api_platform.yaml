@@ -36,7 +36,7 @@ api_platform:
   use_symfony_listeners: true
 
   serializer:
-    # Change this to false later, to remove the hydra prefix on the API
+    # Without the prefix all JSON-LD clients would break (e.g. "hydra:member" becomes "member"), for no functional benefit
     hydra_prefix: true
 
   mcp:

@@ -147,6 +147,23 @@ final class McpPartWriteTest extends WebTestCase
         self::assertNull($this->getPart()->getEdaInfo()->getReferencePrefix());
     }
 
+    public function testTagsAreAListOfNames(): void
+    {
+        $this->update(['tags' => ['SMD', 'test']]);
+        self::assertSame(['SMD', 'test'], $this->getPart()->getTagNames());
+
+        //The format of Part-DB 2.x and names with a comma are rejected, and must not remove the existing tags
+        foreach (['Resistor,THT', ['Resistor,THT']] as $invalid) {
+            $response = $this->send($this->toolCall(3, 'update_part', ['id' => $this->partId, 'tags' => $invalid]));
+            self::assertTrue(isset($response['error']) || ($response['result']['isError'] ?? false), json_encode($response, JSON_THROW_ON_ERROR));
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+            self::assertSame(['SMD', 'test'], $this->getPart()->getTagNames());
+        }
+
+        $this->update(['tags' => null]);
+        self::assertSame([], $this->getPart()->getTagNames());
+    }
+
     public static function invalidArgumentsProvider(): iterable
     {
         yield 'unknown field' => ['update_part', ['descriptoin' => 'test'], 'descriptoin'];

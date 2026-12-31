@@ -80,7 +80,7 @@ final class TagEndpointTest extends CrudEndpointTestCase
 
         //Renaming a tag renames it on all parts
         self::createAuthenticatedClient()->request('GET', '/api/parts/2');
-        self::assertJsonContains(['tags' => 'Renamed,test']);
+        self::assertJsonContains(['tags' => ['Renamed', 'test']]);
     }
 
     public function testDeleteItem(): void
@@ -106,13 +106,13 @@ final class TagEndpointTest extends CrudEndpointTestCase
         self::assertResponseStatusCodeSame(409);
 
         self::createAuthenticatedClient()->request('GET', '/api/parts/2');
-        self::assertJsonContains(['tags' => 'Part2,test']);
+        self::assertJsonContains(['tags' => ['Part2', 'test']]);
     }
 
     public function testTooLongTagNamesOfPartsAreRejected(): void
     {
         self::createAuthenticatedClient()->request('PATCH', '/api/parts/2', [
-            'json' => ['tags' => 'test, '.str_repeat('a', 256)],
+            'json' => ['tags' => ['test', str_repeat('a', 256)]],
             'headers' => ['Content-Type' => 'application/merge-patch+json'],
         ]);
         self::assertResponseStatusCodeSame(422);

@@ -46,7 +46,7 @@ final readonly class CreatePartInput extends AbstractPartWriteInput
         ?float $minAmount,
         ?int $partUnitId,
         ?bool $needsReview,
-        ?string $tags,
+        ?array $tags,
         ?float $mass,
         ?string $ipn,
         ?int $partCustomStateId,

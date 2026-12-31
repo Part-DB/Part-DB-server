@@ -56,7 +56,7 @@ abstract readonly class AbstractPartWriteInput
      * @param float|null  $minAmount                    Pass null to reset to 0.
      * @param int|null    $partUnitId                  Pass null to remove the measurement unit (falls back to plain quantities).
      * @param bool|null   $needsReview                 Pass null to reset to false.
-     * @param string|null $tags                        Pass null (or "") to clear all tags.
+     * @param string[]|null $tags                      The names of all tags of the part, tags not contained are removed. Pass null (or []) to clear all tags.
      * @param float|null  $mass                         Pass null to clear (mass becomes unknown).
      * @param string|null $ipn                         Pass null to clear the internal part number.
      * @param int|null    $partCustomStateId           Pass null to remove the custom state.
@@ -86,7 +86,7 @@ abstract readonly class AbstractPartWriteInput
         public ?float $minAmount,
         public ?int $partUnitId,
         public ?bool $needsReview,
-        public ?string $tags,
+        public ?array $tags,
         public ?float $mass,
         public ?string $ipn,
         public ?int $partCustomStateId,
@@ -130,7 +130,7 @@ abstract readonly class AbstractPartWriteInput
      *     minAmount: float|null,
      *     partUnitId: int|null,
      *     needsReview: bool|null,
-     *     tags: string|null,
+     *     tags: list<string>|null,
      *     mass: float|null,
      *     ipn: string|null,
      *     partCustomStateId: int|null,
@@ -162,7 +162,7 @@ abstract readonly class AbstractPartWriteInput
             'minAmount' => PartInputHelpers::float($data, 'minAmount'),
             'partUnitId' => PartInputHelpers::int($data, 'partUnitId'),
             'needsReview' => PartInputHelpers::bool($data, 'needsReview'),
-            'tags' => PartInputHelpers::str($data, 'tags'),
+            'tags' => PartInputHelpers::strList($data, 'tags'),
             'mass' => PartInputHelpers::float($data, 'mass'),
             'ipn' => PartInputHelpers::str($data, 'ipn'),
             'partCustomStateId' => PartInputHelpers::int($data, 'partCustomStateId'),

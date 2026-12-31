@@ -46,16 +46,34 @@ final class PartAssociationsEndpointTest extends CrudEndpointTestCase
         $response = $this->_testPostItem([
             "owner" => '/api/parts/1',
             "other" => '/api/parts/2',
-            'type' => 1,
+            'type' => 'compatible',
         ]);
+        self::assertJsonContains(['type' => 'compatible']);
 
         $id = $this->getIdOfCreatedElement($response);
 
         $this->_testGetItem($id);
 
         $this->_testPatchItem($id, [
-            'comment' => 'Test comment'
+            'comment' => 'Test comment',
+            'type' => 'supersedes',
         ]);
+        self::assertJsonContains(['type' => 'supersedes']);
+
+        $response = self::createAuthenticatedClient()->request('GET', $this->getItemPath($id).'?properties[]=comment');
+        self::assertArrayNotHasKey('type', $response->toArray());
+        $response = self::createAuthenticatedClient()->request('GET', $this->getItemPath($id).'?properties[]=type');
+        self::assertSame('supersedes', $response->toArray()['type']);
+
+        //The numbers used by Part-DB 2.x are rejected
+        foreach ([1, 'COMPATIBLE', 'unknown'] as $invalid) {
+            $client = self::createAuthenticatedClient();
+            $client->request('PATCH', $this->getItemPath($id), [
+                'json' => ['type' => $invalid],
+                'headers' => ['Content-Type' => 'application/merge-patch+json'],
+            ]);
+            self::assertContains($client->getResponse()?->getStatusCode(), [400, 422]);
+        }
 
         $this->_testDeleteItem($id);
     }

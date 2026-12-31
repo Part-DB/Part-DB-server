@@ -164,7 +164,7 @@ class CreatePartProcessorTest extends WebTestCase
             'manufacturingStatus' => 'active',
             'minAmount' => 5.0,
             'needsReview' => true,
-            'tags' => 'tag1,tag2',
+            'tags' => ['tag1', 'tag2'],
             'mass' => 1.5,
             'ipn' => 'IPN-MCP-1',
             'partLots' => [
@@ -186,6 +186,7 @@ class CreatePartProcessorTest extends WebTestCase
         $result = $this->processor->process($input, $this->getOperation());
 
         self::assertSame('A description', $result->getDescription());
+        self::assertSame(['tag1', 'tag2'], $result->getTagNames());
         self::assertSame($category, $result->getCategory());
         self::assertCount(1, $result->getPartLots());
         self::assertSame(10.0, $result->getPartLots()->first()->getAmount());

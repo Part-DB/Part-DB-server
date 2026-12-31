@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Parts\PartTraits;
 
+use ApiPlatform\Metadata\ApiProperty;
 use App\Validator\Constraints\FiniteNumber;
 use App\Entity\Parts\InfoProviderReference;
 use App\Entity\Parts\PartCustomState;
@@ -53,8 +54,8 @@ trait AdvancedPropertyTrait
 
     /**
      * @var Collection<int, Tag> The tags assigned to this part.
-     * They are usually assigned and read by their names, through setTags() and getTags(), so the API, the import, the
-     * part form and the info providers keep working with a comma-separated list of tag names.
+     * They are usually assigned and read by their names: The API uses a list of names (see PartTagsNormalizer),
+     * the import, the part form and the info providers a comma-separated text (see getTags() and setTags()).
      */
     #[ORM\ManyToMany(targetEntity: Tag::class, cascade: ['persist'])]
     #[ORM\JoinTable(name: 'parts_tags')]
@@ -130,8 +131,16 @@ trait AdvancedPropertyTrait
 
     /**
      * Gets a comma separated list of the names of the tags, that are assigned to this part.
+     * This is the format used for the import and export of parts. The API uses a list of names instead, see
+     * PartTagsNormalizer.
      */
     #[Groups(['extended', 'full', 'import', 'part:read', 'part:write'])]
+    #[ApiProperty(schema: [
+        'type' => 'array',
+        'items' => ['type' => 'string'],
+        'description' => 'The names of the tags assigned to this part. Tags which do not exist yet are created.',
+        'example' => ['SMD', 'Resistor'],
+    ])]
     #[TagsSelectable]
     public function getTags(): string
     {
@@ -139,11 +148,7 @@ trait AdvancedPropertyTrait
     }
 
     /**
-     * Assigns the tags with the given names to this part, given as a comma separated list.
-     *
-     * Tags which are already assigned are kept, the others are removed. A name without a tag assigned yet is added as
-     * a new tag, which is replaced by the existing tag of that name (compared case-insensitively) when the part is
-     * saved, see TagAssignmentListener.
+     * Assigns the tags with the given names to this part, given as a comma separated list (see setTagNames()).
      *
      * @param string $tags The names of the new tags, separated by commas
      *
@@ -152,9 +157,29 @@ trait AdvancedPropertyTrait
     #[Groups(['extended', 'full', 'import', 'part:write'])]
     public function setTags(string $tags): self
     {
+        return $this->setTagNames(Tag::splitNames($tags));
+    }
+
+    /**
+     * Assigns the tags with the given names to this part.
+     *
+     * Tags which are already assigned are kept, the others are removed. A name without a tag assigned yet is added as
+     * a new tag, which is replaced by the existing tag of that name (compared case-insensitively) when the part is
+     * saved, see TagAssignmentListener.
+     *
+     * @param list<string> $tagNames The names of the new tags. Empty names are ignored, and only the first spelling of
+     *                               names which only differ in case is used.
+     *
+     * @return $this
+     */
+    public function setTagNames(array $tagNames): self
+    {
         $wanted = [];
-        foreach (Tag::splitNames($tags) as $name) {
-            $wanted[Tag::nameKey($name)] = $name;
+        foreach ($tagNames as $name) {
+            $name = Tag::normalizeName($name);
+            if ($name !== '') {
+                $wanted[Tag::nameKey($name)] ??= $name;
+            }
         }
 
         foreach ($this->tagEntities->toArray() as $tag) {
@@ -183,7 +208,11 @@ trait AdvancedPropertyTrait
         $validator = $context->getValidator()->inContext($context)->atPath('tags');
         foreach ($this->tagEntities as $tag) {
             if ($tag->getID() === null) {
-                $validator->validate($tag->getName(), new Length(max: 255));
+                $validator->validate($tag->getName(), [
+                    new Length(max: 255),
+                    //Names given as a list can contain a comma, which is not allowed for tags
+                    new Assert\Regex(pattern: '/,/', message: 'tag.name.no_comma', match: false),
+                ]);
             }
         }
     }

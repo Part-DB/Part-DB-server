@@ -113,11 +113,6 @@ use function in_array;
     schemaName: 'Attachment-Read', property: 'thumbnail_url', type: 'string', nullable: true,
     description: 'The URL to a thumbnail version of this file. This only exists for internal picture attachments.'
 )]
-#[DocumentedAPIProperty(
-    schemaName: 'Attachment-Read', property: 'media_url', type: 'string', nullable: true,
-    description: 'The internal_path if it exists, or otherwise the external_path. Use these properties instead.',
-    deprecationReason: 'Use internal_path and external_path instead'
-)]
 #[QueryParameter(key: ':property', filter: new LikeFilter(), properties: ['name'])]
 #[QueryParameter(key: ':property', filter: EntityFilter::class, properties: ['attachment_type'])]
 #[QueryParameter(key: 'element', filter: AttachmentElementFilter::class)]

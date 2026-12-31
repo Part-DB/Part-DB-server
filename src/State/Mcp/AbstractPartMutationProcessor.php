@@ -143,7 +143,7 @@ abstract class AbstractPartMutationProcessor implements ProcessorInterface
             $part->setNeedsReview($data->needsReview ?? false);
         }
         if ($data->wasProvided('tags')) {
-            $part->setTags($data->tags ?? '');
+            $part->setTagNames($data->tags ?? []);
         }
         if ($data->wasProvided('mass')) {
             $part->setMass($data->mass);

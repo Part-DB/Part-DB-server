@@ -35,7 +35,7 @@ use Doctrine\ORM\QueryBuilder;
 
 /**
  * Filters parts by a tag: only the parts which have the tag with the given name (compared case-insensitively) are
- * returned. Tags are entities of their own, which are exposed as the comma separated "tags" property of a part.
+ * returned. Tags are entities of their own, which are exposed as list of names in the "tags" property of a part.
  */
 final class TagFilter implements FilterInterface, OpenApiParameterFilterInterface
 {

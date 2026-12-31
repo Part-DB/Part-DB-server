@@ -25,6 +25,7 @@ namespace App\Entity\Parts;
 
 use ApiPlatform\Doctrine\Common\Filter\DateFilterInterface;
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -80,6 +81,13 @@ class PartAssociation extends AbstractDBElement implements TimeStampableInterfac
      */
     #[ORM\Column(type: Types::SMALLINT, enumType: AssociationType::class)]
     #[Groups(['part_assoc:read', 'part_assoc:write'])]
+    //The names are used by the AssociationTypeNormalizer, instead of the values stored in the database
+    #[ApiProperty(schema: [
+        'type' => 'string',
+        'enum' => ['other', 'compatible', 'supersedes'],
+        'default' => 'other',
+        'description' => 'The type of this association (how the two parts are related)',
+    ])]
     protected AssociationType $type = AssociationType::OTHER;
 
     /**

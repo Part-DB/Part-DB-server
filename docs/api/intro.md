@@ -130,6 +130,20 @@ For example, you can search the parameters of all elements with the `/api/parame
 `/api/parameters?name=Resistance&value_typical[between]=1000..10000`. The `element` field of the results contains the part
 (or other element) the parameter belongs to. Only parameters of elements you are allowed to read are returned.
 
+## Tags of parts
+
+The `tags` property of a part is a list of the names of its tags, e.g. `"tags": ["Resistor", "SMD"]`. You can write it in the
+same format when creating or updating a part:
+
+* The given list replaces all tags of the part. To add a tag, send the existing tags together with the new one. An empty list
+  (`[]`) removes all tags, and if you omit `tags` when updating a part, its tags stay unchanged.
+* Tags are compared without regard to upper and lower case. If a tag with this name exists already, it is used,
+  otherwise it is created.
+* The name of a tag can not contain a comma.
+
+To get all parts with certain tags, use the `tags` query parameter of the `/api/parts` endpoint. The tags themselves (with
+their color, parent tag, etc.) are available under `/api/tags`.
+
 ## Filter by associated entities
 
 To get all parts with a certain category, manufacturer, etc. you can use the `category`, `manufacturer`, etc. query
