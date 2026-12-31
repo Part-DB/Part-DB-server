@@ -974,24 +974,6 @@ Subelemente werden beim Löschen nach oben verschoben.</target>
         <target>Systemlog</target>
       </segment>
     </unit>
-    <unit id="ihhOK4d" name="log.undo.confirm_title">
-      <notes>
-        <note priority="1">new</note>
-      </notes>
-      <segment state="translated">
-        <source>log.undo.confirm_title</source>
-        <target>Änderung wirklich rückgängig machen / Element wirklich zurücksetzen?</target>
-      </segment>
-    </unit>
-    <unit id="7Cowq9j" name="log.undo.confirm_message">
-      <notes>
-        <note priority="1">new</note>
-      </notes>
-      <segment state="translated">
-        <source>log.undo.confirm_message</source>
-        <target>Wollen Sie wirklich die gegebene Änderung rückgängig machen? / Das Element auf einen alten Versionsstand zurücksetzen?</target>
-      </segment>
-    </unit>
     <unit id="lM5TX19" name="mail.footer.email_sent_by">
       <segment state="translated">
         <source>mail.footer.email_sent_by</source>
@@ -2534,15 +2516,6 @@ Wenn Sie dies fehlerhafterweise gemacht haben oder ein Computer nicht mehr vertr
       <segment state="translated">
         <source>label_generator.no_entities_found</source>
         <target>Keine Elemente gefunden</target>
-      </segment>
-    </unit>
-    <unit id="tcut_xQ" name="log.undo.target_not_found">
-      <notes>
-        <note priority="1">new</note>
-      </notes>
-      <segment state="translated">
-        <source>log.undo.target_not_found</source>
-        <target>Zielelement nicht in Datenbank gefunden!</target>
       </segment>
     </unit>
     <unit id="9PUq9PQ" name="log.undo.revert_success">
@@ -13560,24 +13533,6 @@ Buerklin-API-Authentication-Server:
         <target>Backup herunterladen</target>
       </segment>
     </unit>
-    <unit id="wxtmrnP" name="update_manager.backup.download.password_label">
-      <segment state="translated">
-        <source>update_manager.backup.download.password_label</source>
-        <target>Bestätigen Sie Ihr Passwort zum Herunterladen</target>
-      </segment>
-    </unit>
-    <unit id="MIlTTgL" name="update_manager.backup.download.security_warning">
-      <segment state="translated">
-        <source>update_manager.backup.download.security_warning</source>
-        <target>Backups enthalten sensible Daten, einschließlich Passwort-Hashes und Geheimnisse. Bitte bestätigen Sie Ihr Passwort, um mit dem Download fortzufahren.</target>
-      </segment>
-    </unit>
-    <unit id="kZPHBRt" name="update_manager.backup.download.invalid_password">
-      <segment state="translated">
-        <source>update_manager.backup.download.invalid_password</source>
-        <target>Ungültiges Passwort. Backup-Download verweigert.</target>
-      </segment>
-    </unit>
     <unit id="AZOjnE0" name="update_manager.backup.docker_warning">
       <segment state="translated">
         <source>update_manager.backup.docker_warning</source>
@@ -14010,12 +13965,6 @@ Buerklin-API-Authentication-Server:
         <target>KiCad-Einstellungen für ausgewählte Bauteile schreiben</target>
       </segment>
     </unit>
-    <unit id="2fjEIWv" name="tools.bulk_gen.eda_written">
-      <segment state="translated">
-        <source>tools.bulk_gen.eda_written</source>
-        <target>EDA-Einstellungen geschrieben</target>
-      </segment>
-    </unit>
     <unit id="ls7Uqra" name="tools.bulk_gen.footprint_ph">
       <segment state="translated">
         <source>tools.bulk_gen.footprint_ph</source>
@@ -14038,18 +13987,6 @@ Buerklin-API-Authentication-Server:
       <segment state="translated">
         <source>tools.bulk_gen.generate_attach</source>
         <target>Bilder an ausgewählte Bauteile anhängen</target>
-      </segment>
-    </unit>
-    <unit id="kSqlKsg" name="tools.bulk_gen.attached">
-      <segment state="translated">
-        <source>tools.bulk_gen.attached</source>
-        <target>angehängt</target>
-      </segment>
-    </unit>
-    <unit id="xelX1D." name="tools.bulk_gen.failed">
-      <segment state="translated">
-        <source>tools.bulk_gen.failed</source>
-        <target>fehlgeschlagen</target>
       </segment>
     </unit>
     <unit id="khBAB32" name="part_list.action.group.images">
