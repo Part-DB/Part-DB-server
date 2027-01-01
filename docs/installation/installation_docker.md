@@ -37,6 +37,12 @@ Part-DB is available as two different docker images, which contain the same Part
 The images use different paths inside the container, so you can not just replace the image name to switch between them.
 See [FrankenPHP based image](#frankenphp-based-image) for how to use the FrankenPHP image.
 
+{: .note }
+> The examples use the `3` tag, which follows all releases of the 3.x series, but will never jump to a new major
+> version (which can contain breaking changes and needs manual migration steps) on its own. `latest` always points to the
+> newest release, including future major versions. You can also pin an exact version (e.g. `3.0.0`) or a minor series
+> (e.g. `3.0`).
+
 ## `docker compose`
 
 `docker compose` configures the needed images and automatically creates the needed containers and volumes.
@@ -58,7 +64,7 @@ services:
       - ./public_media:/var/www/html/public/media
       - ./db:/var/www/html/var/db
     restart: unless-stopped
-    image: partdborg/part-db-apache:latest
+    image: partdborg/part-db-apache:3
     environment:
       # Put SQLite database in our mapped folder. You can configure some other kind of database here too.
       - DATABASE_URL=sqlite:///%kernel.project_dir%/var/db/app.db
@@ -171,7 +177,7 @@ services:
       - ./public_media:/var/www/html/public/media
       - ./db:/var/www/html/var/db
     restart: unless-stopped
-    image: partdborg/part-db-apache:latest
+    image: partdborg/part-db-apache:3
     depends_on:
       - database
     environment:
@@ -287,7 +293,7 @@ To enable this feature, add a Watchtower service to your `docker-compose.yaml` a
 services:
   partdb:
     container_name: partdb
-    image: partdborg/part-db-apache:latest
+    image: partdborg/part-db-apache:3
     labels:
       - com.centurylinklabs.watchtower.enable=true
     environment:
@@ -345,7 +351,7 @@ services:
       - ./public_media:/app/public/media
       - ./db:/app/var/db
     restart: unless-stopped
-    image: partdborg/part-db:latest
+    image: partdborg/part-db:3
     environment:
       # Serve Part-DB via HTTP on port 80 for all host names. See below for how to use HTTPS.
       - SERVER_NAME=:80
