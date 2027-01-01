@@ -107,7 +107,7 @@ final readonly class LogDataApplier
                 continue;
             }
 
-            if ($this->isShortened($data)) {
+            if (!$logEntry->isOldDataComplete() && $this->isShortened($data)) {
                 $context->markIncomplete();
                 //Never overwrite the complete text of an existing element with a shortened one
                 if ($context->forSaving && !$logEntry instanceof ElementDeletedLogEntry) {
@@ -246,7 +246,8 @@ final readonly class LogDataApplier
     }
 
     /**
-     * Checks if the given logged value was shortened. Part-DB versions before 3.0 did this with all long texts.
+     * Checks if the given logged value looks like one that was shortened. Part-DB versions before 3.0 did this with all long texts,
+     * so it is only used for entries that are not known to be complete.
      */
     private function isShortened(mixed $data): bool
     {

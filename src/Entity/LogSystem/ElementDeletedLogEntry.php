@@ -87,6 +87,18 @@ class ElementDeletedLogEntry extends AbstractLogEntry implements TimeTravelInter
         return $this;
     }
 
+    public function isOldDataComplete(): bool
+    {
+        return isset($this->extra['k']);
+    }
+
+    public function markOldDataComplete(): static
+    {
+        $this->extra['k'] = true;
+
+        return $this;
+    }
+
     public function hasOldDataInformation(): bool
     {
         return !empty($this->extra['o']);

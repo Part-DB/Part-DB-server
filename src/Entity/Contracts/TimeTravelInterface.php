@@ -32,6 +32,18 @@ interface TimeTravelInterface
     public function hasOldDataInformation(): bool;
 
     /**
+     * Checks if the old data was logged completely. Part-DB versions before 3.0 cut off long texts, which is not
+     * noted in the entry, so this is only true for entries that were marked by markOldDataComplete().
+     */
+    public function isOldDataComplete(): bool;
+
+    /**
+     * Notes that the old data of this entry was logged completely, so texts ending with "..." are no shortened ones.
+     * @return $this
+     */
+    public function markOldDataComplete(): static;
+
+    /**
      * Returns the data the entity had before this log entry.
      */
     public function getOldData(): array;

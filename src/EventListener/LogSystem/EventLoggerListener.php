@@ -383,6 +383,8 @@ class EventLoggerListener
 
         //Do not restrict the length of the old data, otherwise long texts would be cut off when undoing the change
         $logEntry->setOldData($old_data);
+        //Older versions cut off long texts here, which can not be told from the entry otherwise
+        $logEntry->markOldDataComplete();
 
         if ($new_data !== [] && $new_data !== null) {
             $new_data = $this->filterFieldRestrictions($entity, $new_data);

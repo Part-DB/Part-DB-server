@@ -183,6 +183,23 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         self::assertSame('Complete text', $part->getComment());
     }
 
+    public function testCompleteTextsEndingWithDotsAreRestored(): void
+    {
+        $part = $this->createPart();
+        $part->setComment('Complete text');
+        $text = str_repeat('x', 1997).'...';
+        $entry = new ElementEditedLogEntry($part);
+        $entry->setOldData(['comment' => $text]);
+        //New entries note that their old data is complete
+        $entry->markOldDataComplete();
+        $this->em()->persist($entry);
+        $this->em()->flush();
+
+        $this->submit('undo', $entry->getID(), 'success', 'log.undo.element_change_undone');
+
+        self::assertSame($text, $this->em()->find(Part::class, $part->getID())->getComment());
+    }
+
     public static function modeProvider(): \Iterator
     {
         yield 'undo' => ['undo', 'log.undo.element_undelete_success'];
