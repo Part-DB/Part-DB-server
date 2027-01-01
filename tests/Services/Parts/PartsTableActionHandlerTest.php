@@ -32,6 +32,7 @@ use App\Entity\Parts\Part;
 use App\Services\Parts\PartsTableActionHandler;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class PartsTableActionHandlerTest extends WebTestCase
 {
@@ -126,5 +127,30 @@ final class PartsTableActionHandlerTest extends WebTestCase
         $this->service->handleAction('change_footprint', [$part], null, null, $errors);
         $this->assertSame([], $errors);
         $this->assertNull($part->getFootprint());
+    }
+
+    public function testTargetTypeIsNotLookedUpWithoutPermission(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'admin']);
+        $user->getPermissions()->setPermissionValue('footprints', 'read', false);
+        self::getContainer()->get('security.token_storage')->setToken(new PostAuthenticationToken($user, 'main', $user->getRoles()));
+
+        $part = (new Part())->setCategory(new Category());
+
+        //A missing target must not be reported differently from an existing one, so the IDs can not be probed
+        $denied = 0;
+        foreach ([99999, $em->getRepository(Footprint::class)->findOneBy([])?->getID()] as $target) {
+            try {
+                $this->service->handleAction('change_footprint', [$part], $target, null);
+                $this->fail('The action must be denied');
+            } catch (AccessDeniedException) {
+                ++$denied;
+            }
+        }
+        $this->assertSame(2, $denied);
+
+        //The permission is restored, as the entity is shared with other tests
+        $em->clear();
     }
 }

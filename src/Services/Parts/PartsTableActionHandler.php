@@ -177,6 +177,18 @@ implode(',', array_map(static fn (PartLot $lot) => $lot->getID(), $part->getPart
             'change_location' => StorageLocation::class,
             default => null,
         };
+        //Check the permission before looking the target up, so that it can not be found out which IDs exist without it
+        $target_permission = match ($action) {
+            'change_category' => '@categories.read',
+            'change_footprint' => '@footprints.read',
+            'change_manufacturer' => '@manufacturers.read',
+            'change_unit' => '@measurement_units.read',
+            'change_location' => '@storelocations.read',
+            default => null,
+        };
+        if ($target_permission !== null) {
+            $this->denyAccessUnlessGranted($target_permission);
+        }
         $target = $target_class !== null && $target_id !== null ? $this->entityManager->find($target_class, $target_id) : null;
         //No target removes the current value (a category is always required), but a deleted element must not do that
         $target_missing = $target_class !== null && $target === null && ($target_id !== null || $action === 'change_category');
