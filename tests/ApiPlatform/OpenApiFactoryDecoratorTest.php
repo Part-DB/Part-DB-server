@@ -42,6 +42,15 @@ final class OpenApiFactoryDecoratorTest extends TestCase
         $partSchema['type'] = 'object';
         $partSchema['properties'] = new \ArrayObject([
             'name' => ['type' => 'string'],
+            //A property named "type" is a schema like any other, not the
+            //"type" keyword of the properties map holding it
+            'type' => ['type' => 'integer', 'enum' => [0, 1, 2]],
+            'kind' => ['type' => 'string', 'enum' => ['unknown_type', 'other']],
+            'association' => [
+                'type' => 'object',
+                'properties' => ['type' => ['type' => 'unknown_type']],
+                'default' => ['type' => 'unknown_type'],
+            ],
             'groupedParameters' => ['type' => 'unknown_type'],
             'nested' => new \ArrayObject([
                 'type' => ['unknown_type', 'null'],
@@ -66,6 +75,10 @@ final class OpenApiFactoryDecoratorTest extends TestCase
 
         $properties = $result->getComponents()->getSchemas()['Part-Read']['properties'];
         $this->assertSame(['type' => 'string'], $properties['name']);
+        $this->assertSame(['type' => 'integer', 'enum' => [0, 1, 2]], $properties['type']);
+        $this->assertSame(['type' => 'string', 'enum' => ['unknown_type', 'other']], $properties['kind']);
+        $this->assertSame([], $properties['association']['properties']['type']);
+        $this->assertSame(['type' => 'unknown_type'], $properties['association']['default']);
         $this->assertArrayNotHasKey('type', $properties['groupedParameters']);
         $this->assertSame(['null'], $properties['nested']['type']);
         $this->assertArrayNotHasKey('type', $properties['nested']['items']);

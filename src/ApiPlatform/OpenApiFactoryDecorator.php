@@ -102,43 +102,84 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
         }
     }
 
+    /**
+     * $node is a schema (or a list of schemas, as in allOf/anyOf), never a
+     * name-to-schema map: those go through stripUnknownTypeFromSchemaMap(), so
+     * a property that is itself named "type" is not mistaken for the schema's
+     * own "type" keyword.
+     */
     private function stripUnknownType(mixed $node): mixed
     {
         if ($node instanceof \ArrayObject) {
-            if (isset($node['type'])) {
-                $type = $this->stripUnknownTypeValue($node['type']);
-                if (null === $type) {
-                    unset($node['type']);
-                } else {
-                    $node['type'] = $type;
-                }
-            }
-            foreach ($node as $key => $value) {
-                if ('type' !== $key) {
-                    $node[$key] = $this->stripUnknownType($value);
-                }
+            $node->exchangeArray($this->stripUnknownTypeFromSchema($node->getArrayCopy()));
+
+            return $node;
+        }
+
+        if (\is_array($node)) {
+            return $this->stripUnknownTypeFromSchema($node);
+        }
+
+        return $node;
+    }
+
+    private function stripUnknownTypeFromSchemaMap(mixed $node): mixed
+    {
+        if ($node instanceof \ArrayObject) {
+            foreach ($node as $name => $schema) {
+                $node[$name] = $this->stripUnknownType($schema);
             }
 
             return $node;
         }
 
         if (\is_array($node)) {
-            if (isset($node['type'])) {
-                $type = $this->stripUnknownTypeValue($node['type']);
-                if (null === $type) {
-                    unset($node['type']);
-                } else {
-                    $node['type'] = $type;
-                }
-            }
-            foreach ($node as $key => $value) {
-                if ('type' !== $key) {
-                    $node[$key] = $this->stripUnknownType($value);
-                }
+            foreach ($node as $name => $schema) {
+                $node[$name] = $this->stripUnknownType($schema);
             }
         }
 
         return $node;
+    }
+
+    /**
+     * @param array<array-key, mixed> $schema
+     *
+     * @return array<array-key, mixed>
+     */
+    private function stripUnknownTypeFromSchema(array $schema): array
+    {
+        if (isset($schema['type'])) {
+            $type = $this->stripUnknownTypeValue($schema['type']);
+            if (null === $type) {
+                unset($schema['type']);
+            } else {
+                $schema['type'] = $type;
+            }
+        }
+
+        foreach ($schema as $key => $value) {
+            if ('type' === $key) {
+                continue;
+            }
+
+            // Literal values, not schemas: an enum entry or default that
+            // happens to read "unknown_type" is data and stays as it is.
+            if (\in_array($key, ['enum', 'const', 'default', 'example', 'examples'], true)) {
+                continue;
+            }
+
+            // Maps from a name to a schema. The map itself has no "type"
+            // keyword, even when one of its entries is named "type".
+            if (\in_array($key, ['properties', 'patternProperties', 'dependentSchemas', '$defs', 'definitions'], true)) {
+                $schema[$key] = $this->stripUnknownTypeFromSchemaMap($value);
+                continue;
+            }
+
+            $schema[$key] = $this->stripUnknownType($value);
+        }
+
+        return $schema;
     }
 
     private function stripUnknownTypeValue(mixed $type): mixed
@@ -147,7 +188,7 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
             return null;
         }
 
-        if (\is_array($type)) {
+        if (\is_array($type) && array_is_list($type)) {
             $type = array_values(array_filter($type, static fn (mixed $value): bool => 'unknown_type' !== $value));
 
             return [] === $type ? null : $type;
