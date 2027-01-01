@@ -240,7 +240,16 @@ final readonly class ProjectBuildHelper
             $lots[] = $buildsPartLot;
         }
 
-        return $this->withdraw_add_helper->tryWithLockedLots($lots, function () use ($buildRequest, $buildsPartLot): ?string {
+        $planned_lot_ids = array_map(static fn (PartLot $lot): ?int => $lot->getID(), array_filter($lots, static fn (PartLot $lot): bool => $lot !== $buildsPartLot));
+
+        return $this->withdraw_add_helper->tryWithLockedLots($lots, function () use ($buildRequest, $buildsPartLot, $planned_lot_ids): ?string {
+            //Locking reloads the lots. A lot whose stock became unknown in the meantime is not used by the build request
+            //anymore, so its withdrawal would be skipped silently, although the build is reported as successful.
+            $current_lot_ids = array_map(static fn (PartLot $lot): ?int => $lot->getID(), $buildRequest->getUsedLots());
+            if (array_diff($planned_lot_ids, $current_lot_ids) !== []) {
+                throw new StockConflictException('The stock of a used part lot was changed in the meantime, so that it can not be used for the build anymore!');
+            }
+
             if ($buildRequest->getAddBuildsToBuildsPart() && $buildsPartLot instanceof PartLot && $buildsPartLot->getID() !== null) {
                 //The lot was reloaded by locking it, so it could have been moved to another part in the meantime
                 if ($buildsPartLot->getPart() !== $buildRequest->getProject()->getBuildPart()) {

@@ -748,6 +748,34 @@ final class ProjectControllerTest extends WebTestCase
         $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
     }
 
+    public function testDoBuildAndSaveRefusesIfTheStockOfAUsedLotBecameUnknown(): void
+    {
+        [$project, $componentLot, $buildPart] = $this->createBuildableProject();
+        $buildsLot = new PartLot();
+        $buildsLot->setAmount(2);
+        $buildPart->addPartLot($buildsLot);
+        $this->entityManager->flush();
+
+        $request = new ProjectBuildRequest($project, 1);
+        $request->setAddBuildsToBuildsPart(true);
+        $request->setBuildsPartLot($buildsLot);
+
+        //Another request marks the stock as unknown in the meantime. The loaded lot does not know about it.
+        $this->entityManager->getConnection()->executeStatement('UPDATE part_lots SET instock_unknown = 1 WHERE id = ?', [$componentLot->getID()]);
+
+        try {
+            self::getContainer()->get(ProjectBuildHelper::class)->doBuildAndSave($request);
+            $this->fail('The build should have been refused');
+        } catch (StockConflictException) {
+            //Expected
+        }
+
+        //The builds were not added without withdrawing the components
+        $this->entityManager->clear();
+        $this->assertSame(2.0, $this->entityManager->find(PartLot::class, $buildsLot->getID())->getAmount());
+        $this->entitiesToRemove = array_map(fn (object $entity): ?object => $this->entityManager->find($entity::class, $entity->getID()), $this->entitiesToRemove);
+    }
+
     private function createProject(string $name): Project
     {
         $project = new Project();
