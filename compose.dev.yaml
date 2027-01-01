@@ -7,7 +7,7 @@ services:
       dockerfile: Dockerfile.dev
       args:
         PHP_VERSION: "8.6"
-        NODE_VERSION: "22"
+        NODE_VERSION: "24"
 
     image: partdb-dev:local
     container_name: partdb-dev

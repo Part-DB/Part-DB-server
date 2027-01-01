@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 ARG BASE_IMAGE=debian:trixie-slim
 ARG PHP_VERSION=8.6
-ARG NODE_VERSION=22
+ARG NODE_VERSION=24
 # Major version of the PostgreSQL client tools (pg_dump, psql) installed from the official PostgreSQL apt repo.
 # pg_dump can only dump servers up to its own version, so this should track the latest PostgreSQL release.
 ARG POSTGRES_CLIENT_VERSION=18

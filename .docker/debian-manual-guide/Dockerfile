@@ -32,7 +32,7 @@ RUN wget -O /tmp/composer-setup.php https://getcomposer.org/installer \
     && rm /tmp/composer-setup.php
 
 # --- Node.js and Yarn (guide: "Node.js and Yarn Setup") ---
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && curl -sL https://dl.yarnpkg.com/debian/pubkey.gpg | gpg --dearmor -o /usr/share/keyrings/yarnkey.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/yarnkey.gpg] https://dl.yarnpkg.com/debian stable main" > /etc/apt/sources.list.d/yarn.list \

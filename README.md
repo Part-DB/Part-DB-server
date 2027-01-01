@@ -81,7 +81,7 @@ Part-DB is also used by small companies and universities for managing their inve
   this includes a minimum PHP version of **PHP 8.4**
 * A **MariaDB** (at least 10.11) / **MySQL** (at least 8.0, 8.4 or newer is recommended) database server, or **PostgreSQL** 12+ if you do not want to use SQLite.
 * Shell access to your server is highly recommended!
-* For building the client-side assets **yarn** and **nodejs** (>= 22.0) is needed.
+* For building the client-side assets **yarn** and **nodejs** (>= 24.15) is needed.
 
 ## Installation
 
