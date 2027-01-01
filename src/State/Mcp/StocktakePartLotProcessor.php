@@ -60,6 +60,8 @@ final class StocktakePartLotProcessor extends AbstractPartLotStockProcessor
         //PartStockChangedLogEntry::stocktake() requires a non-nullable string comment, unlike this helper's own signature
         //Locked like the other stock operations, so that it is serialized with concurrent changes of the same lot
         $this->withdrawAddHelper->withLockedLots([$lot], function () use ($lot, $data, $timestamp): void {
+            //The lots were reloaded by locking them, so check the permissions (which can depend on the owner) again
+            $this->authorize('stocktake', $lot);
             $this->withdrawAddHelper->stocktake($lot, $data->actualAmount, $data->comment ?? '', $timestamp);
         });
 

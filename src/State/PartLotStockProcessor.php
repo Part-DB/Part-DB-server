@@ -77,6 +77,20 @@ final readonly class PartLotStockProcessor implements ProcessorInterface
 
         //The lots are locked and reloaded, so that concurrent changes are not overwritten
         $this->withdrawAddHelper->withLockedLots($lots, function () use ($data, $lot, $comment): void {
+            //The lots were reloaded by locking them: their owner (which the permissions can depend on) could have been
+            //changed since the permissions were checked
+            $permission = match (true) {
+                $data instanceof WithdrawStockInput => 'withdraw',
+                $data instanceof AddStockInput => 'add',
+                $data instanceof MoveStockInput => 'move',
+                default => 'stocktake',
+            };
+            foreach ($data instanceof MoveStockInput ? [$lot, $data->target] : [$lot] as $locked_lot) {
+                if (!$this->authorizationChecker->isGranted('read', $locked_lot) || !$this->authorizationChecker->isGranted($permission, $locked_lot)) {
+                    throw new AccessDeniedException('You are not allowed to change the stock of this part lot anymore.');
+                }
+            }
+
             if ($data instanceof WithdrawStockInput) {
                 $this->withdrawAddHelper->withdraw($lot, $data->amount, $comment);
             } elseif ($data instanceof AddStockInput) {

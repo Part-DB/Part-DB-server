@@ -62,6 +62,9 @@ final class MovePartStockProcessor extends AbstractPartLotStockProcessor
         //PartStockChangedLogEntry::move() requires a non-nullable string comment, unlike this helper's own signature
         //Lock both lots while moving, so that stock reserved concurrently for a planned build can not be taken
         $this->withdrawAddHelper->withLockedLots([$lot, $target], function () use ($lot, $target, $data, $timestamp): void {
+            //The lots were reloaded by locking them, so check the permissions (which can depend on the owner) again
+            $this->authorize('move', $lot);
+            $this->authorize('move', $target);
             $this->withdrawAddHelper->move($lot, $target, $data->amount, $data->comment ?? '', $timestamp, $data->deleteLotIfEmpty);
         });
 

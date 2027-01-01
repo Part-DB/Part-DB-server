@@ -60,6 +60,8 @@ final class AddPartStockProcessor extends AbstractPartLotStockProcessor
         //Lock the lot while adding: the new absolute amount is written, so without the lock a concurrent change of the
         //same lot (e.g. a build adding its builds to it) could be overwritten
         $this->withdrawAddHelper->withLockedLots([$lot], function () use ($lot, $data, $timestamp): void {
+            //The lots were reloaded by locking them, so check the permissions (which can depend on the owner) again
+            $this->authorize('add', $lot);
             $this->withdrawAddHelper->add($lot, $data->amount, $data->comment ?? '', $timestamp);
         });
 

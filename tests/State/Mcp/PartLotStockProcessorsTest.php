@@ -144,6 +144,24 @@ class PartLotStockProcessorsTest extends WebTestCase
         self::assertSame(10.0, $lot->getAmount());
     }
 
+    public function testPermissionsAreCheckedAgainAfterLockingTheLot(): void
+    {
+        $lot = $this->createLot(10.0);
+        $other_user = $this->em->getRepository(User::class)->findOneBy(['name' => 'user']);
+
+        //Another request transfers the lot to another owner, after the lot was loaded here
+        $this->em->getConnection()->executeStatement('UPDATE part_lots SET id_owner = ? WHERE id = ?', [$other_user->getID(), $lot->getID()]);
+
+        /** @var WithdrawPartStockProcessor $processor */
+        $processor = self::getContainer()->get(WithdrawPartStockProcessor::class);
+        $result = $processor->process(new WithdrawPartStockInput(lotId: $lot->getID(), amount: 4.0), new Post());
+
+        self::assertInstanceOf(CallToolResult::class, $result);
+        self::assertTrue($result->isError);
+        $this->em->refresh($lot);
+        self::assertSame(10.0, $lot->getAmount());
+    }
+
     /**
      * @see https://github.com/Part-DB/Part-DB-server/issues/1736
      */

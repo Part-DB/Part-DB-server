@@ -60,6 +60,8 @@ final class WithdrawPartStockProcessor extends AbstractPartLotStockProcessor
         //PartStockChangedLogEntry::withdraw() requires a non-nullable string comment, unlike this helper's own signature
         //Lock the lot while withdrawing, so that stock reserved concurrently for a planned build can not be taken
         $this->withdrawAddHelper->withLockedLots([$lot], function () use ($lot, $data, $timestamp): void {
+            //The lots were reloaded by locking them, so check the permissions (which can depend on the owner) again
+            $this->authorize('withdraw', $lot);
             $this->withdrawAddHelper->withdraw($lot, $data->amount, $data->comment ?? '', $timestamp, $data->deleteLotIfEmpty);
         });
 
