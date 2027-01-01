@@ -87,10 +87,10 @@
                 <b>{% trans %}api.api_endpoints.kicad_root_url{% endtrans %}:</b>
             </div>
             <div class="col-sm-10">
-                <button class="btn btn-outline-dark d-print-none btn-sm" data-clipboard-text="{{ url("kicad_api_root") | replace({"v1/": ""}) }}">
+                <button class="btn btn-outline-dark d-print-none btn-sm" data-clipboard-text="{{ url("kicad_api_root") | slice(0, -3) }}">
                     <i class="fas fa-copy"></i>
                 </button>
-                <span>{{ url("kicad_api_root") | replace({"v1/": ""}) }}</span>
+                <span>{{ url("kicad_api_root") | slice(0, -3) }}</span>
             </div>
         </div>
 
