@@ -2498,7 +2498,7 @@ If you have done this incorrectly or if a computer is no longer trusted, you can
     <unit id="kgA0kPC" name="entity.edit_flash">
       <segment state="translated">
         <source>entity.edit_flash</source>
-        <target>Changes saved successfully.</target>
+        <target>Changes saved successful.</target>
       </segment>
     </unit>
     <unit id="_cDBy1s" name="entity.edit_flash.invalid">
