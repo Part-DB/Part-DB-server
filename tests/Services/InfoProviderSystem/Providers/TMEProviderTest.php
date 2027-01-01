@@ -320,8 +320,17 @@ final class TMEProviderTest extends TestCase
     public function testGetIDFromURL(): void
     {
         $this->assertSame('fi321_se', $this->provider->getIDFromURL('https://www.tme.eu/de/details/fi321_se/kuhler/alutronic/'));
-        $this->assertSame('smd0603-5k1-1%25', $this->provider->getIDFromURL('https://www.tme.eu/en/details/smd0603-5k1-1%25/smd-resistors/royalohm/0603saf5101t5e/'));
+        $this->assertSame('smd0603-5k1-1%', $this->provider->getIDFromURL('https://www.tme.eu/en/details/smd0603-5k1-1%25/smd-resistors/royalohm/0603saf5101t5e/'));
         $this->assertNull($this->provider->getIDFromURL('https://www.tme.eu/en/'));
+    }
+
+    public function testProductURLRoundTrip(): void
+    {
+        $method = (new \ReflectionClass($this->provider))->getMethod('productIDToProductURL');
+
+        foreach (['SMD0603-5K1-1%', 'AR0603-3K-0.1%', 'ETQP3M6R8KVP', 'A+B', 'A/B'] as $symbol) {
+            $this->assertSame($symbol, $this->provider->getIDFromURL($method->invoke($this->provider, $symbol)));
+        }
     }
 
     public function testAccessTokenIsCachedAcrossClientInstances(): void
@@ -399,7 +408,7 @@ final class TMEProviderTest extends TestCase
         $this->assertSame('978020137962', $results[0]->gtin);
         $this->assertSame('https://ce8dc832c.cloudimg.io/v7/_cdn_/E9/C2/B0/00/0/732318_1.jpg', $results[0]->preview_image_url);
         $this->assertSame(ManufacturingStatus::ACTIVE, $results[0]->manufacturing_status);
-        $this->assertSame('https://www.tme.eu/de/en/details/SMD0603-5K1-1%/', $results[0]->provider_url);
+        $this->assertSame('https://www.tme.eu/de/en/details/SMD0603-5K1-1%25/', $results[0]->provider_url);
     }
 
     /**
@@ -456,7 +465,7 @@ final class TMEProviderTest extends TestCase
         $this->assertSame(ManufacturingStatus::ACTIVE, $result->manufacturing_status);
         $this->assertSame(0.021, $result->mass);
         $this->assertSame('1608', $result->footprint);
-        $this->assertSame('https://www.tme.eu/de/en/details/SMD0603-5K1-1%/', $result->provider_url);
+        $this->assertSame('https://www.tme.eu/de/en/details/SMD0603-5K1-1%25/', $result->provider_url);
 
         // The firmware document (type SFT) must be filtered out, only the 2 DTE documents remain
         $this->assertCount(2, $result->datasheets);
@@ -470,7 +479,7 @@ final class TMEProviderTest extends TestCase
         $this->assertInstanceOf(PurchaseInfoDTO::class, $vendorInfo);
         $this->assertSame('TME', $vendorInfo->distributor_name);
         $this->assertSame('SMD0603-5K1-1%', $vendorInfo->order_number);
-        $this->assertSame('https://www.tme.eu/de/en/details/SMD0603-5K1-1%/', $vendorInfo->product_url);
+        $this->assertSame('https://www.tme.eu/de/en/details/SMD0603-5K1-1%25/', $vendorInfo->product_url);
         $this->assertCount(3, $vendorInfo->prices);
         $this->assertSame(100.0, $vendorInfo->prices[0]->minimum_discount_amount);
         $this->assertSame('0.01077', $vendorInfo->prices[0]->price);
