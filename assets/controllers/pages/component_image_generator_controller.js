@@ -315,15 +315,17 @@ export default class extends Controller {
             //5 bands for tight tolerance (≤2 %) or values with three digits, otherwise 4 bands.
             const desiredBands = options.ppm ? 6 : this.desiredBandCount(value, options.tolerance);
             if (!this.selectBandsFor(value, options.tolerance, desiredBands)) {
-                this.drawUnbandedResistor(value, options.tolerance ?? null);
+                this.drawUnbandedResistor(value, options.tolerance ?? null, options.ppm ?? null);
                 return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
             }
             if (options.ppm && this.hasBandSelectsTarget) {
                 this.applyTempBand(options.ppm);
             }
             //Do not use the tolerance of the band selects, as it is not the one of the part if it is unknown (or has no color)
+            //A value that needs fewer bands has no temperature band, but the coefficient is still shown in the label
+            const resistance = this.computeResistance();
             this.drawResistor(this.selectedColorsFor(options.tolerance),
-                {...this.computeResistance(), tolerance: options.tolerance ?? null});
+                {...resistance, tolerance: options.tolerance ?? null, temp: resistance?.temp ?? options.ppm ?? null});
             return this.hasResistorSvgTarget ? this.resistorSvgTarget.innerHTML.trim() : "";
         } catch (e) {
             console.error("value_calc: generateSvg failed", e);
@@ -578,6 +580,10 @@ export default class extends Controller {
         if (Number.isFinite(t) && t > 0) {
             s += ` · ±${this.trimNumber(t)}%`;
         }
+        const ppm = opts.temp !== undefined && opts.temp !== null && opts.temp !== "" ? parseFloat(opts.temp) : NaN;
+        if (Number.isFinite(ppm) && ppm > 0) {
+            s += ` · ${this.trimNumber(ppm)} ppm/K`;
+        }
         return s;
     }
 
@@ -670,7 +676,7 @@ export default class extends Controller {
     }
 
     /** Draw a resistor whose value can not be represented by color bands: only its label shows the value. */
-    drawUnbandedResistor(ohms, tolerance) {
+    drawUnbandedResistor(ohms, tolerance, temp = null) {
         if (this.hasResistorValueInputTarget) {
             this.resistorValueInputTarget.value = this.formatOhms(ohms);
         }
@@ -678,7 +684,7 @@ export default class extends Controller {
             this.resistorResultTarget.textContent = this.formatOhms(ohms) + (tolerance !== null ? ` ±${tolerance}%` : "");
         }
         // Remembered, so that changing e.g. the body color does not draw the value of the (not matching) band selects
-        this.unbandedResistance = {ohms, tolerance};
+        this.unbandedResistance = {ohms, tolerance, temp};
         this.drawResistor([], this.unbandedResistance);
     }
 
@@ -951,7 +957,7 @@ export default class extends Controller {
         const dim = RESISTOR_POWERS[this.resistorPowerValue()];
         //The bands are the "real" value encoding, but printing the decoded value too (like every
         //other drawing in this tool) makes the picture self-explanatory on its own.
-        const resistanceLabel = res ? this.formatOhms(res.ohms) + this.specSuffix({voltage: this.resistorVoltage, tolerance: res.tolerance}) : "";
+        const resistanceLabel = res ? this.formatOhms(res.ohms) + this.specSuffix({voltage: this.resistorVoltage, tolerance: res.tolerance, temp: res.temp}) : "";
         const callouts =
             this.dimH(bodyX, bodyX + bodyW, bodyBottom + 16, `L ${this.formatMm(dim.len)}`)
             + this.dimH(margin + 4, width - margin - 4, height - 34, `pitch ${this.formatMm(dim.pitch)} (${dim.pitchIn})`)
