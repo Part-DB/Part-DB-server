@@ -111,12 +111,19 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
     private function stripUnknownType(mixed $node): mixed
     {
         if ($node instanceof \ArrayObject) {
-            $node->exchangeArray($this->stripUnknownTypeFromSchema($node->getArrayCopy()));
+            $stripped = $this->stripUnknownTypeFromSchema($node->getArrayCopy());
+            $node->exchangeArray($stripped instanceof \ArrayObject ? $stripped->getArrayCopy() : $stripped);
 
             return $node;
         }
 
         if (\is_array($node)) {
+            // A list (allOf/anyOf/oneOf, required, ...) is not a schema:
+            // walk its entries and keep it a list, empty or not.
+            if (array_is_list($node)) {
+                return array_map(fn (mixed $entry): mixed => $this->stripUnknownType($entry), $node);
+            }
+
             return $this->stripUnknownTypeFromSchema($node);
         }
 
@@ -145,9 +152,9 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
     /**
      * @param array<array-key, mixed> $schema
      *
-     * @return array<array-key, mixed>
+     * @return array<array-key, mixed>|\ArrayObject<array-key, mixed>
      */
-    private function stripUnknownTypeFromSchema(array $schema): array
+    private function stripUnknownTypeFromSchema(array $schema): array|\ArrayObject
     {
         if (isset($schema['type'])) {
             $type = $this->stripUnknownTypeValue($schema['type']);
@@ -179,7 +186,9 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
             $schema[$key] = $this->stripUnknownType($value);
         }
 
-        return $schema;
+        // An empty schema is still a schema object: as a plain PHP array it
+        // would serialize to [] instead of {} in the generated document.
+        return [] === $schema ? new \ArrayObject() : $schema;
     }
 
     private function stripUnknownTypeValue(mixed $type): mixed

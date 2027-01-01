@@ -77,10 +77,19 @@ final class OpenApiFactoryDecoratorTest extends TestCase
         $this->assertSame(['type' => 'string'], $properties['name']);
         $this->assertSame(['type' => 'integer', 'enum' => [0, 1, 2]], $properties['type']);
         $this->assertSame(['type' => 'string', 'enum' => ['unknown_type', 'other']], $properties['kind']);
-        $this->assertSame([], $properties['association']['properties']['type']);
         $this->assertSame(['type' => 'unknown_type'], $properties['association']['default']);
-        $this->assertArrayNotHasKey('type', $properties['groupedParameters']);
         $this->assertSame(['null'], $properties['nested']['type']);
-        $this->assertArrayNotHasKey('type', $properties['nested']['items']);
+
+        // Schemas left empty by the removal keep no keys and must serialize
+        // as {} (a schema object), never as [] (a list).
+        foreach ([
+            $properties['association']['properties']['type'],
+            $properties['groupedParameters'],
+            $properties['nested']['items'],
+        ] as $emptySchema) {
+            $this->assertInstanceOf(\ArrayObject::class, $emptySchema);
+            $this->assertSame([], array_keys($emptySchema->getArrayCopy()));
+            $this->assertSame('{}', json_encode($emptySchema, \JSON_THROW_ON_ERROR));
+        }
     }
 }
