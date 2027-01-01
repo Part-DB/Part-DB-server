@@ -879,4 +879,22 @@ final class BOMImporterTest extends WebTestCase
         $this->assertCount(1, $bom_entries);
         $this->assertSame('First note, Value: 10k, Second note', $bom_entries[0]->getComment());
     }
+
+    public function testStringToBOMEntriesKiCADSchematicKeepsNotesContainedInOtherNotes(): void
+    {
+        $input = "Reference,Value,Notes,Quantity\nR1,10k,Do not populate,1\nR2,10k,populate,1";
+        $bom_entries = $this->service->stringToBOMEntries($input, [
+            'type' => 'kicad_schematic',
+            'field_mapping' => [
+                'Reference' => 'Designator',
+                'Value' => 'Value',
+                'Notes' => 'Comment',
+                'Quantity' => 'Quantity',
+            ],
+            'delimiter' => ',',
+        ]);
+
+        $this->assertCount(1, $bom_entries);
+        $this->assertSame('Do not populate, Value: 10k, populate', $bom_entries[0]->getComment());
+    }
 }

@@ -274,6 +274,7 @@ class BOMImporter
 
         $bom_entries = [];
         $entries_by_key = []; // Track entries by name+part combination
+        $notes_by_key = []; // The distinct notes (comment column) of the entries, by the same key
         $mapped_entries = []; // Collect all mapped entries for validation
 
         // Fetch suppliers once for efficiency
@@ -419,7 +420,9 @@ class BOMImporter
 
                 // Keep the comment of the merged entry
                 $currentComment = $mapped_entry['Comment'] ?? '';
-                if ($currentComment !== '' && !str_contains($existing_entry->getComment(), $currentComment)) {
+                //Compare the complete notes, as a note can be part of the text of another one
+                if ($currentComment !== '' && !in_array($currentComment, $notes_by_key[$entry_key] ?? [], true)) {
+                    $notes_by_key[$entry_key][] = $currentComment;
                     $existing_entry->setComment(ltrim($existing_entry->getComment() . ', ' . $currentComment, ', '));
                 }
 
@@ -490,6 +493,7 @@ class BOMImporter
 
             $bom_entries[] = $bom_entry;
             $entries_by_key[$entry_key] = $bom_entry;
+            $notes_by_key[$entry_key] = ($mapped_entry['Comment'] ?? '') !== '' ? [$mapped_entry['Comment']] : [];
         }
 
         return $bom_entries;
