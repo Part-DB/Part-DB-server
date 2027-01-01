@@ -443,14 +443,28 @@ final readonly class RequestUndoHandler
             return;
         }
 
-        $newer_logs = $this->repo->getEditsByOtherRequests($logs[0]->getTargetType(), [$logs[0]->getTargetID()], $logs[0]->getID(), $entry->getRequestId());
+        //Other requests can also have edited the element between two edits of this request, so all edits after the oldest one are relevant
+        $oldest = $logs[array_key_last($logs)];
+        $newer_logs = $this->repo->getEditsByOtherRequests($logs[0]->getTargetType(), [$logs[0]->getTargetID()], $oldest->getID(), $entry->getRequestId());
         if (array_any($newer_logs, static fn(AbstractLogEntry $log): bool => $log instanceof ElementEditedLogEntry && $log->isChangeUnknown())) {
             $skip($logs[0], 'changed_later');
             return;
         }
-        $newer = $this->getChangedFields($newer_logs);
-        $fields = array_merge(...array_map(static fn(ElementEditedLogEntry $log): array => $log->getChangedFields(), $logs));
-        $conflicts = array_values(array_unique(array_diff(array_intersect($fields, $newer), $ignored_fields)));
+
+        //A field is only in conflict with the changes that were done after this request has changed it the first time
+        $first_change = [];
+        foreach (array_reverse($logs) as $log) {
+            foreach ($log->getChangedFields() as $field) {
+                $first_change[$field] ??= $log->getID();
+            }
+        }
+        $conflicts = [];
+        foreach ($first_change as $field => $first_id) {
+            $newer = $this->getChangedFields(array_values(array_filter($newer_logs, static fn(AbstractLogEntry $log): bool => $log->getID() > $first_id)));
+            if (in_array($field, $newer, true) && !in_array($field, $ignored_fields, true)) {
+                $conflicts[] = (string) $field;
+            }
+        }
         if ($conflicts !== []) {
             $skip($logs[0], 'changed_later', $conflicts);
         }

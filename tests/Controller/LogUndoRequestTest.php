@@ -377,6 +377,39 @@ final class LogUndoRequestTest extends WebTestCase
         self::assertSame($tag, $this->find(Part::class, $id)->getTagEntities()->first()->getID());
     }
 
+    /**
+     * Another request edits a field between two edits of the undone request.
+     */
+    public function testChangeBetweenTwoEditsOfTheRequestIsKept(): void
+    {
+        $id = $this->createPart('Old');
+        $start = $this->lastLogId();
+        $this->find(Part::class, $id)->setName('A');
+        $this->em()->flush();
+        $before_other = $this->lastLogId();
+
+        $this->asRequest(function () use ($id): void {
+            $this->find(Part::class, $id)->setName('B');
+            $this->em()->flush();
+        });
+        $after_other = $this->lastLogId();
+
+        $this->find(Part::class, $id)->setComment('Bulk');
+        $this->em()->flush();
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.request_id = :request, l.access_method = :method WHERE l.id > :start AND (l.id <= :before OR l.id > :after)')
+            ->setParameter('request', Uuid::v7(), 'uuid')
+            ->setParameter('method', AccessMethod::WEB)
+            ->setParameter('start', $start)->setParameter('before', $before_other)->setParameter('after', $after_other)
+            ->execute();
+        $this->em()->clear();
+        $entry = (int) $this->em()->createQuery('SELECT MIN(l.id) FROM '.AbstractLogEntry::class.' l WHERE l.id > :id AND l.target_id > 0')
+            ->setParameter('id', $start)->getSingleScalarResult();
+
+        $this->undo($entry, ['changed_later']);
+
+        self::assertSame(['B', ''], [$this->find(Part::class, $id)->getName(), $this->find(Part::class, $id)->getComment()]);
+    }
+
     public function testNewerChangesAreKept(): void
     {
         [$changed, $deleted, $other] = [$this->createPart('A'), $this->createPart('B'), $this->createPart('C')];
