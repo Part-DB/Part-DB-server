@@ -118,6 +118,11 @@ final readonly class ApiDocsOAuthClient
             return null;
         }
 
+        //An administrator has deactivated the client, so another address would not help
+        if ($this->clientManager->find(self::IDENTIFIER)?->isActive() === false) {
+            return null;
+        }
+
         return $this->defaultUri;
     }
 

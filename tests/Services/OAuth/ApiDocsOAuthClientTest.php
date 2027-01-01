@@ -117,4 +117,15 @@ final class ApiDocsOAuthClientTest extends KernelTestCase
         self::assertNull($this->getIdentifier());
         self::assertFalse($this->clientManager->find(ApiDocsOAuthClient::IDENTIFIER)?->isActive());
     }
+
+    public function testNoAddressHintForDeactivatedClient(): void
+    {
+        $this->getIdentifier();
+        $client = $this->clientManager->find(ApiDocsOAuthClient::IDENTIFIER);
+        self::assertNotNull($client);
+        $client->setActive(false);
+        $this->clientManager->save($client);
+
+        self::assertNull($this->getService()->getRequiredBaseUri('https://other.example.com/'.ApiDocsOAuthClient::REDIRECT_PATH));
+    }
 }
