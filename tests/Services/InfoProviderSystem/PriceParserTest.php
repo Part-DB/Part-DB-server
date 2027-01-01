@@ -38,6 +38,9 @@ final class PriceParserTest extends TestCase
         yield ['from 5 €', 'EUR', false, '5'];
         yield ['12,- €', 'EUR', false, '12'];
         yield ['5', 'NOT A CURRENCY', false, '5'];
+        yield ['1e-5', 'EUR', true, '0.00001'];
+        yield ['.55', 'EUR', true, '0.55'];
+        yield ['1.5E2', null, true, '150'];
         yield ['on request', 'EUR', false, null];
         yield ['', 'EUR', false, null];
         yield [null, 'EUR', false, null];

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace App\Services\InfoProviderSystem;
 
+use Brick\Math\BigDecimal;
 use Symfony\Component\Intl\Currencies;
 
 /**
@@ -42,7 +43,16 @@ final class PriceParser
      */
     public static function parse(?string $price, ?string $currency = null, bool $commaGroupsThousands = false): ?string
     {
-        if ($price === null || !preg_match('/\d(?:[\d.,]|[\s\x{A0}\x{202F}\'’](?=\d{3}))*/u', $price, $matches)) {
+        if ($price === null) {
+            return null;
+        }
+
+        //Machine-readable numbers (like "1e-5" or ".55", as used by schema.org or OpenGraph) are complete, so they must not be cut at the first non-digit
+        if (preg_match('/^(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/D', trim($price)) === 1) {
+            return (string) BigDecimal::of(trim($price));
+        }
+
+        if (!preg_match('/\d(?:[\d.,]|[\s\x{A0}\x{202F}\'’](?=\d{3}))*/u', $price, $matches)) {
             return null;
         }
 
