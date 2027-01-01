@@ -323,6 +323,31 @@ final class UpdateExecutorTest extends KernelTestCase
         });
     }
 
+    public function testMaintenanceModeStaysActiveIfTheMigrationsOfARestoreFail(): void
+    {
+        $this->inTemporaryProject(function (string $dir): void {
+            $commands = [];
+            $backupManager = $this->createStub(BackupManager::class);
+            $backupManager->method('restoreBackup')->willReturn(['success' => true, 'steps' => [], 'error' => null]);
+            $executor = $this->createExecutor($dir, $this->createRunner($commands, 'doctrine:migrations:migrate'), backupManager: $backupManager);
+
+            $result = $executor->restoreBackup('test.zip');
+
+            self::assertFalse($result['success']);
+            self::assertStringContainsString('partdb:maintenance-mode --disable', (string) $result['error']);
+            self::assertTrue($executor->isMaintenanceMode());
+            self::assertFalse($executor->isLocked());
+
+            //A failure before the database was changed ends the maintenance mode again
+            $executor->disableMaintenanceMode();
+            $backupManager = $this->createStub(BackupManager::class);
+            $backupManager->method('restoreBackup')->willReturn(['success' => false, 'steps' => [], 'error' => 'Broken']);
+            $executor = $this->createExecutor($dir, backupManager: $backupManager);
+            self::assertFalse($executor->restoreBackup('test.zip')['success']);
+            self::assertFalse($executor->isMaintenanceMode());
+        });
+    }
+
     public function testNothingIsRolledBackBeforeTheCheckout(): void
     {
         $this->inTemporaryProject(function (string $dir): void {

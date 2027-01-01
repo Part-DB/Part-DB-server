@@ -897,6 +897,8 @@ class UpdateExecutor
             }
         };
 
+        $migrationsStarted = false;
+
         try {
             $stepStart = microtime(true);
 
@@ -936,11 +938,13 @@ class UpdateExecutor
             // Step 5: The backup can be older than the installed version, so bring the database up to date
             if ($restoreDatabase) {
                 $stepStart = microtime(true);
+                $migrationsStarted = true;
                 $this->runCommand([
                     'php', 'bin/console', 'doctrine:migrations:migrate',
                     '--no-interaction',
                     '--allow-no-migration',
                 ], 'Run migrations', 300);
+                $migrationsStarted = false;
                 $log('migrations', 'Database migrations completed', true, microtime(true) - $stepStart);
             }
 
@@ -977,11 +981,22 @@ class UpdateExecutor
                 'file' => $filename,
             ]);
 
+            $error = $e->getMessage();
+
             // Try to clean up
             try {
                 //If we did not get the lock, then another update or restore is running, which must not be disturbed
                 if ($this->ownsLock) {
-                    $this->endMaintenance();
+                    if ($migrationsStarted && $this->ownsMaintenance) {
+                        //The restored database was maybe only partly migrated, so users must not work with it
+                        $this->writeMaintenanceFile('A restore failed and could not be completed. Please contact your administrator.', true);
+                        $this->ownsMaintenance = false;
+                        $error .= ' The database was restored, but migrating it failed, so it may be incomplete. Maintenance mode stays active.'
+                            . ' Fix the problem, run "php bin/console doctrine:migrations:migrate" and then'
+                            . ' "php bin/console partdb:maintenance-mode --disable".';
+                    } else {
+                        $this->endMaintenance();
+                    }
                     $this->releaseLock();
                 }
             } catch (\Throwable $cleanupError) {
@@ -991,7 +1006,7 @@ class UpdateExecutor
             return [
                 'success' => false,
                 'steps' => $this->steps,
-                'error' => $e->getMessage(),
+                'error' => $error,
             ];
         }
     }
