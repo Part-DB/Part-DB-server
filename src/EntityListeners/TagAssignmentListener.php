@@ -26,6 +26,7 @@ use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
 use App\Repository\Parts\TagRepository;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
@@ -59,8 +60,28 @@ final class TagAssignmentListener
         $this->markPartsWithChangedTags($em, $uow);
     }
 
+    /**
+     * Returns the key, by which new tags are recognized as the same tag within one flush. MySQL compares the name keys
+     * with an accent-insensitive collation, so names like "Cafe" and "Café" would violate the unique index of the keys,
+     * if both were inserted. The lookup of existing tags is done by the database, so it already behaves like that.
+     * This is an approximation of the collation (utf8mb4_unicode_ci).
+     */
+    public static function collationKey(Tag $tag, bool $accentInsensitive): string
+    {
+        $key = $tag->getNameKey();
+        if (!$accentInsensitive) {
+            return $key;
+        }
+
+        $folded = transliterator_transliterate('NFKD; [:Nonspacing Mark:] Remove; NFKC', str_replace('ß', 'ss', $key));
+
+        return $folded === false ? $key : $folded;
+    }
+
     private function replaceDuplicateTags(EntityManagerInterface $em, UnitOfWork $uow): void
     {
+        $accentInsensitive = $em->getConnection()->getDatabasePlatform() instanceof AbstractMySQLPlatform;
+
         /** @var array<string, Tag> $canonical The tag which stands for a name, by its name key */
         $canonical = [];
         /** @var array<int, Tag> $newTags The new tags created to assign a tag by its name, by their object id */
@@ -73,7 +94,7 @@ final class TagAssignmentListener
                 $newTags[spl_object_id($entity)] = $entity;
             } else {
                 //A new tag created otherwise is inserted in any case, so it is the tag of its name
-                $canonical[$entity->getNameKey()] ??= $entity;
+                $canonical[self::collationKey($entity, $accentInsensitive)] ??= $entity;
             }
         }
         if ($newTags === []) {
@@ -86,7 +107,7 @@ final class TagAssignmentListener
         /** @var array<int, Tag> $replacements The tag each duplicate is replaced with, by the object id of the duplicate */
         $replacements = [];
         foreach ($newTags as $oid => $tag) {
-            $key = $tag->getNameKey();
+            $key = self::collationKey($tag, $accentInsensitive);
             $canonical[$key] ??= $repo->findOneByName($tag->getName()) ?? $tag;
             if ($canonical[$key] !== $tag) {
                 $replacements[$oid] = $canonical[$key];

@@ -27,6 +27,7 @@ use App\Entity\LogSystem\LogTargetType;
 use App\Entity\Parts\Category;
 use App\Entity\Parts\Part;
 use App\Entity\Parts\Tag;
+use App\EntityListeners\TagAssignmentListener;
 use App\Services\LogSystem\LogDataApplier;
 use App\Services\LogSystem\RevertContext;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -207,5 +208,18 @@ final class TagAssignmentListenerTest extends KernelTestCase
     private function countTags(): int
     {
         return $this->em->getRepository(Tag::class)->count([]);
+    }
+
+    public function testCollationKeyIgnoresAccentsOnlyIfRequested(): void
+    {
+        $cafe = Tag::forAssignment('Cafe');
+        $accent = Tag::forAssignment('Café');
+        $strasse = Tag::forAssignment('Straße');
+
+        //The database compares the keys without accents on MySQL, so new tags must be unified before they are inserted
+        $this->assertSame(TagAssignmentListener::collationKey($cafe, true), TagAssignmentListener::collationKey($accent, true));
+        $this->assertSame(TagAssignmentListener::collationKey(Tag::forAssignment('Strasse'), true), TagAssignmentListener::collationKey($strasse, true));
+        $this->assertNotSame(TagAssignmentListener::collationKey($cafe, false), TagAssignmentListener::collationKey($accent, false));
+        $this->assertNotSame(TagAssignmentListener::collationKey($cafe, true), TagAssignmentListener::collationKey(Tag::forAssignment('Tea'), true));
     }
 }
