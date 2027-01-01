@@ -44,6 +44,7 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
     public function __invoke(array $context = []): OpenApi
     {
         $openApi = $this->decorated->__invoke($context);
+        $this->removeUnknownTypes($openApi);
         $securitySchemes = $openApi->getComponents()->getSecuritySchemes() ?: new \ArrayObject();
         $securitySchemes['access_token'] = new SecurityScheme(
             type: 'http',
@@ -81,5 +82,77 @@ readonly class OpenApiFactoryDecorator implements OpenApiFactoryInterface
         );
 
         return $openApi;
+    }
+
+    /**
+     * API Platform's schema factory emits "type": "unknown_type" for properties whose type it
+     * cannot determine (for example the groupedParameters map of nested parameter lists).
+     * That is not a valid OpenAPI type and breaks generated clients, see #1414.
+     * A schema without a type accepts any value, so drop the invalid type instead.
+     */
+    private function removeUnknownTypes(OpenApi $openApi): void
+    {
+        $schemas = $openApi->getComponents()->getSchemas();
+        if (null === $schemas) {
+            return;
+        }
+
+        foreach ($schemas as $name => $schema) {
+            $schemas[$name] = $this->stripUnknownType($schema);
+        }
+    }
+
+    private function stripUnknownType(mixed $node): mixed
+    {
+        if ($node instanceof \ArrayObject) {
+            if (isset($node['type'])) {
+                $type = $this->stripUnknownTypeValue($node['type']);
+                if (null === $type) {
+                    unset($node['type']);
+                } else {
+                    $node['type'] = $type;
+                }
+            }
+            foreach ($node as $key => $value) {
+                if ('type' !== $key) {
+                    $node[$key] = $this->stripUnknownType($value);
+                }
+            }
+
+            return $node;
+        }
+
+        if (\is_array($node)) {
+            if (isset($node['type'])) {
+                $type = $this->stripUnknownTypeValue($node['type']);
+                if (null === $type) {
+                    unset($node['type']);
+                } else {
+                    $node['type'] = $type;
+                }
+            }
+            foreach ($node as $key => $value) {
+                if ('type' !== $key) {
+                    $node[$key] = $this->stripUnknownType($value);
+                }
+            }
+        }
+
+        return $node;
+    }
+
+    private function stripUnknownTypeValue(mixed $type): mixed
+    {
+        if ('unknown_type' === $type) {
+            return null;
+        }
+
+        if (\is_array($type)) {
+            $type = array_values(array_filter($type, static fn (mixed $value): bool => 'unknown_type' !== $value));
+
+            return [] === $type ? null : $type;
+        }
+
+        return $type;
     }
 }
