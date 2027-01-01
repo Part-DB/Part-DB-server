@@ -6,6 +6,10 @@
         <td>{{ php_version }} (SAPI: {{ php_sapi }})</td>
     </tr>
     <tr>
+        <td>Node.js version</td>
+        <td>{% if nodejs_version %}{{ nodejs_version }}{% else %}<span class="text-muted">No Node.js available</span>{% endif %}</td>
+    </tr>
+    <tr>
         <td>Server Operating System</td>
         <td>{{ php_uname }}</td>
     </tr>

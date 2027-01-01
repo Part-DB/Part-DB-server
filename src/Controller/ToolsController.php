@@ -37,6 +37,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Runtime\SymfonyRuntime;
 
@@ -105,6 +107,7 @@ class ToolsController extends AbstractController
             'php_version' => PHP_VERSION,
             'php_uname' => php_uname('a'),
             'php_sapi' => PHP_SAPI,
+            'nodejs_version' => $this->getNodeJsVersion(),
             'php_bit_size' => PHP_INT_SIZE * 8,
             'php_extensions' => [...get_loaded_extensions()],
             'php_opcache_enabled' => ini_get('opcache.enable'),
@@ -297,5 +300,30 @@ class ToolsController extends AbstractController
             'overwrite' => $overwrite,
             'ids_param' => $idsParam,
         ]);
+    }
+
+    /**
+     * Returns the version of the Node.js installed on the server, or null if it is not available.
+     */
+    private function getNodeJsVersion(): ?string
+    {
+        try {
+            $node = (new ExecutableFinder())->find('node');
+            if ($node === null) {
+                return null;
+            }
+
+            $process = new Process([$node, '--version']);
+            $process->setTimeout(5);
+            $process->run();
+
+            if (!$process->isSuccessful()) {
+                return null;
+            }
+
+            return trim($process->getOutput()) ?: null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }
