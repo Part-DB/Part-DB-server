@@ -38,6 +38,7 @@ use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Mapping\ClassMetadataInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Checks the state of the elements after an undo or revert operation. This must only be used for a preview, whose changes
@@ -60,6 +61,7 @@ final readonly class UndoValidator
         private CurrentUserProvider $currentUserProvider,
         private PermissionManager $permissionManager,
         private ElementTypeNameGenerator $elementTypeNameGenerator,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -125,6 +127,74 @@ final readonly class UndoValidator
                 if (!in_array($entry, $result[$type], true)) {
                     $result[$type][] = $entry;
                 }
+            }
+        }
+
+        foreach ($this->getDuplicatesAmongChanges([...$elements, ...$undeleted], $changed) as $entry) {
+            if (!in_array($entry, $result['errors'], true)) {
+                $result['errors'][] = $entry;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * The validators only compare an element with the database, which contains the state before the undo. So two elements
+     * that are both changed by it (for example by renaming one and moving the other) could end up with the same values, without
+     * any of them conflicting with the current state.
+     *
+     * @param  AbstractDBElement[]  $elements
+     * @param  \WeakMap<object, string[]>  $changed
+     * @return list<array{label: string, field: string, message: string}>
+     */
+    private function getDuplicatesAmongChanges(array $elements, \WeakMap $changed): array
+    {
+        /** @var array<string, list<array{AbstractDBElement, UniqueEntity}>> $groups */
+        $groups = [];
+        foreach ($elements as $element) {
+            $metadata = $this->validator->getMetadataFor($element);
+            assert($metadata instanceof ClassMetadataInterface);
+            $class_metadata = $this->em->getClassMetadata($element::class);
+            foreach ($metadata->findConstraints(Constraint::DEFAULT_GROUP) as $constraint) {
+                if (!$constraint instanceof UniqueEntity) {
+                    continue;
+                }
+                $fields = (array) $constraint->fields;
+                $key = [];
+                foreach ($fields as $field) {
+                    $value = $class_metadata->getFieldValue($element, $field);
+                    if ($value === null && $constraint->ignoreNull) {
+                        continue 2;
+                    }
+                    $key[] = match (true) {
+                        $value instanceof AbstractDBElement => '#'.($value->getID() ?? 'new'.spl_object_id($value)),
+                        $value instanceof \BackedEnum => (string) $value->value,
+                        is_scalar($value), $value === null => mb_strtolower((string) $value),
+                        default => 'object'.spl_object_id($value),
+                    };
+                }
+                $group = $class_metadata->rootEntityName.'|'.implode(',', $fields).'|'.json_encode($key, JSON_THROW_ON_ERROR);
+                $groups[$group][] = [$element, $constraint];
+            }
+        }
+
+        $result = [];
+        foreach ($groups as $members) {
+            $unique_elements = array_unique(array_map(static fn(array $member): int => spl_object_id($member[0]), $members));
+            //At least one of them must have changed the fields, as problems that existed before are not reported
+            $is_relevant = array_any($members, fn(array $member): bool => !isset($changed[$member[0]])
+                || array_intersect((array) $member[1]->fields, $changed[$member[0]]) !== []);
+            if (count($unique_elements) < 2 || !$is_relevant) {
+                continue;
+            }
+
+            foreach ($members as [$element, $constraint]) {
+                $result[] = [
+                    'label' => $this->elementTypeNameGenerator->formatLabelHTMLForEntity($element),
+                    'field' => $constraint->errorPath ?? (string) ((array) $constraint->fields)[0],
+                    'message' => $this->translator->trans($constraint->message, [], 'validators'),
+                ];
             }
         }
 

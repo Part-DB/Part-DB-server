@@ -256,4 +256,29 @@ final class LogUndoValidationTest extends WebTestCase
         self::assertSame(['Undo A', 'Undo B'], [$this->em()->find(Category::class, $a->getID())->getName(),
             $this->em()->find(Category::class, $b->getID())->getName()]);
     }
+
+    public function testRequestCreatingDuplicatesAmongItsOwnChangesIsBlocked(): void
+    {
+        $p = $this->save((new Category())->setName('Undo P'));
+        $q = $this->save((new Category())->setName('Undo Q'));
+        $x = $this->save((new Category())->setName('Undo X')->setParent($p));
+        $y = $this->save((new Category())->setName('Undo Y')->setParent($p));
+        $last = (int) $this->em()->createQuery('SELECT MAX(l.id) FROM '.AbstractLogEntry::class.' l')->getSingleScalarResult();
+        $x->setName('Undo Z');
+        $y->setParent($q);
+        $this->em()->flush();
+        $this->em()->createQuery('UPDATE '.AbstractLogEntry::class.' l SET l.request_id = :request, l.access_method = :method WHERE l.id > :id')
+            ->setParameter('request', Uuid::v7(), 'uuid')->setParameter('method', AccessMethod::WEB)->setParameter('id', $last)->execute();
+        $log = $this->lastLog($x, LogTargetType::CATEGORY);
+        //Later, the moved category gets the old name of the other one. Undoing the request would move it back below the same parent.
+        $y->setName('Undo X');
+        $this->em()->flush();
+        $this->em()->clear();
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['name' => 'admin']));
+
+        $crawler = $this->client->request('GET', '/en/log/undo_request', ['entry' => $log, 'redirect_back' => '/en/']);
+
+        self::assertStringContainsString('already exists', $crawler->filter('.alert-danger')->text());
+        self::assertCount(0, $crawler->filter('form[action$="/log/undo_request"] button'));
+    }
 }
