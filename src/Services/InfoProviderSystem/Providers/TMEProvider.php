@@ -346,10 +346,11 @@ class TMEProvider implements InfoProviderInterface, URLHandlerInfoProviderInterf
     {
         //Input: https://www.tme.eu/de/details/fi321_se/kuhler/alutronic/
         //The ID is the part after the details segment and before the next slash
+        //It is decoded, as part numbers can contain encoded characters, e.g. smd0603-5k1-1%25
 
         $matches = [];
         if (preg_match('#/details/([^/]+)/#', $url, $matches) === 1) {
-            return $matches[1];
+            return rawurldecode($matches[1]);
         }
 
         return null;

@@ -320,8 +320,17 @@ final class TMEProviderTest extends TestCase
     public function testGetIDFromURL(): void
     {
         $this->assertSame('fi321_se', $this->provider->getIDFromURL('https://www.tme.eu/de/details/fi321_se/kuhler/alutronic/'));
-        $this->assertSame('smd0603-5k1-1%25', $this->provider->getIDFromURL('https://www.tme.eu/en/details/smd0603-5k1-1%25/smd-resistors/royalohm/0603saf5101t5e/'));
+        $this->assertSame('smd0603-5k1-1%', $this->provider->getIDFromURL('https://www.tme.eu/en/details/smd0603-5k1-1%25/smd-resistors/royalohm/0603saf5101t5e/'));
         $this->assertNull($this->provider->getIDFromURL('https://www.tme.eu/en/'));
+    }
+
+    public function testProductURLRoundTrip(): void
+    {
+        $method = (new \ReflectionClass($this->provider))->getMethod('productIDToProductURL');
+
+        foreach (['SMD0603-5K1-1%', 'AR0603-3K-0.1%', 'ETQP3M6R8KVP', 'A+B', 'A/B'] as $symbol) {
+            $this->assertSame($symbol, $this->provider->getIDFromURL($method->invoke($this->provider, $symbol)));
+        }
     }
 
     public function testAccessTokenIsCachedAcrossClientInstances(): void
