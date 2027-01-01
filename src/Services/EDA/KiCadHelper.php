@@ -345,10 +345,26 @@ final readonly class KiCadHelper
             }
         }
 
+        $renamed = [];
         foreach ($names as $id => $name) {
             if (($owners[$name] ?? $id) !== $id) {
-                $names[$id] = sprintf('%s (#%d)', $name, $id);
+                $renamed[$id] = sprintf('%s (#%d)', $name, $id);
             }
+        }
+
+        //A generated name could also be the real name of another part, which would make two parts unusable again
+        $taken = [];
+        foreach (array_chunk(array_unique($renamed), 1000) as $chunk) {
+            foreach ($this->em->createQuery('SELECT p.name FROM '.Part::class.' p WHERE p.name IN (:names)')
+                         ->setParameter('names', $chunk)->getSingleColumnResult() as $name) {
+                $taken[$name] = true;
+            }
+        }
+        foreach ($renamed as $id => $name) {
+            for ($i = 2; isset($taken[$name]); ++$i) {
+                $name = sprintf('%s (#%d) %d', $names[$id], $id, $i);
+            }
+            $names[$id] = $name;
         }
 
         return $names;

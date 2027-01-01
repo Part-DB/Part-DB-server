@@ -1045,6 +1045,22 @@ final class KiCadHelperTest extends KernelTestCase
         self::assertSame('0402_0R', $names($category)[$second->getID()]);
     }
 
+    public function testGeneratedNamesDoNotCollideWithNamesOfOtherParts(): void
+    {
+        $category = $this->em->find(Category::class, 1);
+        $first = $this->createVisiblePart('Collision', $category);
+        $second = $this->createVisiblePart('Collision', $category);
+        //This part already has the name, that the second one would get
+        $other = $this->createVisiblePart('Collision (#'.$second->getID().')', $category);
+
+        $names = array_column($this->helper->getCategoryParts($category), 'name', 'id');
+
+        self::assertSame('Collision', $names[$first->getID()]);
+        self::assertSame('Collision (#'.$second->getID().')', $names[$other->getID()]);
+        self::assertSame('Collision (#'.$second->getID().') 2', $names[$second->getID()]);
+        self::assertSame($names[$second->getID()], $this->helper->getKiCADPart($second)['name']);
+    }
+
     public function testParametersDoNotOverwriteKicadFields(): void
     {
         $part = $this->createVisiblePart('Parameters', $this->em->find(Category::class, 1));
