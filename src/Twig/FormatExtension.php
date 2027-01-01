@@ -40,7 +40,7 @@ final readonly class FormatExtension
     /**
      * Mark the given text as markdown, which will be rendered in the browser
      */
-    #[AsTwigFilter("format_markdown", isSafe: ['html'], preEscape: 'html')]
+    #[AsTwigFilter("format_markdown", isSafe: ['html'])]
     public function formatMarkdown(string $markdown, bool $inline_mode = false): string
     {
         return $this->markdownParser->markForRendering($markdown, $inline_mode);
