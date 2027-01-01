@@ -137,7 +137,7 @@ final class LogUndoDataIntegrityTest extends WebTestCase
         }
         self::assertResponseIsSuccessful();
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
-        $this->client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'redirect_back' => '/en/']);
+        $this->client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'hash' => $crawler->filter('form[action$="/log/undo"] input[name="hash"]')->first()->attr('value'), 'redirect_back' => '/en/']);
         self::assertResponseRedirects();
         self::assertSame([$message], $this->client->getRequest()->getSession()->getFlashBag()->get($type));
         $this->em()->clear();

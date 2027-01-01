@@ -281,4 +281,26 @@ final class LogUndoValidationTest extends WebTestCase
         self::assertStringContainsString('already exists', $crawler->filter('.alert-danger')->text());
         self::assertCount(0, $crawler->filter('form[action$="/log/undo_request"] button'));
     }
+
+    public function testUndoIsRefusedIfTheElementChangedAfterThePreview(): void
+    {
+        $category = $this->save((new Category())->setName('Undo old'));
+        $this->save($category->setName('Undo new'));
+        $log = $this->lastLog($category, LogTargetType::CATEGORY);
+        $crawler = $this->preview($log);
+        $form = $crawler->filter('form[action$="/log/undo"]');
+
+        //Someone else changes the element, before the user confirms
+        $category = $this->em()->find(Category::class, $category->getID());
+        $this->save($category->setName('Undo newest'));
+        $this->em()->clear();
+
+        $this->client->request('POST', '/en/log/undo', ['undo' => $log, 'redirect_back' => '/en/',
+            '_token' => $form->filter('input[name="_token"]')->attr('value'), 'hash' => $form->filter('input[name="hash"]')->attr('value')]);
+
+        self::assertResponseRedirects();
+        self::assertSame(['warning' => ['log.undo.request.preview_outdated']], $this->flashes());
+        $this->em()->clear();
+        self::assertSame('Undo newest', $this->em()->find(Category::class, $category->getID())->getName());
+    }
 }

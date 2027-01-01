@@ -117,6 +117,7 @@
     <form method="post" action="{{ path('log_undo') }}">
         <input type="hidden" name="_token" value="{{ csrf_token('log_undo') }}">
         <input type="hidden" name="redirect_back" value="{{ redirect_back }}">
+        <input type="hidden" name="hash" value="{{ preview.hash }}">
 
         {% if not preview.empty and not preview.hasErrors %}
             <button type="submit" class="btn btn-primary" name="{{ mode.value }}" value="{{ log_entry.iD }}">

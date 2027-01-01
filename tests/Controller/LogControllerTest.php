@@ -116,7 +116,7 @@ final class LogControllerTest extends WebTestCase
         $token = (string) $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
         self::assertNotEmpty($token);
 
-        $client->request('POST', '/en/log/undo', ['undo' => $logId, '_token' => $token, 'redirect_back' => '/en/']);
+        $client->request('POST', '/en/log/undo', ['undo' => $logId, '_token' => $token, 'hash' => $crawler->filter('form[action$="/log/undo"] input[name="hash"]')->first()->attr('value'), 'redirect_back' => '/en/']);
         self::assertResponseRedirects();
         self::assertSame('Original name', $this->getPartName($client, $partId));
     }
@@ -135,7 +135,7 @@ final class LogControllerTest extends WebTestCase
         }
         self::assertResponseIsSuccessful();
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
-        $client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'redirect_back' => '/en/']);
+        $client->request('POST', '/en/log/undo', [$mode => $logId, '_token' => $token, 'hash' => $crawler->filter('form[action$="/log/undo"] input[name="hash"]')->first()->attr('value'), 'redirect_back' => '/en/']);
         self::assertResponseRedirects();
     }
 

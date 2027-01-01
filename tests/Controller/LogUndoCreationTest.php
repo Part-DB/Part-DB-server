@@ -104,7 +104,7 @@ final class LogUndoCreationTest extends WebTestCase
             return $this->em()->find($class, $id);
         }
         $token = $crawler->filter('form[action$="/log/undo"] input[name="_token"]')->first()->attr('value');
-        $this->client->request('POST', '/en/log/undo', ['undo' => $entry->getID(), '_token' => $token, 'redirect_back' => '/en/']);
+        $this->client->request('POST', '/en/log/undo', ['undo' => $entry->getID(), '_token' => $token, 'hash' => $crawler->filter('form[action$="/log/undo"] input[name="hash"]')->first()->attr('value'), 'redirect_back' => '/en/']);
 
         $this->em()->clear();
 

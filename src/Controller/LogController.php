@@ -178,13 +178,18 @@ class LogController extends AbstractController
         [$id, $mode] = $this->getUndoneEntry($request->request);
         $log_element = $this->findUndoneEntry($id, $mode);
 
+        $hash = $request->request->getString('hash');
         try {
-            $this->runUndo(function () use ($id, $log_element, $mode, $undoHandler, $eventUndoHelper): true {
+            $confirmed = $this->runUndo(function () use ($id, $log_element, $mode, $undoHandler, $eventUndoHelper, $hash): bool {
                 $eventUndoHelper->setMode($mode);
                 $eventUndoHelper->setUndoneEvent($log_element);
 
                 $element = $this->findElementToDelete($log_element, $mode);
                 if ($element !== null) {
+                    //Only do what the user has confirmed
+                    if (!hash_equals((new UndoPreview(removed: [$this->elementTypeNameGenerator->formatLabelHTMLForEntity($element)]))->getHash(), $hash)) {
+                        return false;
+                    }
                     $this->deleteHelper->remove($element);
                     $this->entityManager->flush();
                     $this->addFlash('success', 'log.undo.element_delete_success');
@@ -192,7 +197,12 @@ class LogController extends AbstractController
                     return true;
                 }
 
-                $this->denyInvalidUndo($undoHandler->preview($log_element, $mode));
+                $preview = $undoHandler->preview($log_element, $mode);
+                $this->denyInvalidUndo($preview);
+                //The element could have been changed since the preview was shown, so the user has not seen what would be overwritten
+                if (!hash_equals($preview->getHash(), $hash)) {
+                    return false;
+                }
                 //The entity manager was cleared by the preview
                 $log_element = $this->findUndoneEntry($id, $mode);
                 $eventUndoHelper->setUndoneEvent($log_element);
@@ -221,6 +231,12 @@ class LogController extends AbstractController
             });
         } finally {
             $eventUndoHelper->clearUndoneEvent();
+        }
+
+        if ($confirmed === false) {
+            $this->addFlash('warning', 'log.undo.request.preview_outdated');
+
+            return $this->redirectToRoute('log_undo_preview', [$mode->value => $id, 'redirect_back' => $request->request->get('redirect_back')]);
         }
 
         return $this->safeRedirect($request->request->get('redirect_back'), 'log_view');
