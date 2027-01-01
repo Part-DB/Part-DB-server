@@ -26,6 +26,7 @@ import TomSelect from "tom-select";
 import TomSelect_click_to_edit from '../../tomselect/click_to_edit/click_to_edit'
 import TomSelect_autoselect_typed from '../../tomselect/autoselect_typed/autoselect_typed'
 import TomSelect_form_reset_handler from '../../tomselect/form_reset_handler/form_reset_handler'
+import { encodeQueryForPath } from "../../js/lib/typeahead.js";
 
 TomSelect.define('click_to_edit', TomSelect_click_to_edit)
 TomSelect.define('autoselect_typed', TomSelect_autoselect_typed)
@@ -89,7 +90,7 @@ export default class extends Controller {
                     url = preload_url;
                 } else {
                     //Slashes stay unencoded, as webservers like Apache reject encoded ones in the path
-                    url = base_url.replace('__QUERY__', encodeURIComponent(query).replaceAll('%2F', '/'));
+                    url = base_url.replace('__QUERY__', encodeQueryForPath(query));
                 }
 
                 fetch(url)

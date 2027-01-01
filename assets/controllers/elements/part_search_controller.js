@@ -26,6 +26,7 @@ import { createLocalStorageRecentSearchesPlugin } from '@algolia/autocomplete-pl
 import {
     trans,
 } from '../../translator';
+import { encodeQueryForPath } from "../../js/lib/typeahead.js";
 
 
 //The key under which the chosen ordering of the results is remembered in the local storage
@@ -336,7 +337,7 @@ export default class extends Controller {
                         sourceId: 'parts',
                         getItems() {
                             //Slashes stay unencoded, as webservers like Apache reject encoded ones in the path
-                            let url = base_url.replace('__QUERY__', encodeURIComponent(query).replaceAll('%2F', '/'));
+                            let url = base_url.replace('__QUERY__', encodeQueryForPath(query));
 
                             // Pass the search options, so regex and extensive matching also work in the dropdown
                             const options = that._getSearchOptions();
