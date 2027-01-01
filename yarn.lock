@@ -4865,10 +4865,10 @@ terser@^5.51.0:
     commander "^2.20.0"
     source-map-support "~0.5.20"
 
-three@^0.187.0:
-  version "0.187.0"
-  resolved "https://registry.yarnpkg.com/three/-/three-0.187.0.tgz#face29ee2de9bcc31a1b573a76f224e35e0b2894"
-  integrity sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==
+three@^0.188.0:
+  version "0.188.0"
+  resolved "https://registry.yarnpkg.com/three/-/three-0.188.0.tgz#879daea3c8c4236dc03ad440dc9cb06702d70b43"
+  integrity sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==
 
 tiny-emitter@^2.0.0:
   version "2.1.0"
