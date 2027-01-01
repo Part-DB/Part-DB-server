@@ -535,9 +535,14 @@ final readonly class ProjectPlanningHelper
         $requested = [];
         /** @var array<int, Part> $bom_entry_parts The part of each BOM entry, as the request was validated with */
         $bom_entry_parts = [];
+        /** @var array<int, float> $bom_entry_quantities The quantity of each BOM entry, as the request was validated with */
+        $bom_entry_quantities = [];
         foreach ($request->getPartGroups() as $group) {
             foreach ($group['entries'] as $bomEntry) {
-                $bom_entry_parts[$bomEntry->getID() ?? throw new \RuntimeException('BOM entry needs to have an ID!')] = $group['part'];
+                $entry_id = $bomEntry->getID() ?? throw new \RuntimeException('BOM entry needs to have an ID!');
+                $bom_entry_parts[$entry_id] = $group['part'];
+                //Has to be read before the entries are reloaded, which also refreshes the ones loaded already
+                $bom_entry_quantities[$entry_id] = $bomEntry->getQuantity();
             }
 
             foreach ($request->getPartLotsForPart($group['part']) as $lot) {
@@ -573,6 +578,10 @@ final readonly class ProjectPlanningHelper
                 $locked_entry = $locked_entries[$id] ?? null;
                 if (null === $locked_entry || $locked_entry->getPart() !== $part || $locked_entry->getProject() !== $request->getProject()) {
                     throw new PlanningStockConflictException('A BOM entry of the project was changed or deleted in the meantime!');
+                }
+                //The amounts to reserve were calculated from the quantity, so they would not fit the entry anymore
+                if (AmountHelper::round($locked_entry->getQuantity()) !== AmountHelper::round($bom_entry_quantities[$id])) {
+                    throw new PlanningStockConflictException('The quantity of a BOM entry of the project was changed in the meantime!');
                 }
             }
         }

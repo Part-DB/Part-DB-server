@@ -464,6 +464,11 @@ final class PlannedBuildControllerTest extends WebTestCase
                 'UPDATE project_bom_entries SET id_part = ? WHERE id = ?', [$other_part_id, $entry->getID()],
                 'UPDATE project_bom_entries SET id_part = ? WHERE id = ?', [$entry->getPart()->getID(), $entry->getID()],
             ],
+            //Or the quantity of a BOM entry is reduced, so the amounts to reserve would be too high
+            'quantity of a BOM entry' => [
+                'UPDATE project_bom_entries SET quantity = ? WHERE id = ?', [0.5, $entry->getID()],
+                'UPDATE project_bom_entries SET quantity = ? WHERE id = ?', [$entry->getQuantity(), $entry->getID()],
+            ],
             //Or the lot expired in the meantime, so its stock can not be used for the build anymore
             'expired lot' => [
                 'UPDATE part_lots SET expiration_date = ? WHERE id = ?', ['2000-01-01 00:00:00', $lot->getID()],
