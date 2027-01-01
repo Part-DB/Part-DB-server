@@ -44,6 +44,11 @@
 	@svg path *.svg *.svg.gz *.svg.br
 	header @svg Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; sandbox;"
 
+	# The page Swagger UI redirects to after the OAuth2 login of the API documentation has to run its script, and to reach
+	# the documentation in the window that opened it. Neither is possible with the sandbox of the general rule.
+	@swagger_oauth_redirect path */oauth2-redirect.html
+	header @swagger_oauth_redirect Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none';"
+
 	# Webpack bundles can be started as web workers (e.g. the occt-import-js worker of the 3D model viewer),
 	# and a worker is governed by the CSP of its own script response, not by the one of the page. So the
 	# bundles must be allowed to load their chunks (importScripts) and compile WASM. 'unsafe-eval' is needed as the

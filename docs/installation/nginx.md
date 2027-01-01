@@ -69,6 +69,13 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
     }
 
+    # The page Swagger UI redirects to after the OAuth2 login of the API documentation has to run its script, and to reach
+    # the documentation in the window that opened it. Neither is possible with the sandbox of the general rule.
+    location ~ /oauth2-redirect\.html$ {
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none';" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
     # Webpack bundles can be started as web workers (e.g. for the 3D model viewer), and a worker is governed
     # by the CSP of its own script response. So they must be allowed to load their chunks and compile WASM
     # (and to use eval, which the embind glue of occt-import-js needs).
