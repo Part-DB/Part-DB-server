@@ -593,7 +593,7 @@ class BOMImporter
             'Package' => ['footprint', 'package', 'housing', 'fp'],
             'MPN' => ['mpn', 'manf#', 'manufacturer part', 'manufacturer pn', 'manf part', 'manf pn', 'mfr part', 'mfr pn', 'mfg part', 'mfg pn'],
             'Manufacturer' => ['manufacturer', 'manf', 'mfr', 'mfg', 'brand', 'vendor'],
-            'Comment' => ['comment', 'note', 'description'],
+            'Comment' => ['comment', 'comments', 'note', 'notes', 'description'],
         ];
 
         $supplier_names = [];

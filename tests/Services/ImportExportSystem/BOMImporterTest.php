@@ -260,6 +260,14 @@ final class BOMImporterTest extends WebTestCase
         $this->assertEquals('Comment', $suggestions['Comment']);
     }
 
+    public function testGetSuggestedFieldMappingRecognizesPluralNotes(): void
+    {
+        $suggestions = $this->service->getSuggestedFieldMapping(['Notes', 'Comments']);
+
+        $this->assertEquals('Comment', $suggestions['Notes']);
+        $this->assertEquals('Comment', $suggestions['Comments']);
+    }
+
     public function testGetSuggestedFieldMappingPrefersTheMostSpecificTarget(): void
     {
         foreach (['Mouser', 'DigiKey', 'RS'] as $name) {
