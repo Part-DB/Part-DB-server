@@ -78,7 +78,7 @@ class TMEProvider implements InfoProviderInterface, URLHandlerInfoProviderInterf
      */
     private function productIDToProductURL(string $productId): string
     {
-        return 'https://www.tme.eu/' . strtolower($this->settings->country) . '/' . strtolower($this->settings->language) . '/details/' . $productId . '/';
+        return 'https://www.tme.eu/' . strtolower($this->settings->country) . '/' . strtolower($this->settings->language) . '/details/' . rawurlencode($productId) . '/';
     }
 
     public function searchByKeyword(string $keyword, array $options = []): array
